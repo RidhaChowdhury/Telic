@@ -1,0 +1,133 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
+
+import { AppleHealthSource } from '@/data/appleHealth';
+import { DemoSource } from '@/data/demo';
+import { GoogleHealthSource } from '@/data/googleHealth';
+import type { HealthSource } from '@/data/HealthSource';
+import { mergeRaw } from '@/data/merge';
+import { coach, type Directive } from '@/domain/coach';
+import { addDays, dayKey, startOfDay } from '@/domain/dates';
+import { buildDailyMetrics } from '@/domain/metrics';
+import { scoreHistory } from '@/domain/score';
+import { DEFAULT_SETTINGS, type DayMetrics, type RecoveryResult, type Settings } from '@/domain/types';
+
+import { loadSettings, saveSettings } from './settings';
+
+/** 30-day baseline + 28-day load window + a margin for the trends screen. */
+const HISTORY_DAYS = 60;
+
+type Status = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
+
+interface HealthState {
+  status: Status;
+  error: string | null;
+  settings: Settings;
+  sources: readonly HealthSource[];
+  days: readonly DayMetrics[];
+  results: readonly RecoveryResult[];
+  directive: Directive | null;
+  refresh: () => Promise<void>;
+  updateSettings: (patch: Partial<Settings>) => Promise<void>;
+}
+
+const Ctx = createContext<HealthState | null>(null);
+
+const apple = new AppleHealthSource();
+const google = new GoogleHealthSource();
+const demo = new DemoSource();
+
+async function activeSources(settings: Settings): Promise<HealthSource[]> {
+  if (settings.useDemoData || Platform.OS === 'web') return [demo];
+  const candidates = [apple, google];
+  const available = await Promise.all(candidates.map((s) => s.isAvailable()));
+  return candidates.filter((_, i) => available[i]);
+}
+
+interface LoadResult {
+  status: Status;
+  error: string | null;
+  sources: HealthSource[];
+  days: DayMetrics[];
+}
+
+async function fetchAll(useDemoData: boolean): Promise<LoadResult> {
+  let sources: HealthSource[] = [];
+  try {
+    sources = await activeSources({ ...DEFAULT_SETTINGS, useDemoData });
+    if (sources.length === 0) return { status: 'unavailable', error: null, sources, days: [] };
+    // HealthKit only shows the permission sheet the first time; later calls return immediately.
+    await Promise.all(sources.map((s) => s.requestAccess()));
+    const today = dayKey(new Date());
+    const from = addDays(today, -(HISTORY_DAYS - 1));
+    const range = { start: startOfDay(addDays(from, -1)), end: new Date() };
+    const raw = mergeRaw(await Promise.all(sources.map((s) => s.fetch(range))));
+    return { status: 'ready', error: null, sources, days: buildDailyMetrics(raw, from, today) };
+  } catch (e) {
+    return { status: 'error', error: e instanceof Error ? e.message : String(e), sources, days: [] };
+  }
+}
+
+export function HealthProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [status, setStatus] = useState<Status>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const [sources, setSources] = useState<HealthSource[]>([]);
+  const [days, setDays] = useState<DayMetrics[]>([]);
+
+  useEffect(() => {
+    loadSettings().then(setSettings);
+  }, []);
+
+  // Only these two settings change what is fetched. Changing the sleep target
+  // just re-scores in memory (see useMemo below), it does not re-query HealthKit.
+  const loaded = settings !== null;
+  const useDemoData = settings?.useDemoData ?? false;
+
+  const apply = useCallback((res: LoadResult) => {
+    setSources(res.sources);
+    setDays(res.days);
+    setError(res.error);
+    setStatus(res.status);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    let cancelled = false;
+    fetchAll(useDemoData).then((res) => {
+      // A newer load (e.g. demo data toggled mid-fetch) wins.
+      if (!cancelled) apply(res);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loaded, useDemoData, apply]);
+
+  /** User-triggered (pull to refresh): show the spinner, then load. */
+  const refresh = useCallback(async () => {
+    setStatus('loading');
+    apply(await fetchAll(useDemoData));
+  }, [useDemoData, apply]);
+
+  const updateSettings = useCallback(
+    async (patch: Partial<Settings>) => {
+      const next = { ...(settings ?? DEFAULT_SETTINGS), ...patch };
+      setSettings(next);
+      await saveSettings(next);
+    },
+    [settings],
+  );
+
+  const effective = settings ?? DEFAULT_SETTINGS;
+  const results = useMemo(() => (days.length ? scoreHistory(days, effective) : []), [days, effective]);
+  const directive = useMemo(() => (days.length ? coach(days, results, effective) : null), [days, results, effective]);
+
+  const value: HealthState = { status, error, settings: effective, sources, days, results, directive, refresh, updateSettings };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useHealth(): HealthState {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useHealth must be used inside HealthProvider');
+  return v;
+}

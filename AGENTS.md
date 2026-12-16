@@ -39,3 +39,12 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## This project (Margin)
+
+- iOS only for now. HealthKit via `@kingstinct/react-native-healthkit` 16; check its shipped `.d.ts` files, not memory, before changing queries.
+- `src/domain/` is pure TypeScript with unit tests (`npm test`). Keep scoring and coaching logic there, free of React Native imports.
+- New data providers implement `HealthSource` (`src/data/HealthSource.ts`); merging rules live in `src/data/merge.ts`.
+- `npm run web` previews the UI with demo data. HealthKit needs a dev build on a device.
+- Design: warm paper/ink palette in `src/ui/theme.ts`, no gradients, minimal animation. Band colours always appear with their label.
+- Never run `eas build`, `eas submit`, `eas device:create` or anything touching the Apple account without the owner's go-ahead.
