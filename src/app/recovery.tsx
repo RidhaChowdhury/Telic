@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { formatClock, formatDuration } from '@/domain/dates';
+import { GLASS_ML } from '@/domain/log';
 import type { ComponentResult } from '@/domain/types';
 import { useHealth } from '@/state/HealthContext';
 import { useLog } from '@/state/LogContext';
@@ -20,7 +21,6 @@ function vsBaseline(c: ComponentResult, unit: string): string | undefined {
   return `${signedPct(c.deltaPct)} vs ${Math.round(c.baseline)} ${unit} baseline`;
 }
 
-const GLASS_ML = 250;
 
 /** The recovery glance: score, why, and two one-tap logs (feel and water). */
 export default function Recovery() {

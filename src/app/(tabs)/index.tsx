@@ -46,9 +46,9 @@ function DailyCall({ view }: { view: TodayView }) {
           <Text style={{ color: p.muted }}>{plan.food.reason}.</Text>
         </Text>
       ) : (
-        <Pressable onPress={() => router.push('/settings')} accessibilityRole="link">
+        <Pressable onPress={() => router.push({ pathname: '/settings/[area]', params: { area: 'profile' } })} accessibilityRole="link">
           <Text style={[type.small, { color: p.muted, textDecorationLine: 'underline' }]}>
-            Add your sex, birth year, height and weight in Settings to get a food target.
+            Add your sex, birth year, height and weight under You, About you, to get a food target.
           </Text>
         </Pressable>
       )}

@@ -141,6 +141,9 @@ export interface CoachPrefs {
 
 export const DEFAULT_PREFS: CoachPrefs = { onSkippedWorkout: null, onMissedFood: null, snoozed: {} };
 
+/** One tap of the water button. */
+export const GLASS_ML = 250;
+
 export const KG_PER_LB = 0.45359237;
 export const toKg = (v: number, unit: WeightUnit) => (unit === 'kg' ? v : v * KG_PER_LB);
 export const fromKg = (kg: number, unit: WeightUnit) => (unit === 'kg' ? kg : kg / KG_PER_LB);

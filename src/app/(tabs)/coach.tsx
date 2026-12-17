@@ -33,7 +33,7 @@ export default function Coach() {
             $9.99 a month or $59.99 a year. Your Daily Call, loggers and Apple Health import stay free.
           </Text>
           <Text style={[type.small, { color: p.muted }]}>Purchases are not switched on in this build.</Text>
-          <Button title="Preview Pro in Settings" kind="secondary" onPress={() => router.push('/settings')} />
+          <Button title="Preview Pro in Account" kind="secondary" onPress={() => router.push({ pathname: '/settings/[area]', params: { area: 'account' } })} />
         </Card>
       </Screen>
     );

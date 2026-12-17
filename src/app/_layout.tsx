@@ -1,8 +1,11 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useColorScheme } from 'react-native';
 
 import { HealthProvider } from '@/state/HealthContext';
 import { LogProvider } from '@/state/LogContext';
+import { TamaguiProvider } from '@/ui/kit';
+import { config } from '@/ui/tamagui.config';
 import { usePalette } from '@/ui/theme';
 
 function RootStack() {
@@ -22,17 +25,25 @@ function RootStack() {
       <Stack.Screen name="food" options={{ title: 'Log food' }} />
       <Stack.Screen name="scan" options={{ title: 'Scan barcode', presentation: 'modal' }} />
       <Stack.Screen name="workout" options={{ title: 'Workout', gestureEnabled: false }} />
+      <Stack.Screen
+        name="add"
+        options={{ title: 'Log', presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true, headerShown: false }}
+      />
+      <Stack.Screen name="settings/[area]" options={{ title: '' }} />
     </Stack>
   );
 }
 
 export default function RootLayout() {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   return (
-    <HealthProvider>
-      <LogProvider>
-        <StatusBar style="auto" />
-        <RootStack />
-      </LogProvider>
-    </HealthProvider>
+    <TamaguiProvider config={config} defaultTheme={scheme}>
+      <HealthProvider>
+        <LogProvider>
+          <StatusBar style="auto" />
+          <RootStack />
+        </LogProvider>
+      </HealthProvider>
+    </TamaguiProvider>
   );
 }
