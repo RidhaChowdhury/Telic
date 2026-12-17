@@ -2,7 +2,7 @@ import type { ExpoConfig } from 'expo/config';
 
 // Chosen by the owner on Dec 17, 2026. It cannot be changed after the App Store
 // Connect record exists.
-const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.telicapp.ios';
+const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.telic.ios';
 
 // Paste the ID that `eas init` prints. It can't write it here itself because this config is TypeScript.
 const EAS_PROJECT_ID: string | undefined = undefined;

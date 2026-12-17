@@ -61,7 +61,7 @@ HealthKit only runs inside a development build on a real iPhone (the simulator h
 
 Steps marked **Apple** use your Apple Developer account.
 
-1. **Bundle ID.** `IOS_BUNDLE_ID` in `app.config.ts` is `com.telicapp.ios`. It becomes permanent once the App Store Connect record exists.
+1. **Bundle ID.** `IOS_BUNDLE_ID` in `app.config.ts` is `com.telic.ios`. It becomes permanent once the App Store Connect record exists.
 2. **Expo account:** `npx eas-cli@latest login`
 3. **Link the project:** `npx eas-cli@latest init`, then paste the printed project ID into `EAS_PROJECT_ID` in `app.config.ts`.
 4. **Apple: register your iPhone** for internal builds: `npx eas-cli@latest device:create` (open the link on the phone, install the profile). New registrations can take a while to propagate on new memberships.
