@@ -8,7 +8,7 @@ One daily call on what to train and how much to eat, built from Apple Health and
 - **Coach:** Pro pitch and a chat shell. Chat and purchases are not switched on yet.
 - **Settings:** profile and goal, coach intensity, plan (Free or Preview Pro), sleep target, data sources, demo data, backup.
 
-The product spec is [docs/PRD.md](docs/PRD.md). Scoring is documented in [docs/scoring.md](docs/scoring.md). The Google Health plan is in [docs/google-health.md](docs/google-health.md).
+The product spec is [docs/PRD.md](docs/PRD.md). Scoring is documented in [docs/scoring.md](docs/scoring.md). The Google Health plan is in [docs/google-health.md](docs/google-health.md). Workflow and tooling plans are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Stack
 
