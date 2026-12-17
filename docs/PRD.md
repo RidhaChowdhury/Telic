@@ -167,6 +167,6 @@ From the business plan: submit the paid build Monday January 4, 2027; launch Tue
 ## 9. Open questions
 
 1. Trademark and App Store name ("Telic" or "Telic Coach").
-2. Bundle ID (placeholder in `app.config.ts`; permanent once the App Store Connect record exists).
+2. ~~Bundle ID~~ Decided Dec 17, 2026: `com.telicapp.ios` (permanent once the App Store Connect record exists).
 3. Whether onboarding asks age and pregnancy for the guardrails.
 4. Which food database for launch if Open Food Facts coverage is thin for US restaurant food (USDA FoodData Central needs a free key).

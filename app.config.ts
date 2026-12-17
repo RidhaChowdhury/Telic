@@ -1,8 +1,7 @@
 import type { ExpoConfig } from 'expo/config';
 
-// Placeholder. Pick the real one before the first EAS build (docs/PRD.md, open
-// questions): it must be unique across the App Store and cannot be changed
-// after the App Store Connect record exists.
+// Chosen by the owner on Dec 17, 2026. It cannot be changed after the App Store
+// Connect record exists.
 const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.telicapp.ios';
 
 // Paste the ID that `eas init` prints. It can't write it here itself because this config is TypeScript.
