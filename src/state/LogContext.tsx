@@ -1,8 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
 import { backendConfigured, pushChanges } from '@/data/api';
+import { createLogPersistence } from '@/data/logPersistence';
 import { dayKey } from '@/domain/dates';
 import {
   mealFor,
@@ -16,9 +16,8 @@ import {
   type WorkoutSession,
 } from '@/domain/log';
 
-import { EMPTY_LOG, hydrate, logReducer, newId, pendingChanges, type Entitlement, type LogState } from './logStore';
+import { EMPTY_LOG, logReducer, newId, pendingChanges, type Entitlement, type LogState } from './logStore';
 
-const KEY = 'telic.log.v1';
 const SAVE_DELAY_MS = 400;
 
 interface LogApi {
@@ -48,10 +47,16 @@ export function LogProvider({ children }: { children: ReactNode }) {
     latest.current = state;
   }, [state]);
 
+  const store = useRef<ReturnType<typeof createLogPersistence> | null>(null);
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then((raw) => dispatch({ type: 'load', state: hydrate(raw ? JSON.parse(raw) : null) }))
-      .catch(() => undefined)
+    const p = createLogPersistence();
+    store.current = p;
+    p.load()
+      .then((loaded) => dispatch({ type: 'load', state: loaded }))
+      .catch(() => {
+        // Don't save over data we failed to read.
+        store.current = null;
+      })
       .finally(() => setReady(true));
   }, []);
 
@@ -60,7 +65,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => {
-      AsyncStorage.setItem(KEY, JSON.stringify(state)).catch(() => undefined);
+      store.current?.save(state).catch(() => undefined);
     }, SAVE_DELAY_MS);
     return () => clearTimeout(t);
   }, [state, ready]);

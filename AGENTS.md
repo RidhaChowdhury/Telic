@@ -46,5 +46,14 @@ Docs: https://docs.expo.dev/eas/index.md
 - `src/domain/` is pure TypeScript with unit tests (`npm test`). Keep scoring and coaching logic there, free of React Native imports.
 - New data providers implement `HealthSource` (`src/data/HealthSource.ts`); merging rules live in `src/data/merge.ts`.
 - `npm run web` previews the UI with demo data. HealthKit needs a dev build on a device.
-- Design: warm paper/ink palette in `src/ui/theme.ts`, no gradients, minimal animation. Band colours always appear with their label.
+- Design: warm paper/ink palette, no gradients, minimal animation. Band colours always appear with their label.
+
+## Foundations (from the owner's principles quiz, Dec 2026)
+
+- **Tokens are the only source of colour, spacing, radius, size and type.** They live in `src/ui/tokens.ts`; `src/ui/tamagui.config.ts` turns them into Tamagui tokens and light/dark themes. Never write a hex value or a raw spacing number in a screen.
+- **Screens import UI from `@/ui/kit` only.** It is the one place that imports `tamagui` or `lucide-react-native`, so the UI library can be swapped without touching screens. Tamagui 3 takes bare token names (`padding="m"`, `backgroundColor="card"`), not `$m`.
+- **Icons are Lucide, named by meaning** in `src/ui/kit/icons.ts` (`FoodIcon`, not `Apple`). Add a name there before using a new icon.
+- **Layout:** tabs Today, Progress, log (+), Coach, You. The centre + opens the `add` sheet. Settings live under You, one screen per area (`src/ui/settings/areas.tsx`).
+- **Data:** on the phone the log is stored in SQLite (`expo-sqlite` + Drizzle, `src/data/db/`). Schema changes are new entries in `MIGRATIONS`; never edit a shipped one. Web keeps AsyncStorage.
+- **Tests:** domain logic and the data layer have Jest tests; add one with any change there.
 - Never run `eas build`, `eas submit`, `eas device:create` or anything touching the Apple account without the owner's go-ahead.
