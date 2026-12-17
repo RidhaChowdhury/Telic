@@ -48,8 +48,22 @@ function toKm(q: { quantity: number; unit: string } | undefined): number | null 
   if (!q) return null;
   if (q.unit === 'km') return q.quantity;
   if (q.unit === 'mi') return q.quantity * 1.609344;
-  if (q.unit === 'm') return q.quantity / 1000;
+  // The library reports workout distance with unit "meters" (WorkoutProxy.swift).
+  if (q.unit === 'm' || q.unit === 'meters') return q.quantity / 1000;
   return null;
+}
+
+/**
+ * One failed HealthKit query (e.g. the health database is locked, or one type errors)
+ * should cost that input, not the whole fetch. The score already drops missing parts.
+ */
+async function orEmpty<T>(label: string, query: Promise<readonly T[]>): Promise<readonly T[]> {
+  try {
+    return await query;
+  } catch (error) {
+    console.warn(`Apple Health: ${label} query failed`, error);
+    return [];
+  }
 }
 
 function toMinutes(q: { quantity: number; unit: string } | undefined): number {
@@ -75,17 +89,26 @@ export class AppleHealthSource implements HealthSource {
     const filter = { date: { startDate: start, endDate: end } };
 
     const [hrvRaw, rhrRaw, sleepRaw, stepsRaw, workoutsRaw, massRaw, kcalRaw, proteinRaw] = await Promise.all([
-      queryQuantitySamples(HRV, { limit: 0, ascending: true, unit: 'ms', filter }),
-      queryQuantitySamples(RHR, { limit: 0, ascending: true, unit: 'count/min', filter }),
-      queryCategorySamples(SLEEP, { limit: 0, ascending: true, filter }),
+      orEmpty('HRV', queryQuantitySamples(HRV, { limit: 0, ascending: true, unit: 'ms', filter })),
+      orEmpty('resting HR', queryQuantitySamples(RHR, { limit: 0, ascending: true, unit: 'count/min', filter })),
+      orEmpty('sleep', queryCategorySamples(SLEEP, { limit: 0, ascending: true, filter })),
       // Statistics collections de-duplicate steps across iPhone, Watch and
       // synced apps, which summing raw samples would not.
-      queryStatisticsCollectionForQuantity(STEPS, ['cumulativeSum'], start, { day: 1 }, { unit: 'count', filter }),
-      queryWorkoutSamples({ limit: 0, ascending: true, filter }),
-      queryQuantitySamples(BODY_MASS, { limit: 0, ascending: true, unit: 'kg', filter }),
+      orEmpty(
+        'steps',
+        queryStatisticsCollectionForQuantity(STEPS, ['cumulativeSum'], start, { day: 1 }, { unit: 'count', filter }),
+      ),
+      orEmpty('workouts', queryWorkoutSamples({ limit: 0, ascending: true, filter })),
+      orEmpty('body mass', queryQuantitySamples(BODY_MASS, { limit: 0, ascending: true, unit: 'kg', filter })),
       // Food logged in other apps: daily sums, de-duplicated by HealthKit like steps.
-      queryStatisticsCollectionForQuantity(DIET_KCAL, ['cumulativeSum'], start, { day: 1 }, { unit: 'kcal', filter }),
-      queryStatisticsCollectionForQuantity(DIET_PROTEIN, ['cumulativeSum'], start, { day: 1 }, { unit: 'g', filter }),
+      orEmpty(
+        'dietary energy',
+        queryStatisticsCollectionForQuantity(DIET_KCAL, ['cumulativeSum'], start, { day: 1 }, { unit: 'kcal', filter }),
+      ),
+      orEmpty(
+        'dietary protein',
+        queryStatisticsCollectionForQuantity(DIET_PROTEIN, ['cumulativeSum'], start, { day: 1 }, { unit: 'g', filter }),
+      ),
     ]);
 
     const toSample = (s: { startDate: Date; quantity: number; sourceRevision?: { source?: { name?: string } } }): Sample => ({
