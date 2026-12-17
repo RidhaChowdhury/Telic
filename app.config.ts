@@ -48,6 +48,9 @@ const config: ExpoConfig = {
       'expo-camera',
       {
         cameraPermission: 'Telic uses the camera to read food barcodes. Nothing is recorded or saved.',
+        // Barcodes only: no microphone prompt on iOS, no audio permission on Android.
+        microphonePermission: false,
+        recordAudioAndroid: false,
         barcodeScannerEnabled: true,
       },
     ],

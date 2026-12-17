@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 
 import { space, type, usePalette } from './theme';
@@ -27,7 +27,12 @@ export function NumberField({
   const p = usePalette();
   const show = (v: number | null) => (v === null ? '' : decimals > 0 ? String(Math.round(v * 10 ** decimals) / 10 ** decimals) : String(Math.round(v)));
   const [text, setText] = useState(show(value));
-  useEffect(() => setText(show(value)), [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Follow outside changes to value without an effect (React's "adjust state while rendering" pattern).
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    setText(show(value));
+  }
   const keyboard: KeyboardTypeOptions = decimals > 0 ? 'decimal-pad' : 'number-pad';
   const commit = () => {
     const n = Number(text.replace(',', '.'));

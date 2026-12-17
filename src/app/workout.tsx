@@ -265,9 +265,12 @@ function Mobility({ session }: { session: WorkoutSession }) {
     putSession({ ...session, mobility: { routineId: routine.id, done: [...done, i] } });
   };
 
+  // Move to the next hold when the timer runs out.
   useEffect(() => {
-    if (endsAt !== null && now >= endsAt && current >= 0) markDone(current);
-  }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (endsAt === null || current < 0 || now < endsAt) return;
+    const t = setTimeout(() => markDone(current), 0);
+    return () => clearTimeout(t);
+  }, [now, endsAt, current]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>

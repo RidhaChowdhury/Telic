@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { fromKg, toKg, type Profile } from '@/domain/log';
@@ -14,7 +14,11 @@ const CM_PER_IN = 2.54;
 function WorkoutTime({ value, onCommit }: { value: string | null; onCommit: (v: string | null) => void }) {
   const p = usePalette();
   const [text, setText] = useState(value ?? '');
-  useEffect(() => setText(value ?? ''), [value]);
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    setText(value ?? '');
+  }
   const valid = (t: string) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(t);
   return (
     <View style={{ gap: space.xs }}>

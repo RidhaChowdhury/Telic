@@ -44,7 +44,9 @@ export function LogProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const latest = useRef(state);
-  latest.current = state;
+  useEffect(() => {
+    latest.current = state;
+  }, [state]);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)

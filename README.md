@@ -32,7 +32,7 @@ server/         Cloudflare Worker + D1 backup API (not deployed)
 ## Try v1
 
 ```powershell
-npm install          # also adds expo-camera to package-lock.json
+npm install
 npm test
 npm run typecheck
 npm run web          # quick look in the browser: Settings > Demo data, then Today
