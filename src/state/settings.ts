@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { DEFAULT_SETTINGS, type Settings } from '@/domain/types';
 
+// Key kept from the Margin name so settings saved by earlier builds survive the rename.
 const KEY = 'margin.settings.v1';
 
 export async function loadSettings(): Promise<Settings> {

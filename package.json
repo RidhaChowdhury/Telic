@@ -1,11 +1,12 @@
 {
-  "name": "margin",
+  "name": "telic",
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@kingstinct/react-native-healthkit": "^16.2.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.4",
+    "expo-camera": "~58.0.15",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.23",
     "expo-font": "~58.0.12",
@@ -36,9 +37,9 @@
     "web": "expo start --web",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "build:dev": "eas build --platform ios --profile development",
-    "build:prod": "eas build --platform ios --profile production",
-    "submit:ios": "eas submit --platform ios --profile production --latest",
+    "build:dev": "npx eas-cli@latest build --platform ios --profile development",
+    "build:prod": "npx eas-cli@latest build --platform ios --profile production",
+    "submit:ios": "npx eas-cli@latest submit --platform ios --profile production --latest",
     "lint": "expo lint"
   },
   "private": true

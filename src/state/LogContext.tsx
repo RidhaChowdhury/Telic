@@ -1,0 +1,147 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+
+import { backendConfigured, pushChanges } from '@/data/api';
+import { dayKey } from '@/domain/dates';
+import {
+  mealFor,
+  type CoachPrefs,
+  type FoodItem,
+  type FoodSource,
+  type Meal,
+  type Profile,
+  type RecoveryCheck,
+  type WorkoutKind,
+  type WorkoutSession,
+} from '@/domain/log';
+
+import { EMPTY_LOG, hydrate, logReducer, newId, pendingChanges, type Entitlement, type LogState } from './logStore';
+
+const KEY = 'telic.log.v1';
+const SAVE_DELAY_MS = 400;
+
+interface LogApi {
+  ready: boolean;
+  state: LogState;
+  updateProfile: (patch: Partial<Profile>) => void;
+  setPrefs: (prefs: CoachPrefs) => void;
+  logFood: (item: FoodItem, quantity: number, source: FoodSource, meal?: Meal) => void;
+  removeFood: (id: string) => void;
+  startSession: (kind: WorkoutKind, title: string, routineId?: string | null) => WorkoutSession;
+  putSession: (s: WorkoutSession) => void;
+  removeSession: (id: string) => void;
+  putCheck: (patch: Partial<Omit<RecoveryCheck, 'day'>>, day?: string) => void;
+  setEntitlement: (e: Entitlement) => void;
+  sync: () => Promise<void>;
+  syncError: string | null;
+}
+
+const Ctx = createContext<LogApi | null>(null);
+
+export function LogProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(logReducer, EMPTY_LOG);
+  const [ready, setReady] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const latest = useRef(state);
+  useEffect(() => {
+    latest.current = state;
+  }, [state]);
+
+  useEffect(() => {
+    AsyncStorage.getItem(KEY)
+      .then((raw) => dispatch({ type: 'load', state: hydrate(raw ? JSON.parse(raw) : null) }))
+      .catch(() => undefined)
+      .finally(() => setReady(true));
+  }, []);
+
+  // Persist after changes settle. Never before the first load, or an empty
+  // state would overwrite what is on disk.
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => {
+      AsyncStorage.setItem(KEY, JSON.stringify(state)).catch(() => undefined);
+    }, SAVE_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [state, ready]);
+
+  const sync = useCallback(async () => {
+    if (!backendConfigured()) return;
+    const s = latest.current;
+    const changes = pendingChanges(s);
+    if (changes.length === 0) return;
+    const sent = { ...s.outbox };
+    try {
+      const accepted = new Set(await pushChanges(changes));
+      const ok = Object.fromEntries(Object.entries(sent).filter(([id]) => accepted.has(id)));
+      dispatch({ type: 'synced', sent: ok, at: new Date().toISOString() });
+      setSyncError(null);
+    } catch (e) {
+      setSyncError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  // Sync when the app comes back to the foreground.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') sync();
+    });
+    return () => sub.remove();
+  }, [sync]);
+
+  const api = useMemo<LogApi>(
+    () => ({
+      ready,
+      state,
+      syncError,
+      sync,
+      updateProfile: (patch) => dispatch({ type: 'profile', patch }),
+      setPrefs: (prefs) => dispatch({ type: 'prefs', prefs }),
+      logFood: (item, quantity, source, meal) => {
+        const now = new Date();
+        dispatch({
+          type: 'food/add',
+          entry: { id: newId(), day: dayKey(now), at: now.toISOString(), meal: meal ?? mealFor(now), item, quantity, source },
+        });
+      },
+      removeFood: (id) => dispatch({ type: 'food/remove', id }),
+      startSession: (kind, title, routineId = null) => {
+        const now = new Date();
+        const session: WorkoutSession = {
+          id: newId(),
+          kind,
+          title,
+          day: dayKey(now),
+          startedAt: now.toISOString(),
+          endedAt: null,
+          exercises: [],
+          run: kind === 'run' ? { distanceKm: null, durationSec: null } : null,
+          mobility: kind === 'mobility' && routineId ? { routineId, done: [] } : null,
+          notes: '',
+        };
+        dispatch({ type: 'session/put', session });
+        return session;
+      },
+      putSession: (session) => dispatch({ type: 'session/put', session }),
+      removeSession: (id) => dispatch({ type: 'session/remove', id }),
+      putCheck: (patch, day) => {
+        const d = day ?? dayKey(new Date());
+        const prev = latest.current.checks.find((c) => c.day === d);
+        dispatch({
+          type: 'check/put',
+          check: { day: d, viewedAt: prev?.viewedAt ?? null, feel: prev?.feel ?? null, waterMl: prev?.waterMl ?? 0, ...patch },
+        });
+      },
+      setEntitlement: (value) => dispatch({ type: 'entitlement', value }),
+    }),
+    [ready, state, syncError, sync],
+  );
+
+  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+}
+
+export function useLog(): LogApi {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useLog must be used inside LogProvider');
+  return v;
+}

@@ -10,7 +10,7 @@ import { coach, type Directive } from '@/domain/coach';
 import { addDays, dayKey, startOfDay } from '@/domain/dates';
 import { buildDailyMetrics } from '@/domain/metrics';
 import { scoreHistory } from '@/domain/score';
-import { DEFAULT_SETTINGS, type DayMetrics, type RecoveryResult, type Settings } from '@/domain/types';
+import { DEFAULT_SETTINGS, type DailyTotal, type DayMetrics, type RecoveryResult, type Settings } from '@/domain/types';
 
 import { loadSettings, saveSettings } from './settings';
 
@@ -19,12 +19,24 @@ const HISTORY_DAYS = 60;
 
 type Status = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
 
+/** Imported data that is not part of recovery scoring. */
+export interface HealthExtras {
+  /** Newest body weight reading, if any. */
+  readonly latestWeight: { readonly kg: number; readonly at: Date } | null;
+  /** Food logged by other apps into Apple Health, per day. */
+  readonly dietaryKcal: readonly DailyTotal[];
+  readonly dietaryProteinG: readonly DailyTotal[];
+}
+
+const NO_EXTRAS: HealthExtras = { latestWeight: null, dietaryKcal: [], dietaryProteinG: [] };
+
 interface HealthState {
   status: Status;
   error: string | null;
   settings: Settings;
   sources: readonly HealthSource[];
   days: readonly DayMetrics[];
+  extras: HealthExtras;
   results: readonly RecoveryResult[];
   directive: Directive | null;
   refresh: () => Promise<void>;
@@ -49,22 +61,30 @@ interface LoadResult {
   error: string | null;
   sources: HealthSource[];
   days: DayMetrics[];
+  extras: HealthExtras;
 }
 
 async function fetchAll(useDemoData: boolean): Promise<LoadResult> {
   let sources: HealthSource[] = [];
   try {
     sources = await activeSources({ ...DEFAULT_SETTINGS, useDemoData });
-    if (sources.length === 0) return { status: 'unavailable', error: null, sources, days: [] };
+    if (sources.length === 0) return { status: 'unavailable', error: null, sources, days: [], extras: NO_EXTRAS };
     // HealthKit only shows the permission sheet the first time; later calls return immediately.
     await Promise.all(sources.map((s) => s.requestAccess()));
     const today = dayKey(new Date());
     const from = addDays(today, -(HISTORY_DAYS - 1));
     const range = { start: startOfDay(addDays(from, -1)), end: new Date() };
     const raw = mergeRaw(await Promise.all(sources.map((s) => s.fetch(range))));
-    return { status: 'ready', error: null, sources, days: buildDailyMetrics(raw, from, today) };
+    const mass = raw.bodyMassKg ?? [];
+    const last = mass[mass.length - 1];
+    const extras: HealthExtras = {
+      latestWeight: last ? { kg: last.value, at: last.at } : null,
+      dietaryKcal: raw.dietaryKcal ?? [],
+      dietaryProteinG: raw.dietaryProteinG ?? [],
+    };
+    return { status: 'ready', error: null, sources, days: buildDailyMetrics(raw, from, today), extras };
   } catch (e) {
-    return { status: 'error', error: e instanceof Error ? e.message : String(e), sources, days: [] };
+    return { status: 'error', error: e instanceof Error ? e.message : String(e), sources, days: [], extras: NO_EXTRAS };
   }
 }
 
@@ -74,6 +94,7 @@ export function HealthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [sources, setSources] = useState<HealthSource[]>([]);
   const [days, setDays] = useState<DayMetrics[]>([]);
+  const [extras, setExtras] = useState<HealthExtras>(NO_EXTRAS);
 
   useEffect(() => {
     loadSettings().then(setSettings);
@@ -87,6 +108,7 @@ export function HealthProvider({ children }: { children: ReactNode }) {
   const apply = useCallback((res: LoadResult) => {
     setSources(res.sources);
     setDays(res.days);
+    setExtras(res.extras);
     setError(res.error);
     setStatus(res.status);
   }, []);
@@ -122,7 +144,7 @@ export function HealthProvider({ children }: { children: ReactNode }) {
   const results = useMemo(() => (days.length ? scoreHistory(days, effective) : []), [days, effective]);
   const directive = useMemo(() => (days.length ? coach(days, results, effective) : null), [days, results, effective]);
 
-  const value: HealthState = { status, error, settings: effective, sources, days, results, directive, refresh, updateSettings };
+  const value: HealthState = { status, error, settings: effective, sources, days, extras, results, directive, refresh, updateSettings };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

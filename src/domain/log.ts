@@ -1,0 +1,187 @@
+/**
+ * Things the user logs inside Telic (as opposed to RawHealthData, which is
+ * read from Apple Health). Pure data: these shapes are stored on the phone,
+ * synced to the backend as JSON, and read by the coach.
+ */
+import type { DayKey } from './types';
+
+export type WeightUnit = 'lb' | 'kg';
+export type Sex = 'male' | 'female';
+export type Goal = 'lose' | 'maintain' | 'gain';
+export type Intensity = 'gentle' | 'steady' | 'push';
+export type TrainingFocus = 'lifting' | 'running' | 'hybrid' | 'general';
+export type ActivityLevel = 'low' | 'moderate' | 'high';
+
+export interface Profile {
+  readonly sex: Sex | null;
+  readonly birthYear: number | null;
+  readonly heightCm: number | null;
+  /** Latest body weight. Apple Health body mass overrides this when newer. */
+  readonly weightKg: number | null;
+  readonly targetWeightKg: number | null;
+  readonly goal: Goal;
+  readonly intensity: Intensity;
+  readonly focus: TrainingFocus;
+  readonly activity: ActivityLevel;
+  readonly weightUnit: WeightUnit;
+  /** "HH:MM" local. Null = infer from recent workouts. */
+  readonly workoutTime: string | null;
+  /** Coach notifications per day, 0-3. */
+  readonly notificationsPerDay: number;
+  readonly waterTargetMl: number;
+}
+
+export const DEFAULT_PROFILE: Profile = {
+  sex: null,
+  birthYear: null,
+  heightCm: null,
+  weightKg: null,
+  targetWeightKg: null,
+  goal: 'maintain',
+  intensity: 'steady',
+  focus: 'general',
+  activity: 'moderate',
+  weightUnit: 'lb',
+  workoutTime: null,
+  notificationsPerDay: 2,
+  waterTargetMl: 2500,
+};
+
+export type FoodSource = 'search' | 'barcode' | 'recent' | 'quick';
+
+/** Per-serving nutrition. Null macros mean the database did not say. */
+export interface Nutrients {
+  readonly kcal: number;
+  readonly proteinG: number | null;
+  readonly carbsG: number | null;
+  readonly fatG: number | null;
+}
+
+/** A food as it comes from search, a barcode or the user's own quick add. */
+export interface FoodItem {
+  /** Stable key for recents: barcode, database id or "quick:<name>". */
+  readonly key: string;
+  readonly name: string;
+  readonly brand: string | null;
+  readonly servingLabel: string;
+  readonly perServing: Nutrients;
+  readonly barcode: string | null;
+}
+
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+export interface FoodEntry {
+  readonly id: string;
+  readonly day: DayKey;
+  readonly at: string; // ISO
+  readonly meal: Meal;
+  readonly item: FoodItem;
+  /** Number of servings. */
+  readonly quantity: number;
+  readonly source: FoodSource;
+}
+
+export type WorkoutKind = 'lift' | 'run' | 'mobility';
+
+export interface LiftSet {
+  readonly weightKg: number | null;
+  readonly reps: number | null;
+  readonly done: boolean;
+}
+
+export interface LiftExercise {
+  readonly name: string;
+  readonly sets: readonly LiftSet[];
+}
+
+export interface RunLog {
+  readonly distanceKm: number | null;
+  /** Moving time in seconds; null = use the session's clock. */
+  readonly durationSec: number | null;
+}
+
+export interface MobilityProgress {
+  readonly routineId: string;
+  /** Indices of steps completed. */
+  readonly done: readonly number[];
+}
+
+export interface WorkoutSession {
+  readonly id: string;
+  readonly kind: WorkoutKind;
+  readonly title: string;
+  /** Local day the session started on. */
+  readonly day: DayKey;
+  readonly startedAt: string; // ISO
+  readonly endedAt: string | null;
+  readonly exercises: readonly LiftExercise[];
+  readonly run: RunLog | null;
+  readonly mobility: MobilityProgress | null;
+  readonly notes: string;
+}
+
+export interface RecoveryCheck {
+  readonly day: DayKey;
+  /** When the user opened the recovery glance, ISO. */
+  readonly viewedAt: string | null;
+  /** 1 (rough) to 5 (great). */
+  readonly feel: number | null;
+  readonly waterMl: number;
+}
+
+/** What the coach has learned by asking. Null = not asked yet. */
+export interface CoachPrefs {
+  /** After a skipped planned workout: make it up, or adjust the week. */
+  readonly onSkippedWorkout: 'push' | 'adjust' | null;
+  /** After going over the calorie target: tighten tomorrow, or let it go. */
+  readonly onMissedFood: 'tighten' | 'let-go' | null;
+  /** Question ids the user dismissed with "ask me later", with the day. */
+  readonly snoozed: Readonly<Record<string, DayKey>>;
+}
+
+export const DEFAULT_PREFS: CoachPrefs = { onSkippedWorkout: null, onMissedFood: null, snoozed: {} };
+
+export const KG_PER_LB = 0.45359237;
+export const toKg = (v: number, unit: WeightUnit) => (unit === 'kg' ? v : v * KG_PER_LB);
+export const fromKg = (kg: number, unit: WeightUnit) => (unit === 'kg' ? kg : kg / KG_PER_LB);
+
+/** Totals for one serving times quantity. */
+export function entryNutrients(e: Pick<FoodEntry, 'item' | 'quantity'>): Nutrients {
+  const q = e.quantity;
+  const n = e.item.perServing;
+  const m = (x: number | null) => (x === null ? null : x * q);
+  return { kcal: n.kcal * q, proteinG: m(n.proteinG), carbsG: m(n.carbsG), fatG: m(n.fatG) };
+}
+
+export interface DayFood {
+  readonly kcal: number;
+  readonly proteinG: number;
+  readonly carbsG: number;
+  readonly fatG: number;
+  readonly entries: number;
+}
+
+export function sumFood(entries: readonly FoodEntry[]): DayFood {
+  return entries.reduce<DayFood>(
+    (acc, e) => {
+      const n = entryNutrients(e);
+      return {
+        kcal: acc.kcal + n.kcal,
+        proteinG: acc.proteinG + (n.proteinG ?? 0),
+        carbsG: acc.carbsG + (n.carbsG ?? 0),
+        fatG: acc.fatG + (n.fatG ?? 0),
+        entries: acc.entries + 1,
+      };
+    },
+    { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, entries: 0 },
+  );
+}
+
+/** Meal slot from local time: before 10:30 breakfast, before 15:00 lunch, after 17:00 dinner. */
+export function mealFor(at: Date): Meal {
+  const m = at.getHours() * 60 + at.getMinutes();
+  if (m < 10 * 60 + 30) return 'breakfast';
+  if (m < 15 * 60) return 'lunch';
+  if (m >= 17 * 60) return 'dinner';
+  return 'snack';
+}

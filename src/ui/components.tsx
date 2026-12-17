@@ -215,3 +215,83 @@ export function Button({
     </Pressable>
   );
 }
+
+/** Small rounded label for the Daily Call's reasons. Tone is shown in words too, never colour alone. */
+export function Chip({ label, tone = 'neutral' }: { label: string; tone?: 'good' | 'neutral' | 'watch' }) {
+  const p = usePalette();
+  const color = tone === 'good' ? p.band.push : tone === 'watch' ? p.band.recover : p.muted;
+  return (
+    <View
+      style={{
+        paddingVertical: 4,
+        paddingHorizontal: 10,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: p.hairline,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+      }}
+    >
+      {tone !== 'neutral' && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />}
+      <Text style={[type.small, { color: p.ink }]}>{label}</Text>
+    </View>
+  );
+}
+
+export function Divider() {
+  const p = usePalette();
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: p.hairline, marginVertical: space.xs }} />;
+}
+
+/** One-of-N picker. Options are short words. */
+export function Segmented<T extends string | number>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T | null;
+  options: readonly { label: string; value: T }[];
+  onChange: (v: T) => void;
+  label?: string;
+}) {
+  const p = usePalette();
+  return (
+    <View style={{ flexDirection: 'row', gap: space.xs, flexWrap: 'wrap' }} accessibilityLabel={label}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={String(o.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o.value)}
+            style={({ pressed }) => ({
+              paddingVertical: 8,
+              paddingHorizontal: 12,
+              borderRadius: 8,
+              borderWidth: 1,
+              borderColor: on ? p.ink : p.hairline,
+              backgroundColor: on ? p.ink : 'transparent',
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <Text style={[type.small, { color: on ? p.page : p.ink, fontWeight: '600' }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Thin progress bar with an optional target tick. Value and max in the same unit. */
+export function Meter({ value, max }: { value: number; max: number }) {
+  const p = usePalette();
+  const pct = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  return (
+    <View style={{ height: 8, borderRadius: 4, backgroundColor: p.track, overflow: 'hidden' }}>
+      <View style={{ width: `${pct * 100}%`, height: 8, backgroundColor: p.bar }} />
+    </View>
+  );
+}

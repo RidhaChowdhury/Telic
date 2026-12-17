@@ -10,11 +10,16 @@ import type { DailyTotal, RawHealthData } from '@/domain/types';
  * - Steps: each source already gives de-duplicated daily totals, so take the
  *   larger value per day rather than adding.
  * - Workouts: drop near-duplicates (same activity, start within 2 minutes).
+ * - Body mass: concatenated and sorted; the newest reading wins.
  */
+function maxPerDay(totals: readonly DailyTotal[]): DailyTotal[] {
+  const byDay = new Map<string, number>();
+  for (const t of totals) byDay.set(t.day, Math.max(byDay.get(t.day) ?? 0, t.value));
+  return [...byDay].map(([day, value]) => ({ day, value }));
+}
+
 export function mergeRaw(parts: readonly RawHealthData[]): RawHealthData {
-  const stepsByDay = new Map<string, number>();
-  for (const t of parts.flatMap((p) => p.steps)) stepsByDay.set(t.day, Math.max(stepsByDay.get(t.day) ?? 0, t.value));
-  const steps: DailyTotal[] = [...stepsByDay].map(([day, value]) => ({ day, value }));
+  const steps = maxPerDay(parts.flatMap((p) => p.steps));
 
   const workouts = parts
     .flatMap((p) => p.workouts)
@@ -30,5 +35,9 @@ export function mergeRaw(parts: readonly RawHealthData[]): RawHealthData {
     sleep: parts.flatMap((p) => p.sleep),
     steps,
     workouts,
+    bodyMassKg: parts.flatMap((p) => p.bodyMassKg ?? []).sort((a, b) => a.at.getTime() - b.at.getTime()),
+    // Food totals: same rule as steps, larger value per day, never added.
+    dietaryKcal: maxPerDay(parts.flatMap((p) => p.dietaryKcal ?? [])),
+    dietaryProteinG: maxPerDay(parts.flatMap((p) => p.dietaryProteinG ?? [])),
   };
 }
