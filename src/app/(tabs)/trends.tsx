@@ -3,7 +3,10 @@ import { Text, View } from 'react-native';
 import { median } from '@/domain/baseline';
 import { formatDuration } from '@/domain/dates';
 import { BANDS } from '@/domain/score';
+import { sessionMinutes } from '@/domain/workout';
 import { useHealth } from '@/state/HealthContext';
+import { useLog } from '@/state/LogContext';
+import { eatenOn } from '@/state/useToday';
 import { BarChart } from '@/ui/BarChart';
 import { Card, Label, Screen } from '@/ui/components';
 import { space, type, usePalette } from '@/ui/theme';
@@ -20,7 +23,8 @@ function range(values: number[], floorPad: number): { min: number; max: number }
 
 export default function Trends() {
   const p = usePalette();
-  const { days, results, settings, refresh, status } = useHealth();
+  const { days, results, settings, refresh, status, extras } = useHealth();
+  const { state } = useLog();
   const d = days.slice(-WINDOW);
   const r = results.slice(-WINDOW);
 
@@ -35,6 +39,17 @@ export default function Trends() {
   const hrvVals = d.flatMap((x) => (x.hrv ? [x.hrv] : []));
   const rhrVals = d.flatMap((x) => (x.restingHr ? [x.restingHr] : []));
   const scored = r.flatMap((x) => (x.score !== null ? [x.score] : []));
+  const food = d.map((x) => {
+    const e = eatenOn(state, extras, x.day);
+    return { day: x.day, value: e.source === 'none' ? null : e.kcal };
+  });
+  const foodVals = food.flatMap((x) => (x.value !== null ? [x.value] : []));
+  const training = d.map((x) => ({
+    day: x.day,
+    value:
+      x.workoutMin +
+      state.sessions.filter((s) => s.day === x.day && s.endedAt).reduce((a, s) => a + sessionMinutes(s), 0),
+  }));
 
   return (
     <Screen onRefresh={refresh} refreshing={status === 'loading'}>
@@ -101,6 +116,34 @@ export default function Trends() {
             references={[{ value: settings.sleepNeedMin, label: `Target ${Math.round(settings.sleepNeedMin / 6) / 10}h` }]}
             accessibilityLabel="Hours asleep by night"
           />
+        </Card>
+      </View>
+
+      <View style={{ gap: space.s }}>
+        <Label>Training</Label>
+        <Card>
+          <BarChart
+            data={training}
+            min={0}
+            max={Math.max(60, ...training.map((x) => x.value))}
+            format={(v) => `${Math.round(v)} min`}
+            accessibilityLabel="Training minutes by day, Apple Health workouts and Telic sessions"
+          />
+        </Card>
+      </View>
+
+      <View style={{ gap: space.s }}>
+        <Label>Food</Label>
+        <Card>
+          <BarChart
+            data={food}
+            min={0}
+            max={Math.max(2500, ...foodVals)}
+            format={(v) => `${Math.round(v).toLocaleString('en-US')} kcal`}
+            references={foodVals.length ? [{ value: median(foodVals), label: `Med. ${Math.round(median(foodVals))}` }] : []}
+            accessibilityLabel="Calories logged by day"
+          />
+          {foodVals.length === 0 && <Text style={[type.small, { color: p.muted }]}>Log food to see it here.</Text>}
         </Card>
       </View>
     </Screen>

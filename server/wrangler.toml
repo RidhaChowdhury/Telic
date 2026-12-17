@@ -1,0 +1,15 @@
+# Telic backend: Cloudflare Workers + D1 (free tier).
+# Not deployed. To deploy (needs a Cloudflare account; free plan is enough):
+#   cd server
+#   npx wrangler d1 create telic        # paste the printed database_id below
+#   npx wrangler d1 execute telic --remote --file=schema.sql
+#   npx wrangler deploy
+# Then set EXPO_PUBLIC_API_URL to the printed workers.dev URL and rebuild the app.
+name = "telic-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "telic"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"

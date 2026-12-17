@@ -1,12 +1,14 @@
-# Margin
+# Telic
 
-Daily recovery score and blunt training calls from Apple Health data. iOS, Expo SDK 58, TypeScript.
+One daily call on what to train and how much to eat, built from Apple Health and what you log. iPhone, Expo SDK 58, TypeScript. Telic means "aimed at an end": every screen points at your goal.
 
-- **Today:** recovery score (0-100), band (Push / Maintain / Recover), the day's call, and the inputs behind it.
-- **Trends:** 28 days of recovery, overnight HRV, resting HR and sleep.
-- **Settings:** sleep target, data sources, demo data, how the score works.
+- **Today:** the Daily Call (recovery score, today's session, food target and why), plus one second card picked for the moment (resume a workout, rate how you feel, food so far) and at most one coach question.
+- **Loggers:** recovery glance with water, food (search, barcode scan, recents, quick add), workout companion for lifting (sets, rest timer), runs (clock, distance, pace) and mobility (timed holds).
+- **Progress:** 28 days of recovery, HRV, resting HR, sleep, training minutes and food.
+- **Coach:** Pro pitch and a chat shell. Chat and purchases are not switched on yet.
+- **Settings:** profile and goal, coach intensity, plan (Free or Preview Pro), sleep target, data sources, demo data, backup.
 
-Scoring is documented in [docs/scoring.md](docs/scoring.md). The Google Health plan is in [docs/google-health.md](docs/google-health.md).
+The product spec is [docs/PRD.md](docs/PRD.md). Scoring is documented in [docs/scoring.md](docs/scoring.md). The Google Health plan is in [docs/google-health.md](docs/google-health.md).
 
 ## Stack
 
@@ -20,11 +22,29 @@ Scoring is documented in [docs/scoring.md](docs/scoring.md). The Google Health p
 ```
 src/
   app/          screens (Expo Router)
-  domain/       pure TS: sleep nights, daily metrics, baselines, score, coaching (unit tested)
-  data/         HealthSource interface; Apple Health, Google Health (stub), demo data, merge
-  state/        HealthProvider context, settings persistence
-  ui/           theme, components, bar chart
+  domain/       pure TS: score, daily plan, food targets and guardrails, workouts, second card, notifications policy, coach questions (unit tested)
+  data/         HealthSource interface; Apple Health, Google Health (stub), demo data, merge; Open Food Facts client; backend client
+  state/        HealthProvider, LogProvider (food, workouts, check-ins, outbox sync), settings persistence
+  ui/           theme, components, fields, food and profile pieces, bar chart
+server/         Cloudflare Worker + D1 backup API (not deployed)
 ```
+
+## Try v1
+
+```powershell
+npm install          # also adds expo-camera to package-lock.json
+npm test
+npm run typecheck
+npm run web          # quick look in the browser: Settings > Demo data, then Today
+```
+
+The web preview has no Apple Health and no barcode scanner. For the real thing on your iPhone you need a development build (`npm run build:dev`, see below), because the camera and HealthKit are native.
+
+What to try: set your profile in Settings, check the Daily Call on Today, log a meal from Food (search, scan or quick add), start a lifting session from Workout and tick a set to see the rest timer.
+
+### Backup server (optional)
+
+The app works fully offline. Without `EXPO_PUBLIC_API_URL` set, sync is off and everything stays on the phone. Deploy steps for the Worker are at the top of `server/wrangler.toml`; it needs a Cloudflare account and creates a D1 database.
 
 ## Local development (Windows)
 
@@ -41,7 +61,7 @@ HealthKit only runs inside a development build on a real iPhone (the simulator h
 
 Steps marked **Apple** use your Apple Developer account.
 
-1. **Pick the bundle ID.** Edit `IOS_BUNDLE_ID` in `app.config.ts` (e.g. `com.yourname.margin`). It must be globally unique and becomes permanent once the App Store Connect record exists.
+1. **Pick the bundle ID.** Edit `IOS_BUNDLE_ID` in `app.config.ts` (it is a placeholder, `com.telicapp.ios`, right now). It must be globally unique and becomes permanent once the App Store Connect record exists.
 2. **Expo account:** `npx eas-cli@latest login`
 3. **Link the project:** `npx eas-cli@latest init`, then paste the printed project ID into `EAS_PROJECT_ID` in `app.config.ts`.
 4. **Apple: register your iPhone** for internal builds: `npx eas-cli@latest device:create` (open the link on the phone, install the profile). New registrations can take a while to propagate on new memberships.
@@ -54,7 +74,7 @@ npm run build:dev      # Apple: EAS signs with your account on first run, enable
 
 Install from the link or QR code EAS prints. Then run `npm start` on your PC and open the dev build on the phone (same Wi-Fi, or `npx expo start --tunnel`). JS changes reload live; rebuild only when native config or native packages change.
 
-On first launch iOS shows the Health permission sheet. Turn everything on. If you deny something, change it later in the Health app: Sharing > Apps > Margin.
+On first launch iOS shows the Health permission sheet. Turn everything on. If you deny something, change it later in the Health app: Sharing > Apps > Telic.
 
 ## TestFlight
 
@@ -73,4 +93,4 @@ To avoid Apple ID prompts in future, let EAS create an App Store Connect API key
 
 - Replace the placeholder Expo icon and splash in `assets/`.
 - A privacy policy URL (required for apps using HealthKit) and App Privacy answers in App Store Connect.
-- HealthKit apps may not use health data for advertising or share it with third parties; Margin keeps everything on the device.
+- HealthKit apps may not use health data for advertising or share it with third parties; Telic keeps health data on the device unless you turn on the backup server. Food search sends the search text or barcode to Open Food Facts.

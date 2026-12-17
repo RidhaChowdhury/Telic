@@ -1,0 +1,51 @@
+import { DEFAULT_PROFILE, type FoodItem } from '@/domain/log';
+
+import { EMPTY_LOG, hydrate, logReducer, pendingChanges, recentFoods, type LogState } from '../logStore';
+
+const item = (key: string, kcal = 100): FoodItem => ({
+  key,
+  name: key,
+  brand: null,
+  servingLabel: '1 serving',
+  perServing: { kcal, proteinG: 10, carbsG: null, fatG: null },
+  barcode: null,
+});
+
+const add = (s: LogState, id: string, key: string, at: string) =>
+  logReducer(s, { type: 'food/add', entry: { id, day: at.slice(0, 10), at, meal: 'lunch', item: item(key), quantity: 1, source: 'search' } });
+
+describe('log store', () => {
+  it('queues every change for sync and keeps a change made mid-sync', () => {
+    let s = add(EMPTY_LOG, 'a', 'oats', '2026-12-16T08:00:00Z');
+    const sent = { ...s.outbox };
+    s = logReducer(s, { type: 'profile', patch: { goal: 'lose' } });
+    // The food entry is edited again (here: removed) before the server answers.
+    s = logReducer(s, { type: 'food/remove', id: 'a' });
+    s = logReducer(s, { type: 'synced', sent, at: '2026-12-16T08:01:00Z' });
+    expect(Object.keys(s.outbox).sort()).toEqual(['food:a', 'profile']);
+    const del = pendingChanges(s).find((c) => c.id === 'food:a');
+    expect(del?.deleted).toBe(true);
+  });
+
+  it('lists recent foods newest first without duplicates', () => {
+    let s = add(EMPTY_LOG, 'a', 'oats', '2026-12-15T08:00:00Z');
+    s = add(s, 'b', 'eggs', '2026-12-16T08:00:00Z');
+    s = add(s, 'c', 'oats', '2026-12-16T09:00:00Z');
+    expect(recentFoods(s).map((f) => f.key)).toEqual(['oats', 'eggs']);
+  });
+
+  it('keeps one recovery check per day', () => {
+    let s = logReducer(EMPTY_LOG, { type: 'check/put', check: { day: '2026-12-16', viewedAt: null, feel: 2, waterMl: 0 } });
+    s = logReducer(s, { type: 'check/put', check: { day: '2026-12-16', viewedAt: null, feel: 4, waterMl: 250 } });
+    expect(s.checks.length).toBe(1);
+    expect(s.checks[0]?.feel).toBe(4);
+  });
+
+  it('fills fields missing from older saved state', () => {
+    const s = hydrate({ profile: { goal: 'gain' }, outbox: ['old'] });
+    expect(s.profile.goal).toBe('gain');
+    expect(s.profile.weightUnit).toBe(DEFAULT_PROFILE.weightUnit);
+    expect(s.outbox).toEqual({});
+    expect(hydrate(null)).toEqual(EMPTY_LOG);
+  });
+});

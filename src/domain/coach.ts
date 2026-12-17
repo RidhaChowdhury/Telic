@@ -61,7 +61,7 @@ function callFor(r: RecoveryResult): Pick<Directive, 'call' | 'training'> {
   }
   switch (r.band) {
     case 'push':
-      return { call: 'Go hard today.', training: 'You are recovered. Do the hardest session of your week. Do not waste this.' };
+      return { call: 'Go hard today.', training: 'You are recovered. Good day for the hardest session of your week.' };
     case 'maintain':
       return { call: 'Train, but cap it.', training: 'Zone 2 or technique work, 60 minutes max. No intervals, no max lifts.' };
     case 'recover':
@@ -144,7 +144,7 @@ export function coach(history: readonly DayMetrics[], results: readonly Recovery
     lines.push({
       id: 'idle',
       priority: 'info',
-      text: 'No workouts logged in 3 days and you are fully recovered. No excuse today.',
+      text: 'No workouts in 3 days and you are fully recovered. Good day to get one in.',
     });
   }
 

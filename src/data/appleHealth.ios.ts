@@ -19,8 +19,11 @@ const RHR = 'HKQuantityTypeIdentifierRestingHeartRate';
 const STEPS = 'HKQuantityTypeIdentifierStepCount';
 const SLEEP = 'HKCategoryTypeIdentifierSleepAnalysis';
 const WORKOUT = 'HKWorkoutTypeIdentifier';
+const BODY_MASS = 'HKQuantityTypeIdentifierBodyMass';
+const DIET_KCAL = 'HKQuantityTypeIdentifierDietaryEnergyConsumed';
+const DIET_PROTEIN = 'HKQuantityTypeIdentifierDietaryProtein';
 
-const READ_TYPES = [HRV, RHR, STEPS, SLEEP, WORKOUT] as const;
+const READ_TYPES = [HRV, RHR, STEPS, SLEEP, WORKOUT, BODY_MASS, DIET_KCAL, DIET_PROTEIN] as const;
 
 const SLEEP_STAGE: Record<number, SleepStage> = {
   [CategoryValueSleepAnalysis.inBed]: 'inBed',
@@ -39,6 +42,14 @@ function activityName(type: number): string {
     .toLowerCase()
     .trim();
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+function toKm(q: { quantity: number; unit: string } | undefined): number | null {
+  if (!q) return null;
+  if (q.unit === 'km') return q.quantity;
+  if (q.unit === 'mi') return q.quantity * 1.609344;
+  if (q.unit === 'm') return q.quantity / 1000;
+  return null;
 }
 
 function toMinutes(q: { quantity: number; unit: string } | undefined): number {
@@ -63,7 +74,7 @@ export class AppleHealthSource implements HealthSource {
   async fetch({ start, end }: DateRange): Promise<RawHealthData> {
     const filter = { date: { startDate: start, endDate: end } };
 
-    const [hrvRaw, rhrRaw, sleepRaw, stepsRaw, workoutsRaw] = await Promise.all([
+    const [hrvRaw, rhrRaw, sleepRaw, stepsRaw, workoutsRaw, massRaw, kcalRaw, proteinRaw] = await Promise.all([
       queryQuantitySamples(HRV, { limit: 0, ascending: true, unit: 'ms', filter }),
       queryQuantitySamples(RHR, { limit: 0, ascending: true, unit: 'count/min', filter }),
       queryCategorySamples(SLEEP, { limit: 0, ascending: true, filter }),
@@ -71,6 +82,10 @@ export class AppleHealthSource implements HealthSource {
       // synced apps, which summing raw samples would not.
       queryStatisticsCollectionForQuantity(STEPS, ['cumulativeSum'], start, { day: 1 }, { unit: 'count', filter }),
       queryWorkoutSamples({ limit: 0, ascending: true, filter }),
+      queryQuantitySamples(BODY_MASS, { limit: 0, ascending: true, unit: 'kg', filter }),
+      // Food logged in other apps: daily sums, de-duplicated by HealthKit like steps.
+      queryStatisticsCollectionForQuantity(DIET_KCAL, ['cumulativeSum'], start, { day: 1 }, { unit: 'kcal', filter }),
+      queryStatisticsCollectionForQuantity(DIET_PROTEIN, ['cumulativeSum'], start, { day: 1 }, { unit: 'g', filter }),
     ]);
 
     const toSample = (s: { startDate: Date; quantity: number; sourceRevision?: { source?: { name?: string } } }): Sample => ({
@@ -86,9 +101,14 @@ export class AppleHealthSource implements HealthSource {
         : [];
     });
 
-    const steps: DailyTotal[] = stepsRaw.flatMap((r) =>
-      r.startDate && r.sumQuantity ? [{ day: dayKey(r.startDate), value: Math.round(r.sumQuantity.quantity) }] : [],
-    );
+    type Stat = { startDate?: Date; sumQuantity?: { quantity: number } };
+    const daily = (rows: readonly Stat[]): DailyTotal[] =>
+      rows.flatMap((r) =>
+        r.startDate && r.sumQuantity && r.sumQuantity.quantity > 0
+          ? [{ day: dayKey(r.startDate), value: Math.round(r.sumQuantity.quantity) }]
+          : [],
+      );
+    const steps = daily(stepsRaw);
 
     const workouts: Workout[] = workoutsRaw.map((w) => ({
       start: w.startDate,
@@ -96,9 +116,19 @@ export class AppleHealthSource implements HealthSource {
       activity: activityName(w.workoutActivityType),
       durationMin: toMinutes(w.duration),
       energyKcal: w.totalEnergyBurned?.quantity ?? null,
+      distanceKm: toKm(w.totalDistance),
       sourceName: w.sourceRevision?.source?.name ?? 'Unknown',
     }));
 
-    return { hrv: hrvRaw.map(toSample), restingHr: rhrRaw.map(toSample), sleep, steps, workouts };
+    return {
+      hrv: hrvRaw.map(toSample),
+      restingHr: rhrRaw.map(toSample),
+      sleep,
+      steps,
+      workouts,
+      bodyMassKg: massRaw.map(toSample),
+      dietaryKcal: daily(kcalRaw),
+      dietaryProteinG: daily(proteinRaw),
+    };
   }
 }

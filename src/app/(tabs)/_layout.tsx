@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 
 import { usePalette } from '@/ui/theme';
 
-/** Text-only tab bar: three destinations, no icon set to maintain. */
+/** Text-only tab bar: four destinations, no icon set to maintain. */
 export default function TabsLayout() {
   const p = usePalette();
   return (
@@ -19,7 +19,8 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Today' }} />
-      <Tabs.Screen name="trends" options={{ title: 'Trends' }} />
+      <Tabs.Screen name="trends" options={{ title: 'Progress' }} />
+      <Tabs.Screen name="coach" options={{ title: 'Coach' }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>
   );

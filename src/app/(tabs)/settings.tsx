@@ -2,8 +2,11 @@ import { Linking, Platform, Pressable, Switch, Text, View } from 'react-native';
 
 import { formatDuration } from '@/domain/dates';
 import { BANDS, WEIGHTS } from '@/domain/score';
+import { backendConfigured } from '@/data/api';
 import { useHealth } from '@/state/HealthContext';
-import { Card, Label, MetricRow, Screen } from '@/ui/components';
+import { useLog } from '@/state/LogContext';
+import { Card, Label, MetricRow, Screen, Segmented } from '@/ui/components';
+import { ProfileSettings } from '@/ui/profile';
 import { space, type, usePalette } from '@/ui/theme';
 
 const STEP = 15;
@@ -42,12 +45,15 @@ function Stepper({ value, onChange }: { value: number; onChange: (v: number) => 
 
 export default function SettingsScreen() {
   const p = usePalette();
-  const { settings, updateSettings, sources } = useHealth();
+  const { settings, updateSettings, sources, extras } = useHealth();
+  const { state, updateProfile, setEntitlement, syncError } = useLog();
   const appleConnected = sources.some((s) => s.id === 'apple-health');
 
   return (
     <Screen>
       <Text style={[type.title, { color: p.ink }]}>Settings</Text>
+
+      <ProfileSettings profile={state.profile} healthWeightKg={extras.latestWeight?.kg ?? null} onChange={updateProfile} />
 
       <View style={{ gap: space.s }}>
         <Label>Sleep target</Label>
@@ -69,7 +75,7 @@ export default function SettingsScreen() {
             label="Apple Health"
             textValue
             value={settings.useDemoData ? 'Paused' : appleConnected ? 'On' : Platform.OS === 'ios' ? 'Off' : 'iOS only'}
-            detail="HRV, resting HR, sleep, steps, workouts. Read only."
+            detail="HRV, resting HR, sleep, steps, workouts, weight, and food logged in other apps. Read only."
           />
           <MetricRow
             label="Google Health"
@@ -84,10 +90,45 @@ export default function SettingsScreen() {
           {Platform.OS === 'ios' && (
             <Pressable onPress={() => Linking.openURL('x-apple-health://')} accessibilityRole="link">
               <Text style={[type.small, { color: p.muted, textDecorationLine: 'underline', paddingTop: space.s }]}>
-                Change permissions in the Health app: Sharing, Apps, Margin.
+                Change permissions in the Health app: Sharing, Apps, Telic.
               </Text>
             </Pressable>
           )}
+        </Card>
+      </View>
+
+      <View style={{ gap: space.s }}>
+        <Label>Plan</Label>
+        <Card>
+          <Segmented
+            label="Plan preview"
+            value={state.entitlement}
+            options={[
+              { label: 'Free', value: 'free' },
+              { label: 'Preview Pro', value: 'pro' },
+            ]}
+            onChange={setEntitlement}
+          />
+          <Text style={[type.small, { color: p.muted }]}>
+            Purchases are not built yet. This switch only shows what Pro screens look like on this phone.
+          </Text>
+        </Card>
+      </View>
+
+      <View style={{ gap: space.s }}>
+        <Label>Backup</Label>
+        <Card>
+          <MetricRow
+            label="Telic server"
+            textValue
+            value={backendConfigured() ? (syncError ? 'Error' : 'On') : 'Off'}
+            detail={
+              backendConfigured()
+                ? syncError ?? (state.lastSyncAt ? `Last backup ${new Date(state.lastSyncAt).toLocaleString('en-US')}` : 'Not backed up yet')
+                : 'Everything is saved on this phone. Server backup is not deployed yet.'
+            }
+            last
+          />
         </Card>
       </View>
 
@@ -119,7 +160,7 @@ export default function SettingsScreen() {
             missing, the others are re-weighted and the score is marked partial. HRV and resting HR need 7 days of history.
           </Text>
           <Text style={[type.small, { color: p.muted }]}>
-            Not medical advice. Margin is a training tool, not a diagnostic device.
+            Not medical advice. Telic is a training tool, not a diagnostic device.
           </Text>
         </Card>
       </View>

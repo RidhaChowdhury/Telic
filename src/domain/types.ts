@@ -37,6 +37,8 @@ export interface Workout {
   readonly activity: string;
   readonly durationMin: number;
   readonly energyKcal: number | null;
+  /** Running and walking workouts only. */
+  readonly distanceKm?: number | null;
   readonly sourceName: string;
 }
 
@@ -47,6 +49,11 @@ export interface RawHealthData {
   /** Already de-duplicated across devices by the source (HealthKit statistics do this). */
   readonly steps: readonly DailyTotal[];
   readonly workouts: readonly Workout[];
+  /** Body weight readings, kg (smart scales, manual entries). Optional: older sources omit it. */
+  readonly bodyMassKg?: readonly Sample[];
+  /** Calories and protein logged by other apps (MyFitnessPal, MacroFactor) into Apple Health. */
+  readonly dietaryKcal?: readonly DailyTotal[];
+  readonly dietaryProteinG?: readonly DailyTotal[];
 }
 
 export const EMPTY_RAW: RawHealthData = { hrv: [], restingHr: [], sleep: [], steps: [], workouts: [] };

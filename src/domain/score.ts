@@ -2,7 +2,7 @@ import { BASELINE_WINDOW_DAYS, HRV_MIN_SPREAD_LN, RHR_MIN_SPREAD_BPM, robustBase
 import type { Band, ComponentKey, ComponentResult, DayMetrics, RecoveryResult, Settings } from './types';
 
 /**
- * Margin recovery score, 0-100.
+ * Telic recovery score, 0-100.
  *
  *   HRV         45%   overnight SDNN vs your 30-day baseline, log scale
  *   Resting HR  25%   vs your 30-day baseline, lower is better
