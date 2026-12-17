@@ -1,5 +1,7 @@
 import { media } from '@tamagui/config/v6-base';
-import { createFont, createTamagui, createTokens } from 'tamagui';
+// From core, not 'tamagui': the 'tamagui' wrapper throws in development unless radius
+// and zIndex reuse size's key names, and these tokens use their own names on purpose.
+import { createFont, createTamagui, createTokens } from '@tamagui/core';
 
 import { dark, light, radius, size, space, type, type Palette } from './tokens';
 
@@ -15,9 +17,10 @@ const tokens = createTokens({
     inkLight: light.ink,
     inkDark: dark.ink,
   },
-  space: { ...space, true: space.m },
-  size: { ...size, true: size.tap },
-  radius: { ...radius, true: radius.l },
+  // No `true` keys: Tamagui 3 reserves them (createTokens throws in development).
+  space,
+  size,
+  radius,
   zIndex: { 0: 0, 1: 100, 2: 200 },
 });
 
