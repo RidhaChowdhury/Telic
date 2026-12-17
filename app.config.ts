@@ -4,7 +4,7 @@ import type { ExpoConfig } from 'expo/config';
 // Connect record exists.
 const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.telic.ios';
 
-// Paste the ID that `eas init` prints. It can't write it here itself because this config is TypeScript.
+// After `npx eas-cli@latest init`, paste the project ID it prints here, e.g. "1234abcd-...". It cannot write it itself because this config is TypeScript.
 const EAS_PROJECT_ID: string | undefined = undefined;
 
 const config: ExpoConfig = {
