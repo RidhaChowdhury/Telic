@@ -2,15 +2,17 @@ import type { ExpoConfig } from 'expo/config';
 
 // Change IOS_BUNDLE_ID before your first EAS build. It must be unique across the
 // App Store and cannot be changed after the App Store Connect record exists.
-const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.marginhealth.app';
+const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.ridhachowdhury.telic';
 
 // Paste the ID that `eas init` prints. It can't write it here itself because this config is TypeScript.
-const EAS_PROJECT_ID: string | undefined = undefined;
+const EAS_PROJECT_ID: string | undefined = 'a44ae927-b016-4612-a9fb-815e2acf85fb';
 
 const config: ExpoConfig = {
   name: 'Margin',
-  slug: 'margin',
-  scheme: 'margin',
+  // The Expo account that owns the EAS project (you also have access to other accounts).
+  owner: 'ridhachowdhury',
+  slug: 'telic',
+  scheme: 'telic',
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
