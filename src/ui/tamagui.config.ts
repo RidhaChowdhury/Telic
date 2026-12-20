@@ -15,19 +15,26 @@ const tokens = createTokens({
     inkLight: light.ink,
     inkDark: dark.ink,
   },
-  space: { ...space, true: space.m },
-  size: { ...size, true: size.tap },
-  radius: { ...radius, true: radius.l },
+  // No `true` keys: Tamagui 3 reserves them (dev builds throw on them, release builds mis-resolve).
+  space,
+  size,
+  radius,
   zIndex: { 0: 0, 1: 100, 2: 200 },
 });
 
 const system = 'System';
 const body = createFont({
   family: system,
-  size: { small: type.small.fontSize, body: type.body.fontSize, value: type.value.fontSize, title: type.title.fontSize, true: type.body.fontSize },
-  lineHeight: { small: type.small.lineHeight, body: type.body.lineHeight, true: type.body.lineHeight },
-  weight: { regular: '400', strong: '600', true: '400' },
-  letterSpacing: { title: type.title.letterSpacing, h2: type.h2.letterSpacing, true: 0 },
+  size: {
+    small: type.small.fontSize,
+    body: type.body.fontSize,
+    value: type.value.fontSize,
+    title: type.title.fontSize,
+    largeTitle: type.largeTitle.fontSize,
+  },
+  lineHeight: { small: type.small.lineHeight, body: type.body.lineHeight },
+  weight: { regular: '400', strong: '600', bold: '700' },
+  letterSpacing: { title: type.title.letterSpacing, none: 0 },
 });
 
 /** Telic names first, then the standard keys Tamagui components read. */
@@ -74,4 +81,3 @@ declare module 'tamagui' {
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   interface TamaguiCustomConfig extends AppConfig {}
 }
-

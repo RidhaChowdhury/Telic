@@ -25,17 +25,34 @@ export const Card = styled(YStack, {
 export const Section = styled(YStack, { gap: 's' });
 
 const TEXT = {
+  // Every variant states its line height and letter spacing, so nothing falls back to font-token defaults.
   largeTitle: {
     fontSize: type.largeTitle.fontSize,
+    lineHeight: type.largeTitle.lineHeight,
     fontWeight: type.largeTitle.fontWeight,
     letterSpacing: type.largeTitle.letterSpacing,
   },
-  title: { fontSize: type.title.fontSize, fontWeight: type.title.fontWeight, letterSpacing: type.title.letterSpacing },
-  label: { fontSize: type.h2.fontSize, fontWeight: type.h2.fontWeight },
-  body: { fontSize: type.body.fontSize, lineHeight: type.body.lineHeight },
-  strong: { fontSize: type.bodyStrong.fontSize, lineHeight: type.bodyStrong.lineHeight, fontWeight: type.bodyStrong.fontWeight },
-  small: { fontSize: type.small.fontSize, lineHeight: type.small.lineHeight },
-  value: { fontSize: type.value.fontSize, fontWeight: type.value.fontWeight },
+  title: {
+    fontSize: type.title.fontSize,
+    lineHeight: type.title.lineHeight,
+    fontWeight: type.title.fontWeight,
+    letterSpacing: type.title.letterSpacing,
+  },
+  label: { fontSize: type.h2.fontSize, lineHeight: type.h2.lineHeight, fontWeight: type.h2.fontWeight, letterSpacing: 0 },
+  body: { fontSize: type.body.fontSize, lineHeight: type.body.lineHeight, letterSpacing: 0 },
+  strong: {
+    fontSize: type.bodyStrong.fontSize,
+    lineHeight: type.bodyStrong.lineHeight,
+    fontWeight: type.bodyStrong.fontWeight,
+    letterSpacing: 0,
+  },
+  small: { fontSize: type.small.fontSize, lineHeight: type.small.lineHeight, letterSpacing: 0 },
+  value: {
+    fontSize: type.value.fontSize,
+    lineHeight: type.value.lineHeight,
+    fontWeight: type.value.fontWeight,
+    letterSpacing: 0,
+  },
 } as const;
 
 export type TextVariant = keyof typeof TEXT;
@@ -204,7 +221,14 @@ export function Button({
       })}
     >
       {icon ? <Icon icon={icon} color={primary ? 'page' : 'ink'} small /> : null}
-      <TText fontFamily="body" fontSize={type.bodyStrong.fontSize} fontWeight="600" color={primary ? 'page' : 'ink'}>
+      <TText
+        fontFamily="body"
+        fontSize={type.bodyStrong.fontSize}
+        lineHeight={type.bodyStrong.lineHeight}
+        fontWeight="600"
+        letterSpacing={0}
+        color={primary ? 'page' : 'ink'}
+      >
         {title}
       </TText>
     </Pressable>
@@ -244,7 +268,14 @@ export function Segmented<T extends string>({
               backgroundColor: on ? (t.card?.val as string) : 'transparent',
             }}
           >
-            <TText fontFamily="body" fontSize={type.small.fontSize + 1} fontWeight="600" color={on ? 'ink' : 'muted'}>
+            <TText
+              fontFamily="body"
+              fontSize={type.small.fontSize + 1}
+              lineHeight={type.small.lineHeight}
+              fontWeight="600"
+              letterSpacing={0}
+              color={on ? 'ink' : 'muted'}
+            >
               {o.label}
             </TText>
           </Pressable>
@@ -258,7 +289,7 @@ export function Segmented<T extends string>({
 export function BandPill({ band, label }: { band: 'push' | 'maintain' | 'recover'; label: string }) {
   return (
     <View backgroundColor={band} borderRadius="pill" paddingHorizontal={10} paddingVertical={3}>
-      <TText fontFamily="body" fontSize={12} fontWeight="700" color="page">
+      <TText fontFamily="body" fontSize={12} lineHeight={16} fontWeight="700" letterSpacing={0} color="page">
         {label}
       </TText>
     </View>
