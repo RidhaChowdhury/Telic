@@ -28,10 +28,20 @@ name: Slice 0, onboarding and every main screen
       visible: 'Health Access'
     commands:
       - tapOn: 'Select All.*'
-      - scrollUntilVisible:
-          element: 'Allow'
-          direction: DOWN
+      # The sheet reports Allow as visible before it is on screen, so swipe to the bottom first.
+      - swipe:
+          direction: UP
+          duration: 400
+      - swipe:
+          direction: UP
+          duration: 400
+      - swipe:
+          direction: UP
+          duration: 400
+      - waitForAnimationToEnd
+      - takeScreenshot: screens/02a-health-sheet-bottom
       - tapOn: 'Allow'
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'From Apple Health'
     timeout: 60000
