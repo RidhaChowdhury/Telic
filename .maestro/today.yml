@@ -1,0 +1,20 @@
+# Launches Telic on a fresh install and checks that the Today screen renders.
+appId: com.telic.ios
+name: Today screen renders
+---
+- launchApp:
+    clearState: true
+# The Apple Health permission sheet may appear on first launch. Decline it;
+# Today must still render without Health data.
+- runFlow:
+    when:
+      visible: "Don't Allow"
+    commands:
+      - tapOn: "Don't Allow"
+- extendedWaitUntil:
+    visible: 'Workout'
+    timeout: 30000
+- assertVisible: 'Recovery'
+- assertVisible: 'Food'
+- assertVisible: 'Today'
+- takeScreenshot: today

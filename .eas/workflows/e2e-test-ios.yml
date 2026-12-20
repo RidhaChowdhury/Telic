@@ -1,0 +1,31 @@
+# Builds a simulator version of Telic on Expo's servers (no Apple signing)
+# and runs the Maestro flows in .maestro on an iOS Simulator.
+# Run it by hand with:
+#   npx eas-cli@latest workflow:run .eas/workflows/e2e-test-ios.yml
+name: iOS simulator tests
+
+on:
+  push:
+    branches:
+      - main
+      - cloud-builds
+
+concurrency:
+  group: e2e-ios-${{ github.ref }}
+  cancel_in_progress: true
+
+jobs:
+  build_ios_simulator:
+    name: Build iOS simulator app
+    type: build
+    params:
+      platform: ios
+      profile: e2e-test
+
+  maestro_test:
+    name: Run Maestro flows
+    needs: [build_ios_simulator]
+    type: maestro
+    params:
+      build_id: ${{ needs.build_ios_simulator.outputs.build_id }}
+      flow_path: ['.maestro']
