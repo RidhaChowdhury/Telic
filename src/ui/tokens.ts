@@ -37,15 +37,18 @@ export type Palette = typeof light;
 
 export const space = { xs: 4, s: 8, m: 16, l: 24, xl: 40 } as const;
 
-export const radius = { s: 8, m: 10, l: 12, pill: 999 } as const;
+/** Look A (Dec 20): grouped white cards on warm paper, 14 pt corners, no borders. */
+export const radius = { s: 8, m: 10, l: 12, card: 14, pill: 999 } as const;
 
 /** Minimum touch target is 44 points (Apple HIG). Icons sit inside it. */
 export const size = { tap: 44, icon: 22, iconSmall: 18, tabBar: 56, logButton: 48 } as const;
 
 export const type = {
   hero: { fontSize: 96, fontWeight: '600', letterSpacing: -4, fontVariant: ['tabular-nums'] },
-  title: { fontSize: 28, fontWeight: '600', letterSpacing: -0.5 },
-  h2: { fontSize: 13, fontWeight: '600', letterSpacing: 1.2, textTransform: 'uppercase' },
+  largeTitle: { fontSize: 32, fontWeight: '700', letterSpacing: -0.5 },
+  title: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
+  /** Section and card labels: sentence case, never tracked capitals. */
+  h2: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
   body: { fontSize: 16, lineHeight: 22 },
   bodyStrong: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   small: { fontSize: 13, lineHeight: 18 },

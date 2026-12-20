@@ -42,15 +42,14 @@ export function Label({ children, style }: { children: ReactNode; style?: TextSt
   return <Text style={[type.h2, { color: p.muted }, style]}>{children}</Text>;
 }
 
-export function Card({ children }: { children: ReactNode }) {
+export function Card({ children, testID }: { children: ReactNode; testID?: string }) {
   const p = usePalette();
   return (
     <View
+      testID={testID}
       style={{
         backgroundColor: p.card,
-        borderRadius: 12,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: p.hairline,
+        borderRadius: 14,
         padding: space.m,
         gap: space.s,
       }}

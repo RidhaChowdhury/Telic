@@ -9,6 +9,7 @@ import { mergeRaw } from '@/data/merge';
 import { coach, type Directive } from '@/domain/coach';
 import { addDays, dayKey, startOfDay } from '@/domain/dates';
 import { buildDailyMetrics } from '@/domain/metrics';
+import { NO_CHARACTERISTICS, type HealthCharacteristics } from '@/domain/onboarding';
 import { scoreHistory } from '@/domain/score';
 import { DEFAULT_SETTINGS, type DailyTotal, type DayMetrics, type RecoveryResult, type Settings } from '@/domain/types';
 
@@ -31,16 +32,21 @@ export interface HealthExtras {
 const NO_EXTRAS: HealthExtras = { latestWeight: null, dietaryKcal: [], dietaryProteinG: [] };
 
 interface HealthState {
+  /** False until saved settings are read; screens that depend on onboarding wait for this only. */
+  settingsReady: boolean;
   status: Status;
   error: string | null;
   settings: Settings;
   sources: readonly HealthSource[];
   days: readonly DayMetrics[];
   extras: HealthExtras;
+  characteristics: HealthCharacteristics;
   results: readonly RecoveryResult[];
   directive: Directive | null;
   refresh: () => Promise<void>;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
+  /** Onboarding: shows the Health sheet, reads everything once, and keeps reading from then on. */
+  connectHealth: () => Promise<LoadResult>;
 }
 
 const Ctx = createContext<HealthState | null>(null);
@@ -56,19 +62,21 @@ async function activeSources(settings: Settings): Promise<HealthSource[]> {
   return candidates.filter((_, i) => available[i]);
 }
 
-interface LoadResult {
+export interface LoadResult {
   status: Status;
   error: string | null;
   sources: HealthSource[];
   days: DayMetrics[];
   extras: HealthExtras;
+  characteristics: HealthCharacteristics;
 }
 
 async function fetchAll(useDemoData: boolean): Promise<LoadResult> {
   let sources: HealthSource[] = [];
   try {
     sources = await activeSources({ ...DEFAULT_SETTINGS, useDemoData });
-    if (sources.length === 0) return { status: 'unavailable', error: null, sources, days: [], extras: NO_EXTRAS };
+    if (sources.length === 0)
+      return { status: 'unavailable', error: null, sources, days: [], extras: NO_EXTRAS, characteristics: NO_CHARACTERISTICS };
     // HealthKit only shows the permission sheet the first time; later calls return immediately.
     await Promise.all(sources.map((s) => s.requestAccess()));
     const today = dayKey(new Date());
@@ -82,9 +90,18 @@ async function fetchAll(useDemoData: boolean): Promise<LoadResult> {
       dietaryKcal: raw.dietaryKcal ?? [],
       dietaryProteinG: raw.dietaryProteinG ?? [],
     };
-    return { status: 'ready', error: null, sources, days: buildDailyMetrics(raw, from, today), extras };
+    const readers = sources.filter((s) => s.readCharacteristics);
+    const characteristics = readers.length ? await readers[0]!.readCharacteristics!() : NO_CHARACTERISTICS;
+    return { status: 'ready', error: null, sources, days: buildDailyMetrics(raw, from, today), extras, characteristics };
   } catch (e) {
-    return { status: 'error', error: e instanceof Error ? e.message : String(e), sources, days: [], extras: NO_EXTRAS };
+    return {
+      status: 'error',
+      error: e instanceof Error ? e.message : String(e),
+      sources,
+      days: [],
+      extras: NO_EXTRAS,
+      characteristics: NO_CHARACTERISTICS,
+    };
   }
 }
 
@@ -95,6 +112,7 @@ export function HealthProvider({ children }: { children: ReactNode }) {
   const [sources, setSources] = useState<HealthSource[]>([]);
   const [days, setDays] = useState<DayMetrics[]>([]);
   const [extras, setExtras] = useState<HealthExtras>(NO_EXTRAS);
+  const [characteristics, setCharacteristics] = useState<HealthCharacteristics>(NO_CHARACTERISTICS);
 
   useEffect(() => {
     loadSettings().then(setSettings);
@@ -104,17 +122,21 @@ export function HealthProvider({ children }: { children: ReactNode }) {
   // just re-scores in memory (see useMemo below), it does not re-query HealthKit.
   const loaded = settings !== null;
   const useDemoData = settings?.useDemoData ?? false;
+  // No Health read (and no permission sheet) before onboarding asks for it.
+  const mayRead = useDemoData || (settings?.healthConnected ?? false);
 
   const apply = useCallback((res: LoadResult) => {
     setSources(res.sources);
     setDays(res.days);
     setExtras(res.extras);
+    setCharacteristics(res.characteristics);
     setError(res.error);
     setStatus(res.status);
   }, []);
 
   useEffect(() => {
     if (!loaded) return;
+    if (!mayRead) return;
     let cancelled = false;
     fetchAll(useDemoData).then((res) => {
       // A newer load (e.g. demo data toggled mid-fetch) wins.
@@ -123,13 +145,14 @@ export function HealthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [loaded, useDemoData, apply]);
+  }, [loaded, mayRead, useDemoData, apply]);
 
   /** User-triggered (pull to refresh): show the spinner, then load. */
   const refresh = useCallback(async () => {
+    if (!mayRead) return;
     setStatus('loading');
     apply(await fetchAll(useDemoData));
-  }, [useDemoData, apply]);
+  }, [mayRead, useDemoData, apply]);
 
   const updateSettings = useCallback(
     async (patch: Partial<Settings>) => {
@@ -140,11 +163,39 @@ export function HealthProvider({ children }: { children: ReactNode }) {
     [settings],
   );
 
+  const connectHealth = useCallback(async () => {
+    setStatus('loading');
+    const res = await fetchAll(useDemoData);
+    apply(res);
+    // Mark connected even when nothing came back: HealthKit never says whether reads were denied.
+    const next = { ...(settings ?? DEFAULT_SETTINGS), healthConnected: true };
+    setSettings(next);
+    await saveSettings(next);
+    return res;
+  }, [useDemoData, apply, settings]);
+
   const effective = settings ?? DEFAULT_SETTINGS;
   const results = useMemo(() => (days.length ? scoreHistory(days, effective) : []), [days, effective]);
   const directive = useMemo(() => (days.length ? coach(days, results, effective) : null), [days, results, effective]);
 
-  const value: HealthState = { status, error, settings: effective, sources, days, extras, results, directive, refresh, updateSettings };
+  // Before onboarding allows Health there is nothing to read; once it does, idle means a read is starting.
+  const shownStatus: Status = !loaded ? 'idle' : !mayRead ? 'unavailable' : status === 'idle' ? 'loading' : status;
+
+  const value: HealthState = {
+    settingsReady: loaded,
+    status: shownStatus,
+    error,
+    settings: effective,
+    sources,
+    days,
+    extras,
+    characteristics,
+    results,
+    directive,
+    refresh,
+    updateSettings,
+    connectHealth,
+  };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

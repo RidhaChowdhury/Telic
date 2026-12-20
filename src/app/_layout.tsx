@@ -21,13 +21,21 @@ function RootStack() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="recovery" options={{ title: 'Recovery' }} />
+      <Stack.Screen name="coach" options={{ title: 'Coach' }} />
       <Stack.Screen name="food" options={{ title: 'Log food' }} />
       <Stack.Screen name="scan" options={{ title: 'Scan barcode', presentation: 'modal' }} />
       <Stack.Screen name="workout" options={{ title: 'Workout', gestureEnabled: false }} />
       <Stack.Screen
         name="add"
-        options={{ title: 'Log', presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true, headerShown: false }}
+        options={{
+          title: 'Log',
+          presentation: 'formSheet',
+          sheetAllowedDetents: 'fitToContents',
+          sheetGrabberVisible: true,
+          headerShown: false,
+        }}
       />
       <Stack.Screen name="settings/[area]" options={{ title: '' }} />
     </Stack>

@@ -1,87 +1,176 @@
 import { router } from 'expo-router';
-import { Pressable } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GLASS_ML } from '@/domain/log';
+import { dayKey } from '@/domain/dates';
+import { GLASS_ML, type WorkoutKind } from '@/domain/log';
 import { useLog } from '@/state/LogContext';
 import { checkOn, openSession } from '@/state/logStore';
-import { dayKey } from '@/domain/dates';
-import { Column, FoodIcon, Icon, LiftIcon, Row, RunIcon, Text, WaterIcon, type IconComponent } from '@/ui/kit';
+import {
+  Column,
+  FoodIcon,
+  Icon,
+  LiftIcon,
+  MobilityIcon,
+  Row,
+  RunIcon,
+  ScanIcon,
+  Text,
+  UndoIcon,
+  WaterIcon,
+  type IconComponent,
+} from '@/ui/kit';
 import { radius, size, space, usePalette } from '@/ui/theme';
 
-function Tile({ icon, label, detail, onPress }: { icon: IconComponent; label: string; detail: string; onPress: () => void }) {
+const UNDO_MS = 4000;
+
+function Tile({ icon, label, onPress, testID }: { icon: IconComponent; label: string; onPress: () => void; testID: string }) {
   const p = usePalette();
   return (
     <Pressable
       onPress={onPress}
+      testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`${label}. ${detail}`}
+      accessibilityLabel={label}
       style={({ pressed }) => ({
         flex: 1,
-        minHeight: size.tap * 2,
-        padding: space.m,
-        gap: space.s,
-        borderRadius: radius.l,
-        borderWidth: 1,
-        borderColor: p.hairline,
+        minHeight: size.tap * 1.8,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space.xs,
+        borderRadius: radius.card,
         backgroundColor: p.card,
         opacity: pressed ? 0.6 : 1,
       })}
     >
       <Icon icon={icon} />
-      <Text variant="strong">{label}</Text>
-      <Text variant="small" tone="muted">
-        {detail}
+      <Text variant="small" fontWeight="600">
+        {label}
       </Text>
     </Pressable>
   );
 }
 
-/** The center button's sheet: one tap to start any log. */
+function Quick({ icon, label, onPress, testID }: { icon: IconComponent; label: string; onPress: () => void; testID: string }) {
+  const p = usePalette();
+  return (
+    <Pressable
+      onPress={onPress}
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => ({
+        flex: 1,
+        minHeight: size.tap,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.s,
+        paddingHorizontal: space.m,
+        borderRadius: radius.l,
+        backgroundColor: p.card,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Icon icon={icon} small />
+      <Text variant="small">{label}</Text>
+    </Pressable>
+  );
+}
+
+/** TD-3: the center + sheet. Every logger is one tap; water is one tap with Undo. */
 export default function AddSheet() {
   const insets = useSafeAreaInsets();
+  const p = usePalette();
   const { state, startSession, putCheck } = useLog();
   const open = openSession(state);
-  const water = checkOn(state, dayKey(new Date()))?.waterMl ?? 0;
+  const today = dayKey(new Date());
+  const water = checkOn(state, today)?.waterMl ?? 0;
+  const [undo, setUndo] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
 
-  const go = (path: '/food' | '/workout') => {
+  const go = (path: '/food' | '/workout' | '/scan') => {
     router.back();
     router.push(path);
   };
-  const train = (kind: 'lift' | 'run') => {
-    if (!open) startSession(kind, kind === 'lift' ? 'Lifting' : 'Run');
+  const train = (kind: WorkoutKind, title: string) => {
+    if (!open) startSession(kind, title);
     go('/workout');
   };
+  const addWater = () => {
+    putCheck({ waterMl: water + GLASS_ML });
+    setUndo(water);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setUndo(null), UNDO_MS);
+  };
+  const undoWater = () => {
+    if (undo === null) return;
+    putCheck({ waterMl: undo });
+    setUndo(null);
+  };
+
+  const resume = (k: WorkoutKind) => open?.kind === k;
 
   return (
-    <Column padding="m" paddingBottom={insets.bottom + space.m} gap="m" backgroundColor="page">
-      <Text variant="title">Log</Text>
+    <Column padding="m" paddingBottom={insets.bottom + space.m} gap="m" backgroundColor="page" testID="log-sheet">
       <Row gap="s">
-        <Tile icon={FoodIcon} label="Food" detail="Search, recent or scan" onPress={() => go('/food')} />
+        <Tile icon={FoodIcon} label="Food" testID="log-food" onPress={() => go('/food')} />
         <Tile
           icon={LiftIcon}
-          label={open?.kind === 'lift' ? 'Resume lift' : 'Lift'}
-          detail={open ? `${open.title} in progress` : 'Start a session'}
-          onPress={() => train('lift')}
+          label={resume('lift') ? 'Resume' : 'Lift'}
+          testID="log-lift"
+          onPress={() => train('lift', 'Lifting')}
+        />
+        <Tile icon={RunIcon} label={resume('run') ? 'Resume' : 'Run'} testID="log-run" onPress={() => train('run', 'Run')} />
+        <Tile
+          icon={MobilityIcon}
+          label={resume('mobility') ? 'Resume' : 'Mobility'}
+          testID="log-mobility"
+          onPress={() => train('mobility', 'Mobility')}
         />
       </Row>
+      <Text variant="label">Quick</Text>
       <Row gap="s">
-        <Tile
-          icon={RunIcon}
-          label={open?.kind === 'run' ? 'Resume run' : 'Run'}
-          detail={open ? `${open.title} in progress` : 'Start the timer'}
-          onPress={() => train('run')}
-        />
-        <Tile
-          icon={WaterIcon}
-          label={`Water +${GLASS_ML} ml`}
-          detail={`${(water / 1000).toFixed(2)} L today`}
-          onPress={() => {
-            putCheck({ waterMl: water + GLASS_ML });
-            router.back();
-          }}
-        />
+        <Quick icon={WaterIcon} label={`Water +${GLASS_ML} ml`} testID="log-water" onPress={addWater} />
+        <Quick icon={ScanIcon} label="Scan barcode" testID="log-scan" onPress={() => go('/scan')} />
       </Row>
+      {undo !== null ? (
+        <View
+          testID="water-toast"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: space.s,
+            borderRadius: radius.l,
+            backgroundColor: p.ink,
+          }}
+        >
+          <Text variant="small" style={{ color: p.page }}>
+            Water added · {(water / 1000).toFixed(2)} L today
+          </Text>
+          <Pressable
+            onPress={undoWater}
+            accessibilityRole="button"
+            accessibilityLabel="Undo water"
+            testID="water-undo"
+            hitSlop={10}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Icon icon={UndoIcon} color="page" small />
+              <Text variant="small" fontWeight="600" style={{ color: p.page }}>
+                Undo
+              </Text>
+            </View>
+          </Pressable>
+        </View>
+      ) : null}
     </Column>
   );
 }

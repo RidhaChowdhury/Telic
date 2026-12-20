@@ -23,17 +23,21 @@ export default function Coach() {
   if (state.entitlement === 'free') {
     return (
       <Screen>
-        <Text style={[type.title, { color: p.ink }]}>Coach</Text>
         <Card>
           <Label>Telic Pro</Label>
           <Text style={[type.body, { color: p.ink }]}>
-            Ask the coach anything about your plan, and it adjusts the week around your answers: travel, a sore knee, a race in six weeks.
+            Ask the coach anything about your plan, and it adjusts the week around your answers: travel, a sore knee, a race in
+            six weeks.
           </Text>
           <Text style={[type.small, { color: p.muted }]}>
             $9.99 a month or $59.99 a year. Your Daily Call, loggers and Apple Health import stay free.
           </Text>
           <Text style={[type.small, { color: p.muted }]}>Purchases are not switched on in this build.</Text>
-          <Button title="Preview Pro in Account" kind="secondary" onPress={() => router.push({ pathname: '/settings/[area]', params: { area: 'account' } })} />
+          <Button
+            title="Preview Pro in Account"
+            kind="secondary"
+            onPress={() => router.push({ pathname: '/settings/[area]', params: { area: 'account' } })}
+          />
         </Card>
       </Screen>
     );
@@ -48,14 +52,16 @@ export default function Coach() {
     const res = await sendCoachMessage(t).catch(() => ({ unavailable: true as const }));
     setThread((x) => [
       ...x,
-      { from: 'coach', text: 'reply' in res ? res.reply : 'Coach chat is not switched on yet. The Daily Call still updates every morning.' },
+      {
+        from: 'coach',
+        text: 'reply' in res ? res.reply : 'Coach chat is not switched on yet. The Daily Call still updates every morning.',
+      },
     ]);
     setBusy(false);
   };
 
   return (
     <Screen>
-      <Text style={[type.title, { color: p.ink }]}>Coach</Text>
       <View style={{ gap: space.s }}>
         {thread.map((m, i) => (
           <Card key={i}>

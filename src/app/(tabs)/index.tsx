@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import type { Focus } from '@/domain/context';
 import { formatClock, startOfDay } from '@/domain/dates';
@@ -11,7 +11,8 @@ import { useHealth } from '@/state/HealthContext';
 import { useLog } from '@/state/LogContext';
 import { foodOn } from '@/state/logStore';
 import { useToday, type TodayView } from '@/state/useToday';
-import { Button, Card, Chip, Divider, Label, Meter, Screen } from '@/ui/components';
+import { Button, Card, Divider, Label, Meter, Screen } from '@/ui/components';
+import { BandPill, PageTitle } from '@/ui/kit';
 import { BAND_LABEL, space, type, usePalette } from '@/ui/theme';
 
 const kcal = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -26,39 +27,55 @@ function useMinuteClock(): Date {
   return now;
 }
 
-function DailyCall({ view }: { view: TodayView }) {
+function DailyCall({ view, reading }: { view: TodayView; reading: boolean }) {
   const p = usePalette();
   const { directive } = useHealth();
-  const { plan, result } = view;
-  const color = plan.band ? p.band[plan.band] : p.muted;
+  const { plan } = view;
   return (
-    <Card>
-      <Label>{"Today's call"}</Label>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }}>
-        <Text style={[type.value, { color: p.ink, fontSize: 40 }]}>{result?.score ?? '--'}</Text>
-        <Text style={[type.title, { color }]}>{plan.band ? BAND_LABEL[plan.band] : 'No score yet'}</Text>
+    <Card testID="daily-call">
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Label>{"Today's call"}</Label>
+        {plan.band ? (
+          <BandPill band={plan.band} label={BAND_LABEL[plan.band]} />
+        ) : (
+          <Text style={[type.small, { color: p.muted }]}>{reading ? 'Reading Apple Health' : 'No score yet'}</Text>
+        )}
       </View>
-      <Text style={[type.title, { color: p.ink, fontSize: 22 }]}>{plan.session.title}</Text>
-      <Text style={[type.body, { color: p.ink }]}>{plan.session.detail}</Text>
-      {plan.food ? (
-        <Text style={[type.body, { color: p.ink }]}>
-          Eat about {kcal(plan.food.kcal)} kcal with {plan.food.proteinG} g protein.{' '}
-          <Text style={{ color: p.muted }}>{plan.food.reason}.</Text>
-        </Text>
-      ) : (
-        <Pressable onPress={() => router.push({ pathname: '/settings/[area]', params: { area: 'profile' } })} accessibilityRole="link">
-          <Text style={[type.small, { color: p.muted, textDecorationLine: 'underline' }]}>
-            Add your sex, birth year, height and weight under You, About you, to get a food target.
-          </Text>
-        </Pressable>
-      )}
+      <Text style={[type.title, { color: p.ink }]}>{plan.session.title}</Text>
+      <View style={{ flexDirection: 'row', gap: space.m, borderTopWidth: 1, borderTopColor: p.track, paddingTop: space.s }}>
+        <View style={{ flex: 1 }}>
+          <Text style={[type.small, { color: p.muted }]}>Session</Text>
+          <Text style={[type.bodyStrong, { color: p.ink }]}>{plan.session.detail}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[type.small, { color: p.muted }]}>Eat</Text>
+          {plan.food ? (
+            <>
+              <Text style={[type.value, { color: p.ink }]}>{kcal(plan.food.kcal)} kcal</Text>
+              <Text style={[type.small, { color: p.muted }]}>{plan.food.proteinG} g protein</Text>
+            </>
+          ) : (
+            <Pressable
+              onPress={() => router.push({ pathname: '/settings/[area]', params: { area: 'profile' } })}
+              accessibilityRole="link"
+            >
+              <Text style={[type.small, { color: p.muted, textDecorationLine: 'underline' }]}>
+                Add weight and height to get a target
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
       {plan.reasons.length > 0 && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+        <View style={{ gap: 2 }}>
           {plan.reasons.map((r) => (
-            <Chip key={r.id} label={r.label} tone={r.tone} />
+            <Text key={r.id} style={[type.small, { color: p.muted }]}>
+              · {r.label}
+            </Text>
           ))}
         </View>
       )}
+      {plan.food && <Text style={[type.small, { color: p.muted }]}>{plan.food.reason}.</Text>}
       {plan.note && <Text style={[type.small, { color: p.muted }]}>{plan.note}</Text>}
       {directive && directive.lines.length > 0 && (
         <>
@@ -70,6 +87,9 @@ function DailyCall({ view }: { view: TodayView }) {
           ))}
         </>
       )}
+      <Pressable onPress={() => router.push('/coach')} accessibilityRole="button" testID="ask-why" hitSlop={8}>
+        <Text style={[type.bodyStrong, { color: p.ink, fontSize: 14 }]}>Ask why</Text>
+      </Pressable>
     </Card>
   );
 }
@@ -106,7 +126,10 @@ function SecondCard({ view, now }: { view: TodayView; now: Date }) {
         <Label>{view.workoutMin !== null ? `Workout around ${clock(view.workoutMin)}` : 'Workout'}</Label>
         <Text style={[type.bodyStrong, { color: p.ink }]}>{s.title}</Text>
         {routine && <Text style={[type.small, { color: p.muted }]}>{routine.title}</Text>}
-        <Button title={s.kind === 'lift' ? 'Start lifting' : s.kind === 'mobility' ? 'Start routine' : 'Start timer'} onPress={() => startPlanned(view, startSession)} />
+        <Button
+          title={s.kind === 'lift' ? 'Start lifting' : s.kind === 'mobility' ? 'Start routine' : 'Start timer'}
+          onPress={() => startPlanned(view, startSession)}
+        />
         <Button title="Something else" kind="secondary" onPress={() => router.push('/workout')} />
       </Card>
     );
@@ -114,8 +137,16 @@ function SecondCard({ view, now }: { view: TodayView; now: Date }) {
 
   if (view.card === 'recovery') {
     return (
-      <Card>
-        <Label>How do you feel?</Label>
+      <Card testID="recovery-card">
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Label>Recovery</Label>
+          {view.result?.confidence === 'partial' && <Text style={[type.small, { color: p.muted }]}>Partial</Text>}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }}>
+          <Text style={[type.largeTitle, { color: p.ink }]}>{view.result?.score ?? '--'}</Text>
+          {view.result?.band && <BandPill band={view.result.band} label={BAND_LABEL[view.result.band]} />}
+        </View>
+        <Text style={[type.small, { color: p.muted }]}>How do you feel?</Text>
         <View style={{ flexDirection: 'row', gap: space.xs }}>
           {[1, 2, 3, 4, 5].map((n) => (
             <Pressable
@@ -207,7 +238,9 @@ function Timeline({ view }: { view: TodayView }) {
       <Card>
         {items.map((it, i) => (
           <View key={`${it.at}-${i}`} style={{ flexDirection: 'row', gap: space.s }}>
-            <Text style={[type.small, { color: p.muted, width: 64, fontVariant: ['tabular-nums'] }]}>{formatClock(new Date(it.at))}</Text>
+            <Text style={[type.small, { color: p.muted, width: 64, fontVariant: ['tabular-nums'] }]}>
+              {formatClock(new Date(it.at))}
+            </Text>
             <Text style={[type.small, { color: p.ink, flex: 1 }]}>{it.text}</Text>
             <Text style={[type.small, { color: p.ink }]}>{it.value}</Text>
           </View>
@@ -223,49 +256,29 @@ export default function Today() {
   const focus: Focus = params.focus === 'recovery' || params.focus === 'workout' ? params.focus : null;
   const now = useMinuteClock();
   const { status, error, refresh, sources } = useHealth();
-  const { ready } = useLog();
   const view = useToday(focus, now);
-
-  if (!ready || status === 'idle' || (status === 'loading' && !view.result)) {
-    return (
-      <Screen>
-        <ActivityIndicator color={p.muted} style={{ marginTop: 120 }} />
-      </Screen>
-    );
-  }
+  // Today renders at once; Apple Health fills in when it answers (no spinner gate).
+  const reading = status === 'loading' || status === 'idle';
 
   const dateLabel = startOfDay(view.today).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
-    <Screen onRefresh={refresh} refreshing={status === 'loading'}>
+    <Screen onRefresh={refresh} refreshing={status === 'loading' && !!view.result}>
       <View style={{ gap: space.xs }}>
-        <Text style={[type.small, { color: p.muted }]}>{dateLabel}</Text>
+        <PageTitle eyebrow={dateLabel} title="Today" />
         {sources[0]?.id === 'demo' && <Text style={[type.small, { color: p.muted }]}>Showing demo data</Text>}
         {(status === 'unavailable' || status === 'error') && (
           <Text style={[type.small, { color: p.muted }]}>
             {status === 'error'
               ? `Could not read Apple Health: ${error}`
-              : 'No health data yet. Logging still works; turn on demo data in Settings to see a score.'}
+              : 'No Apple Health data yet. Logging still works, and the call fills in as data arrives.'}
           </Text>
         )}
       </View>
 
-      <DailyCall view={view} />
+      <DailyCall view={view} reading={reading} />
       <SecondCard view={view} now={now} />
       <QuestionCard view={view} />
-
-      <View style={{ flexDirection: 'row', gap: space.s }}>
-        <View style={{ flex: 1 }}>
-          <Button title="Recovery" kind="secondary" onPress={() => router.push('/recovery')} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button title="Food" kind="secondary" onPress={() => router.push('/food')} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button title="Workout" kind="secondary" onPress={() => router.push('/workout')} />
-        </View>
-      </View>
-
       <Timeline view={view} />
     </Screen>
   );
