@@ -103,6 +103,12 @@ jobs:
       - name: Install Telic on the simulator
         run: |
           xcrun simctl bootstatus "$UDID" -b
+          echo "Entitlements in the app being installed:"
+          codesign -d --entitlements - app-build/Telic.app 2>&1 | tail -n 20 || true
+          # A cached build installed right after boot never gets Apple's Health
+          # sheet; a fresh build (installed ~30 min after boot) does. Give the
+          # simulator's Health service time to start before installing.
+          if [ "${{ steps.app-cache.outputs.cache-hit }}" = "true" ]; then sleep 240; fi
           xcrun simctl install "$UDID" app-build/Telic.app
 
       - name: Restore Maestro
@@ -157,7 +163,9 @@ jobs:
       - name: Print small screenshots to the log (temporary, for review)
         if: always()
         run: |
-          for f in $(find . -name '*.png' -path '*screens*' -not -path './node_modules/*'); do
+          echo "Image files after the run:"
+          find . "$HOME/.maestro/tests" -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' \) -not -path './node_modules/*' -not -path './ios/*' 2>/dev/null | head -n 60
+          for f in $(find . "$HOME/.maestro/tests" -type f -name '*.png' \( -path '*screens*' -o -path '*maestro-debug*' \) -not -path './node_modules/*' 2>/dev/null); do
             [ -f "$f" ] || continue
             sips -Z 420 -s format jpeg -s formatOptions 45 "$f" --out "/tmp/$(basename "$f" .png).jpg" >/dev/null
             echo "SCREEN-BEGIN $(basename "$f")"; base64 -i "/tmp/$(basename "$f" .png).jpg"; echo "SCREEN-END"
