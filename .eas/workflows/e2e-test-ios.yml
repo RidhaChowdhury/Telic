@@ -4,11 +4,15 @@
 #   npx eas-cli@latest workflow:run .eas/workflows/e2e-test-ios.yml
 name: iOS simulator tests
 
-on:
-  push:
-    branches:
-      - main
-      - cloud-builds
+# Push trigger paused until the account is on a paid EAS plan: Expo refuses
+# the Maestro job on the Free plan, and each run would still use a free build.
+# To turn it back on, restore:
+# on:
+#   push:
+#     branches:
+#       - main
+#       - cloud-builds
+# With no `on` key, the workflow only runs when started by hand.
 
 concurrency:
   group: e2e-ios-${{ github.ref }}
