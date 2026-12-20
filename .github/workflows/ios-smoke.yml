@@ -1,0 +1,87 @@
+# Builds Telic for the iOS Simulator on a GitHub-hosted Mac, runs the Maestro
+# smoke flow, and uploads a screenshot of every main screen.
+# Free while the repo is public: GitHub-hosted runners cost nothing there.
+name: iOS smoke test
+
+on:
+  pull_request:
+    paths-ignore: ['docs/**', '**/*.md', 'server/**']
+  push:
+    branches: [cloud-builds]
+    paths-ignore: ['docs/**', '**/*.md', 'server/**']
+  workflow_dispatch:
+
+concurrency:
+  group: ios-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: xcode-27 # Xcode 27.1, the same Xcode as Expo's sdk-58 build image
+    timeout-minutes: 60
+    env:
+      CI: 1
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Generate the iOS project
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Restore CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ios/Pods
+          key: pods-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.config.ts') }}
+
+      - name: Install CocoaPods
+        working-directory: ios
+        run: pod install
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/Telic.xcworkspace \
+            -scheme Telic \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            build | tail -n 50
+
+      - name: Boot a simulator and install Telic
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name']=='iPhone 17'))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" ios/build/Build/Products/Release-iphonesimulator/Telic.app
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run the smoke flow
+        run: maestro --device "$UDID" test .maestro/smoke.yml --debug-output maestro-debug
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-smoke-screens
+          path: |
+            screens/
+            maestro-debug/
+          retention-days: 14
