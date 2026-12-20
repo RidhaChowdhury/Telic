@@ -51,7 +51,9 @@ export function profileComplete(p: Profile): p is Profile & {
  * @param trainingMin minutes of training planned or done today (adds energy on training days)
  * @param now for age
  */
-export function foodTarget(p: Profile, trainingMin: number, now: Date = new Date()): FoodTarget | null {
+export function foodTarget(profile: Profile, trainingMin: number, now: Date = new Date()): FoodTarget | null {
+  // Under 18 or pregnant: never a deficit, whatever the goal says.
+  const p = profile.noLossTargets && profile.goal === 'lose' ? { ...profile, goal: 'maintain' as const } : profile;
   if (!profileComplete(p)) return null;
   const age = Math.max(18, now.getFullYear() - p.birthYear);
   const rest = restingEnergy(p.sex, p.weightKg, p.heightCm, age);

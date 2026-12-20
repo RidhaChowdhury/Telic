@@ -1,5 +1,8 @@
 import {
+  BiologicalSex,
   CategoryValueSleepAnalysis,
+  getBiologicalSexAsync,
+  getDateOfBirthAsync,
   WorkoutActivityType,
   isHealthDataAvailable,
   queryCategorySamples,
@@ -10,6 +13,7 @@ import {
 } from '@kingstinct/react-native-healthkit';
 
 import { dayKey } from '@/domain/dates';
+import type { HealthCharacteristics } from '@/domain/onboarding';
 import type { DailyTotal, RawHealthData, Sample, SleepSegment, SleepStage, Workout } from '@/domain/types';
 
 import type { DateRange, HealthSource } from './HealthSource';
@@ -22,8 +26,11 @@ const WORKOUT = 'HKWorkoutTypeIdentifier';
 const BODY_MASS = 'HKQuantityTypeIdentifierBodyMass';
 const DIET_KCAL = 'HKQuantityTypeIdentifierDietaryEnergyConsumed';
 const DIET_PROTEIN = 'HKQuantityTypeIdentifierDietaryProtein';
+const HEIGHT = 'HKQuantityTypeIdentifierHeight';
+const SEX = 'HKCharacteristicTypeIdentifierBiologicalSex';
+const BIRTH = 'HKCharacteristicTypeIdentifierDateOfBirth';
 
-const READ_TYPES = [HRV, RHR, STEPS, SLEEP, WORKOUT, BODY_MASS, DIET_KCAL, DIET_PROTEIN] as const;
+const READ_TYPES = [HRV, RHR, STEPS, SLEEP, WORKOUT, BODY_MASS, DIET_KCAL, DIET_PROTEIN, HEIGHT, SEX, BIRTH] as const;
 
 const SLEEP_STAGE: Record<number, SleepStage> = {
   [CategoryValueSleepAnalysis.inBed]: 'inBed',
@@ -83,6 +90,20 @@ export class AppleHealthSource implements HealthSource {
 
   async requestAccess(): Promise<boolean> {
     return requestAuthorization({ toRead: READ_TYPES });
+  }
+
+  /** Onboarding reads these instead of asking. Each one fails on its own (HealthKit hides read denials). */
+  async readCharacteristics(): Promise<HealthCharacteristics> {
+    const [sex, birth, height] = await Promise.all([
+      getBiologicalSexAsync().catch(() => BiologicalSex.notSet),
+      getDateOfBirthAsync().catch(() => undefined),
+      queryQuantitySamples(HEIGHT, { limit: 1, ascending: false, unit: 'cm' }).catch(() => []),
+    ]);
+    return {
+      sex: sex === BiologicalSex.male ? 'male' : sex === BiologicalSex.female ? 'female' : null,
+      birthYear: birth ? birth.getFullYear() : null,
+      heightCm: height[0]?.quantity ?? null,
+    };
   }
 
   async fetch({ start, end }: DateRange): Promise<RawHealthData> {

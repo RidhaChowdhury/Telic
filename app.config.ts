@@ -20,6 +20,8 @@ const config: ExpoConfig = {
     bundleIdentifier: IOS_BUNDLE_ID,
     supportsTablet: false,
     buildNumber: '1',
+    // Sign in with Apple (onboarding and You). EAS adds the capability to the App ID on the next build.
+    usesAppleSignIn: true,
     infoPlist: {
       // No encryption beyond HTTPS: skips the export-compliance prompt on every TestFlight upload.
       ITSAppUsesNonExemptEncryption: false,
@@ -32,6 +34,7 @@ const config: ExpoConfig = {
   web: { favicon: './assets/favicon.png' },
   plugins: [
     'expo-router',
+    'expo-apple-authentication',
     [
       '@kingstinct/react-native-healthkit',
       {

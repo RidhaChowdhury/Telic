@@ -1,3 +1,4 @@
+import type { HealthCharacteristics } from '@/domain/onboarding';
 import type { RawHealthData, SourceId } from '@/domain/types';
 
 export interface DateRange {
@@ -18,4 +19,6 @@ export interface HealthSource {
   /** Ask for permission. Resolves true if the request completed (HealthKit never reveals read denials). */
   requestAccess(): Promise<boolean>;
   fetch(range: DateRange): Promise<RawHealthData>;
+  /** Sex, birth year and height, where the source knows them (Apple Health does). */
+  readCharacteristics?(): Promise<HealthCharacteristics>;
 }

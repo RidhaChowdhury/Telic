@@ -147,3 +147,29 @@ export function pendingChanges(s: LogState): { id: string; deleted: boolean; bod
 
 let counter = 0;
 export const newId = () => `${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+/** True when nothing has been logged on this phone yet (a fresh install). */
+export function isEmptyLog(s: LogState): boolean {
+  return s.food.length === 0 && s.sessions.length === 0 && s.checks.length === 0;
+}
+
+/**
+ * Rebuilds a log from the server's entries (restore on a new phone). The
+ * inverse of pendingChanges: ids are "kind:key", bodies are the phone's JSON.
+ */
+export function stateFromEntries(entries: readonly { id: string; body: unknown }[], base: LogState = EMPTY_LOG): LogState {
+  let profile = base.profile;
+  let prefs = base.prefs;
+  const food: FoodEntry[] = [];
+  const sessions: WorkoutSession[] = [];
+  const checks: RecoveryCheck[] = [];
+  for (const e of entries) {
+    const kind = e.id.split(':')[0];
+    if (kind === 'profile') profile = { ...base.profile, ...(e.body as Partial<Profile>) };
+    else if (kind === 'prefs') prefs = e.body as CoachPrefs;
+    else if (kind === 'food') food.push(e.body as FoodEntry);
+    else if (kind === 'session') sessions.push(e.body as WorkoutSession);
+    else if (kind === 'check') checks.push(e.body as RecoveryCheck);
+  }
+  return { ...base, profile, prefs, food, sessions, checks, outbox: {} };
+}

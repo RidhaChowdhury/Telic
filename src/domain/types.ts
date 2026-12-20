@@ -121,6 +121,10 @@ export interface Settings {
   /** Nightly sleep target in minutes. */
   readonly sleepNeedMin: number;
   readonly useDemoData: boolean;
+  /** Set once the person allows Apple Health in onboarding; no Health read happens before. */
+  readonly healthConnected: boolean;
+  /** ISO time onboarding finished. Null shows onboarding. */
+  readonly onboardedAt: string | null;
 }
 
-export const DEFAULT_SETTINGS: Settings = { sleepNeedMin: 8 * 60, useDemoData: false };
+export const DEFAULT_SETTINGS: Settings = { sleepNeedMin: 8 * 60, useDemoData: false, healthConnected: false, onboardedAt: null };

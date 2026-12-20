@@ -1,0 +1,160 @@
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+
+import { dayKey } from '@/domain/dates';
+import { fromKg, toKg, type Profile, type Sex } from '@/domain/log';
+import { missingFields, summarizeHealth, type HealthSummary } from '@/domain/onboarding';
+import { useHealth } from '@/state/HealthContext';
+import { useLog } from '@/state/LogContext';
+import { Screen } from '@/ui/components';
+import { NumberField } from '@/ui/fields';
+import { Button, Card, HealthIcon, Icon, ListRow, PageTitle, Row, Segmented, Text } from '@/ui/kit';
+import { usePalette } from '@/ui/theme';
+
+const hm = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} m`;
+const ftIn = (cm: number) => {
+  const inches = Math.round(cm / 2.54);
+  return `${Math.floor(inches / 12)} ft ${inches % 12} in`;
+};
+
+/**
+ * ON-2: ask for Apple Health once, then show what it found instead of asking
+ * for it (the Dec 16 build asked height, weight and birth year). Only values
+ * Health doesn't have get a field, inline.
+ */
+export default function HealthStep() {
+  const p = usePalette();
+  const { connectHealth, status } = useHealth();
+  const { state, updateProfile } = useLog();
+  const unit = state.profile.weightUnit;
+  const [summary, setSummary] = useState<HealthSummary | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [edits, setEdits] = useState<Partial<Profile>>({});
+
+  const connect = async () => {
+    setBusy(true);
+    const now = new Date();
+    const res = await connectHealth();
+    const last = res.extras.latestWeight;
+    setSummary(
+      summarizeHealth({
+        today: dayKey(now),
+        now,
+        days: res.days,
+        latestWeightKg: last ? last.kg : null,
+        characteristics: res.characteristics,
+      }),
+    );
+    setBusy(false);
+  };
+
+  const missing = useMemo(() => (summary ? missingFields(summary) : []), [summary]);
+
+  const confirm = () => {
+    if (!summary) return;
+    updateProfile({
+      sex: edits.sex ?? summary.sex,
+      birthYear: edits.birthYear ?? summary.birthYear,
+      heightCm: edits.heightCm ?? (summary.heightCm === null ? null : Math.round(summary.heightCm)),
+      weightKg: edits.weightKg ?? (summary.weightKg === null ? null : Math.round(summary.weightKg * 10) / 10),
+    });
+    router.push('/onboarding/goal');
+  };
+
+  if (!summary) {
+    return (
+      <Screen>
+        <PageTitle eyebrow="1 of 2" title="Apple Health" />
+        <Card>
+          <Row gap="s" alignItems="center">
+            <Icon icon={HealthIcon} />
+            <Text variant="strong">Read instead of ask</Text>
+          </Row>
+          <Text tone="muted">
+            Telic reads your weight, height, age, sleep, resting heart rate and workouts from Apple Health, so you don’t type
+            them. Fitbit, Strava and MacroFactor data comes through Health too.
+          </Text>
+        </Card>
+        {busy || status === 'loading' ? (
+          <ActivityIndicator color={p.muted} />
+        ) : (
+          <Button title="Connect Apple Health" testID="onboarding-connect-health" onPress={connect} />
+        )}
+      </Screen>
+    );
+  }
+
+  const row = (label: string, value: string | null, field?: 'weightKg' | 'heightCm' | 'birthYear') => {
+    if (value !== null || !field) return <ListRow key={label} label={label} value={value ?? 'Not found'} />;
+    // Missing from Health: ask for this one value only.
+    const fieldValue =
+      field === 'weightKg'
+        ? edits.weightKg
+          ? Math.round(fromKg(edits.weightKg, unit))
+          : null
+        : field === 'heightCm'
+          ? (edits.heightCm ?? null)
+          : (edits.birthYear ?? null);
+    return (
+      <ListRow
+        key={label}
+        label={label}
+        detail="Not in Apple Health"
+        trailing={
+          <NumberField
+            value={fieldValue}
+            placeholder={field === 'weightKg' ? unit : field === 'heightCm' ? 'cm' : 'year'}
+            accessibilityLabel={label}
+            onCommit={(v) => setEdits((e) => ({ ...e, [field]: v === null ? null : field === 'weightKg' ? toKg(v, unit) : v }))}
+          />
+        }
+      />
+    );
+  };
+
+  const weight = summary.weightKg === null ? null : `${fromKg(summary.weightKg, unit).toFixed(1)} ${unit}`;
+  const height = summary.heightCm === null ? null : ftIn(summary.heightCm);
+  const age = summary.age === null ? null : String(summary.age);
+  const needsSex = missing.includes('sex');
+
+  return (
+    <Screen>
+      <PageTitle eyebrow="1 of 2" title="From Apple Health" />
+      <Text tone="muted">We read these instead of asking.</Text>
+      <Card paddingVertical="xs" testID="onboarding-health-summary">
+        {row('Weight', weight, 'weightKg')}
+        {row('Height', height, 'heightCm')}
+        {row('Born', age === null ? null : `${summary.birthYear} · age ${age}`, 'birthYear')}
+        {row('Sleep, last 30 nights', summary.avgSleepMin === null ? null : `${hm(summary.avgSleepMin)} avg`)}
+        {row('Resting heart rate', summary.restingHr === null ? null : `${summary.restingHr} bpm`)}
+        <ListRow label="Workouts, 30 days" value={String(summary.workouts30)} />
+        <ListRow label="HRV" value={summary.hasHrv ? 'Found' : 'Not found'} last />
+      </Card>
+      {needsSex ? (
+        <View style={{ gap: 6 }}>
+          <Text variant="small" tone="muted">
+            Sex isn’t in Apple Health. It sets your calorie estimate.
+          </Text>
+          <Segmented<Sex>
+            options={[
+              { value: 'male', label: 'Male' },
+              { value: 'female', label: 'Female' },
+            ]}
+            value={edits.sex ?? null}
+            onChange={(sex) => setEdits((e) => ({ ...e, sex }))}
+          />
+        </View>
+      ) : null}
+      {!summary.hasHrv ? (
+        <Card backgroundColor="track">
+          <Text variant="small">
+            No HRV in Apple Health, which is normal for Fitbit. Recovery uses resting heart rate, sleep and how you feel until
+            Telic connects to Google Health directly.
+          </Text>
+        </Card>
+      ) : null}
+      <Button title="Looks right" testID="onboarding-health-confirm" onPress={confirm} />
+    </Screen>
+  );
+}

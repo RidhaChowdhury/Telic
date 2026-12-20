@@ -29,6 +29,8 @@ export interface Profile {
   /** Coach notifications per day, 0-3. */
   readonly notificationsPerDay: number;
   readonly waterTargetMl: number;
+  /** Under 18 or pregnant (onboarding, optional): weight-loss targets stay off. */
+  readonly noLossTargets: boolean;
 }
 
 export const DEFAULT_PROFILE: Profile = {
@@ -45,6 +47,7 @@ export const DEFAULT_PROFILE: Profile = {
   workoutTime: null,
   notificationsPerDay: 2,
   waterTargetMl: 2500,
+  noLossTargets: false,
 };
 
 export type FoodSource = 'search' | 'barcode' | 'recent' | 'quick';

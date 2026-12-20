@@ -12,7 +12,10 @@ const item = (key: string, kcal = 100): FoodItem => ({
 });
 
 const add = (s: LogState, id: string, key: string, at: string) =>
-  logReducer(s, { type: 'food/add', entry: { id, day: at.slice(0, 10), at, meal: 'lunch', item: item(key), quantity: 1, source: 'search' } });
+  logReducer(s, {
+    type: 'food/add',
+    entry: { id, day: at.slice(0, 10), at, meal: 'lunch', item: item(key), quantity: 1, source: 'search' },
+  });
 
 describe('log store', () => {
   it('queues every change for sync and keeps a change made mid-sync', () => {
@@ -47,5 +50,26 @@ describe('log store', () => {
     expect(s.profile.weightUnit).toBe(DEFAULT_PROFILE.weightUnit);
     expect(s.outbox).toEqual({});
     expect(hydrate(null)).toEqual(EMPTY_LOG);
+  });
+});
+
+describe('restore from the server', () => {
+  it('rebuilds profile, food, sessions and checks from synced entries', () => {
+    const { stateFromEntries, isEmptyLog, EMPTY_LOG } = jest.requireActual('../logStore') as typeof import('../logStore');
+    expect(isEmptyLog(EMPTY_LOG)).toBe(true);
+    const s = stateFromEntries([
+      { id: 'profile', body: { weightKg: 90, goal: 'gain' } },
+      { id: 'food:a1', body: { id: 'a1', day: '2026-12-20' } },
+      { id: 'session:s1', body: { id: 's1', day: '2026-12-20' } },
+      { id: 'check:2026-12-20', body: { day: '2026-12-20', feel: 4 } },
+    ]);
+    expect(s.profile.weightKg).toBe(90);
+    expect(s.profile.goal).toBe('gain');
+    expect(s.profile.weightUnit).toBe('lb');
+    expect(s.food).toHaveLength(1);
+    expect(s.sessions).toHaveLength(1);
+    expect(s.checks).toHaveLength(1);
+    expect(s.outbox).toEqual({});
+    expect(isEmptyLog(s)).toBe(false);
   });
 });

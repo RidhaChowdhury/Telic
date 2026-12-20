@@ -80,6 +80,10 @@ export class DemoSource implements HealthSource {
   async isAvailable() {
     return true;
   }
+  async readCharacteristics() {
+    return { sex: 'male' as const, birthYear: 2003, heightCm: 178 };
+  }
+
   async requestAccess() {
     return true;
   }

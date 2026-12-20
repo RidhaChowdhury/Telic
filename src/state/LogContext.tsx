@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { backendConfigured, pushChanges } from '@/data/api';
+import { backendConfigured, pullEntries, pushChanges } from '@/data/api';
 import { createLogPersistence } from '@/data/logPersistence';
 import { dayKey } from '@/domain/dates';
 import {
@@ -16,7 +16,16 @@ import {
   type WorkoutSession,
 } from '@/domain/log';
 
-import { EMPTY_LOG, logReducer, newId, pendingChanges, type Entitlement, type LogState } from './logStore';
+import {
+  EMPTY_LOG,
+  isEmptyLog,
+  logReducer,
+  newId,
+  pendingChanges,
+  stateFromEntries,
+  type Entitlement,
+  type LogState,
+} from './logStore';
 
 const SAVE_DELAY_MS = 400;
 
@@ -33,6 +42,8 @@ interface LogApi {
   putCheck: (patch: Partial<Omit<RecoveryCheck, 'day'>>, day?: string) => void;
   setEntitlement: (e: Entitlement) => void;
   sync: () => Promise<void>;
+  /** After sign-in on a fresh install: pull this person's data back. Never overwrites local logs. */
+  restoreFromServer: () => Promise<boolean>;
   syncError: string | null;
 }
 
@@ -86,6 +97,18 @@ export function LogProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const restoreFromServer = useCallback(async () => {
+    if (!backendConfigured() || !isEmptyLog(latest.current)) return false;
+    try {
+      const entries = await pullEntries();
+      if (entries.length === 0 || !isEmptyLog(latest.current)) return false;
+      dispatch({ type: 'load', state: stateFromEntries(entries, latest.current) });
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
   // Sync when the app comes back to the foreground.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
@@ -100,6 +123,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
       state,
       syncError,
       sync,
+      restoreFromServer,
       updateProfile: (patch) => dispatch({ type: 'profile', patch }),
       setPrefs: (prefs) => dispatch({ type: 'prefs', prefs }),
       logFood: (item, quantity, source, meal) => {
@@ -139,7 +163,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
       },
       setEntitlement: (value) => dispatch({ type: 'entitlement', value }),
     }),
-    [ready, state, syncError, sync],
+    [ready, state, syncError, sync, restoreFromServer],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
