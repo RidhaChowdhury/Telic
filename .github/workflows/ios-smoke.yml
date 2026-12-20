@@ -37,7 +37,9 @@ jobs:
           xcrun simctl boot "$UDID"
 
       # The app is rebuilt only when app code, assets, packages or native
-      # config change. Flow-only changes reuse the last build.
+      # config change. Flow-only changes reuse the last build. It is signed
+      # to run locally ("-"), which keeps the HealthKit entitlement, so Apple
+      # Health answers the app on the simulator as it does on a phone.
       - name: Fingerprint the app inputs
         id: inputs
         run: echo "hash=$(git ls-files -s src assets package-lock.json app.config.ts babel.config.js metro.config.js tsconfig.json | shasum -a 256 | cut -c1-40)" >> "$GITHUB_OUTPUT"
@@ -47,7 +49,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: app-build/Telic.app
-          key: app-${{ steps.inputs.outputs.hash }}
+          key: app-signed-${{ steps.inputs.outputs.hash }}
 
       - name: Install packages
         if: steps.app-cache.outputs.cache-hit != 'true'
@@ -81,7 +83,10 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath ios/build \
             ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM= \
+            PROVISIONING_PROFILE_SPECIFIER= \
             COMPILER_INDEX_STORE_ENABLE=NO \
             build | tail -n 50
           mkdir -p app-build
@@ -94,25 +99,6 @@ jobs:
         with:
           path: app-build/Telic.app
           key: ${{ steps.app-cache.outputs.cache-primary-key }}
-
-      # The build is unsigned, so Apple Health can't answer the app and Today
-      # can wait on it. Sign it for this simulator with the HealthKit
-      # entitlement, as Xcode's "Sign to Run Locally" does.
-      - name: Sign Telic for the simulator
-        run: |
-          cat > /tmp/telic.entitlements <<'PLIST'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>com.apple.developer.healthkit</key><true/>
-            <key>com.apple.developer.healthkit.access</key><array/>
-          </dict></plist>
-          PLIST
-          # Sign the embedded frameworks first, then the app with its entitlements.
-          find app-build/Telic.app -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' \) -print0 | xargs -0 -n1 codesign --force --sign - --timestamp=none
-          codesign --force --sign - --timestamp=none --entitlements /tmp/telic.entitlements app-build/Telic.app
-          codesign --verify --deep --strict app-build/Telic.app
-          codesign -d --entitlements - app-build/Telic.app
 
       - name: Install Telic on the simulator
         run: |
