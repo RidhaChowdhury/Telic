@@ -1,9 +1,12 @@
+import { verifyAppleToken } from './apple';
+
 /**
  * Telic API on Cloudflare Workers + D1.
  *
- *   POST /v1/devices      -> { token }            register an anonymous device
+ *   POST /v1/devices      -> { token }            register a device (no account yet)
+ *   POST /v1/auth/apple   { identityToken, name } -> { account }  verify Sign in with Apple, link this device
  *   POST /v1/entries      { changes } -> { accepted }  upsert or delete logged items
- *   GET  /v1/entries      -> { entries }          everything for this device (restore)
+ *   GET  /v1/entries      -> { entries }          everything for this person, from every linked phone (restore)
  *   POST /v1/coach/chat   -> 501                  Pro coach, stubbed in v1
  *
  * Minimal local types instead of @cloudflare/workers-types, so the app's
@@ -26,6 +29,8 @@ interface D1Database {
 }
 interface Env {
   DB: D1Database;
+  /** iOS bundle ID; Apple identity tokens must be issued for it. */
+  APPLE_AUDIENCE?: string;
 }
 
 const MAX_CHANGES = 500;
@@ -50,7 +55,9 @@ async function deviceFor(req: Request, env: Env): Promise<string | null> {
   const auth = req.headers.get('Authorization') ?? '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   if (token.length !== 64) return null;
-  const row = await env.DB.prepare('SELECT id FROM devices WHERE token_hash = ?').bind(await sha256(token)).first<{ id: string }>();
+  const row = await env.DB.prepare('SELECT id FROM devices WHERE token_hash = ?')
+    .bind(await sha256(token))
+    .first<{ id: string }>();
   return row?.id ?? null;
 }
 
@@ -97,10 +104,47 @@ async function putEntries(req: Request, env: Env, device: string): Promise<Respo
 }
 
 async function getEntries(env: Env, device: string): Promise<Response> {
-  const { results } = await env.DB.prepare('SELECT id, body, updated_at FROM entries WHERE device_id = ? AND deleted = 0')
-    .bind(device)
-    .all<{ id: string; body: string; updated_at: string }>();
-  return json({ entries: results.map((r) => ({ id: r.id, body: JSON.parse(r.body), updatedAt: r.updated_at })) });
+  // Every phone linked to the same person; the newest write of each id wins.
+  const { results } = await env.DB.prepare(
+    `SELECT e.id, e.body, e.deleted, e.updated_at FROM entries e
+     WHERE e.device_id IN (
+       SELECT d2.id FROM devices d1 JOIN devices d2 ON d2.account_id = d1.account_id WHERE d1.id = ? AND d1.account_id IS NOT NULL
+       UNION SELECT ?
+     )
+     ORDER BY e.updated_at ASC`,
+  )
+    .bind(device, device)
+    .all<{ id: string; body: string | null; deleted: number; updated_at: string }>();
+  const latest = new Map<string, { id: string; body: string | null; deleted: number; updated_at: string }>();
+  for (const r of results) latest.set(r.id, r);
+  const entries = [...latest.values()]
+    .filter((r) => !r.deleted && r.body)
+    .map((r) => ({ id: r.id, body: JSON.parse(r.body!), updatedAt: r.updated_at }));
+  return json({ entries });
+}
+
+async function linkApple(req: Request, env: Env, device: string): Promise<Response> {
+  let body: { identityToken?: unknown; name?: unknown };
+  try {
+    body = (await req.json()) as typeof body;
+  } catch {
+    return json({ error: 'bad json' }, 400);
+  }
+  if (typeof body.identityToken !== 'string' || body.identityToken.length > 8192) return json({ error: 'bad token' }, 400);
+  const who = await verifyAppleToken(body.identityToken, { audience: env.APPLE_AUDIENCE ?? 'com.telic.ios' });
+  if (!who) return json({ error: 'invalid apple token' }, 401);
+  const name = typeof body.name === 'string' ? body.name.slice(0, 120) : null;
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    `INSERT INTO accounts (id, apple_sub, name, created_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT (apple_sub) DO UPDATE SET name = COALESCE(excluded.name, accounts.name)`,
+  )
+    .bind(crypto.randomUUID(), who.sub, name, now)
+    .run();
+  const account = await env.DB.prepare('SELECT id FROM accounts WHERE apple_sub = ?').bind(who.sub).first<{ id: string }>();
+  if (!account) return json({ error: 'server error' }, 500);
+  await env.DB.prepare('UPDATE devices SET account_id = ? WHERE id = ?').bind(account.id, device).run();
+  return json({ account: account.id });
 }
 
 export default {
@@ -120,6 +164,7 @@ export default {
 
       if (pathname === '/v1/entries' && req.method === 'POST') return putEntries(req, env, device);
       if (pathname === '/v1/entries' && req.method === 'GET') return getEntries(env, device);
+      if (pathname === '/v1/auth/apple' && req.method === 'POST') return linkApple(req, env, device);
       if (pathname === '/v1/coach/chat' && req.method === 'POST') return json({ error: 'coach chat is not built yet' }, 501);
       return json({ error: 'not found' }, 404);
     } catch {

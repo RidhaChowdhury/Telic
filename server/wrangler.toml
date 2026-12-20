@@ -1,13 +1,14 @@
 # Telic backend: Cloudflare Workers + D1 (free tier).
-# Not deployed. To deploy (needs a Cloudflare account; free plan is enough):
-#   cd server
-#   npx wrangler d1 create telic        # paste the printed database_id below
-#   npx wrangler d1 execute telic --remote --file=schema.sql
-#   npx wrangler deploy
-# Then set EXPO_PUBLIC_API_URL to the printed workers.dev URL and rebuild the app.
+# Deployed by .github/workflows/server-deploy.yml once the CLOUDFLARE_API_TOKEN
+# and CLOUDFLARE_ACCOUNT_ID repository secrets exist (it fills in the database
+# id below at deploy time). Then set EXPO_PUBLIC_API_URL to the workers.dev URL
+# it prints and rebuild the app.
 name = "telic-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
+
+[vars]
+APPLE_AUDIENCE = "com.telic.ios"
 
 [[d1_databases]]
 binding = "DB"
