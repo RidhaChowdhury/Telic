@@ -163,12 +163,11 @@ jobs:
       - name: Print small screenshots to the log (temporary, for review)
         if: always()
         run: |
-          echo "Image files after the run:"
-          find . "$HOME/.maestro/tests" -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' \) -not -path './node_modules/*' -not -path './ios/*' 2>/dev/null | head -n 60
-          for f in $(find . "$HOME/.maestro/tests" -type f -name '*.png' \( -path '*screens*' -o -path '*maestro-debug*' \) -not -path './node_modules/*' 2>/dev/null); do
-            [ -f "$f" ] || continue
-            sips -Z 420 -s format jpeg -s formatOptions 45 "$f" --out "/tmp/$(basename "$f" .png).jpg" >/dev/null
-            echo "SCREEN-BEGIN $(basename "$f")"; base64 -i "/tmp/$(basename "$f" .png).jpg"; echo "SCREEN-END"
+          # Maestro saves screenshots under maestro-debug in folders with spaces in their names.
+          find screens maestro-debug -type f -name '*.png' -print0 2>/dev/null | while IFS= read -r -d '' f; do
+            b=$(basename "$f" .png)
+            sips -Z 640 -s format jpeg -s formatOptions 50 "$f" --out "/tmp/$b.jpg" >/dev/null || continue
+            echo "SCREEN-BEGIN $b"; base64 -i "/tmp/$b.jpg"; echo "SCREEN-END"
           done
 
       - name: Upload screenshots
