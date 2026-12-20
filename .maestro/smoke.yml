@@ -7,9 +7,9 @@ name: Every main screen renders
 ---
 - launchApp:
     clearState: true
-# First launch shows the Apple Health permission sheet. Decline it: its
-# buttons sit at the bottom of a long list (iOS spells the button with a
-# curly apostrophe). Today must still render without Health data.
+# First launch shows the Apple Health permission sheet. Its Don't Allow
+# button doesn't dismiss it under the test, so turn every topic on and Allow.
+# The simulator has no Health data, so Today still shows the no-data state.
 - extendedWaitUntil:
     visible: 'Health Access|Workout'
     timeout: 240000
@@ -17,10 +17,11 @@ name: Every main screen renders
     when:
       visible: 'Health Access'
     commands:
+      - tapOn: 'Select All.*'
       - scrollUntilVisible:
-          element: 'Don.t Allow'
+          element: 'Allow'
           direction: DOWN
-      - tapOn: 'Don.t Allow'
+      - tapOn: 'Allow'
 - extendedWaitUntil:
     visible: 'Workout'
     timeout: 60000
