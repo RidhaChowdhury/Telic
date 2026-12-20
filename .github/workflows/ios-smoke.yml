@@ -152,7 +152,7 @@ jobs:
       - name: Print small screenshots to the log (temporary, for review)
         if: always()
         run: |
-          for f in screens/*.png; do
+          for f in $(find . -name '*.png' -path '*screens*' -not -path './node_modules/*'); do
             [ -f "$f" ] || continue
             sips -Z 420 -s format jpeg -s formatOptions 45 "$f" --out "/tmp/$(basename "$f" .png).jpg" >/dev/null
             echo "SCREEN-BEGIN $(basename "$f")"; base64 -i "/tmp/$(basename "$f" .png).jpg"; echo "SCREEN-END"
@@ -166,5 +166,6 @@ jobs:
           include-hidden-files: true
           path: |
             screens/
+            .maestro/screens/
             maestro-debug/
           retention-days: 14

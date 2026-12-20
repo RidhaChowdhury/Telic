@@ -1,3 +1,4 @@
+# Tab buttons read as 'Progress, tab, 2 of 5' to the test, hence 'tab.*'.
 # Smoke test: launch Telic on a fresh install and check that every main
 # screen renders, with a screenshot of each. Keep this suite lean: add one
 # flow per acceptance check, not per screen.
@@ -20,19 +21,19 @@ name: Every main screen renders
     timeout: 60000
 - takeScreenshot: screens/01-today
 
-- tapOn: 'Progress'
+- tapOn: 'Progress, tab.*'
 - assertVisible: '(?i)resting heart rate'
 - takeScreenshot: screens/02-progress
 
-- tapOn: 'Coach'
+- tapOn: 'Coach, tab.*'
 - assertVisible: '(?i)telic pro'
 - takeScreenshot: screens/03-coach
 
-- tapOn: 'You'
+- tapOn: 'You, tab.*'
 - assertVisible: '(?i)settings'
 - takeScreenshot: screens/04-you
 
-- tapOn: '(?i)today.*'
+- tapOn: 'Today, tab.*'
 - tapOn: 'Recovery'
 - assertVisible: '(?i)water'
 - takeScreenshot: screens/05-recovery
