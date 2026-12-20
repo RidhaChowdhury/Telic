@@ -1,0 +1,60 @@
+# Smoke test: launch Telic on a fresh install and check that every main
+# screen renders, with a screenshot of each. Keep this suite lean: add one
+# flow per acceptance check, not per screen.
+appId: com.telic.ios
+name: Every main screen renders
+---
+- launchApp:
+    clearState: true
+# The Apple Health sheet may appear on first launch. Decline it; Today must
+# still render without Health data.
+- runFlow:
+    when:
+      visible: "Don't Allow"
+    commands:
+      - tapOn: "Don't Allow"
+- extendedWaitUntil:
+    visible: 'Workout'
+    timeout: 60000
+- assertVisible: 'Today'
+- takeScreenshot: screens/01-today
+
+- tapOn: 'Progress'
+- assertVisible: '(?i)resting heart rate'
+- takeScreenshot: screens/02-progress
+
+- tapOn: 'Coach'
+- assertVisible: '(?i)telic pro'
+- takeScreenshot: screens/03-coach
+
+- tapOn: 'You'
+- assertVisible: '(?i)settings'
+- takeScreenshot: screens/04-you
+
+- tapOn: 'Today'
+- tapOn: 'Recovery'
+- assertVisible: '(?i)water'
+- takeScreenshot: screens/05-recovery
+
+- launchApp
+- extendedWaitUntil:
+    visible: 'Workout'
+    timeout: 30000
+- tapOn: 'Food'
+- assertVisible: 'Search'
+- takeScreenshot: screens/06-food
+
+- launchApp
+- extendedWaitUntil:
+    visible: 'Workout'
+    timeout: 30000
+- tapOn: 'Workout'
+- assertVisible: 'Lifting'
+- takeScreenshot: screens/07-workout
+
+- launchApp
+- extendedWaitUntil:
+    visible: 'Workout'
+    timeout: 30000
+- tapOn: 'Log food, a lift, a run or water'
+- takeScreenshot: screens/08-log-sheet
