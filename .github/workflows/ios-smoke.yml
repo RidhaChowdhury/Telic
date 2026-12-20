@@ -126,7 +126,32 @@ jobs:
           xcrun simctl io "$UDID" screenshot screens/failure.png || true
           maestro --device "$UDID" hierarchy > screens/failure-hierarchy.json 2>&1 || true
           xcrun simctl spawn "$UDID" log show --last 10m --style compact --predicate 'process == "Telic"' > screens/app-log.txt 2>&1 || true
-          tail -n 120 screens/app-log.txt || true
+          echo "Text on screen at failure:"
+          python3 - <<'PY' || true
+          import json
+          def walk(n, out):
+              a = n.get('attributes', {})
+              for k in ('text', 'accessibilityText', 'hintText'):
+                  v = a.get(k)
+                  if v and v not in out:
+                      out.append(v)
+              for c in n.get('children', []):
+                  walk(c, out)
+          raw = open('screens/failure-hierarchy.json').read()
+          tree = json.loads(raw[raw.index('{'):])
+          out = []
+          walk(tree, out)
+          print('\n'.join(out))
+          PY
+
+      - name: Print small screenshots to the log (temporary, for review)
+        if: always()
+        run: |
+          for f in screens/*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 420 -s format jpeg -s formatOptions 45 "$f" --out "/tmp/$(basename "$f" .png).jpg" >/dev/null
+            echo "SCREEN-BEGIN $(basename "$f")"; base64 -i "/tmp/$(basename "$f" .png).jpg"; echo "SCREEN-END"
+          done
 
       - name: Upload screenshots
         if: always()

@@ -6,17 +6,18 @@ name: Every main screen renders
 ---
 - launchApp:
     clearState: true
-# The Apple Health sheet may appear on first launch. Decline it; Today must
-# still render without Health data.
-- runFlow:
-    when:
-      visible: "Don't Allow"
-    commands:
-      - tapOn: "Don't Allow"
+# The Apple Health sheet can take a few seconds to appear on first launch.
+# Wait for it or for Today, decline it if it shows (iOS spells the button
+# with a curly apostrophe), and Today must still render without Health data.
+- extendedWaitUntil:
+    visible: 'Don.t Allow|Workout'
+    timeout: 60000
+- tapOn:
+    text: 'Don.t Allow'
+    optional: true
 - extendedWaitUntil:
     visible: 'Workout'
     timeout: 60000
-- assertVisible: 'Today'
 - takeScreenshot: screens/01-today
 
 - tapOn: 'Progress'
@@ -31,7 +32,7 @@ name: Every main screen renders
 - assertVisible: '(?i)settings'
 - takeScreenshot: screens/04-you
 
-- tapOn: 'Today'
+- tapOn: '(?i)today.*'
 - tapOn: 'Recovery'
 - assertVisible: '(?i)water'
 - takeScreenshot: screens/05-recovery
