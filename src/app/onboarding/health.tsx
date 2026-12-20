@@ -77,7 +77,10 @@ export default function HealthStep() {
           </Text>
         </Card>
         {busy || status === 'loading' ? (
-          <ActivityIndicator color={p.muted} />
+          <Row gap="s" alignItems="center" justifyContent="center" testID="onboarding-health-waiting">
+            <ActivityIndicator color={p.muted} />
+            <Text tone="muted">Waiting for Apple Health</Text>
+          </Row>
         ) : (
           <Button title="Connect Apple Health" testID="onboarding-connect-health" onPress={connect} />
         )}
