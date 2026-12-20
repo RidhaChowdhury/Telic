@@ -108,7 +108,10 @@ jobs:
             <key>com.apple.developer.healthkit.access</key><array/>
           </dict></plist>
           PLIST
-          codesign --force --sign - --entitlements /tmp/telic.entitlements app-build/Telic.app
+          # Sign the embedded frameworks first, then the app with its entitlements.
+          find app-build/Telic.app -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' \) -print0 | xargs -0 -n1 codesign --force --sign - --timestamp=none
+          codesign --force --sign - --timestamp=none --entitlements /tmp/telic.entitlements app-build/Telic.app
+          codesign --verify --deep --strict app-build/Telic.app
           codesign -d --entitlements - app-build/Telic.app
 
       - name: Install Telic on the simulator
