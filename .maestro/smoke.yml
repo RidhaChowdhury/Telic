@@ -1,18 +1,28 @@
-# Tab buttons read as 'Progress, tab, 2 of 5' to the test, hence 'tab.*'.
-# Smoke test: launch Telic on a fresh install and check that every main
-# screen renders, with a screenshot of each. Keep this suite lean: add one
-# flow per acceptance check, not per screen.
+# Slice 0 checks (spec ON-1..3, TD-1, TD-3, tabs). Fresh install, then every
+# main screen, with a screenshot of each. Keep this suite lean: one step per
+# acceptance check. Tab buttons read as 'Progress, tab, 2 of 5' to the test.
 appId: com.telic.ios
-name: Every main screen renders
+name: Slice 0, onboarding and every main screen
 ---
 - launchApp:
     clearState: true
-# First launch shows the Apple Health permission sheet. Its Don't Allow
-# button doesn't dismiss it under the test, so turn every topic on and Allow.
-# The simulator has no Health data, so Today still shows the no-data state.
+
+# ON-1: first launch opens onboarding with no crash. "Not now" skips sign-in.
 - extendedWaitUntil:
-    visible: 'Health Access|Workout'
+    visible:
+      id: 'onboarding-skip-signin'
     timeout: 240000
+- assertVisible: '(?i).*never sold or used for ads.*'
+- takeScreenshot: screens/01-welcome
+- tapOn:
+    id: 'onboarding-skip-signin'
+
+# ON-2: Health is asked once, then values are read back, not typed.
+- tapOn:
+    id: 'onboarding-connect-health'
+- extendedWaitUntil:
+    visible: 'Health Access|From Apple Health'
+    timeout: 60000
 - runFlow:
     when:
       visible: 'Health Access'
@@ -23,46 +33,90 @@ name: Every main screen renders
           direction: DOWN
       - tapOn: 'Allow'
 - extendedWaitUntil:
-    visible: 'Workout'
+    visible: 'From Apple Health'
     timeout: 60000
-- takeScreenshot: screens/01-today
+- assertVisible: 'HRV'
+- takeScreenshot: screens/02-health
+- scrollUntilVisible:
+    element:
+      id: 'onboarding-health-confirm'
+    direction: DOWN
+- tapOn:
+    id: 'onboarding-health-confirm'
+
+# ON-3: goal, focus, coach; Start lands on Today.
+- extendedWaitUntil:
+    visible: 'What are you after?'
+    timeout: 10000
+- tapOn: 'Gain'
+- takeScreenshot: screens/03-goal
+- scrollUntilVisible:
+    element:
+      id: 'onboarding-start'
+    direction: DOWN
+- tapOn:
+    id: 'onboarding-start'
+
+# TD-1: Today shows at once, without waiting on Apple Health.
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 10000
+- takeScreenshot: screens/04-today
 
 - tapOn: 'Progress, tab.*'
-- assertVisible: '(?i)resting heart rate'
-- takeScreenshot: screens/02-progress
+- assertVisible: '(?i).*resting heart rate.*'
+- takeScreenshot: screens/05-progress
 
-- tapOn: 'Coach, tab.*'
-- assertVisible: '(?i)telic pro'
-- takeScreenshot: screens/03-coach
+- tapOn: 'Crew, tab.*'
+- assertVisible: 'Compete with your friends'
+- takeScreenshot: screens/06-crew
 
 - tapOn: 'You, tab.*'
-- assertVisible: '(?i)settings'
-- takeScreenshot: screens/04-you
+- assertVisible:
+    id: 'account-card'
+- takeScreenshot: screens/07-you
 
+# TD-3: the + sheet; water logs in one tap and can be undone.
 - tapOn: 'Today, tab.*'
-- tapOn: 'Recovery'
-- assertVisible: '(?i)water'
-- takeScreenshot: screens/05-recovery
-
-- launchApp
-- extendedWaitUntil:
-    visible: 'Workout'
-    timeout: 30000
-- tapOn: 'Food'
-- assertVisible: 'Search'
-- takeScreenshot: screens/06-food
-
-- launchApp
-- extendedWaitUntil:
-    visible: 'Workout'
-    timeout: 30000
-- tapOn: 'Workout'
-- assertVisible: 'Lifting'
-- takeScreenshot: screens/07-workout
-
-- launchApp
-- extendedWaitUntil:
-    visible: 'Workout'
-    timeout: 30000
-- tapOn: 'Log food, a lift, a run or water'
+- tapOn:
+    id: 'log-button'
+- assertVisible:
+    id: 'log-sheet'
+- tapOn:
+    id: 'log-water'
+- assertVisible:
+    id: 'water-toast'
 - takeScreenshot: screens/08-log-sheet
+- tapOn:
+    id: 'water-undo'
+- assertNotVisible:
+    id: 'water-toast'
+- tapOn:
+    id: 'log-food'
+- assertVisible: 'Search'
+- takeScreenshot: screens/09-food
+
+# Ask why opens the coach.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: 'ask-why'
+    direction: DOWN
+- tapOn:
+    id: 'ask-why'
+- assertVisible: '(?i).*telic pro.*'
+- takeScreenshot: screens/10-coach
+
+# Onboarding is remembered: a relaunch goes straight to Today.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- assertNotVisible:
+    id: 'onboarding-skip-signin'
