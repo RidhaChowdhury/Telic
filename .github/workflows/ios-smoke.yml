@@ -38,12 +38,16 @@ jobs:
 
       # The app is rebuilt only when app code, assets, packages or native
       # config change. Flow-only changes reuse the last build.
+      - name: Fingerprint the app inputs
+        id: inputs
+        run: echo "hash=$(git ls-files -s src assets package-lock.json app.config.ts babel.config.js metro.config.js tsconfig.json | shasum -a 256 | cut -c1-40)" >> "$GITHUB_OUTPUT"
+
       - name: Restore the simulator build
         id: app-cache
         uses: actions/cache/restore@v4
         with:
           path: app-build/Telic.app
-          key: app-${{ hashFiles('src/**', 'assets/**', 'package-lock.json', 'app.config.ts', 'babel.config.js', 'metro.config.js', 'tsconfig.json') }}
+          key: app-${{ steps.inputs.outputs.hash }}
 
       - name: Install packages
         if: steps.app-cache.outputs.cache-hit != 'true'
