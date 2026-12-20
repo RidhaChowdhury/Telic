@@ -9,6 +9,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { styled, Text as TText, useTheme, View, XStack, YStack, type TextProps } from 'tamagui';
 
 import { size, type } from '../tokens';
+import { px, TEXT, type TextVariant } from './text';
 import { ChevronRight } from './icons';
 
 export { TamaguiProvider } from 'tamagui';
@@ -24,38 +25,9 @@ export const Card = styled(YStack, {
 
 export const Section = styled(YStack, { gap: 's' });
 
-const TEXT = {
-  // Every variant states its line height and letter spacing, so nothing falls back to font-token defaults.
-  largeTitle: {
-    fontSize: type.largeTitle.fontSize,
-    lineHeight: type.largeTitle.lineHeight,
-    fontWeight: type.largeTitle.fontWeight,
-    letterSpacing: type.largeTitle.letterSpacing,
-  },
-  title: {
-    fontSize: type.title.fontSize,
-    lineHeight: type.title.lineHeight,
-    fontWeight: type.title.fontWeight,
-    letterSpacing: type.title.letterSpacing,
-  },
-  label: { fontSize: type.h2.fontSize, lineHeight: type.h2.lineHeight, fontWeight: type.h2.fontWeight, letterSpacing: 0 },
-  body: { fontSize: type.body.fontSize, lineHeight: type.body.lineHeight, letterSpacing: 0 },
-  strong: {
-    fontSize: type.bodyStrong.fontSize,
-    lineHeight: type.bodyStrong.lineHeight,
-    fontWeight: type.bodyStrong.fontWeight,
-    letterSpacing: 0,
-  },
-  small: { fontSize: type.small.fontSize, lineHeight: type.small.lineHeight, letterSpacing: 0 },
-  value: {
-    fontSize: type.value.fontSize,
-    lineHeight: type.value.lineHeight,
-    fontWeight: type.value.fontWeight,
-    letterSpacing: 0,
-  },
-} as const;
 
-export type TextVariant = keyof typeof TEXT;
+
+export { TEXT, type TextVariant };
 
 /** Text in one of the type styles from tokens.ts. Labels default to muted. */
 export function Text({
@@ -224,7 +196,7 @@ export function Button({
       <TText
         fontFamily="body"
         fontSize={type.bodyStrong.fontSize}
-        lineHeight={type.bodyStrong.lineHeight}
+        lineHeight={px(type.bodyStrong.lineHeight)}
         fontWeight="600"
         letterSpacing={0}
         color={primary ? 'page' : 'ink'}
@@ -271,7 +243,7 @@ export function Segmented<T extends string>({
             <TText
               fontFamily="body"
               fontSize={type.small.fontSize + 1}
-              lineHeight={type.small.lineHeight}
+              lineHeight={px(type.small.lineHeight)}
               fontWeight="600"
               letterSpacing={0}
               color={on ? 'ink' : 'muted'}
@@ -289,7 +261,7 @@ export function Segmented<T extends string>({
 export function BandPill({ band, label }: { band: 'push' | 'maintain' | 'recover'; label: string }) {
   return (
     <View backgroundColor={band} borderRadius="pill" paddingHorizontal={10} paddingVertical={3}>
-      <TText fontFamily="body" fontSize={12} lineHeight={16} fontWeight="700" letterSpacing={0} color="page">
+      <TText fontFamily="body" fontSize={12} lineHeight={px(16)} fontWeight="700" letterSpacing={0} color="page">
         {label}
       </TText>
     </View>
