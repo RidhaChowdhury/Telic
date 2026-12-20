@@ -57,6 +57,10 @@ npm run web          # UI preview in the browser with demo data (no HealthKit on
 
 HealthKit only runs inside a development build on a real iPhone (the simulator has HealthKit but no data unless you add it).
 
+## Cloud builds (no PC)
+
+The Expo project is linked to this GitHub repo. Pushing to `main` or `cloud-builds` runs `.eas/workflows/ios-preview.yml`, which builds an installable iOS **preview** (JavaScript bundled in, no Metro or PC needed) on Expo's servers with the Apple credentials stored on Expo. Install it from the build page on an iPhone registered with `eas device:create`. Watch runs on the project's Workflows page on expo.dev. Each run uses EAS build credits.
+
 ## One-time setup
 
 Steps marked **Apple** use your Apple Developer account.

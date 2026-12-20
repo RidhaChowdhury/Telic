@@ -7,10 +7,17 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "ios": { "resourceClass": "default" }
+      "ios": {
+        "resourceClass": "default",
+        "image": "sdk-58"
+      }
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "ios": {
+        "image": "sdk-58",
+        "resourceClass": "default"
+      }
     },
     "production": {
       "autoIncrement": true
