@@ -28,6 +28,8 @@ export default function HealthStep() {
   const { connectHealth, status } = useHealth();
   const { state, updateProfile } = useLog();
   const unit = state.profile.weightUnit;
+  // Pounds means feet and inches too; height is typed in inches, stored in cm.
+  const imperial = unit === 'lb';
   const [summary, setSummary] = useState<HealthSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [edits, setEdits] = useState<Partial<Profile>>({});
@@ -100,7 +102,11 @@ export default function HealthStep() {
           ? Math.round(fromKg(edits.weightKg, unit))
           : null
         : field === 'heightCm'
-          ? (edits.heightCm ?? null)
+          ? edits.heightCm
+            ? imperial
+              ? Math.round(edits.heightCm / 2.54)
+              : edits.heightCm
+            : null
           : (edits.birthYear ?? null);
     return (
       <ListRow
@@ -110,9 +116,21 @@ export default function HealthStep() {
         trailing={
           <NumberField
             value={fieldValue}
-            placeholder={field === 'weightKg' ? unit : field === 'heightCm' ? 'cm' : 'year'}
+            placeholder={field === 'weightKg' ? unit : field === 'heightCm' ? (imperial ? 'in' : 'cm') : 'year'}
             accessibilityLabel={label}
-            onCommit={(v) => setEdits((e) => ({ ...e, [field]: v === null ? null : field === 'weightKg' ? toKg(v, unit) : v }))}
+            onCommit={(v) =>
+              setEdits((e) => ({
+                ...e,
+                [field]:
+                  v === null
+                    ? null
+                    : field === 'weightKg'
+                      ? toKg(v, unit)
+                      : field === 'heightCm' && imperial
+                        ? Math.round(v * 2.54)
+                        : v,
+              }))
+            }
           />
         }
       />

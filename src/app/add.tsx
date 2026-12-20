@@ -23,6 +23,8 @@ import {
 } from '@/ui/kit';
 import { radius, size, space, usePalette } from '@/ui/theme';
 
+const ML_PER_OZ = 29.5735;
+
 const UNDO_MS = 4000;
 
 function Tile({ icon, label, onPress, testID }: { icon: IconComponent; label: string; onPress: () => void; testID: string }) {
@@ -83,6 +85,8 @@ export default function AddSheet() {
   const insets = useSafeAreaInsets();
   const p = usePalette();
   const { state, startSession, putCheck } = useLog();
+  // Pounds means fluid ounces for water too.
+  const imperial = state.profile.weightUnit === 'lb';
   const open = openSession(state);
   const today = dayKey(new Date());
   const water = checkOn(state, today)?.waterMl ?? 0;
@@ -137,7 +141,12 @@ export default function AddSheet() {
       </Row>
       <Text variant="label">Quick</Text>
       <Row gap="s">
-        <Quick icon={WaterIcon} label={`Water +${GLASS_ML} ml`} testID="log-water" onPress={addWater} />
+        <Quick
+          icon={WaterIcon}
+          label={imperial ? `Water +${Math.round(GLASS_ML / ML_PER_OZ)} oz` : `Water +${GLASS_ML} ml`}
+          testID="log-water"
+          onPress={addWater}
+        />
         <Quick icon={ScanIcon} label="Scan barcode" testID="log-scan" onPress={() => go('/scan')} />
       </Row>
       {undo !== null ? (
@@ -153,7 +162,7 @@ export default function AddSheet() {
           }}
         >
           <Text variant="small" style={{ color: p.page }}>
-            Water added · {(water / 1000).toFixed(2)} L today
+            Water added · {imperial ? `${Math.round(water / ML_PER_OZ)} oz` : `${(water / 1000).toFixed(2)} L`} today
           </Text>
           <Pressable
             onPress={undoWater}

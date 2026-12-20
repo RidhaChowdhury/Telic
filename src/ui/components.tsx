@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { HeaderShownContext } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CoachLine, Directive } from '@/domain/coach';
@@ -19,11 +20,14 @@ export function Screen({
 }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
+  // Under a navigation header iOS already insets the scroll view, so adding the
+  // status bar again left an empty band above the content.
+  const underHeader = useContext(HeaderShownContext);
   return (
     <ScrollView
       style={{ backgroundColor: p.page }}
       contentContainerStyle={{
-        paddingTop: insets.top + space.m,
+        paddingTop: (underHeader ? 0 : insets.top) + space.m,
         paddingBottom: space.xl,
         paddingHorizontal: space.m,
         gap: space.l,
