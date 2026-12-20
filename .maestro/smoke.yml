@@ -69,15 +69,10 @@ name: Slice 0, onboarding and every main screen
     when:
       visible: 'Health Access'
     commands:
-      - takeScreenshot: screens/02b-health-sheet-second-page
-      - swipe:
-          direction: UP
-          duration: 400
-      - swipe:
-          direction: UP
-          duration: 400
-      - waitForAnimationToEnd
-      - tapOn: 'Continue|Allow|Done'
+      # iOS 27 asks how much history to share; Allow stays grey until one is picked.
+      - takeScreenshot: screens/02b-health-sheet-history
+      - tapOn: 'All Recorded Data and Future Data'
+      - tapOn: 'Allow'
       - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'From Apple Health'

@@ -75,6 +75,9 @@ export default function HealthStep() {
             Telic reads your weight, height, age, sleep, resting heart rate and workouts from Apple Health, so you don’t type
             them. Fitbit, Strava and MacroFactor data comes through Health too.
           </Text>
+          <Text variant="small" tone="muted">
+            When Apple asks how much to share, pick All Recorded Data so your baselines start from your full history.
+          </Text>
         </Card>
         {busy || status === 'loading' ? (
           <Row gap="s" alignItems="center" justifyContent="center" testID="onboarding-health-waiting">
