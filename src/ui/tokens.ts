@@ -37,7 +37,7 @@ export type Palette = typeof light;
 
 export const space = { xs: 4, s: 8, m: 16, l: 24, xl: 40 } as const;
 
-/** Look A (Dec 20): grouped white cards on warm paper, 14 pt corners, no borders. */
+/** Look A (Dec 20): grouped white cards on warm paper, 14 pt corners, no borders, no shadows. */
 export const radius = { s: 8, m: 10, l: 12, card: 14, pill: 999 } as const;
 
 /** Minimum touch target is 44 points (Apple HIG). Icons sit inside it. */

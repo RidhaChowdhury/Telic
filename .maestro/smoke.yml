@@ -61,7 +61,23 @@ name: Slice 0, onboarding and every main screen
           duration: 400
       - waitForAnimationToEnd
       - takeScreenshot: screens/02a-health-sheet-bottom
-      - tapOn: 'Allow'
+      # iOS 27 labels the button Continue; older versions say Allow.
+      - tapOn: 'Continue|Allow'
+      - waitForAnimationToEnd
+# Some iOS versions show a second Health page before handing back.
+- runFlow:
+    when:
+      visible: 'Health Access'
+    commands:
+      - takeScreenshot: screens/02b-health-sheet-second-page
+      - swipe:
+          direction: UP
+          duration: 400
+      - swipe:
+          direction: UP
+          duration: 400
+      - waitForAnimationToEnd
+      - tapOn: 'Continue|Allow|Done'
       - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'From Apple Health'
