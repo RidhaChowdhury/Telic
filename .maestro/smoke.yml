@@ -22,7 +22,23 @@ name: Slice 0, onboarding and every main screen
     id: 'onboarding-connect-health'
 - extendedWaitUntil:
     visible: 'Health Access|From Apple Health'
-    timeout: 60000
+    timeout: 30000
+    optional: true
+# A just-booted simulator sometimes never shows Apple's Health sheet. Reopen the app once and ask again.
+- runFlow:
+    when:
+      notVisible: 'Health Access|From Apple Health'
+    commands:
+      - takeScreenshot: screens/02x-health-sheet-missing
+      - stopApp
+      - launchApp
+      - tapOn:
+          id: 'onboarding-skip-signin'
+      - tapOn:
+          id: 'onboarding-connect-health'
+      - extendedWaitUntil:
+          visible: 'Health Access|From Apple Health'
+          timeout: 90000
 - runFlow:
     when:
       visible: 'Health Access'
