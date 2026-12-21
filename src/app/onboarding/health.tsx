@@ -1,16 +1,17 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
 import { dayKey } from '@/domain/dates';
 import { fromKg, toKg, type Profile, type Sex } from '@/domain/log';
 import { missingFields, summarizeHealth, type HealthSummary } from '@/domain/onboarding';
 import { useHealth } from '@/state/HealthContext';
 import { useLog } from '@/state/LogContext';
-import { Screen } from '@/ui/components';
 import { NumberField } from '@/ui/fields';
-import { Button, Card, HealthIcon, Icon, ListRow, PageTitle, Row, Segmented, Text } from '@/ui/kit';
+import { Button, Card, Column, Hairline, HealthIcon, Icon, ListRow, PageTitle, Row, Segmented, Text } from '@/ui/kit';
+import { OnboardingPage } from '@/ui/settings/onboarding';
 import { usePalette } from '@/ui/theme';
+import { size } from '@/ui/tokens';
 
 const hm = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} m`;
 const ftIn = (cm: number) => {
@@ -66,14 +67,23 @@ export default function HealthStep() {
 
   if (!summary) {
     return (
-      <Screen>
+      <OnboardingPage
+        footer={
+          busy || status === 'loading' ? (
+            <Row gap="s" minHeight={size.button} alignItems="center" justifyContent="center" testID="onboarding-health-waiting">
+              <ActivityIndicator color={p.muted} />
+              <Text tone="muted">Waiting for Apple Health</Text>
+            </Row>
+          ) : (
+            <Button title="Connect Apple Health" testID="onboarding-connect-health" onPress={connect} />
+          )
+        }
+      >
         <PageTitle eyebrow="1 of 2" title="Apple Health" />
         <Card>
-          <Row gap="s" alignItems="center">
-            <Icon icon={HealthIcon} />
-            <Text variant="strong">Read instead of ask</Text>
-          </Row>
-          <Text tone="muted">
+          <Icon icon={HealthIcon} />
+          <Text variant="call">Read instead of ask</Text>
+          <Text>
             Telic reads your weight, height, age, sleep, resting heart rate and workouts from Apple Health, so you don’t type
             them. Fitbit, Strava and MacroFactor data comes through Health too.
           </Text>
@@ -81,15 +91,7 @@ export default function HealthStep() {
             When Apple asks how much to share, pick All Recorded Data so your baselines start from your full history.
           </Text>
         </Card>
-        {busy || status === 'loading' ? (
-          <Row gap="s" alignItems="center" justifyContent="center" testID="onboarding-health-waiting">
-            <ActivityIndicator color={p.muted} />
-            <Text tone="muted">Waiting for Apple Health</Text>
-          </Row>
-        ) : (
-          <Button title="Connect Apple Health" testID="onboarding-connect-health" onPress={connect} />
-        )}
-      </Screen>
+      </OnboardingPage>
     );
   }
 
@@ -143,10 +145,13 @@ export default function HealthStep() {
   const needsSex = missing.includes('sex');
 
   return (
-    <Screen>
-      <PageTitle eyebrow="1 of 2" title="From Apple Health" />
-      <Text tone="muted">We read these instead of asking.</Text>
-      <Card paddingVertical="xs" testID="onboarding-health-summary">
+    <OnboardingPage footer={<Button title="Looks right" testID="onboarding-health-confirm" onPress={confirm} />}>
+      <Column gap="xs">
+        <PageTitle eyebrow="1 of 2" title="From Apple Health" />
+        <Text tone="muted">We read these instead of asking.</Text>
+      </Column>
+      <Column testID="onboarding-health-summary">
+        <Hairline />
         {row('Weight', weight, 'weightKg')}
         {row('Height', height, 'heightCm')}
         {row('Born', age === null ? null : `${summary.birthYear} · age ${age}`, 'birthYear')}
@@ -154,9 +159,9 @@ export default function HealthStep() {
         {row('Resting heart rate', summary.restingHr === null ? null : `${summary.restingHr} bpm`)}
         <ListRow label="Workouts, 30 days" value={String(summary.workouts30)} />
         <ListRow label="HRV" value={summary.hasHrv ? 'Found' : 'Not found'} last />
-      </Card>
+      </Column>
       {needsSex ? (
-        <View style={{ gap: 6 }}>
+        <Column gap="s">
           <Text variant="small" tone="muted">
             Sex isn’t in Apple Health. It sets your calorie estimate.
           </Text>
@@ -168,17 +173,16 @@ export default function HealthStep() {
             value={edits.sex ?? null}
             onChange={(sex) => setEdits((e) => ({ ...e, sex }))}
           />
-        </View>
+        </Column>
       ) : null}
       {!summary.hasHrv ? (
-        <Card backgroundColor="track">
+        <Card>
           <Text variant="small">
             No HRV in Apple Health, which is normal for Fitbit. Recovery uses resting heart rate, sleep and how you feel until
             Telic connects to Google Health directly.
           </Text>
         </Card>
       ) : null}
-      <Button title="Looks right" testID="onboarding-health-confirm" onPress={confirm} />
-    </Screen>
+    </OnboardingPage>
   );
 }

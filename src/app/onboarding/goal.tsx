@@ -1,14 +1,28 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Switch, View } from 'react-native';
+import { Pressable, Switch } from 'react-native';
 
 import { fromKg, toKg, type Goal, type Intensity, type TrainingFocus } from '@/domain/log';
 import { paceLabel } from '@/domain/onboarding';
 import { useHealth } from '@/state/HealthContext';
 import { useLog } from '@/state/LogContext';
-import { Screen } from '@/ui/components';
-import { Button, Card, ListRow, PageTitle, Segmented, Text } from '@/ui/kit';
-import { size, usePalette } from '@/ui/theme';
+import {
+  AddIcon,
+  Button,
+  Card,
+  Column,
+  Hairline,
+  Icon,
+  Label,
+  ListRow,
+  MinusIcon,
+  PageTitle,
+  Row,
+  Section,
+  type IconComponent,
+} from '@/ui/kit';
+import { Choices, OnboardingPage } from '@/ui/settings/onboarding';
+import { size } from '@/ui/tokens';
 
 const GOALS = [
   { value: 'lose', label: 'Lose' },
@@ -27,24 +41,26 @@ const COACH = [
   { value: 'push', label: 'Push' },
 ] as const satisfies readonly { value: Intensity; label: string }[];
 
-function Stepper({ label, onPress }: { label: string; onPress: () => void }) {
-  const p = usePalette();
+function Nudge({ label, icon, onPress }: { label: string; icon: IconComponent; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={6}
-      style={{
-        width: size.tap,
-        height: size.tap - 8,
-        borderRadius: 10,
-        backgroundColor: p.track,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
-      <Text variant="strong">{label.startsWith('More') ? '+' : '−'}</Text>
+      <Column
+        width={size.tap}
+        height={size.tap}
+        borderRadius="m"
+        borderWidth={1}
+        borderColor="hairline"
+        backgroundColor="lift"
+        alignItems="center"
+        justifyContent="center"
+      >
+        <Icon icon={icon} />
+      </Column>
     </Pressable>
   );
 }
@@ -78,20 +94,20 @@ export default function GoalStep() {
   };
 
   return (
-    <Screen>
+    <OnboardingPage footer={<Button title="Start" disabled={!goal} testID="onboarding-start" onPress={start} />}>
       <PageTitle eyebrow="2 of 2" title="What are you after?" />
-      <Segmented options={GOALS} value={goal} onChange={setGoal} testID="onboarding-goal" />
+      <Choices options={GOALS} value={goal} onChange={setGoal} testID="onboarding-goal" large />
       {goal && goal !== 'maintain' ? (
-        <Card paddingVertical="xs">
+        <Card paddingVertical="xs" gap={0}>
           <ListRow
             label="Target weight"
             value={target === null ? 'Set later' : `${target} ${unit}`}
             trailing={
               target === null ? undefined : (
-                <View style={{ flexDirection: 'row', gap: 6 }}>
-                  <Stepper label="Less target weight" onPress={() => step(-1)} />
-                  <Stepper label="More target weight" onPress={() => step(1)} />
-                </View>
+                <Row gap="s">
+                  <Nudge label="Less target weight" icon={MinusIcon} onPress={() => step(-1)} />
+                  <Nudge label="More target weight" icon={AddIcon} onPress={() => step(1)} />
+                </Row>
               )
             }
           />
@@ -103,13 +119,18 @@ export default function GoalStep() {
         </Card>
       ) : null}
 
-      <Text variant="label">Training focus</Text>
-      <Segmented options={FOCUS} value={focus} onChange={setFocus} testID="onboarding-focus" />
+      <Section>
+        <Label>Training focus</Label>
+        <Choices options={FOCUS} value={focus} onChange={setFocus} testID="onboarding-focus" />
+      </Section>
 
-      <Text variant="label">Coach</Text>
-      <Segmented options={COACH} value={intensity} onChange={setIntensity} testID="onboarding-coach" />
+      <Section>
+        <Label>Coach</Label>
+        <Choices options={COACH} value={intensity} onChange={setIntensity} testID="onboarding-coach" />
+      </Section>
 
-      <Card paddingVertical="xs">
+      <Column>
+        <Hairline />
         <ListRow
           label="Under 18 or pregnant"
           detail="Optional. Turns off weight-loss targets."
@@ -118,9 +139,7 @@ export default function GoalStep() {
           }
           last
         />
-      </Card>
-
-      <Button title="Start" disabled={!goal} testID="onboarding-start" onPress={start} />
-    </Screen>
+      </Column>
+    </OnboardingPage>
   );
 }

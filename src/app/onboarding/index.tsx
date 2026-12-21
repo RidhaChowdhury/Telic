@@ -1,17 +1,16 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, useColorScheme, View } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { rememberAppleSignIn } from '@/data/account';
 import { useLog } from '@/state/LogContext';
 import { Button, Column, Text } from '@/ui/kit';
-import { radius, space, usePalette } from '@/ui/theme';
+import { radius, size, space } from '@/ui/tokens';
 
 /** ON-1: one screen, one main button. "Not now" keeps the app fully usable without an account. */
 export default function Welcome() {
-  const p = usePalette();
   const insets = useSafeAreaInsets();
   const scheme = useColorScheme();
   const { restoreFromServer } = useLog();
@@ -45,28 +44,28 @@ export default function Welcome() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: p.page, paddingTop: insets.top, paddingBottom: insets.bottom + space.m }}>
-      <Column flex={1} alignItems="center" justifyContent="center" gap="s" paddingHorizontal="l">
-        <View
-          style={{
-            width: 72,
-            height: 72,
-            borderRadius: radius.card + 4,
-            backgroundColor: p.ink,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+    <Column flex={1} backgroundColor="page" paddingTop={insets.top} paddingBottom={insets.bottom + space.m}>
+      <Column flex={1} justifyContent="center" gap="m" paddingHorizontal="m">
+        <Column
+          width={size.button}
+          height={size.button}
+          borderRadius="card"
+          backgroundColor="ink"
+          alignItems="center"
+          justifyContent="center"
         >
-          <Text variant="largeTitle" tone="ink" style={{ color: p.page }}>
+          <Text variant="largeTitle" tone="onInk">
             T
           </Text>
-        </View>
-        <Text variant="largeTitle" role="heading">
-          Telic
-        </Text>
-        <Text tone="muted" textAlign="center">
-          Know what to do today. Log it in seconds.
-        </Text>
+        </Column>
+        <Column gap="s">
+          <Text variant="largeTitle" role="heading">
+            Telic
+          </Text>
+          <Text variant="call" tone="muted">
+            Know what to do today. Log it in seconds.
+          </Text>
+        </Column>
       </Column>
       <Column gap="s" paddingHorizontal="m">
         {appleAvailable ? (
@@ -77,8 +76,8 @@ export default function Welcome() {
                 ? AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
                 : AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
             }
-            cornerRadius={12}
-            style={{ height: 50 }}
+            cornerRadius={radius.l}
+            style={{ height: size.button }}
             onPress={signIn}
           />
         ) : null}
@@ -97,6 +96,6 @@ export default function Welcome() {
           Your health data is uploaded so the coach can work. It is never sold or used for ads.
         </Text>
       </Column>
-    </View>
+    </Column>
   );
 }
