@@ -63,7 +63,7 @@ export function DaysEditor({
             <Hairline />
             <Row alignItems="center" gap="xs">
               <Column flex={1} gap="xs">
-                <Text variant="strong">{name}</Text>
+                <Text variant={i === upNextIndex ? 'title' : 'strong'}>{name}</Text>
                 {notes.length ? (
                   <Text variant="small" tone="muted">
                     {notes.join(' · ')}
@@ -82,12 +82,12 @@ export function DaysEditor({
               <Row gap="s">
                 {program.kind === 'rotation' && !locked && i !== upNextIndex ? (
                   <Column flex={1}>
-                    <Button title="Start here" kind="secondary" testID={`day-start-here-${i}`} onPress={() => onChange(startHere(program, i))} />
+                    <Button title="Start here" kind="quiet" testID={`day-start-here-${i}`} onPress={() => onChange(startHere(program, i))} />
                   </Column>
                 ) : null}
                 {canStart ? (
                   <Column flex={1}>
-                    <Button title={`Start ${routine.name}`} kind="secondary" testID={`day-start-${i}`} onPress={() => onStart(routine, i)} />
+                    <Button title={`Start ${routine.name}`} kind="quiet" testID={`day-start-${i}`} onPress={() => onStart(routine, i)} />
                   </Column>
                 ) : null}
               </Row>

@@ -8,7 +8,7 @@ import { size, space } from '@/ui/tokens';
 
 /** Room a row leaves on its left for the drag handle. */
 export const HANDLE_WIDTH = size.tap;
-const JOIN_GAP = size.rule;
+const JOIN_GAP = space.xs;
 const SWIPE_TO_REMOVE = 96;
 
 interface Drag {
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'center',
     paddingRight: space.m,
-    gap: size.rule,
+    gap: space.xs,
   },
   handle: { position: 'absolute', left: 0, top: 0, width: HANDLE_WIDTH, height: size.tap + space.s, alignItems: 'center', justifyContent: 'center' },
 });

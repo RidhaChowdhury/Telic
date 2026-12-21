@@ -68,7 +68,7 @@ export default function Routines() {
                 }}
                 style={{ flex: 1, minHeight: size.tap + space.s, justifyContent: 'center', paddingLeft: HANDLE_WIDTH, paddingVertical: space.s }}
               >
-                <Column gap={size.rule}>
+                <Column gap={space.xs}>
                   <Text variant="strong" textAlign="left">{r.name}</Text>
                   <Text variant="small" tone="muted" textAlign="left">
                     {counts(r)}
