@@ -1,7 +1,8 @@
+import { nightsIn } from '../baseline';
 import { addDays } from '../dates';
 import { buildDailyMetrics } from '../metrics';
-import { bandFor, pointsFromZ, scoreDay, sleepPoints } from '../score';
-import { DEFAULT_SETTINGS, type RawHealthData } from '../types';
+import { bandFor, pointsFromZ, scoreDay, sleepPoints, usualScore } from '../score';
+import { DEFAULT_SETTINGS, type DayMetrics, type RawHealthData, type RecoveryResult } from '../types';
 import { night, sample, steadyRaw } from './helpers';
 
 const LAST = '2026-12-16';
@@ -118,5 +119,45 @@ describe('bandFor', () => {
     expect(bandFor(74)).toBe('maintain');
     expect(bandFor(45)).toBe('maintain');
     expect(bandFor(44)).toBe('recover');
+  });
+});
+
+describe('usualScore', () => {
+  const result = (daysAgo: number, score: number | null, confidence: RecoveryResult['confidence'] = 'full') =>
+    ({ day: addDays(LAST, -daysAgo), score, confidence }) as RecoveryResult;
+  const run = (scores: number[]) => scores.map((s, i) => result(i + 1, s));
+
+  it('needs 7 scored days, not counting calibrating or unscored ones', () => {
+    const six = run([60, 60, 60, 60, 60, 60]);
+    expect(usualScore(six, LAST)).toBeNull();
+    expect(usualScore([...six, result(7, null), result(8, 60, 'calibrating')], LAST)).toBeNull();
+  });
+
+  it('leaves out today', () => {
+    expect(usualScore([...run([60, 60, 60, 60, 60, 60]), result(0, 60)], LAST)).toBeNull();
+  });
+
+  it('looks back 30 calendar days, not 30 results', () => {
+    const six = run([60, 60, 60, 60, 60, 60]);
+    expect(usualScore([...six, result(30, 60)], LAST)).toBe(60);
+    expect(usualScore([...six, result(31, 60)], LAST)).toBeNull();
+  });
+
+  it('takes the rounded median of an odd or even count', () => {
+    expect(usualScore(run([10, 20, 30, 40, 50, 60, 70]), LAST)).toBe(40);
+    expect(usualScore(run([10, 20, 30, 40, 45, 60, 70, 80]), LAST)).toBe(43);
+  });
+});
+
+describe('nightsIn', () => {
+  const day = (daysAgo: number, hrv: number | null, restingHr: number | null) =>
+    ({ day: addDays(LAST, -daysAgo), hrv, restingHr }) as DayMetrics;
+
+  it('counts earlier days with whichever reading has more, leaving out today', () => {
+    expect(nightsIn([day(3, 50, 55), day(2, null, 55), day(1, null, null), day(0, 50, 55)], LAST)).toBe(2);
+  });
+
+  it('is 0 with no history', () => {
+    expect(nightsIn([], LAST)).toBe(0);
   });
 });

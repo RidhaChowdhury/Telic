@@ -19,6 +19,8 @@ Code: `src/domain/score.ts`, `baseline.ts`, `metrics.ts`, `sleep.ts`. Tests: `sr
 5. **Sleep points:** `0.75 x duration + 0.25 x debt`. Duration: full points at target, minus 2.5 points per 1% short (90% of target = 75, 60% = 0). Debt: minus 10 points per hour of shortfall across the last 7 nights. Sleep is scored against an absolute target on purpose: habitual short sleep should never look normal.
 6. **Combine:** weighted mean of the available parts. Missing parts are dropped and the weights re-normalised; the result is labelled *partial*.
 
+**Usual score** (shown on Today, not an input): the median of your scores over the 30 calendar days before today, skipping calibrating and unscored days; shown once there are at least 7.
+
 ## Bands
 
 | Score | Band | Call |

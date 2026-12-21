@@ -1,5 +1,13 @@
-import { BASELINE_WINDOW_DAYS, HRV_MIN_SPREAD_LN, RHR_MIN_SPREAD_BPM, robustBaseline } from './baseline';
-import type { Band, ComponentKey, ComponentResult, DayMetrics, RecoveryResult, Settings } from './types';
+import {
+  BASELINE_WINDOW_DAYS,
+  HRV_MIN_SPREAD_LN,
+  median,
+  MIN_BASELINE_DAYS,
+  RHR_MIN_SPREAD_BPM,
+  robustBaseline,
+} from './baseline';
+import { addDays } from './dates';
+import type { Band, ComponentKey, ComponentResult, DayKey, DayMetrics, RecoveryResult, Settings } from './types';
 
 /**
  * Telic recovery score, 0-100.
@@ -159,6 +167,18 @@ export function scoreDay(history: readonly DayMetrics[], settings: Settings): Re
     hrv.state !== 'ok' && restingHr.state !== 'ok' && (hrv.state === 'calibrating' || restingHr.state === 'calibrating');
   const confidence = usable.length === 3 ? 'full' : calibrating ? 'calibrating' : 'partial';
   return { day: today.day, score, band: bandFor(score), confidence, components: weighted };
+}
+
+/**
+ * Your usual score: the median over the 30 calendar days before `today`, leaving
+ * out calibrating days and days with no score. Null with fewer than 7 left.
+ */
+export function usualScore(results: readonly RecoveryResult[], today: DayKey): number | null {
+  const from = addDays(today, -BASELINE_WINDOW_DAYS);
+  const scores = results
+    .filter((r) => r.day >= from && r.day < today && r.confidence !== 'calibrating')
+    .flatMap((r) => (r.score === null ? [] : [r.score]));
+  return scores.length >= MIN_BASELINE_DAYS ? Math.round(median(scores)) : null;
 }
 
 /** Scores every day in `history`, each against the days before it. */

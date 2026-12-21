@@ -1,3 +1,5 @@
+import type { DayKey, DayMetrics } from './types';
+
 /**
  * Personal baselines. Scores compare you to yourself, not to population norms:
  * an HRV of 45 ms is excellent for one person and a warning sign for another.
@@ -31,6 +33,12 @@ export function robustBaseline(values: readonly number[], minSpread: number): Ba
   const center = median(values);
   const mad = median(values.map((v) => Math.abs(v - center)));
   return { center, spread: Math.max(1.4826 * mad, minSpread), n: values.length };
+}
+
+/** Earlier days that count towards the baseline: HRV or resting heart rate, whichever has more. */
+export function nightsIn(days: readonly DayMetrics[], today: DayKey): number {
+  const prior = days.filter((d) => d.day < today).slice(-BASELINE_WINDOW_DAYS);
+  return Math.max(prior.filter((d) => d.hrv !== null).length, prior.filter((d) => d.restingHr !== null).length);
 }
 
 /**
