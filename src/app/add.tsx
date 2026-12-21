@@ -48,6 +48,7 @@ function Choice({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={detail}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
       <Hairline />

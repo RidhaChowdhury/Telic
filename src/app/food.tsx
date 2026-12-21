@@ -69,20 +69,40 @@ export default function Food() {
   return (
     <Screen>
       <Card>
-        <Label>Today</Label>
-        <Row alignItems="baseline" gap="s">
-          <Text variant="tileValue" numberOfLines={1} adjustsFontSizeToFit flexShrink={1}>
-            {Math.round(totals.kcal).toLocaleString('en-US')}
-          </Text>
-          <Text variant="value" tone="muted">
-            kcal
-          </Text>
-        </Row>
-        <Hairline />
-        <Row alignItems="baseline" justifyContent="space-between" gap="m">
-          <Text>Protein</Text>
-          <Text variant="value">{Math.round(totals.proteinG)} g</Text>
-        </Row>
+        <Column
+          gap="s"
+          accessible
+          aria-label={`Today: ${Math.round(totals.kcal).toLocaleString('en-US')} kcal · ${Math.round(totals.proteinG)} g protein`}
+        >
+          <Label>Today</Label>
+          <Row alignItems="baseline" gap="s">
+            <Text variant="tileValue" numberOfLines={1} adjustsFontSizeToFit flexShrink={1}>
+              {Math.round(totals.kcal).toLocaleString('en-US')}
+            </Text>
+            <Text variant="value" tone="muted">
+              kcal
+            </Text>
+          </Row>
+          <Hairline />
+          <Row alignItems="baseline" justifyContent="space-between" gap="m">
+            <Text>Protein</Text>
+            <Text variant="value">{Math.round(totals.proteinG)} g</Text>
+          </Row>
+        </Column>
+        {(
+          [
+            ['Carbs', totals.carbsG],
+            ['Fat', totals.fatG],
+          ] as const
+        ).map(([name, grams]) => (
+          <Column key={name} gap="s" accessible aria-label={`${name} ${Math.round(grams)} g`}>
+            <Hairline />
+            <Row alignItems="baseline" justifyContent="space-between" gap="m">
+              <Text>{name}</Text>
+              <Text variant="value">{Math.round(grams)} g</Text>
+            </Row>
+          </Column>
+        ))}
       </Card>
 
       {picked && (

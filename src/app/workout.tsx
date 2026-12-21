@@ -16,6 +16,7 @@ import { useToday } from '@/state/useToday';
 import { Screen } from '@/ui/components';
 import { NumberField } from '@/ui/fields';
 import { Button, Card, Column, Hairline, Label, Row, Text } from '@/ui/kit';
+import { size } from '@/ui/theme';
 
 function useTick(ms = 1000): number {
   const [t, setT] = useState(() => Date.now());
@@ -153,14 +154,11 @@ function Mobility({ session }: { session: WorkoutSession }) {
         {holds.map((h, i) => (
           <Column key={i}>
             <Hairline />
-            <Text
-              variant="small"
-              paddingVertical="s"
-              tone={done.has(i) ? 'muted' : 'ink'}
-              textDecorationLine={done.has(i) ? 'line-through' : 'none'}
-            >
-              {h.name} · {h.seconds}s
-            </Text>
+            <Column minHeight={size.row} justifyContent="center" paddingVertical="s">
+              <Text tone={done.has(i) ? 'muted' : 'ink'} textDecorationLine={done.has(i) ? 'line-through' : 'none'}>
+                {h.name} · {h.seconds}s
+              </Text>
+            </Column>
           </Column>
         ))}
       </Column>
