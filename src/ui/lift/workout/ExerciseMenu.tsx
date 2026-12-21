@@ -56,7 +56,7 @@ export function ExerciseMenu({
     </Column>
   );
   return (
-    <Card backgroundColor="page" gap="xs">
+    <Card gap="xs" marginBottom="s">
       {row('menu-add-set', { icon: AddIcon, label: 'Add set', onPress: () => act((s) => addSet(s, index)) })}
       {workSets(exercise.sets).length > 1
         ? row('menu-remove-set', { icon: MinusIcon, label: 'Remove last set', onPress: () => act((s) => removeLastSet(s, index)) })
@@ -96,10 +96,10 @@ export function ExerciseMenu({
           </Text>
           <Row gap="s">
             <Column flex={1}>
-              <Button title="Remove" onPress={() => act((s) => removeExercise(s, index), true)} testID="menu-remove-confirm" />
+              <Button compact title="Remove" onPress={() => act((s) => removeExercise(s, index), true)} testID="menu-remove-confirm" />
             </Column>
             <Column flex={1}>
-              <Button title="Keep it" kind="secondary" onPress={() => setConfirmRemove(false)} />
+              <Button title="Keep it" kind="quiet" onPress={() => setConfirmRemove(false)} />
             </Column>
           </Row>
         </Column>
