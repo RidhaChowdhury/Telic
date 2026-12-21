@@ -1,0 +1,305 @@
+# WK-2 active workout. Starts an empty workout, so it never depends on another flow's data.
+# Row ids are set-row-<exercise>-<set>, counting every set of the exercise, warm-ups first.
+appId: com.telic.ios
+name: WK-2, active workout
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+
+# Start clean: if a workout is open, discard it (this also walks the inline confirm).
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: 'workout-more'
+    commands:
+      - tapOn:
+          id: 'workout-more'
+      - tapOn:
+          id: 'workout-discard'
+      - tapOn:
+          id: 'workout-discard-confirm'
+      - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: 'lift-empty'
+    direction: DOWN
+- tapOn:
+    id: 'lift-empty'
+
+# Empty workout opens the picker straight away. Bench press first.
+- assertVisible:
+    id: 'picker-search'
+- tapOn:
+    id: 'picker-row-bench-press'
+- tapOn:
+    id: 'picker-add'
+- assertVisible:
+    id: 'exercise-name-0'
+- takeScreenshot: screens/wk2-1-empty-then-bench
+
+# Warm-ups: the first big lift starts with 3. Take them to 0 from the menu, then close it.
+- tapOn:
+    id: 'exercise-menu-0'
+- tapOn:
+    id: 'menu-warmups-minus'
+- tapOn:
+    id: 'menu-warmups-minus'
+- tapOn:
+    id: 'menu-warmups-minus'
+- tapOn:
+    id: 'exercise-menu-0'
+- assertVisible: 'Set 1 of 4'
+
+# Typing works: weight 225, reps 8. Tapping the label closes the keyboard.
+- tapOn:
+    id: 'set-weight'
+- eraseText
+- inputText: '225'
+- tapOn:
+    id: 'set-reps'
+- eraseText
+- inputText: '8'
+- tapOn: 'Weight, .*'
+- takeScreenshot: screens/wk2-2-current-set
+
+# Done is 1 tap and the rest bar shows.
+- tapOn:
+    id: 'set-done'
+- assertVisible:
+    id: 'rest-bar'
+
+# Effort: after Done, ask; 2 left is kept on the row.
+- assertVisible:
+    id: 'effort-2'
+- tapOn:
+    id: 'effort-2'
+- assertVisible: 'Effort, 2 left.*'
+- takeScreenshot: screens/wk2-3-effort-and-rest
+
+# Steppers: weight moves by 5 and reps by 1 on the next set.
+- tapOn:
+    id: 'set-weight'
+- eraseText
+- inputText: '225'
+- tapOn:
+    id: 'set-reps'
+- eraseText
+- inputText: '8'
+- tapOn: 'Weight, .*'
+- tapOn:
+    id: 'set-weight-plus'
+- tapOn:
+    id: 'set-reps-plus'
+- assertVisible:
+    id: 'set-weight'
+    text: '230'
+- assertVisible:
+    id: 'set-reps'
+    text: '9'
+
+# Values survive the app being closed: stop, relaunch, Resume.
+- extendedWaitUntil:
+    visible: 'Text that never appears'
+    timeout: 1500
+    optional: true
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- assertVisible:
+    id: 'set-weight'
+    text: '230'
+- assertVisible:
+    id: 'set-reps'
+    text: '9'
+- takeScreenshot: screens/wk2-4-resumed
+
+# Add and remove a set. The 4 planned sets are rows 0 to 3, so the new one is row 4.
+- scrollUntilVisible:
+    element:
+      id: 'exercise-menu-0'
+    direction: UP
+- tapOn:
+    id: 'exercise-menu-0'
+- tapOn:
+    id: 'menu-add-set'
+- scrollUntilVisible:
+    element:
+      id: 'set-row-0-4'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'menu-remove-set'
+    direction: UP
+- tapOn:
+    id: 'menu-remove-set'
+- assertNotVisible:
+    id: 'set-row-0-4'
+
+# Warm-ups can be changed during the workout: 2 more, then none again.
+- tapOn:
+    id: 'menu-warmups-plus'
+- tapOn:
+    id: 'menu-warmups-plus'
+- assertVisible: 'Warm-up 1 of 2'
+- tapOn:
+    id: 'menu-warmups-minus'
+- tapOn:
+    id: 'menu-warmups-minus'
+- assertNotVisible: 'Warm-up [0-9] of .*'
+- tapOn:
+    id: 'exercise-menu-0'
+
+# Add a lateral raise, then swap it for dips.
+- scrollUntilVisible:
+    element:
+      id: 'workout-add-exercise'
+    direction: DOWN
+- tapOn:
+    id: 'workout-add-exercise'
+- tapOn:
+    id: 'picker-row-lateral-raise'
+- tapOn:
+    id: 'picker-add'
+- scrollUntilVisible:
+    element:
+      id: 'exercise-menu-1'
+    direction: DOWN
+- tapOn:
+    id: 'exercise-menu-1'
+- tapOn:
+    id: 'menu-swap'
+- tapOn:
+    id: 'picker-row-dips'
+- tapOn:
+    id: 'picker-add'
+- assertNotVisible: 'Dumbbell Lateral Raise.*'
+- scrollUntilVisible:
+    element: 'Chest Dips.*'
+    direction: DOWN
+- takeScreenshot: screens/wk2-5-swapped
+
+# Reorder: dips moves above bench press.
+- scrollUntilVisible:
+    element:
+      id: 'exercise-menu-1'
+    direction: DOWN
+- tapOn:
+    id: 'exercise-menu-1'
+- tapOn:
+    id: 'menu-move-up'
+- scrollUntilVisible:
+    element:
+      id: 'exercise-name-0'
+    direction: UP
+- assertVisible:
+    id: 'exercise-name-0'
+    text: 'Chest Dips.*'
+
+# Remove bench press (now row 1), add a tricep pushdown, and link the two as a superset.
+- scrollUntilVisible:
+    element:
+      id: 'exercise-menu-1'
+    direction: DOWN
+- tapOn:
+    id: 'exercise-menu-1'
+- scrollUntilVisible:
+    element:
+      id: 'menu-remove'
+    direction: DOWN
+- tapOn:
+    id: 'menu-remove'
+- tapOn:
+    id: 'menu-remove-confirm'
+- scrollUntilVisible:
+    element:
+      id: 'workout-add-exercise'
+    direction: DOWN
+- tapOn:
+    id: 'workout-add-exercise'
+- tapOn:
+    id: 'picker-row-tricep-pushdown'
+- tapOn:
+    id: 'picker-add'
+- scrollUntilVisible:
+    element:
+      id: 'exercise-menu-0'
+    direction: UP
+- tapOn:
+    id: 'exercise-menu-0'
+- scrollUntilVisible:
+    element:
+      id: 'menu-superset'
+    direction: DOWN
+- tapOn:
+    id: 'menu-superset'
+- assertVisible: 'Superset'
+- takeScreenshot: screens/wk2-6-superset
+
+# Superset alternates with no rest in between: dips set, then pushdown set, then rest.
+- scrollUntilVisible:
+    element:
+      id: 'set-reps'
+    direction: DOWN
+- tapOn:
+    id: 'set-reps'
+- eraseText
+- inputText: '10'
+- tapOn: 'Weight, .*'
+- tapOn:
+    id: 'set-done'
+- assertNotVisible:
+    id: 'rest-bar'
+- scrollUntilVisible:
+    element:
+      id: 'set-reps'
+    direction: DOWN
+- tapOn:
+    id: 'set-reps'
+- eraseText
+- inputText: '12'
+- tapOn: 'Weight, .*'
+- tapOn:
+    id: 'set-done'
+- assertVisible:
+    id: 'rest-bar'
+- takeScreenshot: screens/wk2-7-after-pair
+
+# A finished set opens again when tapped. Its rest stops.
+- scrollUntilVisible:
+    element:
+      id: 'set-row-0-0'
+    direction: UP
+- tapOn:
+    id: 'set-row-0-0'
+- assertNotVisible:
+    id: 'rest-bar'
+- assertVisible:
+    id: 'set-done'
+
+# Finish with sets left asks first, then goes to the summary. Done leaves no workout open.
+- tapOn:
+    id: 'workout-finish'
+- assertVisible:
+    id: 'workout-finish-anyway'
+- takeScreenshot: screens/wk2-8-finish-anyway
+- tapOn:
+    id: 'workout-finish-anyway'
+- assertVisible:
+    id: 'summary-done'
+- tapOn:
+    id: 'summary-done'
