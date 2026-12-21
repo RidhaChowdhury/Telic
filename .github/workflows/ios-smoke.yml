@@ -148,8 +148,37 @@ jobs:
       - name: Add Maestro to the path
         run: echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
+      # First, because it goes through onboarding; every other flow starts after it.
       - name: Run the smoke flow
         run: maestro --device "$UDID" test .maestro/smoke.yml --debug-output maestro-debug
+
+      # One flow per lifting screen. All of them run even if one fails, so a
+      # single walk shows everything that needs fixing.
+      - name: Run the lifting flows
+        run: |
+          failed=""
+          for f in .maestro/wk*.yml; do
+            [ -e "$f" ] || continue
+            echo "::group::$f"
+            maestro --device "$UDID" test "$f" --debug-output "maestro-debug/$(basename "$f" .yml)" || failed="$failed $(basename "$f" .yml)"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then echo "::error::Failed flows:$failed"; exit 1; fi
+          echo "All lifting flows passed."
+
+      # Maestro can't switch on airplane mode, so the Mac stops answering for the
+      # Telic server instead: a whole workout must still log, then back up.
+      - name: Log a workout with the server unreachable, then back it up
+        run: |
+          host=$(echo "$EXPO_PUBLIC_API_URL" | sed -E 's#https?://([^/]+).*#\1#')
+          printf '127.0.0.1 %s\n::1 %s\n' "$host" "$host" | sudo tee -a /etc/hosts
+          sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder || true
+          if curl -s -m 5 "$EXPO_PUBLIC_API_URL/v1/entries"; then echo "::error::The server is still reachable"; exit 1; fi
+          offline=0; maestro --device "$UDID" test .maestro/offline/1-log.yml --debug-output maestro-debug/offline-1 || offline=1
+          sudo sed -i '' "/ $host\$/d" /etc/hosts
+          sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder || true
+          curl -s -m 10 -o /dev/null -w 'server answers again: %{http_code}\n' "$EXPO_PUBLIC_API_URL/v1/entries"
+          [ "$offline" = 0 ] && maestro --device "$UDID" test .maestro/offline/2-backup.yml --debug-output maestro-debug/offline-2
 
       - name: Capture the screen and app logs on failure
         if: failure()

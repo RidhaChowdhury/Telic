@@ -1,0 +1,26 @@
+# WK-2: once the connection is back, the workout backs up by itself.
+appId: com.telic.ios
+name: Offline, back up afterwards
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- tapOn: 'You, tab.*'
+- scrollUntilVisible:
+    element: 'Account\. Data sources.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Account\. Data sources.*'
+- scrollUntilVisible:
+    element: '(?i)telic server.*'
+    direction: DOWN
+- extendedWaitUntil:
+    visible: '(?i).*last backup.*'
+    timeout: 40000
+- assertNotVisible: '(?i).*error.*'
+- takeScreenshot: screens/offline-3-backed-up

@@ -1,0 +1,75 @@
+# WK-2: with no connection a full workout logs. The workflow makes the Telic
+# server unreachable before this flow, and brings it back before 2-backup.yml.
+appId: com.telic.ios
+name: Offline, log a whole workout
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- scrollUntilVisible:
+    element:
+      id: 'lift-empty'
+    direction: DOWN
+- tapOn:
+    id: 'lift-empty'
+- extendedWaitUntil:
+    visible:
+      id: 'picker-search'
+    timeout: 10000
+- tapOn:
+    id: 'picker-search'
+- inputText: 'deadlift'
+- tapOn:
+    id: 'picker-row-deadlift'
+- tapOn:
+    id: 'picker-add'
+- tapOn:
+    id: 'set-weight'
+- eraseText
+- inputText: '315'
+- tapOn:
+    id: 'set-reps'
+- eraseText
+- inputText: '6'
+- hideKeyboard
+- tapOn:
+    id: 'set-done'
+- assertVisible:
+    id: 'rest-bar'
+- tapOn:
+    id: 'workout-finish'
+- runFlow:
+    when:
+      visible: 'Finish anyway.*|Finish'
+    commands:
+      - tapOn: 'Finish anyway.*|Finish'
+- extendedWaitUntil:
+    visible:
+      id: 'summary-done'
+    timeout: 30000
+- takeScreenshot: screens/offline-1-summary
+- tapOn:
+    id: 'summary-done'
+# Leaving and returning tries to back up, and says it couldn't.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- tapOn: 'You, tab.*'
+- scrollUntilVisible:
+    element: 'Account\. Data sources.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Account\. Data sources.*'
+- scrollUntilVisible:
+    element: '(?i)telic server.*'
+    direction: DOWN
+- extendedWaitUntil:
+    visible: '(?i).*error.*'
+    timeout: 40000
+- takeScreenshot: screens/offline-2-not-backed-up

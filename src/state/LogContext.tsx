@@ -58,6 +58,8 @@ interface LogApi {
   syncError: string | null;
 }
 
+const SYNC_BATCH = 200;
+
 const Ctx = createContext<LogApi | null>(null);
 
 export function LogProvider({ children }: { children: ReactNode }) {
@@ -99,9 +101,12 @@ export function LogProvider({ children }: { children: ReactNode }) {
     if (changes.length === 0) return;
     const sent = { ...s.outbox };
     try {
-      const accepted = new Set(await pushChanges(changes));
-      const ok = Object.fromEntries(Object.entries(sent).filter(([id]) => accepted.has(id)));
-      dispatch({ type: 'synced', sent: ok, at: new Date().toISOString() });
+      // An import can add thousands of records; the server takes 500 at a time.
+      for (let i = 0; i < changes.length; i += SYNC_BATCH) {
+        const accepted = new Set(await pushChanges(changes.slice(i, i + SYNC_BATCH)));
+        const ok = Object.fromEntries(Object.entries(sent).filter(([id]) => accepted.has(id)));
+        dispatch({ type: 'synced', sent: ok, at: new Date().toISOString() });
+      }
       setSyncError(null);
     } catch (e) {
       setSyncError(e instanceof Error ? e.message : String(e));
