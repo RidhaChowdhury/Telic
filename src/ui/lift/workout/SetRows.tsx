@@ -6,7 +6,7 @@ import { toKg, type LiftExercise, type LiftSet, type WeightUnit } from '@/domain
 import type { LiftingSettings } from '@/domain/lifting';
 import type { Band } from '@/domain/types';
 import { BandBlock, BandPill, Button, Card, Column, DoneIcon, Hairline, Icon, Row, Stepper, Text } from '@/ui/kit';
-import { BAND_LABEL, radius, size, space, usePalette } from '@/ui/theme';
+import { BAND_LABEL, radius, size, space, type, usePalette } from '@/ui/theme';
 
 const EFFORTS = [0, 1, 2, 3, 4] as const;
 const effortWord = (rir: number) => (rir >= 4 ? '4+' : String(rir));
@@ -216,20 +216,16 @@ export function CurrentCard({
       />
       <Text variant="label">Reps</Text>
       <Stepper large={roomy} label="Reps" value={set.reps} step={1} onChange={onReps} inputRef={reps} testID="set-reps" />
-      {barbell || last ? (
-        <>
-          <Hairline backgroundColor={band ? 'ink' : 'hairline'} />
-          <Row justifyContent="space-between" gap="s" flexWrap="wrap">
-            {/* Barbell lifts always show this line, so Done does not move when a weight is typed. */}
-            {barbell ? (
-              <Text variant="label" flexShrink={1}>
-                {plates ?? (set.weightKg === null ? 'Set a weight to see the plates' : 'Lighter than the bar')}
-              </Text>
-            ) : null}
-            {last ? <Text variant="label">Last {last}</Text> : null}
-          </Row>
-        </>
-      ) : null}
+      <Hairline backgroundColor={band ? 'ink' : 'hairline'} />
+      {/* One line is always held for the plates, so Done does not move while the weight changes. */}
+      <Column minHeight={type.h2.lineHeight}>
+        {barbell ? (
+          <Text variant="label" numberOfLines={1} adjustsFontSizeToFit>
+            {plates ?? (set.weightKg === null ? 'Set a weight to see the plates' : 'Lighter than the bar')}
+          </Text>
+        ) : null}
+      </Column>
+      {last ? <Text variant="label">Last {last}</Text> : null}
       {needReps ? (
         <Text variant="small" role="alert">
           Add the reps first, then tap Done.
