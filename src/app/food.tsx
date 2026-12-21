@@ -89,20 +89,6 @@ export default function Food() {
             <Text variant="value">{Math.round(totals.proteinG)} g</Text>
           </Row>
         </Column>
-        {(
-          [
-            ['Carbs', totals.carbsG],
-            ['Fat', totals.fatG],
-          ] as const
-        ).map(([name, grams]) => (
-          <Column key={name} gap="s" accessible aria-label={`${name} ${Math.round(grams)} g`}>
-            <Hairline />
-            <Row alignItems="baseline" justifyContent="space-between" gap="m">
-              <Text>{name}</Text>
-              <Text variant="value">{Math.round(grams)} g</Text>
-            </Row>
-          </Column>
-        ))}
       </Card>
 
       {picked && (
