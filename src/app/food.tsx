@@ -71,7 +71,7 @@ export default function Food() {
       <Card>
         <Label>Today</Label>
         <Row alignItems="baseline" gap="s">
-          <Text variant="hero" numberOfLines={1} adjustsFontSizeToFit flexShrink={1}>
+          <Text variant="tileValue" numberOfLines={1} adjustsFontSizeToFit flexShrink={1}>
             {Math.round(totals.kcal).toLocaleString('en-US')}
           </Text>
           <Text variant="value" tone="muted">
