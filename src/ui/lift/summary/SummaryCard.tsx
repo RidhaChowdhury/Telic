@@ -46,6 +46,7 @@ export function SummaryCard({
   prs,
   equipmentOf,
   next,
+  status,
   kcal,
 }: {
   cardRef: Ref<View>;
@@ -56,6 +57,8 @@ export function SummaryCard({
   /** Equipment of a lift, so bodyweight lifts show "+30 × 8". */
   equipmentOf: (pr: SessionPr) => string | undefined;
   next: NextTarget | null;
+  /** The Apple Health line, between the target and the energy as in the mockup. */
+  status: string | null;
   kcal: number | null;
 }) {
   const range = session.endedAt ? formatTimeRange(new Date(session.startedAt), new Date(session.endedAt)) : '';
@@ -75,7 +78,7 @@ export function SummaryCard({
           <Figure label={`Volume, ${unit}`} value={Math.round(inUnit(totals.volumeKg, unit)).toLocaleString('en-US')} />
           <Figure label="PRs" value={String(prs.length)} />
         </Row>
-        {prs.length > 0 || next || kcal !== null ? <Hairline /> : null}
+        {prs.length > 0 || next || status || kcal !== null ? <Hairline /> : null}
         {prs.map((pr) => (
           <Line
             key={pr.name}
@@ -86,6 +89,11 @@ export function SummaryCard({
           />
         ))}
         {next ? <Line testID="summary-next" label={`Next ${next.name.toLowerCase()}`} value={next.text} /> : null}
+        {status ? (
+          <Text tone="muted" testID="summary-health">
+            {status}
+          </Text>
+        ) : null}
         {kcal !== null ? <Line testID="summary-energy" label="Energy, estimated" value={`${kcal.toLocaleString('en-US')} kcal`} /> : null}
       </Card>
     </Column>

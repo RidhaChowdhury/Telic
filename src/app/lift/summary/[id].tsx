@@ -17,9 +17,10 @@ import { useLog } from '@/state/LogContext';
 import { effectiveProfile } from '@/state/useToday';
 import { Screen } from '@/ui/components';
 import { Button, Column, Row, ShareIcon, Text } from '@/ui/kit';
-import { ChangesPrompt } from '@/ui/lift/summary/ChangesPrompt';
+import { size } from '@/ui/tokens';
+import { ChangesPrompt, answeredChanges } from '@/ui/lift/summary/ChangesPrompt';
 import { EditSets } from '@/ui/lift/summary/EditSets';
-import { HealthStatus } from '@/ui/lift/summary/HealthStatus';
+import { healthText, RetryHealth } from '@/ui/lift/summary/HealthStatus';
 import { shareView } from '@/ui/lift/summary/share';
 import { SummaryCard } from '@/ui/lift/summary/SummaryCard';
 import { useHealthWrite } from '@/ui/lift/summary/useHealthWrite';
@@ -37,7 +38,7 @@ function Summary({ session }: { session: WorkoutSession }) {
   // Read once on arrival: after the Health result is stored the session no longer counts as fresh.
   const [fresh] = useState(() => isFresh(session, Date.now()));
   const [editing, setEditing] = useState(false);
-  const [answered, setAnswered] = useState(false);
+  const [answered, setAnswered] = useState(() => answeredChanges.has(session.id));
   const [shareFailed, setShareFailed] = useState(false);
   const [sharing, setSharing] = useState(false);
   const cardRef = useRef<View>(null);
@@ -50,6 +51,11 @@ function Summary({ session }: { session: WorkoutSession }) {
 
   const routine = state.routines.find((r) => r.id === session.program?.routineId) ?? null;
   const changes = fresh && !answered ? routineChanges(session, routine) : [];
+
+  const answer = () => {
+    answeredChanges.add(session.id);
+    setAnswered(true);
+  };
 
   const share = async () => {
     setSharing(true);
@@ -67,7 +73,7 @@ function Summary({ session }: { session: WorkoutSession }) {
               testID="summary-edit"
               accessibilityRole="button"
               accessibilityLabel={editing ? 'Close editing' : 'Edit sets'}
-              style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}
+              style={{ minHeight: size.tap, minWidth: size.tap, alignItems: 'center', justifyContent: 'center' }}
             >
               <Text variant="strong">{editing ? 'Close' : 'Edit'}</Text>
             </Pressable>
@@ -83,19 +89,22 @@ function Summary({ session }: { session: WorkoutSession }) {
           prs={prs}
           equipmentOf={(pr) => session.exercises.find((e) => sameExercise(e, pr))?.plan?.equipment}
           next={next}
+          status={healthText(session.health, saving)}
           kcal={kcal}
         />
         {editing ? <EditSets session={session} unit={unit} onChange={putSession} /> : null}
         <Column gap="m">
-          <HealthStatus link={session.health} saving={saving} canRetry={fresh} onRetry={retry} />
+          {session.health?.status === 'failed' && !saving && Platform.OS === 'ios' ? (
+            <RetryHealth onRetry={retry} disabled={saving} />
+          ) : null}
           {changes.length > 0 && routine ? (
             <ChangesPrompt
               question={changesQuestion(changes, routine.name)}
               many={changes.length > 1}
-              onJustToday={() => setAnswered(true)}
+              onJustToday={answer}
               onKeep={() => {
                 putRoutine(applyChanges(routine, changes));
-                setAnswered(true);
+                answer();
               }}
             />
           ) : null}

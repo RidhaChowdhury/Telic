@@ -13,7 +13,7 @@ name: Slice 1, WK-5 workout summary
       id: 'daily-call'
     timeout: 30000
 
-# Start clean: discard a workout left open by another flow.
+# Start clean: the Lift tile resumes an open workout, so discard it from there.
 - tapOn:
     id: 'log-button'
 - tapOn:
@@ -21,10 +21,8 @@ name: Slice 1, WK-5 workout summary
 - runFlow:
     when:
       visible:
-        id: 'lift-resume'
+        id: 'workout-discard'
     commands:
-      - tapOn:
-          id: 'lift-resume'
       - tapOn:
           id: 'workout-discard'
       - tapOn:
@@ -171,6 +169,11 @@ name: Slice 1, WK-5 workout summary
     visible:
       id: 'daily-call'
     timeout: 30000
+# Give the Health read-back time to land before checking for a second copy.
+- extendedWaitUntil:
+    visible: 'Health read-back marker that never appears'
+    timeout: 20000
+    optional: true
 - scrollUntilVisible:
     element: 'Today so far'
     direction: DOWN
