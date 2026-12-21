@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 
 import { formatClock, formatDuration } from '@/domain/dates';
 import { GLASS_ML } from '@/domain/log';
@@ -8,8 +8,9 @@ import { useHealth } from '@/state/HealthContext';
 import { useLog } from '@/state/LogContext';
 import { checkOn } from '@/state/logStore';
 import { useToday } from '@/state/useToday';
-import { Button, Card, Label, Meter, MetricRow, ScoreBlock, Screen } from '@/ui/components';
-import { space, type, usePalette } from '@/ui/theme';
+import { Meter, ScoreBlock, Screen } from '@/ui/components';
+import { Button, Card, Column, Label, ListRow, Row, Section, Text } from '@/ui/kit';
+import { size } from '@/ui/tokens';
 
 const signedPct = (x: number) => `${x >= 0 ? '+' : '-'}${Math.abs(Math.round(x * 100))}%`;
 
@@ -21,10 +22,8 @@ function vsBaseline(c: ComponentResult, unit: string): string | undefined {
   return `${signedPct(c.deltaPct)} vs ${Math.round(c.baseline)} ${unit} baseline`;
 }
 
-
 /** The recovery glance: score, why, and two one-tap logs (feel and water). */
 export default function Recovery() {
-  const p = usePalette();
   const { days } = useHealth();
   const { state, putCheck } = useLog();
   const [now] = useState(() => new Date());
@@ -45,18 +44,18 @@ export default function Recovery() {
 
   return (
     <Screen>
-      {result ? <ScoreBlock result={result} /> : <Text style={[type.body, { color: p.muted }]}>No recovery score yet today.</Text>}
+      {result ? <ScoreBlock result={result} /> : <Text tone="muted">No recovery score yet today.</Text>}
 
       {result && today && (
-        <View style={{ gap: space.s }}>
+        <Section>
           <Label>Why</Label>
-          <Card>
-            <MetricRow
+          <Column>
+            <ListRow
               label="HRV (overnight)"
               value={result.components.hrv.value !== null ? `${Math.round(result.components.hrv.value)} ms` : '--'}
               detail={vsBaseline(result.components.hrv, 'ms')}
             />
-            <MetricRow
+            <ListRow
               label="Resting heart rate"
               value={result.components.restingHr.value !== null ? `${Math.round(result.components.restingHr.value)} bpm` : '--'}
               detail={
@@ -65,7 +64,7 @@ export default function Recovery() {
                   .join(' · ') || undefined
               }
             />
-            <MetricRow
+            <ListRow
               label="Sleep"
               value={today.sleep ? formatDuration(today.sleep.asleepMin) : '--'}
               detail={
@@ -75,69 +74,78 @@ export default function Recovery() {
               }
               last
             />
-          </Card>
-        </View>
+          </Column>
+        </Section>
       )}
 
-      <View style={{ gap: space.s }}>
+      <Section>
         <Label>How do you feel?</Label>
         <Card>
-          <View style={{ flexDirection: 'row', gap: space.xs }}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Pressable
-                key={n}
-                accessibilityRole="button"
-                accessibilityLabel={`Feel ${n} of 5`}
-                onPress={() => putCheck({ feel: n })}
-                style={({ pressed }) => ({
-                  flex: 1,
-                  paddingVertical: 10,
-                  borderRadius: 8,
-                  borderWidth: 1,
-                  borderColor: check?.feel === n ? p.ink : p.hairline,
-                  alignItems: 'center',
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <Text style={[type.bodyStrong, { color: p.ink }]}>{n}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <Text style={[type.small, { color: p.muted }]}>1 rough, 5 great.</Text>
+          <Row gap="xs">
+            {[1, 2, 3, 4, 5].map((n) => {
+              const on = check?.feel === n;
+              return (
+                <Pressable
+                  key={n}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Feel ${n} of 5`}
+                  onPress={() => putCheck({ feel: n })}
+                  style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.7 : 1 })}
+                >
+                  <Column
+                    minHeight={size.tap}
+                    alignItems="center"
+                    justifyContent="center"
+                    borderRadius="m"
+                    borderWidth={1}
+                    borderColor={on ? 'ink' : 'hairline'}
+                    backgroundColor={on ? 'ink' : 'lift'}
+                  >
+                    <Text variant="strong" tone={on ? 'onInk' : 'ink'}>
+                      {n}
+                    </Text>
+                  </Column>
+                </Pressable>
+              );
+            })}
+          </Row>
+          <Text variant="small" tone="muted">
+            1 rough, 5 great.
+          </Text>
         </Card>
-      </View>
+      </Section>
 
-      <View style={{ gap: space.s }}>
+      <Section>
         <Label>Water</Label>
         <Card>
-          <Text style={[type.bodyStrong, { color: p.ink }]}>
+          <Text variant="value">
             {(water / 1000).toFixed(2)} of {(target / 1000).toFixed(1)} L
           </Text>
           <Meter value={water} max={target} />
-          <View style={{ flexDirection: 'row', gap: space.s }}>
-            <View style={{ flex: 1 }}>
-              <Button title={`+ ${GLASS_ML} ml`} onPress={() => putCheck({ waterMl: water + GLASS_ML })} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button title="Undo" kind="secondary" onPress={() => putCheck({ waterMl: Math.max(0, water - GLASS_ML) })} />
-            </View>
-          </View>
+          <Row gap="s">
+            <Column flex={1}>
+              <Button compact title={`+ ${GLASS_ML} ml`} onPress={() => putCheck({ waterMl: water + GLASS_ML })} />
+            </Column>
+            <Column flex={1}>
+              <Button title="Undo" kind="quiet" onPress={() => putCheck({ waterMl: Math.max(0, water - GLASS_ML) })} />
+            </Column>
+          </Row>
         </Card>
-      </View>
+      </Section>
 
       {yesterday && (
-        <View style={{ gap: space.s }}>
+        <Section>
           <Label>Yesterday</Label>
-          <Card>
-            <MetricRow label="Steps" value={yesterday.steps != null ? yesterday.steps.toLocaleString('en-US') : '--'} />
-            <MetricRow
+          <Column>
+            <ListRow label="Steps" value={yesterday.steps != null ? yesterday.steps.toLocaleString('en-US') : '--'} />
+            <ListRow
               label="Workouts"
               value={yesterday.workoutMin > 0 ? `${Math.round(yesterday.workoutMin)} min` : 'None'}
               detail={yesterday.workouts.map((w) => `${w.activity} ${Math.round(w.durationMin)} min`).join(', ') || undefined}
               last
             />
-          </Card>
-        </View>
+          </Column>
+        </Section>
       )}
     </Screen>
   );
