@@ -39,11 +39,11 @@ export const PickerRow = memo(function PickerRow({ exercise, detail, order, onPr
         paddingHorizontal: space.s,
         borderRadius: order !== null ? radius.m : 0,
         backgroundColor: order !== null ? p.tone : 'transparent',
-        borderBottomWidth: 1,
-        borderBottomColor: order !== null ? 'transparent' : p.hairline,
         opacity: pressed ? 0.6 : 1,
       })}
     >
+      {/* Inset by the side padding, so the rule lines up with the search field and section rules. */}
+      {order === null ? <View style={{ position: 'absolute', left: space.s, right: space.s, bottom: 0, height: 1, backgroundColor: p.hairline }} /> : null}
       <ExercisePicture exerciseId={exercise.id} size={PICTURE_SIZE} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="strong" textAlign="left">
