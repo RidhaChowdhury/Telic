@@ -260,7 +260,7 @@ export default function Today() {
   const params = useLocalSearchParams<{ focus?: string }>();
   const focus: Focus = params.focus === 'recovery' || params.focus === 'workout' ? params.focus : null;
   const now = useMinuteClock();
-  const { status, error, refresh, sources } = useHealth();
+  const { status, refresh, sources } = useHealth();
   const view = useToday(focus, now);
   // Today renders at once; Apple Health fills in when it answers (no spinner gate).
   const reading = status === 'loading' || status === 'idle';
@@ -275,7 +275,7 @@ export default function Today() {
         {(status === 'unavailable' || status === 'error') && (
           <Text style={[type.small, { color: p.muted }]}>
             {status === 'error'
-              ? `Could not read Apple Health: ${error}`
+              ? 'Couldn’t read Apple Health. Pull down to try again.'
               : 'No Apple Health data yet. Logging still works, and the call fills in as data arrives.'}
           </Text>
         )}

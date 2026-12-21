@@ -1,0 +1,33 @@
+# Allows everything on Apple's Health sheet, both pages. Does nothing when the sheet is not open.
+appId: com.telic.ios
+---
+- runFlow:
+    when:
+      visible: 'Health Access'
+    commands:
+      - tapOn: 'Select All.*'
+      # The sheet reports Allow as visible before it is on screen, so swipe to the bottom first.
+      - swipe:
+          direction: UP
+          duration: 400
+      - swipe:
+          direction: UP
+          duration: 400
+      - swipe:
+          direction: UP
+          duration: 400
+      - waitForAnimationToEnd
+      - takeScreenshot: screens/02a-health-sheet-bottom
+      # iOS 27 labels the button Continue; older versions say Allow.
+      - tapOn: 'Continue|Allow'
+      - waitForAnimationToEnd
+# Some iOS versions show a second Health page before handing back.
+- runFlow:
+    when:
+      visible: 'Health Access'
+    commands:
+      # iOS 27 asks how much history to share; Allow stays grey until one is picked.
+      - takeScreenshot: screens/02b-health-sheet-history
+      - tapOn: 'All Recorded Data and Future Data'
+      - tapOn: 'Allow'
+      - waitForAnimationToEnd

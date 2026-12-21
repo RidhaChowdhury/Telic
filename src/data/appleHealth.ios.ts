@@ -32,6 +32,9 @@ const BIRTH = 'HKCharacteristicTypeIdentifierDateOfBirth';
 
 const READ_TYPES = [HRV, RHR, STEPS, SLEEP, WORKOUT, BODY_MASS, DIET_KCAL, DIET_PROTEIN, HEIGHT, SEX, BIRTH] as const;
 
+/** Long enough for Apple's sheet to finish closing before it opens again. */
+const RETRY_MS = 1500;
+
 const SLEEP_STAGE: Record<number, SleepStage> = {
   [CategoryValueSleepAnalysis.inBed]: 'inBed',
   [CategoryValueSleepAnalysis.asleepUnspecified]: 'asleep',
@@ -88,8 +91,21 @@ export class AppleHealthSource implements HealthSource {
     return isHealthDataAvailable();
   }
 
+  /**
+   * iOS can fail to save the answers (seen right after a reinstall: "Missing
+   * authorization record"). Ask once more, then carry on: each read below fails
+   * on its own, so an error here must not cost everything.
+   */
   async requestAccess(): Promise<boolean> {
-    return requestAuthorization({ toRead: READ_TYPES });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+      try {
+        return await requestAuthorization({ toRead: READ_TYPES });
+      } catch (error) {
+        console.warn('Apple Health: asking for access failed', error);
+      }
+    }
+    return false;
   }
 
   /** Onboarding reads these instead of asking. Each one fails on its own (HealthKit hides read denials). */
