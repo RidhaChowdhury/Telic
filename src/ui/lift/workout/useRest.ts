@@ -36,5 +36,7 @@ export function useRest(lifting: Lifting): RestClock | null {
   const left = restLeft(rest, now);
   if (!rest || left === 0) return null;
   const total = Math.max(1, restTotal(rest));
-  return { left, total, remaining: Math.min(1, left / total) };
+  // `now` can be up to a second old when a rest starts: never show more than its length.
+  const shown = Math.min(left, total);
+  return { left: shown, total, remaining: shown / total };
 }
