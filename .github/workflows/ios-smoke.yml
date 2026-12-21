@@ -245,7 +245,7 @@ jobs:
       - name: Run the smoke flow
         id: main
         run: |
-          smoke() { maestro --device "$UDID" test .maestro/smoke.yml --debug-output "maestro-debug/$1" 2>&1 | tee "$1.log"; return "${PIPESTATUS[0]}"; }
+          smoke() { bash scripts/ci/flow.sh 900 --device "$UDID" test .maestro/smoke.yml --debug-output "maestro-debug/$1" 2>&1 | tee "$1.log"; return "${PIPESTATUS[0]}"; }
           xcrun simctl spawn "$UDID" launchctl list | grep -i healthd || echo "healthd is not listed"
           smoke smoke && exit 0
           grep -q 'Assertion is false: "Health Access|From Apple Health" is visible' smoke.log || exit 1
@@ -274,7 +274,7 @@ jobs:
           failed=""
           for name in ${{ matrix.flows }}; do
             echo "::group::$name"
-            maestro --device "$UDID" test ".maestro/$name.yml" --debug-output "maestro-debug/$name" || failed="$failed $name"
+            bash scripts/ci/flow.sh 600 --device "$UDID" test ".maestro/$name.yml" --debug-output "maestro-debug/$name" || failed="$failed $name"
             echo "::endgroup::"
           done
           if [ -n "$failed" ]; then echo "::error::Failed flows:$failed"; exit 1; fi
@@ -288,11 +288,11 @@ jobs:
           printf '127.0.0.1 %s\n::1 %s\n' "$host" "$host" | sudo tee -a /etc/hosts
           sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder || true
           if curl -s -m 5 "$EXPO_PUBLIC_API_URL/v1/entries"; then echo "::error::The server is still reachable"; exit 1; fi
-          offline=0; maestro --device "$UDID" test .maestro/offline/1-log.yml --debug-output maestro-debug/offline-1 || offline=1
+          offline=0; bash scripts/ci/flow.sh 600 --device "$UDID" test .maestro/offline/1-log.yml --debug-output maestro-debug/offline-1 || offline=1
           sudo sed -i '' "/ $host\$/d" /etc/hosts
           sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder || true
           curl -s -m 10 -o /dev/null -w 'server answers again: %{http_code}\n' "$EXPO_PUBLIC_API_URL/v1/entries"
-          [ "$offline" = 0 ] && maestro --device "$UDID" test .maestro/offline/2-backup.yml --debug-output maestro-debug/offline-2
+          [ "$offline" = 0 ] && bash scripts/ci/flow.sh 600 --device "$UDID" test .maestro/offline/2-backup.yml --debug-output maestro-debug/offline-2
 
       - name: Capture the screen and app logs on failure
         if: failure()
