@@ -43,7 +43,7 @@ export default function YouScreen() {
 
   return (
     <Screen>
-      <PageTitle title="You" eyebrow={account?.name ?? undefined} />
+      <PageTitle title="You" />
       <Card gap="xs">
         <Text variant="title">
           {GOAL[goal] ?? 'No goal yet'}, {FOCUS[focus] ?? 'no focus yet'}
