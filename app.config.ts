@@ -7,6 +7,10 @@ const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.telic.ios';
 // After `npx eas-cli@latest init`, paste the project ID it prints here, e.g. "1234abcd-...". It cannot write it itself because this config is TypeScript.
 const EAS_PROJECT_ID: string | undefined = 'a44ae927-b016-4612-a9fb-815e2acf85fb';
 
+// A build that needs no new Apple signing, for when nobody can sign in to Apple. It leaves out the
+// Lock Screen countdown and the Focus break-through; everything else is the same. See eas.json.
+const NO_NEW_SIGNING = process.env.TELIC_NO_NEW_SIGNING === '1';
+
 const config: ExpoConfig = {
   name: 'Telic',
   slug: 'telic',
@@ -22,10 +26,8 @@ const config: ExpoConfig = {
     buildNumber: '1',
     // Sign in with Apple (onboarding and You). EAS adds the capability to the App ID on the next build.
     usesAppleSignIn: true,
-    entitlements: {
-      // Lets the rest alert break through a Focus. Local notifications only: no push.
-      'com.apple.developer.usernotifications.time-sensitive': true,
-    },
+    // Lets the rest alert break through a Focus. Local notifications only: no push.
+    entitlements: NO_NEW_SIGNING ? {} : { 'com.apple.developer.usernotifications.time-sensitive': true },
     infoPlist: {
       // No encryption beyond HTTPS: skips the export-compliance prompt on every TestFlight upload.
       ITSAppUsesNonExemptEncryption: false,
@@ -49,7 +51,9 @@ const config: ExpoConfig = {
     ],
     // The Lock Screen countdown and Dynamic Island. Adds NSSupportsLiveActivities and the widget
     // extension with its default ids (<bundle id>.ExpoWidgetsTarget, group.<bundle id>).
-    ['expo-widgets', { enablePushNotifications: false, frequentUpdates: false }],
+    ...(NO_NEW_SIGNING
+      ? []
+      : ([['expo-widgets', { enablePushNotifications: false, frequentUpdates: false }]] as NonNullable<ExpoConfig['plugins']>)),
     'expo-sharing',
     [
       '@kingstinct/react-native-healthkit',

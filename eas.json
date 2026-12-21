@@ -15,6 +15,12 @@
         "EXPO_PUBLIC_API_URL": "https://telic-api.ridha-pulse.workers.dev"
       }
     },
+    "development-no-new-signing": {
+      "extends": "development",
+      "env": {
+        "TELIC_NO_NEW_SIGNING": "1"
+      }
+    },
     "preview": {
       "distribution": "internal",
       "ios": {
