@@ -61,7 +61,7 @@ export default function Welcome() {
             T
           </Text>
         </View>
-        <Text variant="largeTitle" accessibilityRole="header">
+        <Text variant="largeTitle" role="heading">
           Telic
         </Text>
         <Text tone="muted" textAlign="center">

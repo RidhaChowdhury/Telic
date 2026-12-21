@@ -5,7 +5,7 @@
  */
 import type { LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Platform, Pressable, StyleSheet } from 'react-native';
 import { styled, Text as TText, useTheme, View, XStack, YStack, type TextProps } from 'tamagui';
 
 import { size, type } from '../tokens';
@@ -44,7 +44,8 @@ export const Hairline = styled(View, { height: StyleSheet.hairlineWidth, backgro
 /** Section or card heading: small, semibold, sentence case. */
 export function Label({ children }: { children: ReactNode }) {
   return (
-    <Text variant="label" accessibilityRole="header">
+    // Tamagui takes the web-standard `role` (mapped on iOS too), not accessibilityRole.
+    <Text variant="label" role="heading">
       {children}
     </Text>
   );
@@ -66,15 +67,14 @@ export function Icon({
   label?: string;
 }) {
   const t = useTheme();
-  return (
-    <Glyph
-      color={t[color]?.val as string}
-      size={small ? size.iconSmall : size.icon}
-      strokeWidth={2}
-      accessible={!!label}
-      accessibilityLabel={label}
-    />
-  );
+  // On web react-native-svg hands props straight to <svg>, where `accessible` is not an
+  // attribute (React warns). Decorative icons get no a11y props; labelled ones use ARIA there.
+  const a11y = !label
+    ? null
+    : Platform.OS === 'web'
+      ? { role: 'img' as const, 'aria-label': label }
+      : { accessible: true, accessibilityLabel: label };
+  return <Glyph color={t[color]?.val as string} size={small ? size.iconSmall : size.icon} strokeWidth={2} {...a11y} />;
 }
 
 /**
@@ -145,7 +145,7 @@ export function PageTitle({ title, eyebrow }: { title: string; eyebrow?: string 
           {eyebrow}
         </Text>
       ) : null}
-      <Text variant="largeTitle" accessibilityRole="header">
+      <Text variant="largeTitle" role="heading">
         {title}
       </Text>
     </YStack>

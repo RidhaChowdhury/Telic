@@ -24,7 +24,8 @@ export function createLogPersistence(): LogPersistence {
   let db: SyncDb | null = null;
   try {
     db = getDb();
-  } catch {
+  } catch (error) {
+    console.warn('SQLite unavailable, keeping the log in AsyncStorage', error);
     db = null;
   }
   return db ? sqlitePersistence(db) : asyncStoragePersistence();

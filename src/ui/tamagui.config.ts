@@ -1,5 +1,7 @@
 import { media } from '@tamagui/config/v6-base';
-import { createFont, createTamagui, createTokens } from 'tamagui';
+// From core, not 'tamagui': the 'tamagui' wrapper throws in development unless radius
+// and zIndex reuse size's key names, and these tokens use their own names on purpose.
+import { createFont, createTamagui, createTokens } from '@tamagui/core';
 
 import { dark, light, radius, size, space, type, type Palette } from './tokens';
 
