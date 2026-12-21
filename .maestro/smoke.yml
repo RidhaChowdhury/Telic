@@ -30,11 +30,6 @@ name: Slice 0, onboarding and every main screen
       notVisible: 'Health Access|From Apple Health'
     commands:
       - takeScreenshot: screens/02x-health-sheet-missing
-      # Give the simulator's Health service four minutes to finish starting up.
-      - extendedWaitUntil:
-          visible: 'Health service ready marker that never appears'
-          timeout: 240000
-          optional: true
       - stopApp
       - launchApp
       - tapOn:
@@ -43,7 +38,7 @@ name: Slice 0, onboarding and every main screen
           id: 'onboarding-connect-health'
       - extendedWaitUntil:
           visible: 'Health Access|From Apple Health'
-          timeout: 90000
+          timeout: 60000
 - runFlow: sub/health-sheet.yml
 # If iOS fails to save the answers, Telic asks once more.
 - extendedWaitUntil:

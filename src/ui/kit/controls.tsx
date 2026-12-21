@@ -158,8 +158,10 @@ export function Stepper({
     <XStack alignItems="center" gap="xs">
       {button(MinusIcon, -step, 'Decrease', 'minus')}
       {format ? (
-        <View flex={1} minWidth={size.tap} alignItems="center" testID={testID}>
-          <Text variant={large ? 'largeTitle' : 'strong'}>{value === null ? '–' : format(value)}</Text>
+        <View flex={1} minWidth={size.tap} alignItems="center">
+          <Text variant={large ? 'largeTitle' : 'strong'} testID={testID}>
+            {value === null ? '–' : format(value)}
+          </Text>
         </View>
       ) : (
         <TextInput

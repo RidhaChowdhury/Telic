@@ -240,9 +240,19 @@ jobs:
           xcrun simctl install "$UDID" app-build/Telic.app
 
       # First, because it goes through onboarding; every other flow starts after it.
+      # On some Macs the simulator never starts Apple's Health service, so its sheet never opens.
+      # Only then: restart the simulator and run the flow once more. Any other failure stands.
       - name: Run the smoke flow
         id: main
-        run: maestro --device "$UDID" test .maestro/smoke.yml --debug-output maestro-debug
+        run: |
+          smoke() { maestro --device "$UDID" test .maestro/smoke.yml --debug-output "maestro-debug/$1" 2>&1 | tee "$1.log"; return "${PIPESTATUS[0]}"; }
+          xcrun simctl spawn "$UDID" launchctl list | grep -i healthd || echo "healthd is not listed"
+          smoke smoke && exit 0
+          grep -q 'Assertion is false: "Health Access|From Apple Health" is visible' smoke.log || exit 1
+          echo "::warning::Apple's Health sheet never opened. Restarting the simulator for one more try."
+          xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b; sleep 90
+          xcrun simctl spawn "$UDID" launchctl list | grep -i healthd || echo "healthd is not listed"
+          smoke smoke-again
 
       # "On My iPhone" in Files is a folder on the simulator's disk.
       - name: Put a made-up MacroFactor export in Files

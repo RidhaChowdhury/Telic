@@ -19,7 +19,10 @@ appId: com.telic.ios
           text: 'On My iPhone.*'
           optional: true
       - waitForAnimationToEnd
-- tapOn: 'macrofactor-sample.*'
+- assertVisible: 'macrofactor-sample.*'
+# Tapping the name does nothing in Apple's picker; the icon above it opens the file. It is the only file there.
+- tapOn:
+    point: '18%,28%'
 # Some iOS versions only select on the first tap and need Open.
 - runFlow:
     when:
