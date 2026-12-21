@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - cloud-builds
+      - v1-slice-0
 
 # A newer push to the same branch cancels the build still running for it.
 concurrency:
