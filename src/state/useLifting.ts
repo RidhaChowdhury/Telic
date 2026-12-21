@@ -15,6 +15,7 @@ import {
   type Program,
   type Routine,
 } from '@/domain/lifting';
+import { normalize } from '@/domain/lifting/routineEdit';
 import type { LiftExercise, WeightUnit, WorkoutSession } from '@/domain/log';
 
 import { useLog } from './LogContext';
@@ -147,9 +148,11 @@ export function useLifting(): Lifting {
       const plans = plansFor(ids);
       putRoutine({
         ...routine,
-        exercises: replaceKey
-          ? routine.exercises.flatMap((e) => (e.key === replaceKey ? plans.map((p, i) => (i === 0 ? { ...p, sets: e.sets, superset: e.superset } : p)) : [e]))
-          : [...routine.exercises, ...plans],
+        exercises: normalize(
+          replaceKey
+            ? routine.exercises.flatMap((e) => (e.key === replaceKey ? plans.map((p, i) => (i === 0 ? { ...p, sets: e.sets, superset: e.superset } : p)) : [e]))
+            : [...routine.exercises, ...plans],
+        ),
       });
     },
     [routines, plansFor, putRoutine],

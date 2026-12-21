@@ -143,7 +143,7 @@ function Row({
 
   const swipe = usePanGesture({
     runOnJS: true,
-        activeOffsetX: [-16, 16],
+    activeOffsetX: [-16, 16],
     failOffsetY: [-12, 12],
     onUpdate: (e) => dx.setValue(Math.min(0, e.translationX)),
     onDeactivate: (e) => {
