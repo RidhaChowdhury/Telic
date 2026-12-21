@@ -1,0 +1,213 @@
+# WK-1: the program screen (routine list, weekly rotation, block of weeks) and Up next moving on.
+# The flow ends with the program as a weekly rotation and no workout open.
+appId: com.telic.ios
+name: WK-1, programs and blocks
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+
+# Setup: get rid of any open workout.
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- runFlow:
+    when:
+      visible:
+        id: 'workout-finish'
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: 'workout-discard'
+          direction: DOWN
+      - tapOn:
+          id: 'workout-discard'
+      - tapOn:
+          id: 'workout-discard-confirm'
+      - launchApp
+      - extendedWaitUntil:
+          visible:
+            id: 'daily-call'
+          timeout: 30000
+      - tapOn:
+          id: 'log-button'
+      - tapOn:
+          id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-program'
+    timeout: 15000
+- tapOn:
+    id: 'lift-program'
+
+# Each program is a routine list, a weekly rotation or a block of weeks.
+- assertVisible:
+    id: 'program-kind-list'
+- assertVisible:
+    id: 'program-kind-rotation'
+- assertVisible:
+    id: 'program-kind-block'
+- assertVisible: 'Switching keeps your routines, their order and your history.'
+- takeScreenshot: screens/wk1-program
+
+# A block left over from an earlier run would start mid-way: finish with it first, so this one starts at week 1.
+- tapOn:
+    id: 'program-kind-block'
+- runFlow:
+    when:
+      visible:
+        id: 'program-to-rotation'
+    commands:
+      - tapOn:
+          id: 'program-to-rotation'
+- runFlow:
+    when:
+      visible:
+        id: 'program-end-block'
+    commands:
+      - tapOn:
+          id: 'program-end-block'
+      - tapOn:
+          id: 'program-end-block-confirm'
+- tapOn:
+    id: 'program-kind-block'
+
+# Block: the week number and the planned sets for each session.
+- assertVisible:
+    id: 'program-block-week'
+    text: 'Week 1 of 6'
+- scrollUntilVisible:
+    element:
+      id: 'program-sets-0'
+    direction: DOWN
+- assertVisible:
+    id: 'program-sets-0'
+    text: '.*17 · 18 · 19 · 20 · 21 · 9.*'
+- takeScreenshot: screens/wk1-program-block
+
+# Unit: Block: the Up next card shows the week number and planned sets.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-upnext'
+    timeout: 15000
+- assertVisible: 'Week 1 of 6'
+- assertVisible: '.* sets.*'
+- takeScreenshot: screens/wk1-start-block
+
+# Routine list: every routine, Start on any.
+- tapOn:
+    id: 'lift-program'
+- tapOn:
+    id: 'program-kind-list'
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-routine-list'
+    timeout: 15000
+- assertNotVisible:
+    id: 'lift-start'
+- takeScreenshot: screens/wk1-start-list
+
+# Back to a weekly rotation, and remember what is up next.
+- tapOn:
+    id: 'lift-program'
+- tapOn:
+    id: 'program-kind-rotation'
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-upnext'
+    timeout: 15000
+- copyTextFrom:
+    id: 'lift-start'
+- evalScript: ${output.before = maestro.copiedText}
+- takeScreenshot: screens/wk1-start-rotation
+
+# Do one set in a workout and finish it. Each Done is preceded by a weight and reps, so it works
+# for a lift with no history too. The first three sets are warm-ups, which never count, so the
+# fourth is the first work set.
+- tapOn:
+    id: 'lift-start'
+- extendedWaitUntil:
+    visible:
+      id: 'workout-finish'
+    timeout: 15000
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: 'set-weight'
+      - eraseText: 10
+      - inputText: '100'
+      - pressKey: Enter
+      - tapOn:
+          id: 'set-reps'
+      - eraseText: 10
+      - inputText: '8'
+      - pressKey: Enter
+      - tapOn:
+          id: 'set-done'
+- takeScreenshot: screens/wk1-program-workout
+- tapOn:
+    id: 'workout-finish'
+- extendedWaitUntil:
+    visible:
+      id: 'summary-done'
+    timeout: 15000
+- takeScreenshot: screens/wk1-program-summary
+
+# The first Finish may ask to write to Apple Health. Saying no still saves everything in Telic.
+- runFlow:
+    when:
+      visible: 'Health Access'
+    commands:
+      - tapOn: 'Don.t Allow.*'
+- tapOn:
+    id: 'summary-done'
+
+# Rotation: finishing a session moves Up next forward.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-upnext'
+    timeout: 15000
+- copyTextFrom:
+    id: 'lift-start'
+- assertTrue: ${maestro.copiedText != output.before}
+- takeScreenshot: screens/wk1-start-moved-on

@@ -1,0 +1,176 @@
+# WK-1: the Lift start screen. Opens from the + sheet; today's session is one tap away.
+# Every step that opens Lift relaunches first, so it starts from Today with the + button on screen.
+appId: com.telic.ios
+name: WK-1, start a workout
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+
+# Setup: get rid of any open workout, then make sure the program is a weekly rotation.
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- runFlow:
+    when:
+      visible:
+        id: 'workout-finish'
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: 'workout-discard'
+          direction: DOWN
+      - tapOn:
+          id: 'workout-discard'
+      - tapOn:
+          id: 'workout-discard-confirm'
+      - launchApp
+      - extendedWaitUntil:
+          visible:
+            id: 'daily-call'
+          timeout: 30000
+      - tapOn:
+          id: 'log-button'
+      - tapOn:
+          id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-program'
+    timeout: 15000
+- tapOn:
+    id: 'lift-program'
+- tapOn:
+    id: 'program-kind-rotation'
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+
+# Up next card and the week strip (WK-1: today's session is one tap away).
+- extendedWaitUntil:
+    visible:
+      id: 'lift-upnext'
+    timeout: 15000
+- assertVisible:
+    id: 'lift-start'
+- scrollUntilVisible:
+    element:
+      id: 'week-strip'
+    direction: DOWN
+- assertVisible: 'Miss a day and the order slides.'
+- takeScreenshot: screens/wk1-start
+
+# The rows under the strip.
+- scrollUntilVisible:
+    element:
+      id: 'lift-all-routines'
+    direction: DOWN
+- assertVisible:
+    id: 'lift-program'
+- assertVisible:
+    id: 'lift-import'
+- assertVisible:
+    id: 'lift-empty'
+- scrollUntilVisible:
+    element:
+      id: 'lift-start'
+    direction: UP
+
+# Start opens the workout with sets already filled, in 1 tap. A first-ever lift has empty
+# targets, so this only checks that the set rows exist.
+- tapOn:
+    id: 'lift-start'
+- extendedWaitUntil:
+    visible:
+      id: 'workout-finish'
+    timeout: 15000
+- assertVisible:
+    id: 'set-row-0-1'
+- takeScreenshot: screens/wk1-workout-opened
+
+# A workout left open shows Resume instead of Up next, and nothing else can start.
+# The workout has no leave button with a test id, so go to Lift by its link.
+- openLink: telic:///lift
+- runFlow:
+    when:
+      visible: 'Open'
+    commands:
+      - tapOn: 'Open'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-resume'
+    timeout: 15000
+- assertNotVisible:
+    id: 'lift-start'
+- assertNotVisible:
+    id: 'lift-empty'
+- takeScreenshot: screens/wk1-resume
+- tapOn:
+    id: 'lift-resume'
+- extendedWaitUntil:
+    visible:
+      id: 'workout-finish'
+    timeout: 15000
+- assertVisible:
+    id: 'set-row-0-1'
+
+# Discard it, so no workout is left open.
+- scrollUntilVisible:
+    element:
+      id: 'workout-discard'
+    direction: DOWN
+- tapOn:
+    id: 'workout-discard'
+- tapOn:
+    id: 'workout-discard-confirm'
+
+# Empty workout opens with the exercise picker.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-empty'
+    timeout: 15000
+- tapOn:
+    id: 'lift-empty'
+- extendedWaitUntil:
+    visible:
+      id: 'picker-search'
+    timeout: 15000
+- takeScreenshot: screens/wk1-empty-picker
+
+# Add one lift so there is a workout screen to discard it from.
+- tapOn:
+    id: 'picker-search'
+- inputText: 'bench press'
+- tapOn:
+    id: 'picker-row-bench-press'
+- tapOn:
+    id: 'picker-add'
+- extendedWaitUntil:
+    visible:
+      id: 'workout-finish'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: 'workout-discard'
+    direction: DOWN
+- tapOn:
+    id: 'workout-discard'
+- tapOn:
+    id: 'workout-discard-confirm'
