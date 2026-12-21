@@ -1,8 +1,8 @@
 # Telic backend: Cloudflare Workers + D1 (free tier).
-# Deployed by .github/workflows/server-deploy.yml once the CLOUDFLARE_API_TOKEN
-# and CLOUDFLARE_ACCOUNT_ID repository secrets exist (it fills in the database
-# id below at deploy time). Then set EXPO_PUBLIC_API_URL to the workers.dev URL
-# it prints and rebuild the app.
+# Live at https://telic-api.ridha-pulse.workers.dev (first deployed Dec 20, 2026
+# through the Cloudflare connector). The app gets that URL from EXPO_PUBLIC_API_URL
+# in eas.json. .github/workflows/server-deploy.yml can redeploy it once the
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets exist.
 name = "telic-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
@@ -13,4 +13,4 @@ APPLE_AUDIENCE = "com.telic.ios"
 [[d1_databases]]
 binding = "DB"
 database_name = "telic"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "fbc632a7-dbfd-4730-b965-1e98111b1c95"

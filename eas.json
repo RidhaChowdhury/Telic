@@ -10,6 +10,9 @@
       "ios": {
         "resourceClass": "default",
         "image": "sdk-58"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://telic-api.ridha-pulse.workers.dev"
       }
     },
     "preview": {
@@ -17,6 +20,9 @@
       "ios": {
         "image": "sdk-58",
         "resourceClass": "default"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://telic-api.ridha-pulse.workers.dev"
       }
     },
     "e2e-test": {
@@ -27,7 +33,10 @@
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://telic-api.ridha-pulse.workers.dev"
+      }
     }
   },
   "submit": {

@@ -22,6 +22,8 @@ jobs:
     env:
       CI: 1
       EXPO_NO_TELEMETRY: 1
+      # Same backend as the phone builds (eas.json), so the walk exercises sync.
+      EXPO_PUBLIC_API_URL: https://telic-api.ridha-pulse.workers.dev
     steps:
       - uses: actions/checkout@v4
 
@@ -42,7 +44,7 @@ jobs:
       # Health answers the app on the simulator as it does on a phone.
       - name: Fingerprint the app inputs
         id: inputs
-        run: echo "hash=$(git ls-files -s src assets package-lock.json app.config.ts babel.config.js metro.config.js tsconfig.json | shasum -a 256 | cut -c1-40)" >> "$GITHUB_OUTPUT"
+        run: echo "hash=$(git ls-files -s src assets package-lock.json app.config.ts babel.config.js metro.config.js tsconfig.json | { cat; echo "$EXPO_PUBLIC_API_URL"; } | shasum -a 256 | cut -c1-40)" >> "$GITHUB_OUTPUT"
 
       - name: Restore the simulator build
         id: app-cache
