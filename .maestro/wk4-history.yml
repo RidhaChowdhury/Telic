@@ -1,0 +1,168 @@
+# WK-4: exercise history. Logs close-grip bench press in two workouts (225 x 5, then 230 x 5) so the second sets a PR,
+# then opens the exercise from its name in a third workout, which it discards. Weights assume pounds, the default.
+# Typing in a number field: tap, erase, type, then hide the keyboard so the value is saved.
+appId: com.telic.ios
+name: WK-4, exercise history
+---
+- runFlow: sub/clean-lift.yml
+
+# First workout: close-grip bench press 225 x 5.
+- tapOn:
+    id: 'lift-empty'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'close-grip'
+      ROW: 'close-grip-bench-press'
+- tapOn:
+    id: 'picker-add'
+- extendedWaitUntil:
+    visible:
+      id: 'set-weight'
+    timeout: 10000
+- runFlow: sub/no-warmups.yml
+- tapOn:
+    id: 'set-weight'
+- eraseText: 10
+- inputText: '225'
+- tapOn: 'Weight, .*'
+- tapOn:
+    id: 'set-reps'
+- eraseText: 10
+- inputText: '5'
+- tapOn: 'Weight, .*'
+- tapOn:
+    id: 'set-done'
+- runFlow:
+    when:
+      visible:
+        id: 'rest-skip'
+    commands:
+      - tapOn:
+          id: 'rest-skip'
+- runFlow: sub/finish.yml
+- tapOn:
+    id: 'summary-done'
+
+# Second workout: 230 x 5, a heavier estimated max than the first.
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-empty'
+    timeout: 10000
+- tapOn:
+    id: 'lift-empty'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'close-grip'
+      ROW: 'close-grip-bench-press'
+- tapOn:
+    id: 'picker-add'
+- extendedWaitUntil:
+    visible:
+      id: 'set-weight'
+    timeout: 10000
+- runFlow: sub/no-warmups.yml
+- tapOn:
+    id: 'set-weight'
+- eraseText: 10
+- inputText: '230'
+- tapOn: 'Weight, .*'
+- tapOn:
+    id: 'set-reps'
+- eraseText: 10
+- inputText: '5'
+- tapOn: 'Weight, .*'
+- tapOn:
+    id: 'set-done'
+- runFlow:
+    when:
+      visible:
+        id: 'rest-skip'
+    commands:
+      - tapOn:
+          id: 'rest-skip'
+- runFlow: sub/finish.yml
+- tapOn:
+    id: 'summary-done'
+
+# Third workout, only to reach the exercise name. Tapping the name opens its history.
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-empty'
+    timeout: 10000
+- tapOn:
+    id: 'lift-empty'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'close-grip'
+      ROW: 'close-grip-bench-press'
+- tapOn:
+    id: 'picker-add'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-name-0'
+    timeout: 10000
+- tapOn:
+    id: 'exercise-name-0'
+- extendedWaitUntil:
+    visible:
+      id: 'history-e1rm'
+    timeout: 10000
+
+# Estimated 1RM uses Epley on the best set: 230 x 5 gives 268.
+- assertVisible: '268 lb'
+- assertVisible: '230 lb'
+- assertVisible: '230 × 5'
+- takeScreenshot: screens/wk4-history-e1rm
+
+# The PR badge sits on the session where it happened (the 230 session), with the word PR.
+- scrollUntilVisible:
+    element:
+      id: 'pr-badge'
+    direction: DOWN
+- assertVisible: '225 × 5'
+- takeScreenshot: screens/wk4-history-sessions
+
+# The chart switches between e1RM, heaviest and volume.
+- scrollUntilVisible:
+    element:
+      id: 'history-heaviest'
+    direction: UP
+- tapOn:
+    id: 'history-heaviest'
+- assertVisible: 'Heaviest over [0-9]+ sessions.*'
+- takeScreenshot: screens/wk4-history-heaviest
+- tapOn:
+    id: 'history-volume'
+- assertVisible: 'Volume over [0-9]+ sessions.*'
+- takeScreenshot: screens/wk4-history-volume
+- tapOn:
+    id: 'history-e1rm'
+- assertVisible: 'e1RM over [0-9]+ sessions.*'
+
+# How-to steps are collapsed until opened, and the picture credit is last.
+- scrollUntilVisible:
+    element:
+      id: 'history-howto'
+    direction: DOWN
+- tapOn:
+    id: 'history-howto'
+- assertVisible: '1\..*'
+- assertVisible: 'Exercise data by RepDB \(repdb.co\)'
+- takeScreenshot: screens/wk4-history-howto
+
+# Leave no workout open: swipe back to the workout (the iOS back gesture), then discard it.
+- swipe:
+    start: 2%, 50%
+    end: 80%, 50%
+- runFlow: sub/discard.yml

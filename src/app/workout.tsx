@@ -1,27 +1,21 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { fromKg, toKg, type LiftExercise, type LiftSet, type WorkoutSession } from '@/domain/log';
+import type { WorkoutSession } from '@/domain/log';
 import {
-  COMMON_LIFTS,
-  DEFAULT_REST_SEC,
-  doneSets,
   expandRoutine,
   formatSeconds,
   KM_PER_MI,
-  knownExercises,
-  newExercise,
   pacePerKm,
   ROUTINES,
   routineSeconds,
-  volumeKg,
 } from '@/domain/workout';
 import { useLog } from '@/state/LogContext';
 import { openSession } from '@/state/logStore';
 import { useToday } from '@/state/useToday';
 import { Button, Card, Divider, Label, Segmented, Screen } from '@/ui/components';
-import { NumberField, TextField } from '@/ui/fields';
+import { NumberField } from '@/ui/fields';
 import { space, type, usePalette } from '@/ui/theme';
 
 function useTick(ms = 1000): number {
@@ -51,13 +45,17 @@ function Chooser() {
           <Text style={[type.small, { color: p.muted }]}>{planned.detail}</Text>
           <Button
             title="Start this"
-            onPress={() => (planned.kind === 'walk' ? begin('run', 'Walk') : begin(planned.kind, planned.title, planned.routineId))}
+            onPress={() => {
+              if (planned.kind === 'walk') begin('run', 'Walk');
+              else if (planned.kind === 'lift') router.replace('/lift');
+              else begin(planned.kind, planned.title, planned.routineId);
+            }}
           />
         </Card>
       </View>
       <View style={{ gap: space.s }}>
         <Label>Or start</Label>
-        <Button title="Lifting" kind="secondary" onPress={() => begin('lift', 'Lifting')} />
+        <Button title="Lifting" kind="secondary" onPress={() => router.replace('/lift')} />
         <Button title="Run" kind="secondary" onPress={() => begin('run', 'Run')} />
         {ROUTINES.map((r) => (
           <Button
@@ -69,146 +67,6 @@ function Chooser() {
         ))}
       </View>
     </Screen>
-  );
-}
-
-function SetRow({
-  set,
-  index,
-  unit,
-  onChange,
-  onTick,
-}: {
-  set: LiftSet;
-  index: number;
-  unit: 'lb' | 'kg';
-  onChange: (s: LiftSet) => void;
-  onTick: () => void;
-}) {
-  const p = usePalette();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-      <Text style={[type.small, { color: p.muted, width: 18 }]}>{index + 1}</Text>
-      <NumberField
-        value={set.weightKg === null ? null : fromKg(set.weightKg, unit)}
-        decimals={1}
-        width={76}
-        suffix={unit}
-        accessibilityLabel={`Set ${index + 1} weight`}
-        onCommit={(v) => onChange({ ...set, weightKg: v === null ? null : toKg(v, unit) })}
-      />
-      <NumberField
-        value={set.reps}
-        width={56}
-        suffix="reps"
-        accessibilityLabel={`Set ${index + 1} reps`}
-        onCommit={(v) => onChange({ ...set, reps: v })}
-      />
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: set.done }}
-        accessibilityLabel={`Set ${index + 1} done`}
-        onPress={onTick}
-        style={{
-          marginLeft: 'auto',
-          width: 36,
-          height: 36,
-          borderRadius: 8,
-          borderWidth: 1,
-          borderColor: set.done ? p.ink : p.hairline,
-          backgroundColor: set.done ? p.ink : 'transparent',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Text style={[type.bodyStrong, { color: set.done ? p.page : p.muted }]}>{set.done ? '✓' : ''}</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function Lift({ session }: { session: WorkoutSession }) {
-  const p = usePalette();
-  const { state, putSession } = useLog();
-  const unit = state.profile.weightUnit;
-  const now = useTick();
-  const [restUntil, setRestUntil] = useState<number | null>(null);
-  const [name, setName] = useState('');
-  const rest = restUntil ? Math.max(0, Math.round((restUntil - now) / 1000)) : 0;
-
-  const setExercises = (exercises: readonly LiftExercise[]) => putSession({ ...session, exercises });
-  const updateSet = (ei: number, si: number, s: LiftSet) =>
-    setExercises(session.exercises.map((e, i) => (i === ei ? { ...e, sets: e.sets.map((x, j) => (j === si ? s : x)) } : e)));
-  const addExercise = (n: string) => {
-    if (!n.trim()) return;
-    setExercises([...session.exercises, newExercise(state.sessions, n)]);
-    setName('');
-  };
-  const used = new Set(session.exercises.map((e) => e.name.toLowerCase()));
-  const suggestions = [...knownExercises(state.sessions), ...COMMON_LIFTS]
-    .filter((n, i, all) => !used.has(n.toLowerCase()) && all.findIndex((x) => x.toLowerCase() === n.toLowerCase()) === i)
-    .slice(0, 8);
-
-  return (
-    <>
-      {rest > 0 && (
-        <Card>
-          <Label>Rest</Label>
-          <Text style={[type.value, { color: p.ink, fontSize: 36 }]}>{formatSeconds(rest)}</Text>
-          <Button title="Skip rest" kind="secondary" onPress={() => setRestUntil(null)} />
-        </Card>
-      )}
-      {session.exercises.map((e, ei) => (
-        <View key={`${e.name}-${ei}`} style={{ gap: space.s }}>
-          <Label>{e.name}</Label>
-          <Card>
-            {e.sets.map((s, si) => (
-              <SetRow
-                key={si}
-                set={s}
-                index={si}
-                unit={unit}
-                onChange={(next) => updateSet(ei, si, next)}
-                onTick={() => {
-                  updateSet(ei, si, { ...s, done: !s.done });
-                  if (!s.done) setRestUntil(Date.now() + DEFAULT_REST_SEC * 1000);
-                }}
-              />
-            ))}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                const last = e.sets[e.sets.length - 1];
-                const sets = [...e.sets, { weightKg: last?.weightKg ?? null, reps: last?.reps ?? null, done: false }];
-                setExercises(session.exercises.map((x, i) => (i === ei ? { ...x, sets } : x)));
-              }}
-            >
-              <Text style={[type.small, { color: p.muted, textDecorationLine: 'underline', paddingTop: space.xs }]}>Add a set</Text>
-            </Pressable>
-          </Card>
-        </View>
-      ))}
-      <View style={{ gap: space.s }}>
-        <Label>Add exercise</Label>
-        <TextField value={name} onChangeText={setName} placeholder="Exercise name" onSubmit={() => addExercise(name)} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-          {suggestions.map((n) => (
-            <Pressable
-              key={n}
-              onPress={() => addExercise(n)}
-              accessibilityRole="button"
-              style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: p.hairline }}
-            >
-              <Text style={[type.small, { color: p.ink }]}>{n}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <Text style={[type.small, { color: p.muted }]}>Weights and reps fill in from your last session. Tick a set to start the rest timer.</Text>
-      </View>
-      <Text style={[type.small, { color: p.muted }]}>
-        {doneSets(session.exercises)} sets done · {Math.round(fromKg(volumeKg(session.exercises), unit)).toLocaleString('en-US')} {unit} volume
-      </Text>
-    </>
   );
 }
 
@@ -310,6 +168,7 @@ export default function Workout() {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   if (!session) return <Chooser />;
+  if (session.kind === 'lift') return <Redirect href="/lift/workout" />;
 
   const finish = () => {
     const end = new Date();
@@ -324,7 +183,6 @@ export default function Workout() {
         <Text style={[type.title, { color: p.ink }]}>{session.title}</Text>
         <Text style={[type.small, { color: p.muted }]}>Started {formatSeconds(elapsedSec(session, now))} ago</Text>
       </View>
-      {session.kind === 'lift' && <Lift session={session} />}
       {session.kind === 'run' && <Run session={session} />}
       {session.kind === 'mobility' && <Mobility session={session} />}
       <Button title="Finish workout" onPress={finish} />

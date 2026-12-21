@@ -9,7 +9,7 @@ import { dailyPlan, workoutKindOf, type DailyPlan } from '../plan';
 import { BANNED_PHRASES, answer, pendingQuestion, snooze } from '../questions';
 import { scoreHistory } from '../score';
 import { DEFAULT_SETTINGS, type RecoveryResult } from '../types';
-import { expandRoutine, formatSeconds, lastSetsFor, newExercise, ROUTINES, routineSeconds, volumeKg } from '../workout';
+import { expandRoutine, formatSeconds, ROUTINES, routineSeconds, volumeKg } from '../workout';
 import { at, steadyRaw } from './helpers';
 
 const DAY = '2026-12-17';
@@ -217,20 +217,6 @@ describe('coach questions', () => {
 });
 
 describe('loggers', () => {
-  const session = (id: string, startH: number, sets: [number, number][]): WorkoutSession => ({
-    id, kind: 'lift', title: 'Lift', day: DAY, startedAt: at(DAY, startH).toISOString(), endedAt: at(DAY, startH + 1).toISOString(),
-    exercises: [{ name: 'Back squat', sets: sets.map(([weightKg, reps]) => ({ weightKg, reps, done: true })) }],
-    run: null, mobility: null, notes: '',
-  });
-
-  it('prefills an exercise from the most recent session, unticked', () => {
-    const sessions = [session('old', 6, [[100, 5]]), session('new', 8, [[110, 5], [110, 4]])];
-    expect(lastSetsFor(sessions, 'back SQUAT')?.length).toBe(2);
-    const ex = newExercise(sessions, 'Back squat');
-    expect(ex.sets).toEqual([{ weightKg: 110, reps: 5, done: false }, { weightKg: 110, reps: 4, done: false }]);
-    expect(newExercise([], 'Bench press').sets).toHaveLength(3);
-  });
-
   it('counts volume from ticked sets only', () => {
     expect(volumeKg([{ name: 'x', sets: [{ weightKg: 100, reps: 5, done: true }, { weightKg: 100, reps: 5, done: false }] }])).toBe(500);
   });

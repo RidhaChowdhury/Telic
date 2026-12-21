@@ -1,0 +1,126 @@
+# Slice 1, WK-5: the workout summary, Apple Health, share, and counting once.
+# Needs onboarding done (the smoke flow runs first). Logs one bench press
+# workout of its own, so it does not depend on another flow's data.
+# The first Health write asks for permission; Apple's sheet is handled like
+# the smoke flow does. Warm-ups are ticked too (they never count), so the
+# loop below does not need to know how many there are.
+appId: com.telic.ios
+name: Slice 1, WK-5 workout summary
+---
+- runFlow: sub/clean-lift.yml
+
+# Log bench press, 225 x 8 on every set.
+- tapOn:
+    id: 'lift-empty'
+- runFlow:
+    when:
+      notVisible:
+        id: 'picker-search'
+    commands:
+      - tapOn:
+          id: 'workout-add-exercise'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'bench press'
+      ROW: 'bench-press'
+- tapOn:
+    id: 'picker-add'
+- repeat:
+    times: 8
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: 'set-done'
+          commands:
+            - tapOn:
+                id: 'set-weight'
+            - eraseText: 10
+            - inputText: '225'
+            - tapOn:
+                id: 'set-reps'
+            - eraseText: 10
+            - inputText: '8'
+            - tapOn: 'Weight, .*'
+            - tapOn:
+                id: 'set-done'
+- runFlow: sub/finish.yml
+
+# The summary: sets and volume of this session (warm-ups never count).
+- extendedWaitUntil:
+    visible:
+      id: 'summary-card'
+    timeout: 30000
+- assertVisible: 'Work sets, 4'
+- assertVisible: 'Volume, lb, 7,200'
+- takeScreenshot: screens/wk5-summary
+
+# Next session's target for the main lift: 4 x 8 tops the range, so weight goes up.
+- assertVisible: 'Next barbell bench press'
+- assertVisible: '230 × 6, 6, 6, 6'
+
+# One strength workout written to Apple Health, with an estimated energy line when weight is known.
+- extendedWaitUntil:
+    visible: 'Saved to Apple Health'
+    timeout: 30000
+- assertVisible:
+    id: 'summary-health'
+- takeScreenshot: screens/wk5-health
+
+# Edit lists the finished sets and does not save a second workout.
+- tapOn:
+    id: 'summary-edit'
+- assertVisible:
+    id: 'summary-edit-sets'
+- takeScreenshot: screens/wk5-edit
+- tapOn:
+    id: 'summary-edit'
+- assertNotVisible:
+    id: 'summary-edit-sets'
+- assertVisible: 'Saved to Apple Health'
+
+# Share opens the iOS share sheet with the picture of the card.
+- tapOn:
+    id: 'summary-share'
+- extendedWaitUntil:
+    visible: 'Save Image|Copy|AirDrop'
+    timeout: 15000
+- takeScreenshot: screens/wk5-share
+- runFlow:
+    when:
+      visible: 'Close'
+    commands:
+      - tapOn: 'Close'
+- assertVisible:
+    id: 'summary-done'
+
+# Done lands on Today and leaves no lifting screen behind.
+- tapOn:
+    id: 'summary-done'
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 10000
+- assertNotVisible:
+    id: 'summary-done'
+- assertNotVisible:
+    id: 'workout-finish'
+
+# Today shows the workout once: after a fresh read of Apple Health, its copy is not listed again.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+# Give the Health read-back time to land before checking for a second copy.
+- extendedWaitUntil:
+    visible: 'Health read-back marker that never appears'
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element: 'Today so far'
+    direction: DOWN
+- assertVisible: 'Workout'
+- assertNotVisible: '.*\(Apple Health\).*'
+- takeScreenshot: screens/wk5-today

@@ -1,0 +1,139 @@
+# WK-3: exercise picker and create exercise. Needs no data: it makes a workout, uses it, and discards it.
+# Typing speed (under 150 ms) is a Jest test; the pictures can only be judged in the screenshots.
+appId: com.telic.ios
+name: WK-3, exercise picker and create exercise
+---
+- evalScript: ${output.liftName = 'Zottish press ' + new Date().getTime()}
+- runFlow: sub/clean-lift.yml
+- extendedWaitUntil:
+    visible:
+      id: 'lift-empty'
+    timeout: 10000
+
+# Empty workout opens the picker. Recent is empty on a new install, so All lifts shows first.
+- tapOn:
+    id: 'lift-empty'
+- extendedWaitUntil:
+    visible:
+      id: 'picker-search'
+    timeout: 10000
+- takeScreenshot: screens/wk3-picker-open
+
+# Typing "incline" shows matches with their main muscles (row label: name, then muscles).
+- tapOn:
+    id: 'picker-search'
+- inputText: 'incline'
+- assertVisible:
+    id: 'picker-row-incline-db-press'
+- assertVisible:
+    id: 'picker-row-incline-bench-press'
+- assertVisible: 'Incline Barbell Bench Press\. Chest.*'
+- takeScreenshot: screens/wk3-picker-incline
+
+# Selecting several keeps the order tapped, and the button counts them.
+- tapOn:
+    id: 'picker-row-incline-db-press'
+- tapOn:
+    id: 'picker-row-incline-bench-press'
+- assertVisible: 'Incline Dumbbell Press\..*Selected, number 1.*'
+- assertVisible: 'Incline Barbell Bench Press\..*Selected, number 2.*'
+- assertVisible: 'Add 2'
+- takeScreenshot: screens/wk3-picker-selected
+
+# Add puts both in the workout, in the order tapped.
+- tapOn:
+    id: 'picker-add'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-name-0'
+    timeout: 10000
+- assertVisible:
+    id: 'exercise-name-0'
+    text: 'Incline Dumbbell Press'
+- scrollUntilVisible:
+    element:
+      id: 'exercise-name-1'
+    direction: DOWN
+- assertVisible:
+    id: 'exercise-name-1'
+    text: 'Incline Barbell Bench Press'
+- takeScreenshot: screens/wk3-workout-order
+
+# Create exercise: a lift that doesn't exist, with the typed name passed along.
+- scrollUntilVisible:
+    element:
+      id: 'workout-add-exercise'
+    direction: DOWN
+- tapOn:
+    id: 'workout-add-exercise'
+- tapOn:
+    id: 'picker-search'
+- inputText: ${output.liftName}
+- assertVisible: 'No lifts match.*'
+- tapOn:
+    id: 'picker-create'
+- assertVisible:
+    id: 'create-name'
+    text: ${output.liftName}
+- tapOn:
+    id: 'create-type-isolation'
+- takeScreenshot: screens/wk3-create
+# An empty name is refused inline.
+- tapOn:
+    id: 'create-name'
+- eraseText: 80
+- scrollUntilVisible:
+    element:
+      id: 'create-save'
+    direction: DOWN
+- tapOn:
+    id: 'create-save'
+- assertVisible: 'Give it a name\.'
+- scrollUntilVisible:
+    element:
+      id: 'create-name'
+    direction: UP
+- tapOn:
+    id: 'create-name'
+- inputText: ${output.liftName}
+- scrollUntilVisible:
+    element:
+      id: 'create-save'
+    direction: DOWN
+- tapOn:
+    id: 'create-save'
+
+# Saving goes back to the picker with the new lift selected, and search finds it.
+- extendedWaitUntil:
+    visible:
+      id: 'picker-add'
+    timeout: 10000
+- assertVisible: 'Add 1'
+- assertVisible: '${output.liftName}\..*Selected, number 1.*'
+- takeScreenshot: screens/wk3-created
+- tapOn:
+    id: 'picker-add'
+- scrollUntilVisible:
+    element:
+      id: 'exercise-name-2'
+    direction: DOWN
+- assertVisible:
+    id: 'exercise-name-2'
+    text: ${output.liftName}
+
+# Search finds the custom lift in a fresh picker too.
+- scrollUntilVisible:
+    element:
+      id: 'workout-add-exercise'
+    direction: DOWN
+- tapOn:
+    id: 'workout-add-exercise'
+- tapOn:
+    id: 'picker-search'
+- inputText: 'zottish'
+- assertVisible: '${output.liftName}.*'
+- tapOn:
+    id: 'picker-cancel'
+
+# Leave no workout open.
+- runFlow: sub/discard.yml

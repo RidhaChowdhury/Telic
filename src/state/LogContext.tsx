@@ -16,6 +16,8 @@ import {
   type WorkoutSession,
 } from '@/domain/log';
 
+import type { Exercise, LiftingSettings, Program, Routine } from '@/domain/lifting';
+
 import {
   EMPTY_LOG,
   isEmptyLog,
@@ -24,6 +26,7 @@ import {
   pendingChanges,
   stateFromEntries,
   type Entitlement,
+  type LogAction,
   type LogState,
 } from './logStore';
 
@@ -38,6 +41,14 @@ interface LogApi {
   removeFood: (id: string) => void;
   startSession: (kind: WorkoutKind, title: string, routineId?: string | null) => WorkoutSession;
   putSession: (s: WorkoutSession) => void;
+  putRoutine: (r: Routine) => void;
+  removeRoutine: (id: string) => void;
+  putProgram: (p: Program) => void;
+  removeProgram: (id: string) => void;
+  putExercise: (e: Exercise) => void;
+  updateLifting: (patch: Partial<LiftingSettings>) => void;
+  /** Several records in one step: the starter split, or an import. */
+  addBulk: (add: Extract<LogAction, { type: 'bulk' }>['add'], lifting?: Partial<LiftingSettings>) => void;
   removeSession: (id: string) => void;
   putCheck: (patch: Partial<Omit<RecoveryCheck, 'day'>>, day?: string) => void;
   setEntitlement: (e: Entitlement) => void;
@@ -46,6 +57,8 @@ interface LogApi {
   restoreFromServer: () => Promise<boolean>;
   syncError: string | null;
 }
+
+const SYNC_BATCH = 200;
 
 const Ctx = createContext<LogApi | null>(null);
 
@@ -81,6 +94,15 @@ export function LogProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [state, ready]);
 
+  // Leaving the app saves at once, so a set ticked just before it is swiped away is kept.
+  useEffect(() => {
+    if (!ready) return;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') store.current?.save(latest.current).catch(() => undefined);
+    });
+    return () => sub.remove();
+  }, [ready]);
+
   const sync = useCallback(async () => {
     if (!backendConfigured()) return;
     const s = latest.current;
@@ -88,9 +110,12 @@ export function LogProvider({ children }: { children: ReactNode }) {
     if (changes.length === 0) return;
     const sent = { ...s.outbox };
     try {
-      const accepted = new Set(await pushChanges(changes));
-      const ok = Object.fromEntries(Object.entries(sent).filter(([id]) => accepted.has(id)));
-      dispatch({ type: 'synced', sent: ok, at: new Date().toISOString() });
+      // An import can add thousands of records; the server takes 500 at a time.
+      for (let i = 0; i < changes.length; i += SYNC_BATCH) {
+        const accepted = new Set(await pushChanges(changes.slice(i, i + SYNC_BATCH)));
+        const ok = Object.fromEntries(Object.entries(sent).filter(([id]) => accepted.has(id)));
+        dispatch({ type: 'synced', sent: ok, at: new Date().toISOString() });
+      }
       setSyncError(null);
     } catch (e) {
       setSyncError(e instanceof Error ? e.message : String(e));
@@ -152,6 +177,13 @@ export function LogProvider({ children }: { children: ReactNode }) {
         return session;
       },
       putSession: (session) => dispatch({ type: 'session/put', session }),
+      putRoutine: (routine) => dispatch({ type: 'routine/put', routine }),
+      removeRoutine: (id) => dispatch({ type: 'routine/remove', id }),
+      putProgram: (program) => dispatch({ type: 'program/put', program }),
+      removeProgram: (id) => dispatch({ type: 'program/remove', id }),
+      putExercise: (exercise) => dispatch({ type: 'exercise/put', exercise }),
+      updateLifting: (patch) => dispatch({ type: 'lifting', patch }),
+      addBulk: (add, lifting) => dispatch({ type: 'bulk', add, lifting }),
       removeSession: (id) => dispatch({ type: 'session/remove', id }),
       putCheck: (patch, day) => {
         const d = day ?? dayKey(new Date());

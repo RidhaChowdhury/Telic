@@ -5,8 +5,10 @@ import { useHealth } from '@/state/HealthContext';
 import { useLog } from '@/state/LogContext';
 
 import {
+  AboutIcon,
   BackupIcon,
   FoodIcon,
+  GoalIcon,
   LiftIcon,
   NotificationsIcon,
   ProfileIcon,
@@ -16,9 +18,10 @@ import {
   type IconComponent,
 } from '../kit';
 import { BackupSection, DataSourcesSection, PlanSection, ScoreExplainer, SleepTargetSection } from './appSections';
+import { AboutSection, LiftingSection } from './liftingSections';
 import { AboutYouSection, GoalSection, NotificationsSection, TrainingSection, WaterSection } from './profileSections';
 
-export type AreaId = 'profile' | 'food' | 'training' | 'recovery' | 'notifications' | 'account';
+export type AreaId = 'profile' | 'food' | 'training' | 'lifting' | 'recovery' | 'notifications' | 'account' | 'about';
 
 export interface Area {
   id: AreaId;
@@ -32,10 +35,12 @@ export interface Area {
 export const AREAS: readonly Area[] = [
   { id: 'profile', title: 'About you', icon: ProfileIcon, detail: 'Units, height, weight, birth year' },
   { id: 'food', title: 'Food', icon: FoodIcon, detail: 'Goal, pace, calorie target, water' },
-  { id: 'training', title: 'Training', icon: LiftIcon, detail: 'Focus, activity, workout time' },
+  { id: 'training', title: 'Training', icon: GoalIcon, detail: 'Focus, activity, workout time' },
+  { id: 'lifting', title: 'Lifting', icon: LiftIcon, detail: 'Programs, effort, rest timer, plates' },
   { id: 'recovery', title: 'Recovery', icon: RecoveryIcon, detail: 'Sleep target, how the score works' },
   { id: 'notifications', title: 'Notifications', icon: NotificationsIcon, detail: 'Coach notifications per day' },
   { id: 'account', title: 'Account', icon: BackupIcon, detail: 'Data sources, plan, backup' },
+  { id: 'about', title: 'About', icon: AboutIcon, detail: 'Version and credits' },
 ];
 
 export const isAreaId = (v: unknown): v is AreaId => AREAS.some((a) => a.id === v);
@@ -72,6 +77,10 @@ export function AreaBody({ id }: { id: AreaId }) {
       );
     case 'training':
       return <TrainingSection {...props} />;
+    case 'lifting':
+      return <LiftingSection />;
+    case 'about':
+      return <AboutSection />;
     case 'recovery':
       return (
         <>

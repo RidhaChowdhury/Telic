@@ -15,6 +15,7 @@ import { ChevronRight } from './icons';
 export { TamaguiProvider } from 'tamagui';
 export { XStack as Row, YStack as Column };
 export * from './icons';
+export { Field, IconButton, Stepper, ToggleRow } from './controls';
 
 export const Card = styled(YStack, {
   backgroundColor: 'card',

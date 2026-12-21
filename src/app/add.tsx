@@ -99,7 +99,7 @@ export default function AddSheet() {
     [],
   );
 
-  const go = (path: '/food' | '/workout' | '/scan') => {
+  const go = (path: '/food' | '/workout' | '/scan' | '/lift' | '/lift/workout') => {
     router.back();
     router.push(path);
   };
@@ -129,7 +129,7 @@ export default function AddSheet() {
           icon={LiftIcon}
           label={resume('lift') ? 'Resume' : 'Lift'}
           testID="log-lift"
-          onPress={() => train('lift', 'Lifting')}
+          onPress={() => go(resume('lift') ? '/lift/workout' : '/lift')}
         />
         <Tile icon={RunIcon} label={resume('run') ? 'Resume' : 'Run'} testID="log-run" onPress={() => train('run', 'Run')} />
         <Tile

@@ -1,0 +1,145 @@
+# WK-7: routines can be created, renamed, reordered and deleted; the editor sets
+# sets, rep range, lift type, rest and warm-ups, and links supersets.
+appId: com.telic.ios
+name: WK-7, routine list and routine editor
+---
+- runFlow: sub/clean-lift.yml
+- scrollUntilVisible:
+    element:
+      id: 'lift-all-routines'
+    direction: DOWN
+- tapOn:
+    id: 'lift-all-routines'
+
+# Routines can be created: New opens a fresh routine in the editor.
+- assertVisible:
+    id: 'routine-new'
+- takeScreenshot: screens/wk7-1-routines
+- tapOn:
+    id: 'routine-new'
+- assertVisible:
+    id: 'routine-name'
+- assertVisible:
+    id: 'routine-save'
+- takeScreenshot: screens/wk7-2-new-routine
+
+# ...and renamed.
+- tapOn:
+    id: 'routine-name'
+- eraseText
+- inputText: 'Maestro test'
+- pressKey: Enter
+
+# Add two exercises through the picker.
+- tapOn:
+    id: 'routine-add-exercise'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'dumbbell lateral raise'
+      ROW: 'lateral-raise'
+- tapOn:
+    id: 'picker-add'
+- assertVisible:
+    id: 'routine-exercise-0'
+- tapOn:
+    id: 'routine-add-exercise'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'tricep pushdown'
+      ROW: 'tricep-pushdown'
+- tapOn:
+    id: 'picker-add'
+- assertVisible:
+    id: 'routine-exercise-1'
+
+# Choosing a lift type fills in its rep range and rest (two-muscle: 8 to 12, 2:00).
+- tapOn:
+    id: 'routine-exercise-0'
+- tapOn: 'Two-muscle'
+- assertVisible:
+    id: 'routine-rest-0'
+    text: '2:00'
+# Each one can still be changed: sets 3 to 4, top of the range 12 to 13, rest 2:00 to 2:15, warm-ups 0 to 1.
+- tapOn:
+    id: 'routine-sets-0-plus'
+- tapOn:
+    id: 'routine-rep-max-0-plus'
+- tapOn:
+    id: 'routine-rest-0-plus'
+- assertVisible:
+    id: 'routine-rest-0'
+    text: '2:15'
+- tapOn:
+    id: 'routine-warmups-0-plus'
+- assertVisible:
+    id: 'routine-warmups-0'
+    text: '1'
+- assertVisible:
+    id: 'routine-warmups-preview-0'
+- takeScreenshot: screens/wk7-3-editor-open
+# Closing the card shows the summary line.
+- tapOn:
+    id: 'routine-exercise-0'
+- assertVisible: '.*4 sets · 8 to 13 · 2:15.*'
+
+# Two exercises can be linked as a superset, and unlinked.
+- tapOn:
+    id: 'routine-exercise-0'
+- scrollUntilVisible:
+    element:
+      id: 'routine-link-0'
+    direction: DOWN
+- tapOn:
+    id: 'routine-link-0'
+- assertVisible:
+    id: 'routine-unlink-0'
+- assertVisible: '.*superset.*'
+- takeScreenshot: screens/wk7-4-superset
+- tapOn:
+    id: 'routine-unlink-0'
+- assertVisible:
+    id: 'routine-link-0'
+
+# Move an exercise with the visible buttons: down, then back up.
+- tapOn:
+    id: 'routine-down-0'
+- scrollUntilVisible:
+    element:
+      id: 'routine-up-1'
+    direction: DOWN
+- tapOn:
+    id: 'routine-up-1'
+- assertVisible:
+    id: 'routine-down-0'
+
+# A new routine can join the program.
+- scrollUntilVisible:
+    element:
+      id: 'routine-add-to-program'
+    direction: DOWN
+- tapOn:
+    id: 'routine-add-to-program'
+- assertNotVisible:
+    id: 'routine-add-to-program'
+
+# Save goes back, and the list shows the routine.
+- tapOn:
+    id: 'routine-save'
+- scrollUntilVisible:
+    element: 'Maestro test\..*'
+    direction: DOWN
+- assertVisible: 'Maestro test\..*2 lifts.*'
+- takeScreenshot: screens/wk7-5-list
+
+# Delete asks first, and says which program uses it.
+- scrollUntilVisible:
+    element: 'Delete Maestro test'
+    direction: DOWN
+- tapOn: 'Delete Maestro test'
+- assertVisible: '.*come out of.*'
+- takeScreenshot: screens/wk7-6-delete
+- tapOn:
+    id: 'routine-delete-confirm'
+- assertNotVisible: 'Maestro test\..*'

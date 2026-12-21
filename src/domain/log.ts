@@ -3,6 +3,7 @@
  * read from Apple Health). Pure data: these shapes are stored on the phone,
  * synced to the backend as JSON, and read by the coach.
  */
+import type { ExercisePlan } from './lifting/types';
 import type { DayKey } from './types';
 
 export type WeightUnit = 'lb' | 'kg';
@@ -90,10 +91,18 @@ export interface LiftSet {
   readonly weightKg: number | null;
   readonly reps: number | null;
   readonly done: boolean;
+  /** Missing on sets logged before warm-ups existed: those are work sets. */
+  readonly kind?: 'work' | 'warmup';
+  /** Reps left in reserve, 0 to 4 (4 means 4 or more). Null or missing = not logged. */
+  readonly rir?: number | null;
 }
 
 export interface LiftExercise {
   readonly name: string;
+  /** Library or custom exercise id. Missing on lifts typed in by name before the library. */
+  readonly exerciseId?: string;
+  /** The plan this was done under, copied when the session was built. */
+  readonly plan?: ExercisePlan;
   readonly sets: readonly LiftSet[];
 }
 
@@ -109,6 +118,36 @@ export interface MobilityProgress {
   readonly done: readonly number[];
 }
 
+/** Where a lifting session came from. */
+export interface SessionProgram {
+  /** Null when a routine was started outside any program. */
+  readonly programId: string | null;
+  readonly routineId: string;
+  /** Index in the program's days; null when started from the routine list. */
+  readonly dayIndex: number | null;
+  /** Block programs: 1-based week. */
+  readonly week: number | null;
+  /** Deload sessions never count for or against progression. */
+  readonly deload: boolean;
+}
+
+/** A running rest. Kept on the session so it survives the app being closed; the clock decides what is left. */
+export interface RestTimer {
+  readonly startedAt: string; // ISO
+  readonly endsAt: string; // ISO
+  /** The set just finished, so the next one can be worked out. */
+  readonly afterExercise: number;
+  readonly afterSet: number;
+}
+
+/** What happened when the workout was written to Apple Health. */
+export interface HealthLink {
+  readonly status: 'saved' | 'linked' | 'declined' | 'failed';
+  /** HealthKit UUID of the workout written, or of the Watch workout linked to. */
+  readonly workoutId: string | null;
+  readonly kcal: number | null;
+}
+
 export interface WorkoutSession {
   readonly id: string;
   readonly kind: WorkoutKind;
@@ -121,6 +160,15 @@ export interface WorkoutSession {
   readonly run: RunLog | null;
   readonly mobility: MobilityProgress | null;
   readonly notes: string;
+  readonly program?: SessionProgram | null;
+  readonly rest?: RestTimer | null;
+  /** The set ticked most recently, so the screen stays on that exercise. */
+  readonly lastSet?: { readonly exercise: number; readonly set: number } | null;
+  readonly health?: HealthLink | null;
+  /** The summary asked whether to keep today's changes in the routine, and the user answered. */
+  readonly changesAnswered?: boolean;
+  /** Set on sessions read from another app's export, so importing twice adds nothing. */
+  readonly importKey?: string;
 }
 
 export interface RecoveryCheck {

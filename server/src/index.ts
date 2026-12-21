@@ -35,7 +35,7 @@ interface Env {
 
 const MAX_CHANGES = 500;
 const MAX_BODY_BYTES = 64 * 1024;
-const KINDS = new Set(['profile', 'prefs', 'food', 'session', 'check']);
+const KINDS = new Set(['profile', 'prefs', 'food', 'session', 'check', 'routine', 'program', 'exercise', 'lifting']);
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

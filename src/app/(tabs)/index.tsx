@@ -96,6 +96,11 @@ function DailyCall({ view, reading }: { view: TodayView; reading: boolean }) {
 
 function startPlanned(view: TodayView, start: (k: WorkoutKind, title: string, routineId?: string | null) => unknown) {
   const s = view.plan.session;
+  // Lifting starts from the program, not from a generic session.
+  if (s.kind === 'lift') {
+    router.push('/lift');
+    return;
+  }
   if (s.kind === 'walk') start('run', 'Walk');
   else start(s.kind, s.title, s.routineId);
   router.push('/workout');
@@ -113,7 +118,7 @@ function SecondCard({ view, now }: { view: TodayView; now: Date }) {
         <Text style={[type.bodyStrong, { color: p.ink }]}>
           {view.open.title}, {formatSeconds(elapsed)}
         </Text>
-        <Button title="Resume" onPress={() => router.push('/workout')} />
+        <Button title="Resume" onPress={() => router.push(view.open?.kind === 'lift' ? '/lift/workout' : '/workout')} />
       </Card>
     );
   }

@@ -32,6 +32,8 @@ export interface DailyTotal {
 }
 
 export interface Workout {
+  /** Apple Health's id, when the source has one. */
+  readonly id?: string;
   readonly start: Date;
   readonly end: Date;
   readonly activity: string;

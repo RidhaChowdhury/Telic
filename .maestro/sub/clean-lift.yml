@@ -1,0 +1,44 @@
+# Opens the app on the Lift start screen with no workout in progress.
+appId: com.telic.ios
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- waitForAnimationToEnd
+# With a workout open, the Lift tile resumes it.
+- runFlow:
+    when:
+      visible:
+        id: 'workout-more'
+    commands:
+      - tapOn:
+          id: 'workout-more'
+      - tapOn:
+          id: 'workout-discard'
+      - tapOn:
+          id: 'workout-discard-confirm'
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible:
+        id: 'lift-all-routines'
+    commands:
+      - launchApp
+      - extendedWaitUntil:
+          visible:
+            id: 'daily-call'
+          timeout: 30000
+      - tapOn:
+          id: 'log-button'
+      - tapOn:
+          id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-all-routines'
+    timeout: 15000
