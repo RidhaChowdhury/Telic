@@ -4,8 +4,9 @@ import { HeaderShownContext } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CoachLine, Directive } from '@/domain/coach';
-import type { RecoveryResult } from '@/domain/types';
-import { BANDS } from '@/domain/score';
+import { formatDuration } from '@/domain/dates';
+import type { ComponentResult, RecoveryResult } from '@/domain/types';
+import { BandBlock, BandPill, Column, Card as KitCard, Reading, RecoveryScale, Row, Text as KitText } from '@/ui/kit';
 
 import { BAND_LABEL, radius, size, space, type, usePalette } from './theme';
 
@@ -70,59 +71,94 @@ const CONFIDENCE_NOTE: Record<RecoveryResult['confidence'], string | null> = {
   none: null,
 };
 
-/** Big number, band name, and a 0-100 track with the 40 and 70 cut-offs marked. */
-export function ScoreBlock({ result }: { result: RecoveryResult }) {
-  const p = usePalette();
-  const color = result.band ? p.band[result.band] : p.muted;
-  const note = CONFIDENCE_NOTE[result.confidence];
-  return (
-    <View
-      style={{ gap: space.s }}
-      accessible
-      accessibilityLabel={
-        result.score === null ? 'No recovery score' : `Recovery ${result.score} of 100, ${BAND_LABEL[result.band!]}`
-      }
-    >
-      <Label>Recovery</Label>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.m }}>
-        <Text style={[type.hero, { color: p.ink }]}>{result.score ?? '--'}</Text>
-        {result.band && <Text style={[type.title, { color }]}>{BAND_LABEL[result.band]}</Text>}
+/** The readings under the scale: today's value and its change against your usual. */
+function readingsOf({ hrv, restingHr, sleep }: RecoveryResult['components']) {
+  const change = (c: ComponentResult) => {
+    if (c.state !== 'ok' || c.value === null || c.baseline === null) return undefined;
+    const d = Math.round(c.value) - Math.round(c.baseline);
+    return `${d < 0 ? '−' : '+'}${Math.abs(d)}`;
+  };
+  const out: { label: string; value: string; change?: string }[] = [];
+  if (hrv.value !== null) out.push({ label: 'HRV', value: `${Math.round(hrv.value)} ms`, change: change(hrv) });
+  if (restingHr.value !== null)
+    out.push({ label: 'Resting HR', value: `${Math.round(restingHr.value)} bpm`, change: change(restingHr) });
+  if (sleep.value !== null)
+    out.push({
+      label: 'Sleep',
+      value: formatDuration(sleep.value),
+      change: sleep.baseline !== null ? `of ${formatDuration(sleep.baseline)}` : undefined,
+    });
+  return out;
+}
+
+/**
+ * The day's call as one block: the score in large type, the 0-100 scale and,
+ * when asked, the readings behind it. In the band's fill when there is a score,
+ * a plain tone block when there is not.
+ */
+export function ScoreBlock({
+  result,
+  usual = null,
+  sentence,
+  detail,
+  readings,
+}: {
+  result: RecoveryResult | null;
+  /** The person's usual score, when there is enough history to say. */
+  usual?: number | null;
+  /** The day's call in a few words, beside the score. */
+  sentence?: string;
+  /** Says what is missing. Replaces the confidence note. */
+  detail?: string;
+  readings?: boolean;
+}) {
+  const score = result?.score ?? null;
+  const band = result?.band ?? null;
+  const note = detail ?? (result ? CONFIDENCE_NOTE[result.confidence] : null);
+  const shown = readings && result ? readingsOf(result.components) : [];
+  const body = (
+    <>
+      <View
+        style={{ gap: space.s }}
+        accessible
+        accessibilityLabel={
+          score === null || band === null ? 'No recovery score' : `Recovery ${score} of 100, ${BAND_LABEL[band]}`
+        }
+      >
+        <Row justifyContent="space-between" alignItems="center" gap="s" minHeight={size.pill}>
+          <KitText variant="label" flexShrink={1}>
+            {usual === null ? 'Recovery' : `Recovery · usual ${usual}`}
+          </KitText>
+          {band && <BandPill band={band} label={BAND_LABEL[band]} />}
+        </Row>
+        <Row alignItems="center" gap="m">
+          <KitText variant="hero">{score ?? '--'}</KitText>
+          {sentence ? (
+            <KitText variant="call" flex={1}>
+              {sentence}
+            </KitText>
+          ) : null}
+        </Row>
+        <RecoveryScale score={score} usual={usual} />
       </View>
-      <View style={{ height: 24, justifyContent: 'center' }}>
-        <View style={{ height: 6, borderRadius: 3, backgroundColor: p.track }} />
-        {[BANDS.maintain, BANDS.push].map((cut) => (
-          <View
-            key={cut}
-            style={{ position: 'absolute', left: `${cut}%`, width: 2, height: 14, marginLeft: -1, backgroundColor: p.page }}
-          />
-        ))}
-        {result.score !== null && (
-          <View
-            style={{
-              position: 'absolute',
-              left: `${result.score}%`,
-              marginLeft: -2,
-              width: 4,
-              height: 20,
-              borderRadius: 2,
-              backgroundColor: p.ink,
-            }}
-          />
-        )}
-      </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={[type.small, { color: p.muted }]}>0</Text>
-        <Text style={[type.small, { color: p.muted, position: 'absolute', left: `${BANDS.maintain}%`, marginLeft: -8 }]}>
-          {BANDS.maintain}
-        </Text>
-        <Text style={[type.small, { color: p.muted, position: 'absolute', left: `${BANDS.push}%`, marginLeft: -8 }]}>
-          {BANDS.push}
-        </Text>
-        <Text style={[type.small, { color: p.muted }]}>100</Text>
-      </View>
-      {note && <Text style={[type.small, { color: p.muted }]}>{note}</Text>}
-    </View>
+      {note ? (
+        <KitText variant="small" tone="muted">
+          {note}
+        </KitText>
+      ) : null}
+      {shown.length > 0 && (
+        <Column gap="s">
+          <Column height={1} backgroundColor="ink" />
+          <Row gap="s">
+            {shown.map((r) => (
+              <Reading key={r.label} {...r} />
+            ))}
+          </Row>
+        </Column>
+      )}
+    </>
   );
+  return band ? <BandBlock band={band}>{body}</BandBlock> : <KitCard>{body}</KitCard>;
 }
 
 function Line({ line, index }: { line: CoachLine; index: number }) {

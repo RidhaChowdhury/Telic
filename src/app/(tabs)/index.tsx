@@ -1,19 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 
+import { BASELINE_WINDOW_DAYS, median, MIN_BASELINE_DAYS } from '@/domain/baseline';
 import type { Focus } from '@/domain/context';
 import { formatClock, startOfDay } from '@/domain/dates';
 import { entryNutrients, type WorkoutKind } from '@/domain/log';
+import type { PlannedSession } from '@/domain/plan';
 import { answer, snooze } from '@/domain/questions';
+import type { DayKey, DayMetrics, RecoveryResult } from '@/domain/types';
 import { formatSeconds, ROUTINES, sessionMinutes } from '@/domain/workout';
 import { useHealth } from '@/state/HealthContext';
 import { useLog } from '@/state/LogContext';
 import { foodOn } from '@/state/logStore';
 import { useToday, type TodayView } from '@/state/useToday';
-import { Button, Card, Divider, Label, Meter, Screen } from '@/ui/components';
-import { BandPill, PageTitle } from '@/ui/kit';
-import { BAND_LABEL, space, type, usePalette } from '@/ui/theme';
+import { Meter, ScoreBlock, Screen } from '@/ui/components';
+import { Button, Card, Column, Hairline, PageTitle, Row, Text } from '@/ui/kit';
+import { radius, size } from '@/ui/tokens';
 
 const kcal = (n: number) => Math.round(n).toLocaleString('en-US');
 
@@ -27,70 +30,143 @@ function useMinuteClock(): Date {
   return now;
 }
 
+const pressed = ({ pressed }: { pressed: boolean }) => ({ opacity: pressed ? 0.6 : 1 });
+
+/** The middle score of recent days, once there are enough of them to call it usual. */
+function usualScore(results: readonly RecoveryResult[], today: DayKey): number | null {
+  const scores = results
+    .filter((r) => r.day < today && r.confidence !== 'calibrating')
+    .slice(-BASELINE_WINDOW_DAYS)
+    .flatMap((r) => (r.score === null ? [] : [r.score]));
+  return scores.length >= MIN_BASELINE_DAYS ? Math.round(median(scores)) : null;
+}
+
+/** Earlier days that count towards the baseline: HRV or resting heart rate, whichever has more. */
+function nightsIn(days: readonly DayMetrics[], today: DayKey): number {
+  const prior = days.filter((d) => d.day < today).slice(-BASELINE_WINDOW_DAYS);
+  return Math.max(prior.filter((d) => d.hrv !== null).length, prior.filter((d) => d.restingHr !== null).length);
+}
+
+function Recovery({ view, reading }: { view: TodayView; reading: boolean }) {
+  const { days, results, directive } = useHealth();
+  const { state } = useLog();
+  const { plan, result } = view;
+  if (result && result.score !== null) {
+    // A skipped day can hold a Push day at moderate, so don't say to go hard over it.
+    const heldBack = plan.band === 'push' && plan.note !== null && state.prefs.onSkippedWorkout === 'adjust';
+    return <ScoreBlock result={result} usual={usualScore(results, view.today)} sentence={heldBack ? undefined : directive?.call} readings />;
+  }
+  const nights = nightsIn(days, view.today);
+  const missing = [directive?.training, nights < MIN_BASELINE_DAYS ? `${nights} of ${MIN_BASELINE_DAYS} nights in.` : null];
+  return (
+    <ScoreBlock
+      result={result}
+      sentence={reading ? 'Reading Apple Health' : 'No score yet'}
+      detail={reading ? undefined : missing.filter(Boolean).join(' ')}
+      readings
+    />
+  );
+}
+
+/** "Easy run, 30 minutes" reads as a name in large type and its length under it. */
+function TrainTile({ session }: { session: PlannedSession }) {
+  const [name, length] = session.title.split(', ');
+  return (
+    <Card flex={1} gap={0}>
+      <Text variant="label">Train</Text>
+      <Text variant="tileValue" numberOfLines={2} adjustsFontSizeToFit>
+        {name}
+      </Text>
+      <Text variant="caption" tone="muted">
+        {length ?? `${session.minutes} minutes`}
+      </Text>
+    </Card>
+  );
+}
+
+function EatTile({ food }: { food: TodayView['plan']['food'] }) {
+  return (
+    <Card flex={1} gap={0}>
+      <Text variant="label">Eat</Text>
+      {food ? (
+        <>
+          <Text variant="tileValue" numberOfLines={1} adjustsFontSizeToFit>
+            {kcal(food.kcal)}
+          </Text>
+          <Text variant="caption" tone="muted">
+            kcal · {food.proteinG} g protein
+          </Text>
+        </>
+      ) : (
+        <Pressable
+          onPress={() => router.push({ pathname: '/settings/[area]', params: { area: 'profile' } })}
+          accessibilityRole="link"
+          style={pressed}
+        >
+          <Column
+            minHeight={size.tap}
+            marginTop="s"
+            padding="s"
+            justifyContent="center"
+            backgroundColor="lift"
+            borderWidth={1}
+            borderColor="hairline"
+            borderRadius="m"
+          >
+            <Text variant="label" textAlign="center">
+              Add weight and height to get a target
+            </Text>
+          </Column>
+        </Pressable>
+      )}
+    </Card>
+  );
+}
+
+/** A ruled line of the plan, with an optional muted key on the left. */
+function PlanRow({ lead, text }: { lead?: string; text: string }) {
+  return (
+    <Column>
+      <Hairline />
+      <Row minHeight={size.row} alignItems="center" gap="gap" paddingVertical="s">
+        {lead ? (
+          <Text variant="meta" minWidth={size.rowKey}>
+            {lead}
+          </Text>
+        ) : null}
+        <Text variant="small" flex={1}>
+          {text}
+        </Text>
+      </Row>
+    </Column>
+  );
+}
+
 function DailyCall({ view, reading }: { view: TodayView; reading: boolean }) {
-  const p = usePalette();
   const { directive } = useHealth();
   const { plan } = view;
   return (
-    <Card testID="daily-call">
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Label>{"Today's call"}</Label>
-        {plan.band ? (
-          <BandPill band={plan.band} label={BAND_LABEL[plan.band]} />
-        ) : (
-          <Text style={[type.small, { color: p.muted }]}>{reading ? 'Reading Apple Health' : 'No score yet'}</Text>
-        )}
-      </View>
-      <Text style={[type.title, { color: p.ink }]}>{plan.session.title}</Text>
-      <View style={{ flexDirection: 'row', gap: space.m, borderTopWidth: 1, borderTopColor: p.track, paddingTop: space.s }}>
-        <View style={{ flex: 1 }}>
-          <Text style={[type.small, { color: p.muted }]}>Session</Text>
-          <Text style={[type.bodyStrong, { color: p.ink }]}>{plan.session.detail}</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[type.small, { color: p.muted }]}>Eat</Text>
-          {plan.food ? (
-            <>
-              <Text style={[type.value, { color: p.ink }]}>{kcal(plan.food.kcal)} kcal</Text>
-              <Text style={[type.small, { color: p.muted }]}>{plan.food.proteinG} g protein</Text>
-            </>
-          ) : (
-            <Pressable
-              onPress={() => router.push({ pathname: '/settings/[area]', params: { area: 'profile' } })}
-              accessibilityRole="link"
-            >
-              <Text style={[type.small, { color: p.muted, textDecorationLine: 'underline' }]}>
-                Add weight and height to get a target
-              </Text>
-            </Pressable>
-          )}
-        </View>
-      </View>
-      {plan.reasons.length > 0 && (
-        <View style={{ gap: 2 }}>
-          {plan.reasons.map((r) => (
-            <Text key={r.id} style={[type.small, { color: p.muted }]}>
-              · {r.label}
-            </Text>
-          ))}
-        </View>
-      )}
-      {plan.food && <Text style={[type.small, { color: p.muted }]}>{plan.food.reason}.</Text>}
-      {plan.note && <Text style={[type.small, { color: p.muted }]}>{plan.note}</Text>}
-      {directive && directive.lines.length > 0 && (
-        <>
-          <Divider />
-          {directive.lines.slice(0, 2).map((l) => (
-            <Text key={l.id} style={[type.small, { color: p.ink }]}>
-              {l.text}
-            </Text>
-          ))}
-        </>
-      )}
-      <Pressable onPress={() => router.push('/coach')} accessibilityRole="button" testID="ask-why" hitSlop={8}>
-        <Text style={[type.bodyStrong, { color: p.ink, fontSize: 14 }]}>Ask why</Text>
-      </Pressable>
-    </Card>
+    <Column testID="daily-call" gap="gap">
+      <Recovery view={view} reading={reading} />
+      <Row gap="gap">
+        <TrainTile session={plan.session} />
+        <EatTile food={plan.food} />
+      </Row>
+      <Column>
+        <PlanRow lead="Session" text={plan.session.detail} />
+        {plan.reasons.length > 0 && <PlanRow text={plan.reasons.map((r) => r.label).join(' · ')} />}
+        {plan.food && <PlanRow text={`${plan.food.reason}.`} />}
+        {plan.note && <PlanRow text={plan.note} />}
+        {directive?.lines.slice(0, 2).map((l) => <PlanRow key={l.id} text={l.text} />)}
+        <Hairline />
+        <Pressable onPress={() => router.push('/coach')} accessibilityRole="button" testID="ask-why" style={pressed}>
+          <Column minHeight={size.tap} justifyContent="center">
+            <Text variant="strong">Ask why</Text>
+          </Column>
+        </Pressable>
+        <Hairline />
+      </Column>
+    </Column>
   );
 }
 
@@ -107,15 +183,14 @@ function startPlanned(view: TodayView, start: (k: WorkoutKind, title: string, ro
 }
 
 function SecondCard({ view, now }: { view: TodayView; now: Date }) {
-  const p = usePalette();
   const { startSession, putCheck } = useLog();
 
   if (view.card === 'resume-workout' && view.open) {
     const elapsed = Math.max(0, Math.round((now.getTime() - new Date(view.open.startedAt).getTime()) / 1000));
     return (
       <Card>
-        <Label>In progress</Label>
-        <Text style={[type.bodyStrong, { color: p.ink }]}>
+        <Text variant="label">In progress</Text>
+        <Text variant="strong">
           {view.open.title}, {formatSeconds(elapsed)}
         </Text>
         <Button title="Resume" onPress={() => router.push(view.open?.kind === 'lift' ? '/lift/workout' : '/workout')} />
@@ -127,54 +202,56 @@ function SecondCard({ view, now }: { view: TodayView; now: Date }) {
     const s = view.plan.session;
     const routine = s.routineId ? ROUTINES.find((r) => r.id === s.routineId) : null;
     return (
-      <Card>
-        <Label>{view.workoutMin !== null ? `Workout around ${clock(view.workoutMin)}` : 'Workout'}</Label>
-        <Text style={[type.bodyStrong, { color: p.ink }]}>{s.title}</Text>
-        {routine && <Text style={[type.small, { color: p.muted }]}>{routine.title}</Text>}
+      <Column gap="s">
+        <Column gap={2}>
+          <Text variant="meta">{view.workoutMin !== null ? `Workout around ${clock(view.workoutMin)}` : 'Workout'}</Text>
+          <Text variant="strong">{s.title}</Text>
+          {routine && <Text variant="meta">{routine.title}</Text>}
+        </Column>
         <Button
           title={s.kind === 'lift' ? 'Start lifting' : s.kind === 'mobility' ? 'Start routine' : 'Start timer'}
           onPress={() => startPlanned(view, startSession)}
         />
         <Button title="Something else" kind="secondary" onPress={() => router.push('/workout')} />
-      </Card>
+      </Column>
     );
   }
 
   if (view.card === 'recovery') {
+    // The score itself is in the block at the top; this is where you say how you feel.
     return (
       <Card testID="recovery-card">
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Label>Recovery</Label>
-          {view.result?.confidence === 'partial' && <Text style={[type.small, { color: p.muted }]}>Partial</Text>}
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }}>
-          <Text style={[type.largeTitle, { color: p.ink }]}>{view.result?.score ?? '--'}</Text>
-          {view.result?.band && <BandPill band={view.result.band} label={BAND_LABEL[view.result.band]} />}
-        </View>
-        <Text style={[type.small, { color: p.muted }]}>How do you feel?</Text>
-        <View style={{ flexDirection: 'row', gap: space.xs }}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable
-              key={n}
-              accessibilityRole="button"
-              accessibilityLabel={`Feel ${n} of 5`}
-              onPress={() => putCheck({ feel: n, viewedAt: new Date().toISOString() })}
-              style={({ pressed }) => ({
-                flex: 1,
-                paddingVertical: 10,
-                borderRadius: 8,
-                borderWidth: 1,
-                borderColor: view.check?.feel === n ? p.ink : p.hairline,
-                alignItems: 'center',
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <Text style={[type.bodyStrong, { color: p.ink }]}>{n}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <Text style={[type.small, { color: p.muted }]}>1 rough, 5 great. Helps the coach read days the numbers miss.</Text>
-        <Button title="See recovery details" kind="secondary" onPress={() => router.push('/recovery')} />
+        <Text variant="label">How do you feel?</Text>
+        <Row gap="xs">
+          {[1, 2, 3, 4, 5].map((n) => {
+            const on = view.check?.feel === n;
+            return (
+              <Pressable
+                key={n}
+                accessibilityRole="button"
+                accessibilityLabel={`Feel ${n} of 5`}
+                onPress={() => putCheck({ feel: n, viewedAt: new Date().toISOString() })}
+                style={({ pressed }) => ({ flex: 1, borderRadius: radius.m, opacity: pressed ? 0.7 : 1 })}
+              >
+                <Column
+                  height={size.control}
+                  alignItems="center"
+                  justifyContent="center"
+                  borderRadius="m"
+                  borderWidth={1}
+                  borderColor={on ? 'ink' : 'hairline'}
+                  backgroundColor={on ? 'ink' : 'lift'}
+                >
+                  <Text variant="strong" tone={on ? 'onInk' : 'ink'}>
+                    {n}
+                  </Text>
+                </Column>
+              </Pressable>
+            );
+          })}
+        </Row>
+        <Text variant="meta">1 rough, 5 great. Helps the coach read days the numbers miss.</Text>
+        <Button title="See recovery details" kind="quiet" onPress={() => router.push('/recovery')} />
       </Card>
     );
   }
@@ -182,16 +259,14 @@ function SecondCard({ view, now }: { view: TodayView; now: Date }) {
   const target = view.plan.food;
   return (
     <Card>
-      <Label>Food today</Label>
-      <Text style={[type.bodyStrong, { color: p.ink }]}>
+      <Text variant="label">Food today</Text>
+      <Text variant="strong">
         {kcal(view.eaten.kcal)}
         {target ? ` of ${kcal(target.kcal)} kcal` : ' kcal'} · {Math.round(view.eaten.proteinG)}
         {target ? ` of ${target.proteinG}` : ''} g protein
       </Text>
       {target && <Meter value={view.eaten.kcal} max={target.kcal} />}
-      {view.eaten.source === 'apple-health' && (
-        <Text style={[type.small, { color: p.muted }]}>From another app, via Apple Health.</Text>
-      )}
+      {view.eaten.source === 'apple-health' && <Text variant="meta">From another app, via Apple Health.</Text>}
       <Button title="Log food" onPress={() => router.push('/food')} />
     </Card>
   );
@@ -200,26 +275,26 @@ function SecondCard({ view, now }: { view: TodayView; now: Date }) {
 const clock = (min: number) => formatClock(new Date(2000, 0, 1, Math.floor(min / 60), min % 60));
 
 function QuestionCard({ view }: { view: TodayView }) {
-  const p = usePalette();
   const { state, setPrefs } = useLog();
   const q = view.question;
   if (!q) return null;
   return (
     <Card>
-      <Label>Quick question</Label>
-      <Text style={[type.body, { color: p.ink }]}>{q.text}</Text>
+      <Text variant="label">Quick question</Text>
+      <Text>{q.text}</Text>
       {q.options.map((o) => (
-        <Button key={o.value} title={o.label} kind="secondary" onPress={() => setPrefs(answer(state.prefs, q.id, o.value))} />
+        <Button key={o.value} title={o.label} kind="quiet" onPress={() => setPrefs(answer(state.prefs, q.id, o.value))} />
       ))}
-      <Pressable onPress={() => setPrefs(snooze(state.prefs, q.id, view.today))} accessibilityRole="button">
-        <Text style={[type.small, { color: p.muted, textAlign: 'center', paddingTop: space.xs }]}>Ask me later</Text>
+      <Pressable onPress={() => setPrefs(snooze(state.prefs, q.id, view.today))} accessibilityRole="button" style={pressed}>
+        <Column minHeight={size.tap} alignItems="center" justifyContent="center">
+          <Text variant="meta">Ask me later</Text>
+        </Column>
       </Pressable>
     </Card>
   );
 }
 
 function Timeline({ view }: { view: TodayView }) {
-  const p = usePalette();
   const { state } = useLog();
   const items = [
     ...foodOn(state, view.today).map((f) => ({
@@ -238,25 +313,30 @@ function Timeline({ view }: { view: TodayView }) {
   ].sort((a, b) => a.at.localeCompare(b.at));
   if (items.length === 0) return null;
   return (
-    <View style={{ gap: space.s }}>
-      <Label>Today so far</Label>
-      <Card>
-        {items.map((it, i) => (
-          <View key={`${it.at}-${i}`} style={{ flexDirection: 'row', gap: space.s }}>
-            <Text style={[type.small, { color: p.muted, width: 64, fontVariant: ['tabular-nums'] }]}>
+    <Column>
+      <Column paddingBottom="s">
+        <Text variant="label">Today so far</Text>
+      </Column>
+      {items.map((it, i) => (
+        <Column key={`${it.at}-${i}`}>
+          <Hairline />
+          <Row minHeight={size.row} alignItems="center" gap="s" paddingVertical="s">
+            {/* Wide enough for "12:30 PM", so the names line up. */}
+            <Text variant="meta" width={size.button + size.iconSmall}>
               {formatClock(new Date(it.at))}
             </Text>
-            <Text style={[type.small, { color: p.ink, flex: 1 }]}>{it.text}</Text>
-            <Text style={[type.small, { color: p.ink }]}>{it.value}</Text>
-          </View>
-        ))}
-      </Card>
-    </View>
+            <Text variant="small" flex={1}>
+              {it.text}
+            </Text>
+            <Text variant="small">{it.value}</Text>
+          </Row>
+        </Column>
+      ))}
+    </Column>
   );
 }
 
 export default function Today() {
-  const p = usePalette();
   const params = useLocalSearchParams<{ focus?: string }>();
   const focus: Focus = params.focus === 'recovery' || params.focus === 'workout' ? params.focus : null;
   const now = useMinuteClock();
@@ -269,21 +349,23 @@ export default function Today() {
 
   return (
     <Screen onRefresh={refresh} refreshing={status === 'loading' && !!view.result}>
-      <View style={{ gap: space.xs }}>
+      <Column gap="xs">
         <PageTitle eyebrow={dateLabel} title="Today" />
-        {sources[0]?.id === 'demo' && <Text style={[type.small, { color: p.muted }]}>Showing demo data</Text>}
+        {sources[0]?.id === 'demo' && <Text variant="meta">Showing demo data</Text>}
         {(status === 'unavailable' || status === 'error') && (
-          <Text style={[type.small, { color: p.muted }]}>
+          <Text variant="meta">
             {status === 'error'
               ? 'Couldn’t read Apple Health. Pull down to try again.'
               : 'No Apple Health data yet. Logging still works, and the call fills in as data arrives.'}
           </Text>
         )}
-      </View>
+      </Column>
 
-      <DailyCall view={view} reading={reading} />
-      <SecondCard view={view} now={now} />
-      <QuestionCard view={view} />
+      <Column gap="gap">
+        <DailyCall view={view} reading={reading} />
+        <SecondCard view={view} now={now} />
+        <QuestionCard view={view} />
+      </Column>
       <Timeline view={view} />
     </Screen>
   );

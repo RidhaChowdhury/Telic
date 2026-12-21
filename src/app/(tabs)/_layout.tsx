@@ -2,15 +2,11 @@ import { Redirect, router, Tabs } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { useHealth } from '@/state/HealthContext';
-import { AddIcon, CrewIcon, Icon, ProgressIcon, TodayIcon, YouIcon, type IconComponent } from '@/ui/kit';
-import { radius, size, usePalette } from '@/ui/theme';
+import { AddIcon, Icon } from '@/ui/kit';
+import { radius, size, space, type, usePalette } from '@/ui/theme';
 
-function tabIcon(icon: IconComponent) {
-  function TabIcon({ focused }: { focused: boolean }) {
-    return <Icon icon={icon} color={focused ? 'ink' : 'muted'} />;
-  }
-  return TabIcon;
-}
+/** Tabs are words only. Without this the navigator draws its missing-icon mark. */
+const noIcon = () => null;
 
 /** The center button opens the log sheet instead of a screen. */
 function LogButton() {
@@ -24,9 +20,9 @@ function LogButton() {
         accessibilityLabel="Log food, a lift, a run or water"
         hitSlop={8}
         style={({ pressed }) => ({
-          width: size.logButton,
-          height: size.logButton,
-          borderRadius: radius.pill,
+          width: size.button,
+          height: size.tap,
+          borderRadius: radius.m,
           backgroundColor: p.ink,
           alignItems: 'center',
           justifyContent: 'center',
@@ -52,14 +48,17 @@ export default function TabsLayout() {
         tabBarActiveTintColor: p.ink,
         tabBarInactiveTintColor: p.muted,
         tabBarStyle: { backgroundColor: p.page, borderTopColor: p.hairline },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarIcon: noIcon,
+        tabBarIconStyle: { display: 'none' },
+        // The navigator top-aligns an item, so the margin centres the word.
+        tabBarLabelStyle: { ...type.caption, fontWeight: '600', marginTop: space.gap },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: tabIcon(TodayIcon) }} />
-      <Tabs.Screen name="trends" options={{ title: 'Progress', tabBarIcon: tabIcon(ProgressIcon) }} />
+      <Tabs.Screen name="index" options={{ title: 'Today' }} />
+      <Tabs.Screen name="trends" options={{ title: 'Progress' }} />
       <Tabs.Screen name="log" options={{ title: 'Log', tabBarButton: () => <LogButton /> }} />
-      <Tabs.Screen name="crew" options={{ title: 'Crew', tabBarIcon: tabIcon(CrewIcon) }} />
-      <Tabs.Screen name="you" options={{ title: 'You', tabBarIcon: tabIcon(YouIcon) }} />
+      <Tabs.Screen name="crew" options={{ title: 'Crew' }} />
+      <Tabs.Screen name="you" options={{ title: 'You' }} />
     </Tabs>
   );
 }
