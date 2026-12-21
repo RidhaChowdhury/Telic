@@ -1,0 +1,28 @@
+# Picks the made-up export in Apple's Files sheet, which may open on Recents or Browse.
+appId: com.telic.ios
+---
+- waitForAnimationToEnd
+- takeScreenshot: screens/files-sheet
+- runFlow:
+    when:
+      notVisible: 'macrofactor-sample.*'
+    commands:
+      - tapOn:
+          text: 'Browse'
+          optional: true
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible: 'macrofactor-sample.*'
+    commands:
+      - tapOn:
+          text: 'On My iPhone.*'
+          optional: true
+      - waitForAnimationToEnd
+- tapOn: 'macrofactor-sample.*'
+# Some iOS versions only select on the first tap and need Open.
+- runFlow:
+    when:
+      visible: 'Open'
+    commands:
+      - tapOn: 'Open'

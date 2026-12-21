@@ -152,6 +152,20 @@ jobs:
       - name: Run the smoke flow
         run: maestro --device "$UDID" test .maestro/smoke.yml --debug-output maestro-debug
 
+      # "On My iPhone" in Files is a folder on the simulator's disk.
+      - name: Put a made-up MacroFactor export in Files
+        run: |
+          groups="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Containers/Shared/AppGroup"
+          for d in "$groups"/*/; do
+            id=$(/usr/libexec/PlistBuddy -c 'Print :MCMMetadataIdentifier' "$d.com.apple.mobile_container_manager.metadata.plist" 2>/dev/null || true)
+            if [ "$id" = "group.com.apple.FileProvider.LocalStorage" ]; then
+              mkdir -p "$d/File Provider Storage"
+              cp .maestro/fixtures/macrofactor-sample.csv "$d/File Provider Storage/"
+              echo "Placed in Files."; exit 0
+            fi
+          done
+          echo "::error::Couldn't find the simulator's Files folder"; exit 1
+
       # One flow per lifting screen. All of them run even if one fails, so a
       # single walk shows everything that needs fixing.
       - name: Run the lifting flows

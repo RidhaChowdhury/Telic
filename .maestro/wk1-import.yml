@@ -1,0 +1,68 @@
+# WK-1 and WK-4: a made-up MacroFactor export, already in Files on the
+# simulator (see the workflow), becomes history and a routine. Twice adds nothing.
+appId: com.telic.ios
+name: WK-1, import from MacroFactor
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- scrollUntilVisible:
+    element:
+      id: 'lift-import'
+    direction: DOWN
+- tapOn:
+    id: 'lift-import'
+- tapOn:
+    id: 'import-pick'
+- runFlow: sub/pick-macrofactor-file.yml
+- extendedWaitUntil:
+    visible:
+      id: 'import-review'
+    timeout: 20000
+- assertVisible: '3 workouts'
+- takeScreenshot: screens/wk1-import-review
+- scrollUntilVisible:
+    element:
+      id: 'import-save'
+    direction: DOWN
+- tapOn:
+    id: 'import-save'
+- assertVisible:
+    id: 'import-done'
+- tapOn:
+    id: 'import-close'
+
+# The same file again adds nothing.
+- scrollUntilVisible:
+    element:
+      id: 'lift-import'
+    direction: DOWN
+- tapOn:
+    id: 'lift-import'
+- tapOn:
+    id: 'import-pick'
+- runFlow: sub/pick-macrofactor-file.yml
+- extendedWaitUntil:
+    visible:
+      id: 'import-nothing-new'
+    timeout: 20000
+- tapOn:
+    id: 'import-close'
+
+# The routine it made is in the list.
+- scrollUntilVisible:
+    element:
+      id: 'lift-all-routines'
+    direction: DOWN
+- tapOn:
+    id: 'lift-all-routines'
+- scrollUntilVisible:
+    element: 'Import Day.*'
+    direction: DOWN
+- takeScreenshot: screens/wk1-import-routine
