@@ -35,7 +35,7 @@ export function WorkoutHeader({
           {elapsed}
         </Text>
         <Column flex={1} paddingLeft="s">
-          <Text variant="label" numberOfLines={1}>
+          <Text variant="label" numberOfLines={2}>
             {session.title}
           </Text>
           <Text variant="meta">
