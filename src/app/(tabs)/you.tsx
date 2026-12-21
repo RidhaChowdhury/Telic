@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 import { loadAccount, rememberAppleSignIn, type Account } from '@/data/account';
 
 import { useLog } from '@/state/LogContext';
-import { Button, Card, Label, ListRow, PageTitle, Section, Text } from '@/ui/kit';
+import { Button, Card, Column, Hairline, Label, ListRow, PageTitle, Section, Text } from '@/ui/kit';
 import { Screen } from '@/ui/components';
 import { AREAS } from '@/ui/settings/areas';
 
@@ -43,9 +43,9 @@ export default function YouScreen() {
 
   return (
     <Screen>
-      <PageTitle title="You" />
-      <Card>
-        <Text variant="strong">
+      <PageTitle title="You" eyebrow={account?.name ?? undefined} />
+      <Card gap="xs">
+        <Text variant="title">
           {GOAL[goal] ?? 'No goal yet'}, {FOCUS[focus] ?? 'no focus yet'}
         </Text>
         <Text variant="small" tone="muted">
@@ -74,7 +74,8 @@ export default function YouScreen() {
       </Section>
       <Section>
         <Label>Settings</Label>
-        <Card paddingVertical="xs">
+        <Column>
+          <Hairline />
           {AREAS.map((a, i) => (
             <ListRow
               key={a.id}
@@ -86,7 +87,7 @@ export default function YouScreen() {
               onPress={() => router.push({ pathname: '/settings/[area]', params: { area: a.id } })}
             />
           ))}
-        </Card>
+        </Column>
       </Section>
     </Screen>
   );

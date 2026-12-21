@@ -9,6 +9,7 @@ import { useLifting } from '@/state/useLifting';
 import { useLog } from '@/state/LogContext';
 
 import { Button, Card, Column, Hairline, Label, ListRow, Section, Stepper, Text, ToggleRow } from '../kit';
+import { Setting, StepperSlot } from './rows';
 
 const REST_STEP = 15;
 const REST_MAX = 10 * 60;
@@ -54,7 +55,8 @@ export function LiftingSection() {
 
   return (
     <>
-      <Card>
+      <Column>
+        <Hairline />
         <View testID="lifting-programs">
           <ListRow
             label="Programs"
@@ -64,15 +66,14 @@ export function LiftingSection() {
             onPress={program ? () => router.push(`/lift/program/${program.id}`) : undefined}
           />
         </View>
-      </Card>
-
-      <Card>
-        <ToggleRow label="Ask effort after a set" value={settings.askEffort} onChange={(askEffort) => set({ askEffort })} testID="lifting-effort" />
-      </Card>
+        <Setting>
+          <ToggleRow label="Ask effort after a set" value={settings.askEffort} onChange={(askEffort) => set({ askEffort })} testID="lifting-effort" />
+        </Setting>
+      </Column>
 
       <Section>
         <Label>Rest timer</Label>
-        <Card>
+        <Column>
           {REST_ROWS.map((r) => (
             <RestRow
               key={r.type}
@@ -83,67 +84,75 @@ export function LiftingSection() {
             />
           ))}
           <RestRow label="Warm-ups" id="warmup" value={settings.warmupRestSec} onChange={(warmupRestSec) => set({ warmupRestSec })} />
-        </Card>
+        </Column>
       </Section>
 
-      <Card gap="m">
-        <ToggleRow label="Sound" detail="Plays a tone when a rest ends." value={settings.sound} onChange={(sound) => set({ sound })} testID="lifting-sound" />
-        <Hairline />
-        <ToggleRow
-          label="Lock Screen countdown"
-          detail="Shows the rest on your Lock Screen and Dynamic Island."
-          value={settings.lockScreen}
-          onChange={(lockScreen) => set({ lockScreen })}
-          testID="lifting-lock-screen"
-        />
-        <Hairline />
-        <ToggleRow
-          label="Alert through Focus"
-          detail="Lets the end of a rest break through Do Not Disturb."
-          value={settings.focusAlerts}
-          onChange={(focusAlerts) => set({ focusAlerts })}
-          testID="lifting-focus"
-        />
-      </Card>
+      <Column>
+        <Setting>
+          <ToggleRow label="Sound" detail="Plays a tone when a rest ends." value={settings.sound} onChange={(sound) => set({ sound })} testID="lifting-sound" />
+        </Setting>
+        <Setting>
+          <ToggleRow
+            label="Lock Screen countdown"
+            detail="Shows the rest on your Lock Screen and Dynamic Island."
+            value={settings.lockScreen}
+            onChange={(lockScreen) => set({ lockScreen })}
+            testID="lifting-lock-screen"
+          />
+        </Setting>
+        <Setting>
+          <ToggleRow
+            label="Alert through Focus"
+            detail="Lets the end of a rest break through Do Not Disturb."
+            value={settings.focusAlerts}
+            onChange={(focusAlerts) => set({ focusAlerts })}
+            testID="lifting-focus"
+          />
+        </Setting>
+      </Column>
 
       <Section>
         <Label>Equipment</Label>
-        <Card gap="m">
-          <Column gap="xs">
+        <Column>
+          <Setting
+            label={`Bar (${unit})`}
+            control={
+              <StepperSlot>
+                <Stepper
+                  label="Bar weight"
+                  value={settings.bar[unit]}
+                  step={unit === 'lb' ? 5 : 2.5}
+                  min={unit === 'lb' ? 5 : 2.5}
+                  max={unit === 'lb' ? 100 : 50}
+                  onChange={(v) => v !== null && set({ bar: { ...settings.bar, [unit]: v } })}
+                  testID="lifting-bar"
+                />
+              </StepperSlot>
+            }
+          />
+          <Setting>
             <Text variant="small" tone="muted">
-              {`Bar (${unit})`}
+              {`Plates you have (${unit}). One must stay on.`}
             </Text>
-            <Stepper
-              label="Bar weight"
-              value={settings.bar[unit]}
-              step={unit === 'lb' ? 5 : 2.5}
-              min={unit === 'lb' ? 5 : 2.5}
-              max={unit === 'lb' ? 100 : 50}
-              onChange={(v) => v !== null && set({ bar: { ...settings.bar, [unit]: v } })}
-              testID="lifting-bar"
-            />
-          </Column>
-          <Hairline />
-          <Text variant="small" tone="muted">
-            {`Plates you have (${unit}). One must stay on.`}
-          </Text>
+          </Setting>
           {plateOptions(plates, unit).map((plate) => (
-            <ToggleRow
-              key={plate}
-              label={`${plate} ${unit}`}
-              value={plates.includes(plate)}
-              onChange={(on) => togglePlate(plate, on)}
-              testID={`lifting-plate-${plate}`}
-            />
+            <Setting key={plate}>
+              <ToggleRow
+                label={`${plate} ${unit}`}
+                value={plates.includes(plate)}
+                onChange={(on) => togglePlate(plate, on)}
+                testID={`lifting-plate-${plate}`}
+              />
+            </Setting>
           ))}
-        </Card>
+        </Column>
       </Section>
 
       {confirmReset ? (
         <Card>
           <Text>Put every lifting setting back to its default? Your routines and programs stay as they are.</Text>
           <Button title="Reset" onPress={reset} testID="lifting-reset-confirm" />
-          <Button title="Cancel" kind="secondary" onPress={() => setConfirmReset(false)} testID="lifting-reset-cancel" />
+          <Button title="Cancel" kind="quiet" onPress={() => setConfirmReset(false)} testID="lifting-reset-cancel" />
         </Card>
       ) : (
         <Button title="Reset to defaults" kind="secondary" onPress={() => setConfirmReset(true)} testID="lifting-reset" />
@@ -154,19 +163,23 @@ export function LiftingSection() {
 
 function RestRow({ label, id, value, onChange }: { label: string; id: string; value: number; onChange: (sec: number) => void }) {
   return (
-    <Column gap="xs">
-      <Text>{label}</Text>
-      <Stepper
-        label={`${label} rest`}
-        value={value}
-        step={REST_STEP}
-        min={REST_STEP}
-        max={REST_MAX}
-        format={formatRest}
-        onChange={(v) => v !== null && onChange(v)}
-        testID={`lifting-rest-${id}`}
-      />
-    </Column>
+    <Setting
+      label={label}
+      control={
+        <StepperSlot>
+          <Stepper
+            label={`${label} rest`}
+            value={value}
+            step={REST_STEP}
+            min={REST_STEP}
+            max={REST_MAX}
+            format={formatRest}
+            onChange={(v) => v !== null && onChange(v)}
+            testID={`lifting-rest-${id}`}
+          />
+        </StepperSlot>
+      }
+    />
   );
 }
 
@@ -174,11 +187,12 @@ function RestRow({ label, id, value, onChange }: { label: string; id: string; va
 export function AboutSection() {
   const version = Constants.expoConfig?.version;
   return (
-    <Card>
+    <Column>
+      <Hairline />
       <ListRow label="Telic" value={version ? `Version ${version}` : undefined} />
       <View testID="about-credit">
         <ListRow label={PICTURE_CREDIT.text} chevron last onPress={() => void Linking.openURL(PICTURE_CREDIT.url)} />
       </View>
-    </Card>
+    </Column>
   );
 }

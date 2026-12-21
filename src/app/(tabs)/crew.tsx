@@ -1,4 +1,4 @@
-import { Card, ChallengeIcon, Column, CrewIcon, Icon, PageTitle, Row, Text } from '@/ui/kit';
+import { Card, ChallengeIcon, CrewIcon, Hairline, Icon, PageTitle, Row, Text } from '@/ui/kit';
 import { Screen } from '@/ui/components';
 
 /**
@@ -10,23 +10,20 @@ export default function CrewScreen() {
     <Screen>
       <PageTitle title="Crew" />
       <Card testID="crew-empty">
-        <Row gap="s" alignItems="center">
-          <Icon icon={CrewIcon} />
-          <Text variant="strong">Compete with your friends</Text>
-        </Row>
+        <Icon icon={CrewIcon} />
+        <Text variant="title">Compete with your friends</Text>
         <Text tone="muted">
           A new challenge every Monday: protein days, sleep by 11, steps or sessions. You choose what each friend can see, one
           metric at a time.
         </Text>
       </Card>
-      <Column gap="s">
-        <Row gap="s" alignItems="center">
-          <Icon icon={ChallengeIcon} color="muted" small />
-          <Text variant="small" tone="muted">
-            Crews arrive in a later update. Sign in with Apple under You so friends can find you.
-          </Text>
-        </Row>
-      </Column>
+      <Hairline />
+      <Row gap="s" alignItems="flex-start">
+        <Icon icon={ChallengeIcon} color="muted" small />
+        <Text variant="small" tone="muted" flex={1}>
+          Crews arrive in a later update. Sign in with Apple under You so friends can find you.
+        </Text>
+      </Row>
     </Screen>
   );
 }

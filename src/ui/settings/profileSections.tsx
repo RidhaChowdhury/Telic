@@ -1,18 +1,16 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
 
 import { fromKg, toKg, type Profile } from '@/domain/log';
 import { MAX_PER_DAY } from '@/domain/notifications';
 import { foodTarget } from '@/domain/nutrition';
 
-import { Card, Divider, Segmented } from '../components';
-import { FieldRow, NumberField, TextField } from '../fields';
-import { space, type, usePalette } from '../theme';
+import { NumberField } from '../fields';
+import { Card, Column, Field, Text } from '../kit';
+import { Choice, Setting } from './rows';
 
 const CM_PER_IN = 2.54;
 
 function WorkoutTime({ value, onCommit }: { value: string | null; onCommit: (v: string | null) => void }) {
-  const p = usePalette();
   const [text, setText] = useState(value ?? '');
   const [shown, setShown] = useState(value);
   if (shown !== value) {
@@ -21,8 +19,9 @@ function WorkoutTime({ value, onCommit }: { value: string | null; onCommit: (v: 
   }
   const valid = (t: string) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(t);
   return (
-    <View style={{ gap: space.xs }}>
-      <TextField
+    <Column gap="xs">
+      <Field
+        label="Usual workout time"
         value={text}
         onChangeText={(t) => {
           setText(t);
@@ -31,10 +30,10 @@ function WorkoutTime({ value, onCommit }: { value: string | null; onCommit: (v: 
         }}
         placeholder="e.g. 17:30, or leave empty"
       />
-      <Text style={[type.small, { color: p.muted }]}>
+      <Text variant="small" tone="muted">
         24-hour time. Leave empty and Telic learns it from your last few workouts.
       </Text>
-    </View>
+    </Column>
   );
 }
 
@@ -45,24 +44,24 @@ type SectionProps = {
 
 /** Units and body facts. Apple Health values win and are read-only. */
 export function AboutYouSection({ profile, onChange, healthWeightKg }: SectionProps & { healthWeightKg: number | null }) {
-  const p = usePalette();
   const u = profile.weightUnit;
   const imperial = u === 'lb';
   const wt = (kg: number | null) => (kg === null ? null : Math.round(fromKg(kg, u) * 10) / 10);
   return (
-    <Card>
-      <Segmented
-        label="Units"
-        value={u}
-        options={[
-          { label: 'lb, in, mi', value: 'lb' },
-          { label: 'kg, cm, km', value: 'kg' },
-        ]}
-        onChange={(weightUnit) => onChange({ weightUnit })}
-      />
-      <Divider />
-      <FieldRow label="Sex" detail="Sets the calorie floor and resting energy estimate.">
-        <Segmented
+    <Column>
+      <Setting label="Units">
+        <Choice
+          label="Units"
+          value={u}
+          options={[
+            { label: 'lb, in, mi', value: 'lb' },
+            { label: 'kg, cm, km', value: 'kg' },
+          ]}
+          onChange={(weightUnit) => onChange({ weightUnit })}
+        />
+      </Setting>
+      <Setting label="Sex" detail="Sets the calorie floor and resting energy estimate.">
+        <Choice
           value={profile.sex}
           options={[
             { label: 'Male', value: 'male' },
@@ -70,152 +69,177 @@ export function AboutYouSection({ profile, onChange, healthWeightKg }: SectionPr
           ]}
           onChange={(sex) => onChange({ sex })}
         />
-      </FieldRow>
-      <FieldRow label="Birth year">
-        <NumberField value={profile.birthYear} width={80} onCommit={(birthYear) => onChange({ birthYear })} accessibilityLabel="Birth year" />
-      </FieldRow>
-      <FieldRow label="Height">
-        <NumberField
-          value={profile.heightCm === null ? null : imperial ? profile.heightCm / CM_PER_IN : profile.heightCm}
-          suffix={imperial ? 'in' : 'cm'}
-          onCommit={(v) => onChange({ heightCm: v === null ? null : imperial ? v * CM_PER_IN : v })}
-          accessibilityLabel="Height"
-        />
-      </FieldRow>
-      <FieldRow label="Weight" detail={healthWeightKg ? 'From Apple Health' : undefined}>
-        {healthWeightKg ? (
-          <Text style={[type.bodyStrong, { color: p.ink }]}>
-            {wt(healthWeightKg)} {u}
-          </Text>
-        ) : (
+      </Setting>
+      <Setting
+        label="Birth year"
+        control={
+          <NumberField value={profile.birthYear} width={80} onCommit={(birthYear) => onChange({ birthYear })} accessibilityLabel="Birth year" />
+        }
+      />
+      <Setting
+        label="Height"
+        control={
           <NumberField
-            value={wt(profile.weightKg)}
-            decimals={1}
-            suffix={u}
-            onCommit={(v) => onChange({ weightKg: v === null ? null : toKg(v, u) })}
-            accessibilityLabel="Weight"
+            value={profile.heightCm === null ? null : imperial ? profile.heightCm / CM_PER_IN : profile.heightCm}
+            suffix={imperial ? 'in' : 'cm'}
+            onCommit={(v) => onChange({ heightCm: v === null ? null : imperial ? v * CM_PER_IN : v })}
+            accessibilityLabel="Height"
           />
-        )}
-      </FieldRow>
-    </Card>
+        }
+      />
+      <Setting
+        label="Weight"
+        detail={healthWeightKg ? 'From Apple Health' : undefined}
+        control={
+          healthWeightKg ? (
+            <Text variant="strong">
+              {wt(healthWeightKg)} {u}
+            </Text>
+          ) : (
+            <NumberField
+              value={wt(profile.weightKg)}
+              decimals={1}
+              suffix={u}
+              onCommit={(v) => onChange({ weightKg: v === null ? null : toKg(v, u) })}
+              accessibilityLabel="Weight"
+            />
+          )
+        }
+      />
+    </Column>
   );
 }
 
 /** Goal, target weight and how fast the plan moves, with the resulting food target. */
 export function GoalSection({ profile, onChange, healthWeightKg }: SectionProps & { healthWeightKg: number | null }) {
-  const p = usePalette();
   const u = profile.weightUnit;
   const target = foodTarget(healthWeightKg ? { ...profile, weightKg: healthWeightKg } : profile, 0);
   const wt = (kg: number | null) => (kg === null ? null : Math.round(fromKg(kg, u) * 10) / 10);
   return (
-    <Card>
-      <Segmented
-        label="Goal"
-        value={profile.goal}
-        options={[
-          { label: 'Lose fat', value: 'lose' },
-          { label: 'Maintain', value: 'maintain' },
-          { label: 'Gain', value: 'gain' },
-        ]}
-        onChange={(goal) => onChange({ goal })}
-      />
-      {profile.goal !== 'maintain' && (
-        <FieldRow label="Target weight">
-          <NumberField
-            value={wt(profile.targetWeightKg)}
-            decimals={1}
-            suffix={u}
-            onCommit={(v) => onChange({ targetWeightKg: v === null ? null : toKg(v, u) })}
-            accessibilityLabel="Target weight"
+    <Column gap="s">
+      <Column>
+        <Setting>
+          <Choice
+            label="Goal"
+            value={profile.goal}
+            options={[
+              { label: 'Lose fat', value: 'lose' },
+              { label: 'Maintain', value: 'maintain' },
+              { label: 'Gain', value: 'gain' },
+            ]}
+            onChange={(goal) => onChange({ goal })}
           />
-        </FieldRow>
-      )}
-      <Divider />
-      <Text style={[type.body, { color: p.ink }]}>Coach intensity</Text>
-      <Segmented
-        label="Coach intensity"
-        value={profile.intensity}
-        options={[
-          { label: 'Gentle', value: 'gentle' },
-          { label: 'Steady', value: 'steady' },
-          { label: 'Push', value: 'push' },
-        ]}
-        onChange={(intensity) => onChange({ intensity })}
-      />
-      <Text style={[type.small, { color: p.muted }]}>
-        How fast the plan moves. Weight loss is capped at 1% of body weight a week at any setting, and calories never go below
-        the floor.
-      </Text>
+        </Setting>
+        {profile.goal !== 'maintain' && (
+          <Setting
+            label="Target weight"
+            control={
+              <NumberField
+                value={wt(profile.targetWeightKg)}
+                decimals={1}
+                suffix={u}
+                onCommit={(v) => onChange({ targetWeightKg: v === null ? null : toKg(v, u) })}
+                accessibilityLabel="Target weight"
+              />
+            }
+          />
+        )}
+        <Setting label="Coach intensity">
+          <Choice
+            label="Coach intensity"
+            value={profile.intensity}
+            options={[
+              { label: 'Gentle', value: 'gentle' },
+              { label: 'Steady', value: 'steady' },
+              { label: 'Push', value: 'push' },
+            ]}
+            onChange={(intensity) => onChange({ intensity })}
+          />
+          <Text variant="small" tone="muted">
+            How fast the plan moves. Weight loss is capped at 1% of body weight a week at any setting, and calories never go
+            below the floor.
+          </Text>
+        </Setting>
+      </Column>
       {target && (
-        <Text style={[type.small, { color: p.ink }]}>
-          Rest-day target right now: {target.kcal.toLocaleString('en-US')} kcal, {target.proteinG} g protein.
-        </Text>
+        <Card>
+          <Text variant="strong">
+            Rest-day target right now: {target.kcal.toLocaleString('en-US')} kcal, {target.proteinG} g protein.
+          </Text>
+        </Card>
       )}
-    </Card>
+    </Column>
   );
 }
 
 export function WaterSection({ profile, onChange }: SectionProps) {
   return (
-    <Card>
-      <FieldRow label="Daily water target">
-        <NumberField
-          value={profile.waterTargetMl / 1000}
-          decimals={1}
-          suffix="L"
-          onCommit={(v) => v && onChange({ waterTargetMl: Math.round(v * 1000) })}
-          accessibilityLabel="Water target"
-        />
-      </FieldRow>
-    </Card>
+    <Column>
+      <Setting
+        label="Daily water target"
+        control={
+          <NumberField
+            value={profile.waterTargetMl / 1000}
+            decimals={1}
+            suffix="L"
+            onCommit={(v) => v && onChange({ waterTargetMl: Math.round(v * 1000) })}
+            accessibilityLabel="Water target"
+          />
+        }
+      />
+    </Column>
   );
 }
 
 export function TrainingSection({ profile, onChange }: SectionProps) {
-  const p = usePalette();
   return (
-    <Card>
-      <Segmented
-        label="Training focus"
-        value={profile.focus}
-        options={[
-          { label: 'Lifting', value: 'lifting' },
-          { label: 'Running', value: 'running' },
-          { label: 'Both', value: 'hybrid' },
-          { label: 'General', value: 'general' },
-        ]}
-        onChange={(focus) => onChange({ focus })}
-      />
-      <Text style={[type.body, { color: p.ink, paddingTop: space.xs }]}>Day-to-day activity</Text>
-      <Segmented
-        label="Activity level"
-        value={profile.activity}
-        options={[
-          { label: 'Mostly sitting', value: 'low' },
-          { label: 'On my feet some', value: 'moderate' },
-          { label: 'Active job', value: 'high' },
-        ]}
-        onChange={(activity) => onChange({ activity })}
-      />
-      <Text style={[type.body, { color: p.ink, paddingTop: space.xs }]}>Usual workout time</Text>
-      <WorkoutTime value={profile.workoutTime} onCommit={(workoutTime) => onChange({ workoutTime })} />
-    </Card>
+    <Column>
+      <Setting label="Training focus">
+        <Choice
+          label="Training focus"
+          value={profile.focus}
+          options={[
+            { label: 'Lifting', value: 'lifting' },
+            { label: 'Running', value: 'running' },
+            { label: 'Both', value: 'hybrid' },
+            { label: 'General', value: 'general' },
+          ]}
+          onChange={(focus) => onChange({ focus })}
+        />
+      </Setting>
+      <Setting label="Day-to-day activity">
+        <Choice
+          label="Activity level"
+          value={profile.activity}
+          options={[
+            { label: 'Mostly sitting', value: 'low' },
+            { label: 'On my feet some', value: 'moderate' },
+            { label: 'Active job', value: 'high' },
+          ]}
+          onChange={(activity) => onChange({ activity })}
+        />
+      </Setting>
+      <Setting label="Usual workout time">
+        <WorkoutTime value={profile.workoutTime} onCommit={(workoutTime) => onChange({ workoutTime })} />
+      </Setting>
+    </Column>
   );
 }
 
 export function NotificationsSection({ profile, onChange }: SectionProps) {
-  const p = usePalette();
   return (
-    <Card>
-      <Segmented
-        label="Notifications per day"
-        value={profile.notificationsPerDay}
-        options={Array.from({ length: MAX_PER_DAY + 1 }, (_, n) => ({ label: n === 0 ? 'Off' : `${n} a day`, value: n }))}
-        onChange={(notificationsPerDay) => onChange({ notificationsPerDay })}
-      />
-      <Text style={[type.small, { color: p.muted }]}>
-        Morning call first, then a workout nudge, then a wind-down. Never more than three. Not switched on in this build yet.
-      </Text>
-    </Card>
+    <Column>
+      <Setting label="Notifications per day">
+        <Choice
+          label="Notifications per day"
+          value={profile.notificationsPerDay}
+          options={Array.from({ length: MAX_PER_DAY + 1 }, (_, n) => ({ label: n === 0 ? 'Off' : `${n} a day`, value: n }))}
+          onChange={(notificationsPerDay) => onChange({ notificationsPerDay })}
+        />
+        <Text variant="small" tone="muted">
+          Morning call first, then a workout nudge, then a wind-down. Never more than three. Not switched on in this build yet.
+        </Text>
+      </Setting>
+    </Column>
   );
 }
