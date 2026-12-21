@@ -169,6 +169,10 @@ name: Slice 0, onboarding and every main screen
 - launchApp:
     stopApp: false
 - tapOn: 'You, tab.*'
+- scrollUntilVisible:
+    element: 'Account\. Data sources.*'
+    direction: DOWN
+    centerElement: true
 - tapOn: 'Account\. Data sources.*'
 - scrollUntilVisible:
     element: '(?i)telic server.*'
