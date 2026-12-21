@@ -9,8 +9,22 @@ import { radius, size, space, usePalette } from '@/ui/theme';
 
 import { useRest, type RestClock } from './useRest';
 
-/** A short text button on the track colour. At least 44 points tall. */
-export function RestButton({ title, label, onPress, testID, wide }: { title: string; label: string; onPress: () => void; testID: string; wide?: boolean }) {
+/** A short text button, outlined or (`primary`) filled with ink. At least 44 points tall. The kit button cannot take its own spoken label. */
+export function RestButton({
+  title,
+  label,
+  onPress,
+  testID,
+  wide,
+  primary,
+}: {
+  title: string;
+  label: string;
+  onPress: () => void;
+  testID: string;
+  wide?: boolean;
+  primary?: boolean;
+}) {
   const p = usePalette();
   return (
     <Pressable
@@ -19,18 +33,22 @@ export function RestButton({ title, label, onPress, testID, wide }: { title: str
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => ({
-        minHeight: wide ? size.tap + space.s : size.tap,
+        minHeight: wide ? size.control : size.tap,
         minWidth: size.tap,
         flexGrow: wide ? 1 : 0,
         paddingHorizontal: space.m,
-        borderRadius: radius.l,
+        borderRadius: radius.m,
+        borderWidth: 1,
+        borderColor: p.ink,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: p.track,
+        backgroundColor: primary ? p.ink : 'transparent',
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <Text variant="strong">{title}</Text>
+      <Text variant="strong" tone={primary ? 'onInk' : 'ink'}>
+        {title}
+      </Text>
     </Pressable>
   );
 }
@@ -38,8 +56,8 @@ export function RestButton({ title, label, onPress, testID, wide }: { title: str
 /** Time left as a thin bar. */
 export function RestProgress({ clock }: { clock: RestClock }) {
   return (
-    <Column backgroundColor="track" height={space.s} borderRadius="pill" overflow="hidden">
-      <Column backgroundColor="bar" height={space.s} width={`${Math.round(clock.remaining * 100)}%`} />
+    <Column backgroundColor="track" height={size.segment} borderRadius="segment" overflow="hidden">
+      <Column backgroundColor="bar" height={size.segment} width={`${Math.round(clock.remaining * 100)}%`} />
     </Column>
   );
 }
@@ -60,7 +78,7 @@ export function RestBar({ lifting, onHeight }: { lifting: Lifting; onHeight: (h:
       left={0}
       right={0}
       bottom={0}
-      backgroundColor="card"
+      backgroundColor="page"
       borderTopWidth={1}
       borderTopColor="hairline"
       paddingHorizontal="m"
@@ -87,14 +105,14 @@ export function RestBar({ lifting, onHeight }: { lifting: Lifting; onHeight: (h:
           })}
         >
           <Icon icon={RestIcon} color="muted" />
-          <Text variant="strong" tone="muted">
-            Rest
+          <Text variant="meta">Rest</Text>
+          <Text variant="tileValue" numberOfLines={1} adjustsFontSizeToFit flexShrink={1}>
+            {left}
           </Text>
-          <Text variant="value">{left}</Text>
         </Pressable>
         <RestButton title="−15" label="Take 15 seconds off the rest" testID="rest-minus" onPress={() => update((s) => shiftRest(s, -REST_STEP, Date.now()))} />
         <RestButton title="+15" label="Add 15 seconds to the rest" testID="rest-plus" onPress={() => update((s) => shiftRest(s, REST_STEP, Date.now()))} />
-        <RestButton title="Skip" label="Skip the rest" testID="rest-skip" onPress={() => update(stopRest)} />
+        <RestButton primary title="Skip" label="Skip the rest" testID="rest-skip" onPress={() => update(stopRest)} />
       </Row>
     </Column>
   );

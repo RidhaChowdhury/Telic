@@ -15,6 +15,7 @@ import { WorkoutHeader } from '@/ui/lift/workout/Header';
 import { setsLeft, workProgress } from '@/ui/lift/workout/lines';
 import { RestBar } from '@/ui/lift/workout/RestBar';
 import { useKeepScreenOn } from '@/ui/lift/workout/useKeepScreenOn';
+import { useTodayBand } from '@/ui/lift/workout/useTodayBand';
 import { space } from '@/ui/theme';
 
 type Panel = 'more' | 'discard' | 'finish' | 'nothing' | null;
@@ -43,6 +44,7 @@ function Workout({
   useKeepScreenOn();
   const insets = useSafeAreaInsets();
   const notice = useTimerNotice();
+  const band = useTodayBand();
   const [panel, setPanel] = useState<Panel>(null);
   const [needReps, setNeedReps] = useState(false);
   const [barHeight, setBarHeight] = useState(0);
@@ -144,7 +146,7 @@ function Workout({
 
   return (
     <Column flex={1} backgroundColor="page">
-      <WorkoutHeader session={session} onLeave={leave} onMore={() => setPanel((p) => (p === 'more' || p === 'discard' ? null : 'more'))} onFinish={requestFinish} />
+      <WorkoutHeader session={session} band={band} onLeave={leave} onMore={() => setPanel((p) => (p === 'more' || p === 'discard' ? null : 'more'))} onFinish={requestFinish} />
       {notice ? (
         <Text variant="small" tone="muted" paddingHorizontal="m" paddingVertical="s">
           {notice}
@@ -153,17 +155,17 @@ function Workout({
       {panel ? (
         <Card margin="m" marginBottom={0}>
           {panel === 'more' ? (
-            <Button title="Discard workout" kind="secondary" onPress={() => setPanel('discard')} testID="workout-discard" />
+            <Button title="Discard workout" kind="quiet" onPress={() => setPanel('discard')} testID="workout-discard" />
           ) : null}
           {panel === 'discard' ? (
             <>
               <Text>Delete this workout and everything in it? This cannot be undone.</Text>
               <Row gap="s">
                 <Column flex={1}>
-                  <Button title="Delete workout" onPress={discard} testID="workout-discard-confirm" />
+                  <Button compact title="Delete workout" onPress={discard} testID="workout-discard-confirm" />
                 </Column>
                 <Column flex={1}>
-                  <Button title="Keep it" kind="secondary" onPress={() => setPanel(null)} />
+                  <Button title="Keep it" kind="quiet" onPress={() => setPanel(null)} />
                 </Column>
               </Row>
             </>
@@ -173,10 +175,10 @@ function Workout({
               <Text>{setsLeft(left)}. Finish anyway?</Text>
               <Row gap="s">
                 <Column flex={1}>
-                  <Button title="Finish" onPress={finishNow} testID="workout-finish-anyway" />
+                  <Button compact title="Finish" onPress={finishNow} testID="workout-finish-anyway" />
                 </Column>
                 <Column flex={1}>
-                  <Button title="Keep going" kind="secondary" onPress={() => setPanel(null)} testID="workout-keep-going" />
+                  <Button title="Keep going" kind="quiet" onPress={() => setPanel(null)} testID="workout-keep-going" />
                 </Column>
               </Row>
             </>
@@ -186,10 +188,10 @@ function Workout({
               <Text>Nothing is logged yet. Discard this workout instead?</Text>
               <Row gap="s">
                 <Column flex={1}>
-                  <Button title="Discard" onPress={discard} testID="workout-discard-confirm" />
+                  <Button compact title="Discard" onPress={discard} testID="workout-discard-confirm" />
                 </Column>
                 <Column flex={1}>
-                  <Button title="Keep going" kind="secondary" onPress={() => setPanel(null)} testID="workout-keep-going" />
+                  <Button title="Keep going" kind="quiet" onPress={() => setPanel(null)} testID="workout-keep-going" />
                 </Column>
               </Row>
             </>
@@ -203,7 +205,7 @@ function Workout({
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
           padding: space.m,
-          gap: space.m,
+          gap: space.l,
           paddingBottom: insets.bottom + space.xl * 2 + (session.rest ? barHeight : 0),
         }}
       >
@@ -211,6 +213,7 @@ function Workout({
           <ExerciseBlock
             key={e.plan?.key ?? `${e.name}-${i}`}
             index={i}
+            band={band}
             count={session.exercises.length}
             session={session}
             past={past[i]!}

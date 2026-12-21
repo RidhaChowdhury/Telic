@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { currentSet, formatPlates, formatRest, formatSet, setLabel, shiftRest, stopRest } from '@/domain/lifting';
 import { useLog } from '@/state/LogContext';
 import { useLifting } from '@/state/useLifting';
-import { Button, Column, Label, Row, Text } from '@/ui/kit';
+import { Button, Card, Column, Label, Row, Text } from '@/ui/kit';
 import { REST_STEP, RestButton, RestProgress } from '@/ui/lift/workout/RestBar';
 import { useRest } from '@/ui/lift/workout/useRest';
 import { Screen } from '@/ui/components';
@@ -35,18 +35,16 @@ export default function RestScreen() {
     <Screen>
       <Column alignItems="center" gap="s">
         <Text
-          fontSize={type.hero.fontSize}
+          variant="hero"
+          // A full line, so the tall digits are never clipped.
           lineHeight={`${type.hero.fontSize}px`}
-          fontWeight="600"
-          letterSpacing={type.hero.letterSpacing}
           numberOfLines={1}
           adjustsFontSizeToFit
-          style={{ fontVariant: ['tabular-nums'] }}
           aria-label={`${formatRest(clock.left)} left`}
         >
           {formatRest(clock.left)}
         </Text>
-        <Text tone="muted" textAlign="center">
+        <Text variant="meta" textAlign="center">
           of {formatRest(clock.total)}
           {after ? ` after ${after.name}` : ''}
         </Text>
@@ -58,14 +56,14 @@ export default function RestScreen() {
       </Row>
       <Button title="Skip rest" onPress={() => update(stopRest)} testID="rest-full-skip" />
       {next && nextSet ? (
-        <Column gap="xs">
+        <Card gap="xs">
           <Label>Next</Label>
-          <Text variant="title">
+          <Text variant="strong" tone="muted">
             {setLabel(next, at!.set)} · {formatSet(nextSet, unit) || 'no target yet'}
           </Text>
           <Text tone="muted">{next.name}</Text>
           {plates ? <Text tone="muted">{plates}</Text> : null}
-        </Column>
+        </Card>
       ) : null}
       <Button title="Back to workout" kind="secondary" onPress={close} testID="rest-full-back" />
     </Screen>

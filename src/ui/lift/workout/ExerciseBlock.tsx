@@ -5,8 +5,9 @@ import { Pressable } from 'react-native';
 import { reopenSet, type SetRef } from '@/domain/lifting';
 import { changeReps, changeWeight, setEffort } from '@/domain/lifting/edit';
 import type { LiftSet, WorkoutSession } from '@/domain/log';
+import type { Band } from '@/domain/types';
 import type { Lifting } from '@/state/useLifting';
-import { Card, Column, Icon, IconButton, MoreIcon, Row, SupersetIcon, Text } from '@/ui/kit';
+import { Column, Icon, IconButton, MoreIcon, Row, SupersetIcon, Text } from '@/ui/kit';
 import { size, space } from '@/ui/theme';
 
 import { ExerciseMenu } from './ExerciseMenu';
@@ -19,6 +20,7 @@ const historyHref = (id: string | undefined, name: string) =>
 /** One exercise: heading, today's target, a row for every set, and the menu. */
 export function ExerciseBlock({
   index,
+  band,
   count,
   session,
   past,
@@ -33,6 +35,8 @@ export function ExerciseBlock({
   onCardY,
 }: {
   index: number;
+  /** Today's band, for the open set's fill. */
+  band: Band | null;
   count: number;
   session: WorkoutSession;
   /** The work sets of this lift last time, for "Last 225 × 7" on every row. */
@@ -65,13 +69,14 @@ export function ExerciseBlock({
   const mine = current?.exercise === index ? current.set : null;
   const at = (set: number): SetRef => ({ exercise: index, set });
 
+  // No gap: the rows are a ledger ruled by their own hairlines.
   return (
-    <Card
+    <Column
       onLayout={(e) => onLayoutY(e.nativeEvent.layout.y)}
-      gap="xs"
-      marginTop={joinedAbove ? -(space.m - space.xs) : 0}
+      marginTop={joinedAbove ? -(space.l - space.s) : 0}
       borderLeftWidth={linked ? space.xs : 0}
       borderLeftColor="ink"
+      paddingLeft={linked ? 's' : 0}
     >
       {linked ? (
         <Row alignItems="center" gap="xs">
@@ -99,7 +104,7 @@ export function ExerciseBlock({
         <IconButton icon={MoreIcon} label={`${exercise.name} menu`} onPress={() => setMenu((m) => !m)} testID={`exercise-menu-${index}`} />
       </Row>
       {menu ? <ExerciseMenu index={index} exercise={exercise} count={count} nextLinked={nextLinked} lifting={lifting} close={() => setMenu(false)} /> : null}
-      <Text variant="small" tone="muted">
+      <Text variant="meta" paddingBottom="s">
         {today ? `Today: ${today}` : 'Today: type your first weight and reps'}
       </Text>
       {exercise.sets.map((set, j) => {
@@ -109,8 +114,9 @@ export function ExerciseBlock({
         const id = `set-row-${index}-${j}`;
         if (mine === j) {
           return (
-            <Column key={j} testID={id} onLayout={(e) => onCardY(e.nativeEvent.layout.y)}>
+            <Column key={j} testID={id} paddingBottom="s" onLayout={(e) => onCardY(e.nativeEvent.layout.y)}>
               <CurrentCard
+                band={band}
                 exercise={exercise}
                 setIndex={j}
                 last={last}
@@ -151,6 +157,6 @@ export function ExerciseBlock({
           </Column>
         );
       })}
-    </Card>
+    </Column>
   );
 }
