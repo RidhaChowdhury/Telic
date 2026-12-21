@@ -92,8 +92,8 @@ export default function ExercisePicker() {
       .slice(0, RECENT_MAX)
       .map((r) => {
         const e = found.get(r.exerciseId)!;
-        const last = r.best ? ` · last ${formatSet(r.best, unit)}` : '';
-        return { kind: 'row', key: `r-${e.id}`, exercise: e, detail: `${mainMuscles(e)}${last}` };
+        const last = r.best ? `last ${formatSet(r.best, unit)}` : '';
+        return { kind: 'row', key: `r-${e.id}`, exercise: e, detail: [mainMuscles(e), last].filter(Boolean).join(' · ') };
       });
     const shown = new Set(recentRows.map((r) => (r.kind === 'row' ? r.exercise.id : '')));
     const rest: Item[] = results.filter((e) => !shown.has(e.id)).map((e) => ({ kind: 'row', key: e.id, exercise: e, detail: mainMuscles(e) }));
