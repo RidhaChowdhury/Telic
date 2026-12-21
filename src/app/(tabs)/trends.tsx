@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 
+import { daysWithoutOwnWorkouts } from '@/domain/lifting/summary';
 import { median } from '@/domain/baseline';
 import { formatDuration } from '@/domain/dates';
 import { BANDS } from '@/domain/score';
@@ -25,7 +26,8 @@ export default function Trends() {
   const p = usePalette();
   const { days, results, settings, refresh, status, extras } = useHealth();
   const { state } = useLog();
-  const d = days.slice(-WINDOW);
+  // A Telic workout and its Apple Health copy count once, as on Today.
+  const d = daysWithoutOwnWorkouts(days, state.sessions).slice(-WINDOW);
   const r = results.slice(-WINDOW);
 
   if (d.length === 0) {

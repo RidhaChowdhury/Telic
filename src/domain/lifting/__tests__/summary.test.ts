@@ -223,6 +223,11 @@ describe('counting a workout once', () => {
     expect(withoutOwnWorkouts([run, later], [own])).toEqual([run, later]);
   });
 
+  it('drops the Health copy of a workout imported from another app, whatever time it says', () => {
+    const later = imported({ start: at(20, 0), end: at(20, 30), durationMin: 30 });
+    expect(withoutOwnWorkouts([later], [{ ...own, health: null, importKey: 'macrofactor:x' }])).toEqual([]);
+  });
+
   it('keeps everything when the Telic session is still open', () => {
     expect(withoutOwnWorkouts([imported({})], [{ ...own, endedAt: null }])).toHaveLength(1);
   });

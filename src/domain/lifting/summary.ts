@@ -1,4 +1,5 @@
 import type { LiftExercise, LiftSet, WeightUnit, WorkoutSession } from '../log';
+import { dayKey } from '../dates';
 import type { DayMetrics } from '../types';
 import { nextTargets, workSets } from './progression';
 import { pastFor } from './session';
@@ -192,14 +193,17 @@ interface ImportedWorkout {
 /**
  * Imported workouts without the ones Telic already counts: the Health copy of a
  * Telic session (same id as `health.workoutId`), and a strength workout that
- * covers more than half of a lifting session, such as the Watch's.
+ * covers more than half of a lifting session, such as the Watch's. A session
+ * imported from another app has a day but no time, so there the day decides.
  */
 export function withoutOwnWorkouts<W extends ImportedWorkout>(workouts: readonly W[], sessions: readonly WorkoutSession[]): W[] {
   const own = sessions.filter((s) => s.kind === 'lift' && s.endedAt !== null);
   const linked = new Set(own.flatMap((s) => (s.health?.workoutId ? [s.health.workoutId] : [])));
+  const importedDays = new Set<string>(own.filter((s) => s.importKey).map((s) => s.day));
   return workouts.filter((w) => {
     if (w.id && linked.has(w.id)) return false;
     if (!isStrengthName(w.activity)) return true;
+    if (importedDays.has(dayKey(w.start))) return false;
     return !own.some((s) => overlapShare({ start: new Date(s.startedAt), end: new Date(s.endedAt!) }, w) > 0.5);
   });
 }

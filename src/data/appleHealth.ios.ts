@@ -155,7 +155,7 @@ export class AppleHealthSource implements HealthSource {
     const steps = daily(stepsRaw);
 
     // The HealthKit id lets Today drop the Health copy of a Telic session (see withoutOwnWorkouts).
-    const workouts: (Workout & { id: string })[] = workoutsRaw.map((w) => ({
+    const workouts: Workout[] = workoutsRaw.map((w) => ({
       id: w.uuid,
       start: w.startDate,
       end: w.endDate,

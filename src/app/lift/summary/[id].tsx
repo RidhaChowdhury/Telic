@@ -18,7 +18,7 @@ import { effectiveProfile } from '@/state/useToday';
 import { Screen } from '@/ui/components';
 import { Button, Column, Row, ShareIcon, Text } from '@/ui/kit';
 import { size } from '@/ui/tokens';
-import { ChangesPrompt, answeredChanges } from '@/ui/lift/summary/ChangesPrompt';
+import { ChangesPrompt } from '@/ui/lift/summary/ChangesPrompt';
 import { EditSets } from '@/ui/lift/summary/EditSets';
 import { healthText, RetryHealth } from '@/ui/lift/summary/HealthStatus';
 import { shareView } from '@/ui/lift/summary/share';
@@ -38,7 +38,6 @@ function Summary({ session }: { session: WorkoutSession }) {
   // Read once on arrival: after the Health result is stored the session no longer counts as fresh.
   const [fresh] = useState(() => isFresh(session, Date.now()));
   const [editing, setEditing] = useState(false);
-  const [answered, setAnswered] = useState(() => answeredChanges.has(session.id));
   const [shareFailed, setShareFailed] = useState(false);
   const [sharing, setSharing] = useState(false);
   const cardRef = useRef<View>(null);
@@ -50,12 +49,11 @@ function Summary({ session }: { session: WorkoutSession }) {
   const { saving, retry } = useHealthWrite(session, fresh, kcal);
 
   const routine = state.routines.find((r) => r.id === session.program?.routineId) ?? null;
-  const changes = fresh && !answered ? routineChanges(session, routine) : [];
+  const changes = fresh && !session.changesAnswered ? routineChanges(session, routine) : [];
 
-  const answer = () => {
-    answeredChanges.add(session.id);
-    setAnswered(true);
-  };
+  const answer = () => putSession({ ...session, changesAnswered: true });
+  const health = healthText(session.health, saving);
+  const saved = session.health?.status === 'saved' || session.health?.status === 'linked';
 
   const share = async () => {
     setSharing(true);
@@ -89,11 +87,16 @@ function Summary({ session }: { session: WorkoutSession }) {
           prs={prs}
           equipmentOf={(pr) => session.exercises.find((e) => sameExercise(e, pr))?.plan?.equipment}
           next={next}
-          status={healthText(session.health, saving)}
+          status={saved ? health : null}
           kcal={kcal}
         />
         {editing ? <EditSets session={session} unit={unit} onChange={putSession} /> : null}
         <Column gap="m">
+          {health && !saved ? (
+            <Text tone="muted" testID="summary-health">
+              {health}
+            </Text>
+          ) : null}
           {session.health?.status === 'failed' && !saving && Platform.OS === 'ios' ? (
             <RetryHealth onRetry={retry} disabled={saving} />
           ) : null}

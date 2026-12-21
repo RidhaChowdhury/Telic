@@ -1,8 +1,5 @@
 import { Button, Card, Column, Row, Text } from '@/ui/kit';
 
-/** Sessions whose question was answered in this run, so opening the summary again does not ask twice. */
-export const answeredChanges = new Set<string>();
-
 /** "You added a set of lateral raises. Keep it in Upper?" */
 export function ChangesPrompt({
   question,

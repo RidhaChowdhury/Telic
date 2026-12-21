@@ -165,6 +165,8 @@ export interface WorkoutSession {
   /** The set ticked most recently, so the screen stays on that exercise. */
   readonly lastSet?: { readonly exercise: number; readonly set: number } | null;
   readonly health?: HealthLink | null;
+  /** The summary asked whether to keep today's changes in the routine, and the user answered. */
+  readonly changesAnswered?: boolean;
   /** Set on sessions read from another app's export, so importing twice adds nothing. */
   readonly importKey?: string;
 }
