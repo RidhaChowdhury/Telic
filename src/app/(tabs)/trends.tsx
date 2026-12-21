@@ -2,6 +2,7 @@ import { daysWithoutOwnWorkouts } from '@/domain/lifting/summary';
 import { median } from '@/domain/baseline';
 import { formatDuration } from '@/domain/dates';
 import { BANDS } from '@/domain/score';
+import { TREND_DAYS, trendChange } from '@/domain/trendChange';
 import { sessionMinutes } from '@/domain/workout';
 import { useHealth } from '@/state/HealthContext';
 import { useLog } from '@/state/LogContext';
@@ -11,21 +12,17 @@ import { Screen } from '@/ui/components';
 import { Card, Column, Label, PageTitle, Text } from '@/ui/kit';
 
 const WINDOW = 28;
-const RECENT = WINDOW / 2;
 
-const difference = (now: number, before: number, unit: string) => {
-  const d = Math.round(now - before);
-  if (d === 0) return `Last ${RECENT} days: level with the days before.`;
-  return `Last ${RECENT} days: ${d > 0 ? 'up' : 'down'} ${Math.abs(d).toLocaleString('en-US')} ${unit} on the days before.`;
-};
+const amount = (n: number, unit: string) => `${n.toLocaleString('en-US')} ${unit}`;
+/** Under an hour "12 min", otherwise "1 h 5 min". */
+const hoursAndMinutes = (n: number) => (n < 60 ? `${n} min` : `${Math.floor(n / 60)} h ${n % 60} min`);
 
-/** Median of the recent half against the days before it. Says nothing on thin data. */
-function change(values: readonly (number | null)[], unit: string): string | undefined {
-  const known = (xs: readonly (number | null)[]) => xs.flatMap((x) => (x === null ? [] : [x]));
-  const before = known(values.slice(0, -RECENT));
-  const recent = known(values.slice(-RECENT));
-  if (before.length < 3 || recent.length < 3) return undefined;
-  return difference(median(recent), median(before), unit);
+/** One line for a comparison from the domain; nothing when there was not enough to compare. */
+function changeLine(diff: number | null, measure: 'median' | 'total', format: (n: number) => string, fullDays = false) {
+  if (diff === null) return undefined;
+  const n = Math.round(diff);
+  const moved = n === 0 ? 'level with' : `${n > 0 ? 'up' : 'down'} ${format(Math.abs(n))} on`;
+  return `Last ${TREND_DAYS} ${fullDays ? 'full days' : 'days'}: ${measure} ${moved} the ${TREND_DAYS} before.`;
 }
 
 /** Pads the low end so small daily changes stay visible without exaggerating them. */
@@ -40,7 +37,8 @@ export default function Trends() {
   const { days, results, settings, refresh, status, extras } = useHealth();
   const { state } = useLog();
   // A Telic workout and its Apple Health copy count once, as on Today.
-  const d = daysWithoutOwnWorkouts(days, state.sessions).slice(-WINDOW);
+  const history = daysWithoutOwnWorkouts(days, state.sessions);
+  const d = history.slice(-WINDOW);
   const r = results.slice(-WINDOW);
 
   if (d.length === 0) {
@@ -54,24 +52,29 @@ export default function Trends() {
   const hrvVals = d.flatMap((x) => (x.hrv ? [x.hrv] : []));
   const rhrVals = d.flatMap((x) => (x.restingHr ? [x.restingHr] : []));
   const scored = r.flatMap((x) => (x.score !== null ? [x.score] : []));
-  const food = d.map((x) => {
+  const allFood = history.map((x) => {
     const e = eatenOn(state, extras, x.day);
     return { day: x.day, value: e.source === 'none' ? null : e.kcal };
   });
+  const food = allFood.slice(-WINDOW);
   const foodVals = food.flatMap((x) => (x.value !== null ? [x.value] : []));
-  const training = d.map((x) => ({
+  const allTraining = history.map((x) => ({
     day: x.day,
     value:
       x.workoutMin +
       state.sessions.filter((s) => s.day === x.day && s.endedAt).reduce((a, s) => a + sessionMinutes(s), 0),
   }));
+  const training = allTraining.slice(-WINDOW);
   const trained = training.some((x) => x.value > 0);
-  // Totals only compare when both halves are whole.
-  const total = (xs: typeof training) => xs.reduce((a, x) => a + x.value, 0);
-  const trainingChange =
-    training.length === WINDOW
-      ? difference(total(training.slice(-RECENT)), total(training.slice(0, -RECENT)), 'min')
-      : undefined;
+
+  // The history ends today. Comparisons reach past the chart's window for complete spans.
+  const today = d[d.length - 1]!.day;
+  const median14 = (points: { day: string; value: number | null }[]) => trendChange(points, { today, mode: 'median' });
+  const recoveryChange = changeLine(
+    median14(results.map((x) => ({ day: x.day, value: x.score }))),
+    'median',
+    (n) => amount(n, n === 1 ? 'point' : 'points'),
+  );
 
   return (
     <Screen onRefresh={refresh} refreshing={status === 'loading'}>
@@ -95,7 +98,13 @@ export default function Trends() {
               { value: BANDS.maintain, label: `Maintain ${BANDS.maintain}` },
             ]}
             accessibilityLabel={`Recovery scores, last ${WINDOW} days. Median ${scored.length ? Math.round(median(scored)) : 'none'}.`}
-            summary={`${scored.length ? `Median ${Math.round(median(scored))}. ` : ''}${r.filter((x) => x.band === 'recover').length} recover days, ${r.filter((x) => x.band === 'push').length} push days.`}
+            summary={[
+              `${scored.length ? `Median ${Math.round(median(scored))}. ` : ''}${r.filter((x) => x.band === 'recover').length} recover days, ${r.filter((x) => x.band === 'push').length} push days.`,
+              recoveryChange,
+            ]
+              .filter(Boolean)
+              .join('\n')}
+            lead
             empty="Scores appear here once Apple Health has a night of your data."
           />
         </Card>
@@ -108,7 +117,7 @@ export default function Trends() {
             format={(v) => `${Math.round(v)} ms`}
             references={hrvVals.length ? [{ value: median(hrvVals), label: `Med. ${Math.round(median(hrvVals))}` }] : []}
             accessibilityLabel="Overnight heart rate variability by day"
-            summary={change(d.map((x) => x.hrv), 'ms')}
+            summary={changeLine(median14(history.map((x) => ({ day: x.day, value: x.hrv }))), 'median', (n) => amount(n, 'ms'))}
             empty="Appears after a night with a watch that records HRV."
           />
         </Card>
@@ -121,7 +130,7 @@ export default function Trends() {
             format={(v) => `${Math.round(v)} bpm`}
             references={rhrVals.length ? [{ value: median(rhrVals), label: `Med. ${Math.round(median(rhrVals))}` }] : []}
             accessibilityLabel="Resting heart rate by day"
-            summary={change(d.map((x) => x.restingHr), 'bpm')}
+            summary={changeLine(median14(history.map((x) => ({ day: x.day, value: x.restingHr }))), 'median', (n) => amount(n, 'bpm'))}
             empty="Appears once Apple Health records it from your watch."
           />
         </Card>
@@ -135,7 +144,11 @@ export default function Trends() {
             format={formatDuration}
             references={[{ value: settings.sleepNeedMin, label: `Target ${Math.round(settings.sleepNeedMin / 6) / 10}h` }]}
             accessibilityLabel="Hours asleep by night"
-            summary={change(d.map((x) => (x.sleep ? x.sleep.asleepMin : null)), 'min')}
+            summary={changeLine(
+              median14(history.map((x) => ({ day: x.day, value: x.sleep ? x.sleep.asleepMin : null }))),
+              'median',
+              hoursAndMinutes,
+            )}
             empty="Each night appears here once your sleep is recorded."
           />
         </Card>
@@ -148,7 +161,7 @@ export default function Trends() {
             max={Math.max(60, ...training.map((x) => x.value))}
             format={(v) => `${Math.round(v)} min`}
             accessibilityLabel="Training minutes by day, Apple Health workouts and Telic sessions"
-            summary={trainingChange}
+            summary={changeLine(trendChange(allTraining, { today, mode: 'total' }), 'total', (n) => amount(n, 'min'), true)}
             empty="Minutes appear after you finish a session or record a workout."
           />
         </Card>
@@ -162,7 +175,12 @@ export default function Trends() {
             format={(v) => `${Math.round(v).toLocaleString('en-US')} kcal`}
             references={foodVals.length ? [{ value: median(foodVals), label: `Med. ${Math.round(median(foodVals))}` }] : []}
             accessibilityLabel="Calories logged by day"
-            summary={change(food.map((x) => x.value), 'kcal')}
+            summary={changeLine(
+              trendChange(allFood, { today, mode: 'median', excludeToday: true }),
+              'median',
+              (n) => amount(n, 'kcal'),
+              true,
+            )}
             empty="Log food to see it here."
           />
         </Card>
