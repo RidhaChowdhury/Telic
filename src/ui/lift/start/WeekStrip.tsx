@@ -40,7 +40,7 @@ export function WeekStrip({ days, today }: { days: readonly WeekDay[]; today: st
                 tone={tone}
                 fontWeight={isToday ? '700' : '500'}
                 textAlign="center"
-                numberOfLines={2}
+                numberOfLines={d.label.includes(' ') ? 2 : 1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.8}
               >

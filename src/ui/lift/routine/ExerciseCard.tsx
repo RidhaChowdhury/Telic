@@ -105,7 +105,7 @@ export function ExerciseCard(props: ExerciseCardProps) {
         style={{ minHeight: size.tap + space.s, justifyContent: 'center', paddingLeft: HANDLE_WIDTH, paddingRight: space.m, paddingVertical: space.s }}
       >
         <Row alignItems="center" gap="s">
-          <Column flex={1} gap={size.rule}>
+          <Column flex={1} gap={space.xs}>
             <Text variant="strong" textAlign="left">{plan.name}</Text>
             <Row gap="s" alignItems="center" flexWrap="wrap">
               {plan.superset ? (
