@@ -18,7 +18,7 @@ function Figure({ label, value }: { label: string; value: string }) {
 /** A hairline row: a label on the left and its value on the right. The label wraps; the value keeps its line. */
 function Line({ label, value, testID, icon }: { label: string; value: string; testID: string; icon?: boolean }) {
   return (
-    <Row gap="s" alignItems="center" minHeight={size.pill + space.m} paddingVertical="s" borderTopWidth={1} borderTopColor="hairline" testID={testID}>
+    <Row gap="s" alignItems="center" minHeight={size.row} paddingVertical="s" borderTopWidth={1} borderTopColor="hairline" testID={testID}>
       {icon ? <Icon icon={ChallengeIcon} small /> : null}
       <Text variant={icon ? 'strong' : 'body'} flex={1} tone={icon ? 'ink' : 'muted'}>
         {label}
@@ -70,11 +70,15 @@ export function SummaryCard({
             {range} · {totals.minutes} min
           </Text>
         </Column>
-        <Row gap="gap">
-          <Figure label="Work sets" value={String(totals.workSets)} />
-          <Figure label={`Volume, ${unit}`} value={Math.round(inUnit(totals.volumeKg, unit)).toLocaleString('en-US')} />
-          <Figure label="PRs" value={String(prs.length)} />
-        </Row>
+        <Column gap="gap">
+          <Row>
+            <Figure label={`Volume, ${unit}`} value={Math.round(inUnit(totals.volumeKg, unit)).toLocaleString('en-US')} />
+          </Row>
+          <Row gap="gap">
+            <Figure label="Work sets" value={String(totals.workSets)} />
+            <Figure label="PRs" value={String(prs.length)} />
+          </Row>
+        </Column>
         {prs.length > 0 ? (
           <Column>
             {prs.map((pr) => (

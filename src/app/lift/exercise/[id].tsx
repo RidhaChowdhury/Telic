@@ -11,7 +11,7 @@ import { useLog } from '@/state/LogContext';
 import { Screen } from '@/ui/components';
 import { Card, ChevronDown, ChevronRight, Column, Hairline, Icon, Label, ListRow, Row, Text } from '@/ui/kit';
 import { ExercisePicture } from '@/ui/lift/ExercisePicture';
-import { seriesFor, shortDate, type Metric } from '@/ui/lift/history/chartMath';
+import { seriesFor, type Metric } from '@/ui/lift/history/chartMath';
 import { LineChart } from '@/ui/lift/history/LineChart';
 import { MetricTabs } from '@/ui/lift/history/MetricTabs';
 import { PrBadge } from '@/ui/lift/history/PrBadge';
@@ -30,13 +30,12 @@ function Figure({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** The number this screen is about, with what it is and how it has grown since the first session. */
-function Headline({ label, value, change }: { label: string; value: string; change: string | null }) {
+/** The number this screen is about, with what it is. */
+function Headline({ label, value }: { label: string; value: string }) {
   return (
     <Column aria-label={`${label} ${value}`}>
       <Text variant="meta">{label}</Text>
       <Text variant="tileValue">{value}</Text>
-      {change ? <Text variant="meta">{change}</Text> : null}
     </Column>
   );
 }
@@ -97,9 +96,6 @@ export default function ExerciseHistory() {
   const bestRow = rows.reduce<(typeof rows)[number] | null>((b, r) => (r.best && (!b || r.e1rmKg > b.e1rmKg) ? r : b), null);
   const top = (pick: (r: (typeof rows)[number]) => number) => Math.max(0, ...rows.map(pick));
   const weight = (kg: number, round?: boolean) => (kg > 0 ? `${round ? Math.round(inUnit(kg, unit)) : formatWeight(kg, unit)} ${unit}` : '–');
-  const e1rm = seriesFor(rows, 'e1rm', unit);
-  const gain = e1rm.length > 1 ? Math.round(Math.max(...e1rm.map((q) => q.v))) - Math.round(e1rm[0]!.v) : 0;
-  const change = gain > 0 ? `Up ${gain} ${unit} since ${shortDate(e1rm[0]!.t)}` : null;
   const picture = Math.min(width - space.m * 2, size.tap * 5);
   const muscles = exercise ? mainMuscles(exercise) : library ? mainMuscles(library) : '';
 
@@ -122,7 +118,7 @@ export default function ExerciseHistory() {
       ) : (
         <>
           <Column gap="gap">
-            <Headline label="Best e1RM" value={weight(top((r) => r.e1rmKg), true)} change={change} />
+            <Headline label="Best e1RM" value={weight(top((r) => r.e1rmKg), true)} />
             <Hairline />
             <Row flexWrap="wrap" gap="m">
               <Figure label="Heaviest" value={weight(top((r) => r.heaviestKg))} />
