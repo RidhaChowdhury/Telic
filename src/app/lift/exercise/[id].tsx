@@ -9,9 +9,9 @@ import { startOfDay } from '@/domain/dates';
 import { exerciseHistory, formatSet, formatSets, formatWeight, inUnit } from '@/domain/lifting';
 import { useLog } from '@/state/LogContext';
 import { Screen } from '@/ui/components';
-import { Card, ChevronDown, ChevronRight, Column, Icon, Label, ListRow, Row, Text } from '@/ui/kit';
+import { Card, ChevronDown, ChevronRight, Column, Hairline, Icon, Label, ListRow, Row, Text } from '@/ui/kit';
 import { ExercisePicture } from '@/ui/lift/ExercisePicture';
-import { seriesFor, type Metric } from '@/ui/lift/history/chartMath';
+import { seriesFor, shortDate, type Metric } from '@/ui/lift/history/chartMath';
 import { LineChart } from '@/ui/lift/history/LineChart';
 import { MetricTabs } from '@/ui/lift/history/MetricTabs';
 import { PrBadge } from '@/ui/lift/history/PrBadge';
@@ -26,6 +26,17 @@ function Figure({ label, value }: { label: string; value: string }) {
         {label}
       </Text>
       <Text variant="value">{value}</Text>
+    </Column>
+  );
+}
+
+/** The number this screen is about, with what it is and how it has grown since the first session. */
+function Headline({ label, value, change }: { label: string; value: string; change: string | null }) {
+  return (
+    <Column aria-label={`${label} ${value}`}>
+      <Text variant="meta">{label}</Text>
+      <Text variant="tileValue">{value}</Text>
+      {change ? <Text variant="meta">{change}</Text> : null}
     </Column>
   );
 }
@@ -86,7 +97,10 @@ export default function ExerciseHistory() {
   const bestRow = rows.reduce<(typeof rows)[number] | null>((b, r) => (r.best && (!b || r.e1rmKg > b.e1rmKg) ? r : b), null);
   const top = (pick: (r: (typeof rows)[number]) => number) => Math.max(0, ...rows.map(pick));
   const weight = (kg: number, round?: boolean) => (kg > 0 ? `${round ? Math.round(inUnit(kg, unit)) : formatWeight(kg, unit)} ${unit}` : '–');
-  const picture = Math.min(width - space.m * 2, size.tap * 7);
+  const e1rm = seriesFor(rows, 'e1rm', unit);
+  const gain = e1rm.length > 1 ? Math.round(Math.max(...e1rm.map((q) => q.v))) - Math.round(e1rm[0]!.v) : 0;
+  const change = gain > 0 ? `Up ${gain} ${unit} since ${shortDate(e1rm[0]!.t)}` : null;
+  const picture = Math.min(width - space.m * 2, size.tap * 5);
   const muscles = exercise ? mainMuscles(exercise) : library ? mainMuscles(library) : '';
 
   return (
@@ -107,30 +121,29 @@ export default function ExerciseHistory() {
         </Card>
       ) : (
         <>
-          <Card>
+          <Column gap="gap">
+            <Headline label="Best e1RM" value={weight(top((r) => r.e1rmKg), true)} change={change} />
+            <Hairline />
             <Row flexWrap="wrap" gap="m">
-              <Figure label="Best e1RM" value={weight(top((r) => r.e1rmKg), true)} />
               <Figure label="Heaviest" value={weight(top((r) => r.heaviestKg))} />
               <Figure label="Best set" value={bestRow?.best ? formatSet(bestRow.best, unit) : '–'} />
             </Row>
-          </Card>
+          </Column>
 
           <Column gap="m">
             <MetricTabs value={metric} onChange={setMetric} />
-            <Card>
-              <LineChart series={series} metric={metric} unit={unit} />
-            </Card>
+            <LineChart series={series} metric={metric} unit={unit} />
           </Column>
 
           <Column gap="s">
             <Label>Sessions</Label>
-            <Card>
+            <Column borderTopWidth={1} borderTopColor="hairline">
               {rows.map((r, i) => (
                 <View key={r.sessionId} testID={`history-row-${i}`}>
                   <ListRow label={dateLabel(r.day)} detail={formatSets(r.sets, unit)} trailing={r.prs.length ? <PrBadge /> : undefined} last={i === rows.length - 1} />
                 </View>
               ))}
-            </Card>
+            </Column>
           </Column>
         </>
       )}

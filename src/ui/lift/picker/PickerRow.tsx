@@ -1,14 +1,13 @@
 import { memo } from 'react';
-import { Pressable, Text as RNText, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import type { Exercise } from '@/domain/lifting';
 import { Text } from '@/ui/kit';
 import { ExercisePicture } from '@/ui/lift/ExercisePicture';
 import { usePalette } from '@/ui/theme';
-import { size, space, type } from '@/ui/tokens';
+import { radius, size, space } from '@/ui/tokens';
 
-export const PICTURE_SIZE = size.tap + space.xs;
-const BADGE = size.icon + space.xs;
+export const PICTURE_SIZE = size.tap;
 
 interface Props {
   readonly exercise: Exercise;
@@ -35,6 +34,13 @@ export const PickerRow = memo(function PickerRow({ exercise, detail, order, onPr
         alignItems: 'center',
         gap: space.m,
         paddingVertical: space.s,
+        // The tone block of a selected row reaches into the side padding, so nothing shifts.
+        marginHorizontal: -space.s,
+        paddingHorizontal: space.s,
+        borderRadius: order !== null ? radius.m : 0,
+        backgroundColor: order !== null ? p.tone : 'transparent',
+        borderBottomWidth: 1,
+        borderBottomColor: order !== null ? 'transparent' : p.hairline,
         opacity: pressed ? 0.6 : 1,
       })}
     >
@@ -48,8 +54,10 @@ export const PickerRow = memo(function PickerRow({ exercise, detail, order, onPr
         </Text>
       </View>
       {order !== null ? (
-        <View style={{ width: BADGE, height: BADGE, borderRadius: BADGE, backgroundColor: p.ink, alignItems: 'center', justifyContent: 'center' }}>
-          <RNText style={[type.small, { color: p.page, fontWeight: '700' }]}>{order}</RNText>
+        <View style={{ width: size.pill, height: size.pill, borderRadius: radius.pill, backgroundColor: p.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <Text variant="label" tone="onInk">
+            {order}
+          </Text>
         </View>
       ) : null}
     </Pressable>

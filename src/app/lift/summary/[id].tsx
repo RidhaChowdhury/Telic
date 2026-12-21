@@ -94,9 +94,11 @@ function Summary({ session }: { session: WorkoutSession }) {
         {editing ? <EditSets session={session} unit={unit} onChange={putSession} /> : null}
         <Column gap="m">
           {health && !saved ? (
-            <Text tone="muted" testID="summary-health">
-              {health}
-            </Text>
+            <Row minHeight={size.tap} alignItems="center" borderTopWidth={1} borderBottomWidth={1} borderColor="hairline">
+              <Text flex={1} tone="muted" testID="summary-health">
+                {health}
+              </Text>
+            </Row>
           ) : null}
           {session.health?.status === 'failed' && !saving && Platform.OS === 'ios' ? (
             <RetryHealth onRetry={retry} disabled={saving} />
@@ -120,7 +122,7 @@ function Summary({ session }: { session: WorkoutSession }) {
               </Column>
             )}
             <Column flex={1}>
-              <Button title="Done" onPress={goToToday} testID="summary-done" />
+              <Button title="Done" compact onPress={goToToday} testID="summary-done" />
             </Column>
           </Row>
         </Column>

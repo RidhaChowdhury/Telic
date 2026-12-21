@@ -14,13 +14,13 @@ export function ChangesPrompt({
 }) {
   return (
     <Card testID="summary-changes">
-      <Text>{question}</Text>
+      <Text variant="strong">{question}</Text>
       <Row gap="s">
         <Column flex={1}>
-          <Button title="Just today" kind="secondary" onPress={onJustToday} testID="summary-just-today" />
+          <Button title="Just today" kind="quiet" onPress={onJustToday} testID="summary-just-today" />
         </Column>
         <Column flex={1}>
-          <Button title={many ? 'Keep them' : 'Keep it'} onPress={onKeep} testID="summary-keep" />
+          <Button title={many ? 'Keep them' : 'Keep it'} compact onPress={onKeep} testID="summary-keep" />
         </Column>
       </Row>
     </Card>

@@ -7,7 +7,7 @@ import { mainMuscles, recentLifts, searchExercises } from '@/data/exercises/sear
 import { formatSet, type Exercise } from '@/domain/lifting';
 import { useLifting } from '@/state/useLifting';
 import { useLog } from '@/state/LogContext';
-import { AddIcon, Field, Icon, Label, Text } from '@/ui/kit';
+import { AddIcon, Button, Field, Icon, Label, Text } from '@/ui/kit';
 import { MuscleChips, type Chip } from '@/ui/lift/picker/MuscleChips';
 import { PickerRow } from '@/ui/lift/picker/PickerRow';
 import { usePalette } from '@/ui/theme';
@@ -112,7 +112,7 @@ export default function ExercisePicker() {
         options={{
           title: swapping ? 'Swap exercise' : 'Add exercise',
           headerLeft: () => <HeaderButton testID="picker-cancel" label="Cancel" onPress={() => router.back()} />,
-          headerRight: swapping ? undefined : () => <HeaderButton testID="picker-add" label={picked.length ? `Add ${picked.length}` : 'Add'} disabled={picked.length === 0} onPress={() => commit(picked)} />,
+          headerRight: swapping ? undefined : () => <Button compact testID="picker-add" title={picked.length ? `Add ${picked.length}` : 'Add'} disabled={picked.length === 0} onPress={() => commit(picked)} />,
         }}
       />
       <View style={{ paddingHorizontal: space.m, paddingTop: space.m, gap: space.s }}>
@@ -132,7 +132,7 @@ export default function ExercisePicker() {
         contentContainerStyle={{ paddingHorizontal: space.m, paddingBottom: space.xl }}
         renderItem={({ item }) =>
           item.kind === 'header' ? (
-            <View style={{ paddingTop: space.m }}>
+            <View style={{ paddingTop: space.l, paddingBottom: space.xs, borderBottomWidth: 1, borderBottomColor: p.hairline }}>
               <Label>{item.title}</Label>
             </View>
           ) : (
