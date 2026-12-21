@@ -3,7 +3,7 @@ import { media } from '@tamagui/config/v6-base';
 // and zIndex reuse size's key names, and these tokens use their own names on purpose.
 import { createFont, createTamagui, createTokens } from '@tamagui/core';
 
-import { dark, light, radius, size, space, type, type Palette } from './tokens';
+import { dark, fontFamily, light, radius, size, space, type, type Palette } from './tokens';
 
 /**
  * Tamagui config built only from tokens.ts. Screens never import Tamagui
@@ -24,18 +24,22 @@ const tokens = createTokens({
   zIndex: { 0: 0, 1: 100, 2: 200 },
 });
 
-const system = 'System';
 const body = createFont({
-  family: system,
+  // No `face` map: every weight is loaded under one family, so `fontWeight` picks the file.
+  family: fontFamily,
   size: {
+    caption: type.caption.fontSize,
     small: type.small.fontSize,
     body: type.body.fontSize,
     value: type.value.fontSize,
     title: type.title.fontSize,
+    call: type.call.fontSize,
+    tileValue: type.tileValue.fontSize,
     largeTitle: type.largeTitle.fontSize,
+    hero: type.hero.fontSize,
   },
   lineHeight: { small: type.small.lineHeight, body: type.body.lineHeight },
-  weight: { regular: '400', strong: '600', bold: '700' },
+  weight: { regular: '400', medium: '500', strong: '600', bold: '700' },
   letterSpacing: { title: type.title.letterSpacing, none: 0 },
 });
 
@@ -44,7 +48,10 @@ function theme(p: Palette) {
   return {
     page: p.page,
     card: p.card,
+    tone: p.tone,
+    lift: p.lift,
     ink: p.ink,
+    onInk: p.onInk,
     muted: p.muted,
     hairline: p.hairline,
     track: p.track,
@@ -52,10 +59,14 @@ function theme(p: Palette) {
     push: p.band.push,
     maintain: p.band.maintain,
     recover: p.band.recover,
+    pushFill: p.bandFill.push,
+    maintainFill: p.bandFill.maintain,
+    recoverFill: p.bandFill.recover,
+    onBand: p.onBand,
     background: p.page,
-    backgroundHover: p.card,
+    backgroundHover: p.tone,
     backgroundPress: p.track,
-    backgroundFocus: p.card,
+    backgroundFocus: p.tone,
     color: p.ink,
     colorHover: p.ink,
     colorPress: p.ink,

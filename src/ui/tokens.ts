@@ -7,53 +7,115 @@ import type { Band } from '@/domain/types';
  * theme.ts are both built from this file, so swapping the UI library never
  * touches a value.
  *
- * Warm paper and ink, one status hue per band. No gradients, no glow.
- * Every text colour clears 4.5:1 on both page and card surfaces.
+ * The design is "Almanac": flat tonal blocks on warm paper, one typeface, and
+ * colour for one thing only, the day's call. No gradients, shadows or glow.
+ * Text pairs clear 4.5:1 in both themes (src/ui/__tests__/contrast.test.ts);
+ * muted text does not on `track` or a `bandFill`, so use ink there.
  * Band colours are never shown without the band's name next to them.
  */
 export const light = {
   page: '#F5F3EF',
+  /** A raised card with a hairline border. Rare: the default block is `tone`. */
   card: '#FFFFFF',
+  /** The default block: a flat panel with no border and no shadow. */
+  tone: '#ECE9E3',
+  /** Controls that sit on a tone block. */
+  lift: '#FFFFFF',
   ink: '#161616',
+  /** Text on an ink fill. */
+  onInk: '#F5F3EF',
   muted: '#6B6760',
-  hairline: '#E2DED7',
-  track: '#ECE9E3',
+  hairline: '#DDD8CF',
+  /** The unfilled part of bars and progress segments. Not a surface for text. */
+  track: '#D5D0C6',
   bar: '#161616',
   /** Behind exercise drawings, which are black on white in both themes. */
   picture: '#FFFFFF',
+  /** Solid band colour: pills and the score marker. */
   band: { push: '#2F7D4F', maintain: '#946010', recover: '#B5382C' } satisfies Record<Band, string>,
+  /** Background of a band block. Text on it is ink. */
+  bandFill: { push: '#DCE9DF', maintain: '#F0E5C4', recover: '#F1D9D3' } satisfies Record<Band, string>,
+  /** Text on a solid band colour. */
+  onBand: '#FFFFFF',
 };
 
 export const dark: typeof light = {
   page: '#111110',
   card: '#1B1A19',
+  tone: '#1B1A19',
+  lift: '#2A2826',
   ink: '#F2F0EC',
+  onInk: '#111110',
   muted: '#9A968F',
   hairline: '#2C2A28',
-  track: '#262422',
+  track: '#3A3733',
   bar: '#F2F0EC',
   picture: '#FFFFFF',
   band: { push: '#5DB07C', maintain: '#D9A040', recover: '#E8766A' },
+  bandFill: { push: '#1A2B20', maintain: '#2D2614', recover: '#311C19' },
+  onBand: '#111110',
 };
 
 export type Palette = typeof light;
 
-export const space = { xs: 4, s: 8, m: 16, l: 24, xl: 40 } as const;
+/** `gap` is the space between blocks. */
+export const space = { xs: 4, s: 8, gap: 10, m: 16, l: 24, xl: 40 } as const;
 
-/** Look A (Dec 20): grouped white cards on warm paper, 14 pt corners, no borders, no shadows. */
-export const radius = { s: 8, m: 10, l: 12, card: 14, pill: 999 } as const;
+/** Blocks 14, primary button 12, other controls and chips 10, pills 6, progress segments 3. */
+export const radius = { segment: 3, pill: 6, s: 8, m: 10, l: 12, card: 14 } as const;
 
 /** Minimum touch target is 44 points (Apple HIG). Icons sit inside it. */
-export const size = { tap: 44, icon: 22, iconSmall: 18, tabBar: 56, logButton: 48 } as const;
+export const size = {
+  tap: 44,
+  icon: 22,
+  iconSmall: 18,
+  tabBar: 56,
+  logButton: 48,
+  /** Primary button. */
+  button: 54,
+  /** Steppers. Other controls use `tap`. */
+  control: 48,
+  row: 48,
+  /** The muted key at the start of a row. */
+  rowKey: 44,
+  pill: 24,
+  segment: 6,
+  /** Recovery scale: line weight, cut-off tick, ring at your usual, dot at today. */
+  rule: 2,
+  tick: 12,
+  ring: 12,
+  dot: 16,
+} as const;
+
+/**
+ * Figtree, loaded in src/ui/kit/fonts.ts. All four weights share this one family
+ * name and `fontWeight` picks the file, on iOS as on web, so any text with this
+ * family can use 400, 500, 600 or 700. It is not called plain "Figtree" because
+ * iOS would then use its own list of that family's files instead of ours.
+ * If the fonts fail to load, iOS uses the system font at the same weight.
+ */
+export const fontFamily = 'TelicFigtree';
+
+/** On every role: the family, and figures of equal width so numbers line up. */
+const base = { fontFamily, fontVariant: ['tabular-nums'] } as const;
 
 export const type = {
-  hero: { fontSize: 96, fontWeight: '600', letterSpacing: -4, fontVariant: ['tabular-nums'] },
-  largeTitle: { fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.5 },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3 },
-  /** Section and card labels: sentence case, never tracked capitals. */
-  h2: { fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0 },
-  body: { fontSize: 16, lineHeight: 22 },
-  bodyStrong: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
-  small: { fontSize: 13, lineHeight: 18 },
-  value: { fontSize: 22, lineHeight: 28, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  /** The recovery score, the weight and reps readouts. */
+  hero: { ...base, fontSize: 84, lineHeight: 80, fontWeight: '700', letterSpacing: -3 },
+  largeTitle: { ...base, fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.6 },
+  title: { ...base, fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3 },
+  /** The day's sentence beside the score. */
+  call: { ...base, fontSize: 24, lineHeight: 28, fontWeight: '600', letterSpacing: -0.3 },
+  /** The big value in a tile. */
+  tileValue: { ...base, fontSize: 32, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6 },
+  value: { ...base, fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: 0 },
+  body: { ...base, fontSize: 16, lineHeight: 22, fontWeight: '400', letterSpacing: 0 },
+  bodyStrong: { ...base, fontSize: 16, lineHeight: 22, fontWeight: '600', letterSpacing: 0 },
+  /** Block and field labels: sentence case, never tracked capitals. */
+  h2: { ...base, fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0 },
+  small: { ...base, fontSize: 13, lineHeight: 18, fontWeight: '500', letterSpacing: 0 },
+  /** Secondary lines, muted. */
+  meta: { ...base, fontSize: 13, lineHeight: 18, fontWeight: '500', letterSpacing: 0 },
+  /** The smallest text: scale labels, changes. */
+  caption: { ...base, fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: 0 },
 } as const;

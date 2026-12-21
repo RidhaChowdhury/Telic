@@ -1,5 +1,5 @@
 import { useContext, type ReactNode } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View, type TextStyle } from 'react-native';
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,7 +7,7 @@ import type { CoachLine, Directive } from '@/domain/coach';
 import type { RecoveryResult } from '@/domain/types';
 import { BANDS } from '@/domain/score';
 
-import { BAND_LABEL, space, type, usePalette } from './theme';
+import { BAND_LABEL, radius, size, space, type, usePalette } from './theme';
 
 export function Screen({
   children,
@@ -43,7 +43,7 @@ export function Screen({
 
 export function Label({ children, style }: { children: ReactNode; style?: TextStyle }) {
   const p = usePalette();
-  return <Text style={[type.h2, { color: p.muted }, style]}>{children}</Text>;
+  return <Text style={[type.h2, { color: p.ink }, style]}>{children}</Text>;
 }
 
 export function Card({ children, testID }: { children: ReactNode; testID?: string }) {
@@ -52,8 +52,8 @@ export function Card({ children, testID }: { children: ReactNode; testID?: strin
     <View
       testID={testID}
       style={{
-        backgroundColor: p.card,
-        borderRadius: 14,
+        backgroundColor: p.tone,
+        borderRadius: radius.card,
         padding: space.m,
         gap: space.s,
       }}
@@ -129,7 +129,7 @@ function Line({ line, index }: { line: CoachLine; index: number }) {
   const p = usePalette();
   return (
     <View style={{ flexDirection: 'row', gap: space.s }}>
-      <Text style={[type.body, { color: p.muted, width: 18, fontVariant: ['tabular-nums'] }]}>{index + 1}.</Text>
+      <Text style={[type.body, { color: p.muted, width: 18 }]}>{index + 1}.</Text>
       <Text style={[type.body, { color: p.ink, flex: 1 }]}>{line.text}</Text>
     </View>
   );
@@ -143,7 +143,7 @@ export function DirectiveCard({ directive }: { directive: Directive }) {
       <Text style={[type.title, { color: p.ink }]}>{directive.call}</Text>
       <Text style={[type.body, { color: p.ink }]}>{directive.training}</Text>
       {directive.lines.length > 0 && (
-        <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: p.hairline, marginVertical: space.xs }} />
+        <View style={{ height: 1, backgroundColor: p.hairline, marginVertical: space.xs }} />
       )}
       {directive.lines.map((l, i) => (
         <Line key={l.id} line={l} index={i} />
@@ -173,8 +173,9 @@ export function MetricRow({
         flexDirection: 'row',
         alignItems: 'baseline',
         justifyContent: 'space-between',
-        paddingVertical: space.s + 2,
-        borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth,
+        minHeight: size.row,
+        paddingVertical: space.gap,
+        borderBottomWidth: last ? 0 : 1,
         borderBottomColor: p.hairline,
         gap: space.m,
       }}
@@ -204,17 +205,19 @@ export function Button({
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => ({
-        paddingVertical: 12,
+        minHeight: primary ? size.button : size.tap,
+        paddingVertical: space.s,
         paddingHorizontal: space.m,
-        borderRadius: 10,
+        borderRadius: primary ? radius.l : radius.m,
         alignItems: 'center',
+        justifyContent: 'center',
         backgroundColor: primary ? p.ink : 'transparent',
         borderWidth: primary ? 0 : 1,
-        borderColor: p.hairline,
+        borderColor: p.ink,
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Text style={[type.bodyStrong, { color: primary ? p.page : p.ink }]}>{title}</Text>
+      <Text style={[type.bodyStrong, { color: primary ? p.onInk : p.ink }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -226,9 +229,10 @@ export function Chip({ label, tone = 'neutral' }: { label: string; tone?: 'good'
   return (
     <View
       style={{
-        paddingVertical: 4,
-        paddingHorizontal: 10,
-        borderRadius: 999,
+        minHeight: size.pill,
+        paddingHorizontal: space.gap,
+        borderRadius: radius.pill,
+        backgroundColor: p.lift,
         borderWidth: 1,
         borderColor: p.hairline,
         flexDirection: 'row',
@@ -244,7 +248,7 @@ export function Chip({ label, tone = 'neutral' }: { label: string; tone?: 'good'
 
 export function Divider() {
   const p = usePalette();
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: p.hairline, marginVertical: space.xs }} />;
+  return <View style={{ height: 1, backgroundColor: p.hairline, marginVertical: space.xs }} />;
 }
 
 /** One-of-N picker. Options are short words. */
@@ -271,16 +275,17 @@ export function Segmented<T extends string | number>({
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
             style={({ pressed }) => ({
-              paddingVertical: 8,
-              paddingHorizontal: 12,
-              borderRadius: 8,
+              minHeight: size.tap,
+              justifyContent: 'center',
+              paddingHorizontal: space.m - space.xs,
+              borderRadius: radius.m,
               borderWidth: 1,
               borderColor: on ? p.ink : p.hairline,
-              backgroundColor: on ? p.ink : 'transparent',
+              backgroundColor: on ? p.ink : p.lift,
               opacity: pressed ? 0.7 : 1,
             })}
           >
-            <Text style={[type.small, { color: on ? p.page : p.ink, fontWeight: '600' }]}>{o.label}</Text>
+            <Text style={[type.h2, { color: on ? p.onInk : p.ink }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -293,8 +298,8 @@ export function Meter({ value, max }: { value: number; max: number }) {
   const p = usePalette();
   const pct = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
   return (
-    <View style={{ height: 8, borderRadius: 4, backgroundColor: p.track, overflow: 'hidden' }}>
-      <View style={{ width: `${pct * 100}%`, height: 8, backgroundColor: p.bar }} />
+    <View style={{ height: size.segment, borderRadius: radius.segment, backgroundColor: p.track, overflow: 'hidden' }}>
+      <View style={{ width: `${pct * 100}%`, height: size.segment, backgroundColor: p.bar }} />
     </View>
   );
 }

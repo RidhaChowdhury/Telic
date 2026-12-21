@@ -43,7 +43,7 @@ export function IconButton({
   );
 }
 
-/** A setting that is on or off. The whole row is 44 points tall. */
+/** A setting that is on or off. The whole row is 48 points tall. */
 export function ToggleRow({
   label,
   detail,
@@ -58,7 +58,7 @@ export function ToggleRow({
   testID?: string;
 }) {
   return (
-    <XStack minHeight={size.tap} alignItems="center" gap="m">
+    <XStack minHeight={size.row} alignItems="center" gap="m">
       <YStack flex={1} gap={2}>
         <Text>{label}</Text>
         {detail ? (
@@ -118,7 +118,7 @@ export function Stepper({
     if (next === null && value !== null) setText(show(value));
     else if (next !== value) onChange(next);
   };
-  const side = large ? size.tap + space.s : size.tap;
+  const side = large ? size.control : size.tap;
   const button = (icon: LucideIcon, delta: number, name: string, id: string) => {
     const off = value !== null && (delta < 0 ? value <= min : value >= max);
     return (
@@ -131,10 +131,12 @@ export function Stepper({
         style={({ pressed }) => ({
           width: side,
           height: side,
-          borderRadius: radius.l,
+          borderRadius: radius.m,
+          borderWidth: 1,
+          borderColor: t.hairline?.val as string,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: t.track?.val as string,
+          backgroundColor: t.lift?.val as string,
           opacity: off ? 0.4 : pressed ? 0.6 : 1,
         })}
       >
@@ -149,9 +151,11 @@ export function Stepper({
     minHeight: side,
     textAlign: 'center' as const,
     color: t.ink?.val as string,
+    fontFamily: font.fontFamily,
     fontSize: font.fontSize,
     fontWeight: font.fontWeight,
-    fontVariant: ['tabular-nums' as const],
+    letterSpacing: font.letterSpacing,
+    fontVariant: font.fontVariant,
     padding: 0,
   };
   return (
@@ -208,7 +212,7 @@ export function Field({
 }) {
   const t = useTheme();
   return (
-    <XStack backgroundColor="card" borderRadius="l" alignItems="center" paddingLeft="m" minHeight={size.tap}>
+    <XStack backgroundColor="lift" borderWidth={1} borderColor="hairline" borderRadius="m" alignItems="center" paddingLeft="m" minHeight={size.tap}>
       {search ? <Icon icon={SearchIcon} color="muted" small /> : null}
       <TextInput
         value={value}
@@ -221,7 +225,16 @@ export function Field({
         returnKeyType={search ? 'search' : 'done'}
         onSubmitEditing={onSubmit}
         testID={testID}
-        style={{ flex: 1, minHeight: size.tap, paddingHorizontal: space.s, color: t.ink?.val as string, fontSize: type.body.fontSize }}
+        style={{
+          flex: 1,
+          minHeight: size.tap,
+          paddingHorizontal: space.s,
+          color: t.ink?.val as string,
+          fontFamily: type.body.fontFamily,
+          fontSize: type.body.fontSize,
+          fontWeight: type.body.fontWeight,
+          fontVariant: type.body.fontVariant,
+        }}
       />
       {search && value ? <IconButton icon={CloseIcon} label="Clear search" color="muted" onPress={() => onChangeText('')} /> : null}
     </XStack>
