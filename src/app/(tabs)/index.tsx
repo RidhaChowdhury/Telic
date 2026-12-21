@@ -2,13 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
 
-import { BASELINE_WINDOW_DAYS, median, MIN_BASELINE_DAYS } from '@/domain/baseline';
+import { MIN_BASELINE_DAYS, nightsIn } from '@/domain/baseline';
 import type { Focus } from '@/domain/context';
 import { formatClock, startOfDay } from '@/domain/dates';
 import { entryNutrients, type WorkoutKind } from '@/domain/log';
 import type { PlannedSession } from '@/domain/plan';
 import { answer, snooze } from '@/domain/questions';
-import type { DayKey, DayMetrics, RecoveryResult } from '@/domain/types';
+import { usualScore } from '@/domain/score';
 import { formatSeconds, ROUTINES, sessionMinutes } from '@/domain/workout';
 import { useHealth } from '@/state/HealthContext';
 import { useLog } from '@/state/LogContext';
@@ -32,37 +32,28 @@ function useMinuteClock(): Date {
 
 const pressed = ({ pressed }: { pressed: boolean }) => ({ opacity: pressed ? 0.6 : 1 });
 
-/** The middle score of recent days, once there are enough of them to call it usual. */
-function usualScore(results: readonly RecoveryResult[], today: DayKey): number | null {
-  const scores = results
-    .filter((r) => r.day < today && r.confidence !== 'calibrating')
-    .slice(-BASELINE_WINDOW_DAYS)
-    .flatMap((r) => (r.score === null ? [] : [r.score]));
-  return scores.length >= MIN_BASELINE_DAYS ? Math.round(median(scores)) : null;
-}
-
-/** Earlier days that count towards the baseline: HRV or resting heart rate, whichever has more. */
-function nightsIn(days: readonly DayMetrics[], today: DayKey): number {
-  const prior = days.filter((d) => d.day < today).slice(-BASELINE_WINDOW_DAYS);
-  return Math.max(prior.filter((d) => d.hrv !== null).length, prior.filter((d) => d.restingHr !== null).length);
-}
-
 function Recovery({ view, reading }: { view: TodayView; reading: boolean }) {
   const { days, results, directive } = useHealth();
   const { state } = useLog();
   const { plan, result } = view;
-  if (result && result.score !== null) {
+  const nights = nightsIn(days, view.today);
+  const learning = nights < MIN_BASELINE_DAYS;
+  if (!learning && result && result.score !== null) {
     // A skipped day can hold a Push day at moderate, so don't say to go hard over it.
     const heldBack = plan.band === 'push' && plan.note !== null && state.prefs.onSkippedWorkout === 'adjust';
     const usual = usualScore(results, view.today);
     return <ScoreBlock result={result} usual={usual} sentence={heldBack ? undefined : directive?.call} readings />;
   }
-  const nights = nightsIn(days, view.today);
   // The coach's line is about the latest day read, so only use it when that day is today.
-  const missing = [result && directive?.training, nights < MIN_BASELINE_DAYS ? `${nights} of ${MIN_BASELINE_DAYS} nights in.` : null];
+  // With a score held back for lack of history, it would be the band's advice, so leave it out.
+  const missing = [
+    result && result.score === null && directive?.training,
+    learning ? `${nights} of ${MIN_BASELINE_DAYS} nights in.` : null,
+  ];
   return (
     <ScoreBlock
-      result={result}
+      // A sleep-only score can exist this early; never colour the day from it.
+      result={result && { ...result, score: null, band: null }}
       sentence={reading ? 'Reading Apple Health' : 'No score yet'}
       detail={reading ? undefined : missing.filter(Boolean).join(' ')}
       readings
@@ -156,7 +147,6 @@ function DailyCall({ view, reading }: { view: TodayView; reading: boolean }) {
       </Row>
       <Column>
         <PlanRow lead="Session" text={plan.session.detail} />
-        {plan.reasons.length > 0 && <PlanRow text={plan.reasons.map((r) => r.label).join(' · ')} />}
         {plan.food && <PlanRow text={`${plan.food.reason}.`} />}
         {plan.note && <PlanRow text={plan.note} />}
         {directive?.lines.slice(0, 2).map((l) => <PlanRow key={l.id} text={l.text} />)}

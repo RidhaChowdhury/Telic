@@ -75,7 +75,7 @@ const CONFIDENCE_NOTE: Record<RecoveryResult['confidence'], string | null> = {
 function readingsOf({ hrv, restingHr, sleep }: RecoveryResult['components']) {
   const change = (c: ComponentResult) => {
     if (c.state !== 'ok' || c.value === null || c.baseline === null) return undefined;
-    const d = Math.round(c.value) - Math.round(c.baseline);
+    const d = Math.round(c.value - c.baseline);
     return `${d === 0 ? '±' : d < 0 ? '−' : '+'}${Math.abs(d)}`;
   };
   const out: { label: string; value: string; change?: string }[] = [];
@@ -118,29 +118,29 @@ export function ScoreBlock({
   const shown = readings && result ? readingsOf(result.components) : [];
   const body = (
     <>
-      <View
-        style={{ gap: space.s }}
-        accessible
-        accessibilityLabel={
-          score === null || band === null ? 'No recovery score' : `Recovery ${score} of 100, ${BAND_LABEL[band]}`
-        }
-      >
-        <Row justifyContent="space-between" alignItems="center" gap="s" minHeight={size.pill}>
-          <KitText variant="label" flexShrink={1}>
-            {usual === null ? 'Recovery' : `Recovery · usual ${usual}`}
-          </KitText>
-          {band && <BandPill band={band} label={BAND_LABEL[band]} />}
-        </Row>
-        <Row alignItems="center" gap="m">
+      <Row justifyContent="space-between" alignItems="center" gap="s" minHeight={size.pill}>
+        <KitText variant="label" flexShrink={1}>
+          {usual === null ? 'Recovery' : `Recovery · usual ${usual}`}
+        </KitText>
+        {band && <BandPill band={band} label={BAND_LABEL[band]} />}
+      </Row>
+      <Row alignItems="center" gap="m">
+        {/* Only the number is grouped, so the sentence beside it is still read. */}
+        <View
+          accessible
+          accessibilityLabel={
+            score === null || band === null ? 'No recovery score' : `Recovery ${score} of 100, ${BAND_LABEL[band]}`
+          }
+        >
           <KitText variant="hero">{score ?? '--'}</KitText>
-          {sentence ? (
-            <KitText variant="call" flex={1}>
-              {sentence}
-            </KitText>
-          ) : null}
-        </Row>
-        <RecoveryScale score={score} usual={usual} />
-      </View>
+        </View>
+        {sentence ? (
+          <KitText variant="call" flex={1}>
+            {sentence}
+          </KitText>
+        ) : null}
+      </Row>
+      <RecoveryScale score={score} usual={usual} />
       {note ? (
         <KitText variant="small" tone="muted">
           {note}
