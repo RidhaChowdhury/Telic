@@ -39,8 +39,8 @@ export const PickerRow = memo(function PickerRow({ exercise, detail, order, onPr
         paddingHorizontal: space.s,
         borderRadius: order !== null ? radius.m : 0,
         backgroundColor: order !== null ? p.tone : 'transparent',
-        borderBottomWidth: order !== null ? 0 : 1,
-        borderBottomColor: p.hairline,
+        borderBottomWidth: 1,
+        borderBottomColor: order !== null ? 'transparent' : p.hairline,
         opacity: pressed ? 0.6 : 1,
       })}
     >
