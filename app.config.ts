@@ -22,6 +22,10 @@ const config: ExpoConfig = {
     buildNumber: '1',
     // Sign in with Apple (onboarding and You). EAS adds the capability to the App ID on the next build.
     usesAppleSignIn: true,
+    entitlements: {
+      // Lets the rest alert break through a Focus. Local notifications only: no push.
+      'com.apple.developer.usernotifications.time-sensitive': true,
+    },
     infoPlist: {
       // No encryption beyond HTTPS: skips the export-compliance prompt on every TestFlight upload.
       ITSAppUsesNonExemptEncryption: false,
@@ -38,6 +42,14 @@ const config: ExpoConfig = {
     // Plays one short sound when a rest ends: no microphone, nothing in the background.
     ['expo-audio', { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false }],
     'expo-image',
+    // Rest alerts are local notifications: no push entitlement, no background modes.
+    [
+      'expo-notifications',
+      { enableRemoteNotifications: false, sounds: ['./assets/sounds/rest-over.wav'] },
+    ],
+    // The Lock Screen countdown and Dynamic Island. Adds NSSupportsLiveActivities and the widget
+    // extension with its default ids (<bundle id>.ExpoWidgetsTarget, group.<bundle id>).
+    ['expo-widgets', { enablePushNotifications: false, frequentUpdates: false }],
     'expo-sharing',
     [
       '@kingstinct/react-native-healthkit',
