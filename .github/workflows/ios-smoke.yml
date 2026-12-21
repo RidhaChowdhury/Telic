@@ -7,7 +7,7 @@ on:
   pull_request:
     paths-ignore: ['docs/**', '**/*.md', 'server/**']
   push:
-    branches: [cloud-builds]
+    branches: [main, cloud-builds, 'v1-slice-*']
     paths-ignore: ['docs/**', '**/*.md', 'server/**']
   workflow_dispatch:
 
@@ -17,6 +17,9 @@ concurrency:
 
 jobs:
   smoke:
+    # Tells the phone-build job whether this run compiled a new app.
+    outputs:
+      fresh: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
     runs-on: xcode-27 # Xcode 27.1, the same Xcode as Expo's sdk-58 build image
     timeout-minutes: 90
     env:
@@ -183,3 +186,84 @@ jobs:
             .maestro/screens/
             maestro-debug/
           retention-days: 14
+
+  # Only after every screen passed: build the installable iPhone preview on
+  # Expo, with no PC and no Apple login. Runs when this push compiled a new app
+  # (app code, packages or native config changed) on main or a v1-slice branch,
+  # or when started by hand. One-time setup it needs, done by the owner:
+  #   EXPO_TOKEN repository secret (expo.dev > Account settings > Access tokens)
+  #   App Store Connect team API key saved in the project's iOS credentials on
+  #   expo.dev, so EAS can repair the signing profile without an Apple login.
+  phone-build:
+    needs: smoke
+    if: >-
+      needs.smoke.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (needs.smoke.outputs.fresh == 'true' &&
+        (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/v1-slice-'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - name: Check for the Expo token
+        id: token
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::notice::EXPO_TOKEN is not set yet, so no phone build was started."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install packages
+        if: steps.token.outputs.ready == 'true'
+        run: npm ci
+
+      # Without a terminal, eas-cli asks for the Apple team when the signing
+      # profile needs repair. Read it from the project's stored credentials.
+      # Best effort: a valid profile needs neither value.
+      - name: Read the Apple team from Expo
+        if: steps.token.outputs.ready == 'true'
+        run: |
+          curl -s https://api.expo.dev/graphql \
+            -H "Authorization: Bearer $EXPO_TOKEN" -H 'Content-Type: application/json' \
+            -d '{"query":"{ app { byFullName(fullName: \"@ridhachowdhury/telic\") { iosAppCredentials { appleTeam { appleTeamIdentifier appleTeamType } } } } }"}' \
+            > team.json || true
+          python3 - <<'PY' || true
+          import json, os
+          try:
+              creds = json.load(open('team.json'))['data']['app']['byFullName']['iosAppCredentials']
+              team = next(c['appleTeam'] for c in creds if c.get('appleTeam'))
+              with open(os.environ['GITHUB_ENV'], 'a') as f:
+                  f.write(f"EXPO_APPLE_TEAM_ID={team['appleTeamIdentifier']}\n")
+                  if team.get('appleTeamType'):
+                      f.write(f"EXPO_APPLE_TEAM_TYPE={team['appleTeamType']}\n")
+              print('Apple team found in Expo credentials.')
+          except Exception as e:
+              print(f'Could not read the Apple team ({e!r}); building without it.')
+          PY
+
+      - name: Build the iPhone preview on Expo
+        if: steps.token.outputs.ready == 'true'
+        run: npx -y eas-cli@latest build --platform ios --profile preview --non-interactive --wait --json > build.json
+
+      - name: Print the install page
+        if: always() && steps.token.outputs.ready == 'true'
+        run: |
+          python3 - <<'PY' || cat build.json || true
+          import json
+          for b in json.load(open('build.json')):
+              print(f"status {b.get('status')}  commit {b.get('gitCommitHash')}")
+              print(f"install page https://expo.dev/accounts/ridhachowdhury/projects/telic/builds/{b['id']}")
+          PY

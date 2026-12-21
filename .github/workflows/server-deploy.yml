@@ -1,13 +1,13 @@
 # Deploys the Telic API (server/) to Cloudflare Workers + D1 on the free plan.
-# Needs two repository secrets, added once by the owner:
+# Needs one repository secret, added once by the owner:
 #   CLOUDFLARE_API_TOKEN   a token with Workers Scripts: Edit and D1: Edit
-#   CLOUDFLARE_ACCOUNT_ID  the account the Worker lives in
+# (cloud-builds is left out: its older server code would overwrite the live API.)
 # Without them the job says so and stops, so pushes never fail on it.
 name: Deploy API
 
 on:
   push:
-    branches: [main, cloud-builds, v1-slice-0]
+    branches: [main, 'v1-slice-*']
     paths: ['server/**', '.github/workflows/server-deploy.yml']
   workflow_dispatch:
 
@@ -20,7 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Not a secret: the account the Worker lives in.
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || '511e5729ede6eecda447d0da753234c7' }}
     steps:
       - uses: actions/checkout@v4
 

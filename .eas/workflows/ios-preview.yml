@@ -1,14 +1,12 @@
 # Builds an installable iOS preview (JS bundled in, no PC or Metro needed)
-# on Expo's servers whenever these branches are pushed. Install it from the
+# on Expo's servers when run by hand. Install it from the
 # build page on a registered iPhone. Run it by hand with:
 #   npx eas-cli@latest workflow:run .eas/workflows/ios-preview.yml
 name: iOS preview build
 
-on:
-  push:
-    branches:
-      - main
-      - cloud-builds
+# No push trigger: phone builds now start from GitHub Actions only after the
+# simulator screen test passes (.github/workflows/ios-smoke.yml, phone-build).
+# This file stays for a manual run.
 
 # A newer push to the same branch cancels the build still running for it.
 concurrency:
