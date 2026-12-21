@@ -1,6 +1,13 @@
-# Builds Telic for the iOS Simulator on a GitHub-hosted Mac, runs the Maestro
-# smoke flow, and uploads a screenshot of every main screen.
-# Free while the repo is public: GitHub-hosted runners cost nothing there.
+# Tests Telic on the iOS Simulator with Maestro, on GitHub-hosted Macs, and
+# uploads a screenshot of every main screen. Free while the repo is public.
+#
+#   js     builds the JavaScript and names the native half (Linux, ~2 min)
+#   shell  compiles the native half, only when that half changed
+#   walk   puts the two together and runs the flows, split over three Macs
+#   phone  after every flow passed, builds the installable app on Expo
+#
+# The app under test is the compiled shell with this commit's JavaScript put in.
+# The phone app is always compiled in full by Expo.
 name: iOS smoke test
 
 on:
@@ -10,85 +17,116 @@ on:
     branches: [main, cloud-builds, 'v1-slice-*']
     paths-ignore: ['docs/**', '**/*.md', 'server/**']
   workflow_dispatch:
+    inputs:
+      phone:
+        description: Build for the phone after the walk (Expo's free plan has 15 a month)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
 
 concurrency:
   group: ios-smoke-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CI: 1
+  EXPO_NO_TELEMETRY: 1
+  # Same backend as the phone builds (eas.json), so the walk exercises sync.
+  EXPO_PUBLIC_API_URL: https://telic-api.ridha-pulse.workers.dev
+
 jobs:
-  smoke:
-    # Tells the phone-build job which app this is and whether Expo already built it.
-    outputs:
-      hash: ${{ steps.inputs.outputs.hash }}
-      phone_built: ${{ steps.phone-built.outputs.cache-hit }}
-    runs-on: xcode-27 # Xcode 27.1, the same Xcode as Expo's sdk-58 build image
-    timeout-minutes: 90
+  js:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
-      CI: 1
-      EXPO_NO_TELEMETRY: 1
-      # Same backend as the phone builds (eas.json), so the walk exercises sync.
-      EXPO_PUBLIC_API_URL: https://telic-api.ridha-pulse.workers.dev
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      native: ${{ steps.native.outputs.key }}
+      shell_run: ${{ steps.native.outputs.run }}
+      app: ${{ steps.app.outputs.hash }}
+      phone_built: ${{ steps.app.outputs.built }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - name: Restore the exercise set
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/telic-repdb
+          key: repdb-${{ hashFiles('scripts/fetch-exercises.mjs') }}
+      - run: npm ci
 
-      - name: Start booting a simulator
+      - name: Check that every flow has a Mac
         run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name']=='iPhone 17'))")
-          echo "UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$UDID"
+          for f in .maestro/wk*.yml; do
+            name=$(basename "$f" .yml)
+            grep -qE "flows:.*\b$name\b" .github/workflows/ios-smoke.yml || { echo "::error::$name is not in the walk's list of flows"; exit 1; }
+          done
 
-      # The app is rebuilt only when app code, assets, packages or native
-      # config change. Flow-only changes reuse the last build. It is signed
-      # to run locally ("-"), which keeps the HealthKit entitlement, so Apple
-      # Health answers the app on the simulator as it does on a phone.
-      - name: Fingerprint the app inputs
-        id: inputs
-        run: echo "hash=$(git ls-files -s src assets scripts package-lock.json app.config.ts babel.config.js metro.config.js tsconfig.json | { cat; echo "$EXPO_PUBLIC_API_URL"; } | shasum -a 256 | cut -c1-40)" >> "$GITHUB_OUTPUT"
+      # Artifacts can be read from any branch; caches cannot.
+      - name: Find a compiled shell for this native half
+        id: native
+        run: |
+          key=$(bash scripts/ci/native-key.sh)
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=shell-$key&per_page=30" -q '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id // empty')
+          echo "key=$key" >> "$GITHUB_OUTPUT"; echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Native half $key: ${run:+reusing the shell from run $run}${run:-will be compiled}"
 
-      - name: Restore the simulator build
-        id: app-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: app-build/Telic.app
-          key: app-signed-${{ steps.inputs.outputs.hash }}
-
-      # The phone-build job leaves this marker after a finished build, so an app
-      # whose first walk failed on a test bug still gets its phone build later.
       - name: Look for a finished phone build of this app
-        id: phone-built
-        uses: actions/cache/restore@v4
+        id: app
+        run: |
+          hash=$({ git ls-files -s src assets scripts/fetch-exercises.mjs package-lock.json app.config.ts babel.config.js metro.config.js tsconfig.json eas.json; echo "$EXPO_PUBLIC_API_URL"; } | shasum -a 256 | cut -c1-40)
+          built=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=phone-build-$hash&per_page=1" -q '.total_count > 0')
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"; echo "built=$built" >> "$GITHUB_OUTPUT"
+
+      - name: Build the JavaScript
+        run: bash scripts/ci/bundle.sh
+
+      # A cache, not an artifact: this repo is public, so anyone could download an
+      # artifact, and the exercise pictures may not be republished.
+      - uses: actions/cache/save@v4
         with:
-          path: phone-build.txt
-          key: phone-build-${{ steps.inputs.outputs.hash }}-${{ hashFiles('eas.json') }}
-          lookup-only: true
+          path: js-half
+          key: js-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - name: Install packages
-        if: steps.app-cache.outputs.cache-hit != 'true'
-        run: npm ci
-
+  shell:
+    needs: js
+    if: needs.js.outputs.shell_run == ''
+    runs-on: xcode-27 # Xcode 27.1, the same Xcode as Expo's sdk-58 build image
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - name: Generate the iOS project
-        if: steps.app-cache.outputs.cache-hit != 'true'
         run: npx expo prebuild --platform ios --no-install
-
       - name: Restore CocoaPods
-        if: steps.app-cache.outputs.cache-hit != 'true'
-        uses: actions/cache@v4 # saved at the end of a passing run
+        id: pods
+        uses: actions/cache/restore@v4
         with:
           path: ios/Pods
           key: pods-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.config.ts') }}
-
       - name: Install CocoaPods
-        if: steps.app-cache.outputs.cache-hit != 'true'
         working-directory: ios
         run: pod install
+      - name: Save CocoaPods
+        if: steps.pods.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ios/Pods
+          key: ${{ steps.pods.outputs.cache-primary-key }}
 
-      - name: Build for the simulator
-        if: steps.app-cache.outputs.cache-hit != 'true'
+      # No simulator is booted here: on a 3-core Mac it takes the cores Xcode needs.
+      # Signed to run locally ("-"), which keeps the HealthKit entitlement.
+      - name: Compile for the simulator
         run: |
           set -o pipefail
           xcodebuild \
@@ -98,34 +136,79 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath ios/build \
+            -showBuildTimingSummary \
             ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM= \
             PROVISIONING_PROFILE_SPECIFIER= \
             COMPILER_INDEX_STORE_ENABLE=NO \
-            build | tail -n 50
-          mkdir -p app-build
-          cp -R ios/build/Build/Products/Release-iphonesimulator/Telic.app app-build/
+            DEBUG_INFORMATION_FORMAT=dwarf \
+            build > xcodebuild.log 2>&1 || { grep -E 'error:|FAILED' xcodebuild.log | head -40; tail -n 60 xcodebuild.log; exit 1; }
+          sed -n '/Build Timing Summary/,$p' xcodebuild.log
 
-      # Saved right away, so a failing test run does not throw the build away.
-      - name: Save the simulator build
-        if: steps.app-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: app-build/Telic.app
-          key: ${{ steps.app-cache.outputs.cache-primary-key }}
-
-      - name: Install Telic on the simulator
+      # The pictures and the JavaScript stay out of the shell: see the note on js-half above.
+      - name: Pack the shell
         run: |
-          xcrun simctl bootstatus "$UDID" -b
-          echo "Entitlements in the app being installed:"
-          codesign -d --entitlements - app-build/Telic.app 2>&1 | tail -n 20 || true
-          # A cached build installed right after boot never gets Apple's Health
-          # sheet; a fresh build (installed ~30 min after boot) does. Give the
-          # simulator's Health service time to start before installing.
-          if [ "${{ steps.app-cache.outputs.cache-hit }}" = "true" ]; then sleep 240; fi
-          xcrun simctl install "$UDID" app-build/Telic.app
+          app=ios/build/Build/Products/Release-iphonesimulator/Telic.app
+          mkdir shell
+          (cd "$app" && find . -type f -not -path '*/_CodeSignature/*' -exec shasum -a 256 {} + | sort -k2) > shell/files.txt
+          echo "$GITHUB_SHA" > shell/same-commit
+          rm -rf "$app/assets" "$app/main.jsbundle"
+          tar -czf shell/shell.tgz -C "$(dirname "$app")" Telic.app
+          ls -la shell
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shell-${{ needs.js.outputs.native }}
+          path: shell
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          retention-days: 14
+
+  walk:
+    needs: [js, shell]
+    if: ${{ !cancelled() && needs.js.result == 'success' && (needs.shell.result == 'success' || needs.shell.result == 'skipped') }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false # one run shows everything that needs fixing
+      matrix:
+        include:
+          - part: start
+            flows: wk1-start wk1-program wk1-import wk7-routines
+          - part: workout
+            flows: wk2-workout wk2-lockscreen wk6-rest
+          - part: history
+            flows: wk3-picker wk4-history wk5-summary wk8-settings
+            offline: true
+    name: walk (${{ matrix.part }})
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start booting a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name']=='iPhone 17'))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          echo "BOOTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: js-half
+          key: js-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: shell-${{ needs.js.outputs.native }}
+          path: shell
+          run-id: ${{ needs.js.outputs.shell_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Put the app together
+        run: bash scripts/ci/assemble.sh
 
       - name: Restore Maestro
         id: maestro-cache
@@ -148,8 +231,17 @@ jobs:
       - name: Add Maestro to the path
         run: echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
+      # Apple's Health sheet never comes up on a simulator that has only just
+      # booted, so give its Health service four minutes from boot.
+      - name: Install Telic on the simulator
+        run: |
+          xcrun simctl bootstatus "$UDID" -b
+          left=$(( BOOTED_AT + 240 - $(date +%s) )); [ "$left" -gt 0 ] && sleep "$left"
+          xcrun simctl install "$UDID" app-build/Telic.app
+
       # First, because it goes through onboarding; every other flow starts after it.
       - name: Run the smoke flow
+        id: main
         run: maestro --device "$UDID" test .maestro/smoke.yml --debug-output maestro-debug
 
       # "On My iPhone" in Files is a folder on the simulator's disk.
@@ -166,23 +258,21 @@ jobs:
           done
           echo "::error::Couldn't find the simulator's Files folder"; exit 1
 
-      # One flow per lifting screen. All of them run even if one fails, so a
-      # single walk shows everything that needs fixing.
+      # All of this Mac's flows run even if one fails.
       - name: Run the lifting flows
         run: |
           failed=""
-          for f in .maestro/wk*.yml; do
-            [ -e "$f" ] || continue
-            echo "::group::$f"
-            maestro --device "$UDID" test "$f" --debug-output "maestro-debug/$(basename "$f" .yml)" || failed="$failed $(basename "$f" .yml)"
+          for name in ${{ matrix.flows }}; do
+            echo "::group::$name"
+            maestro --device "$UDID" test ".maestro/$name.yml" --debug-output "maestro-debug/$name" || failed="$failed $name"
             echo "::endgroup::"
           done
           if [ -n "$failed" ]; then echo "::error::Failed flows:$failed"; exit 1; fi
-          echo "All lifting flows passed."
 
       # Maestro can't switch on airplane mode, so the Mac stops answering for the
       # Telic server instead: a whole workout must still log, then back up.
       - name: Log a workout with the server unreachable, then back it up
+        if: ${{ !cancelled() && matrix.offline && steps.main.outcome == 'success' }}
         run: |
           host=$(echo "$EXPO_PUBLIC_API_URL" | sed -E 's#https?://([^/]+).*#\1#')
           printf '127.0.0.1 %s\n::1 %s\n' "$host" "$host" | sudo tee -a /etc/hosts
@@ -219,21 +309,11 @@ jobs:
           print('\n'.join(out))
           PY
 
-      - name: Print small screenshots to the log (temporary, for review)
-        if: always()
-        run: |
-          # Maestro saves screenshots under maestro-debug in folders with spaces in their names.
-          find screens maestro-debug -type f -name '*.png' -print0 2>/dev/null | while IFS= read -r -d '' f; do
-            b=$(basename "$f" .png)
-            sips -Z 640 -s format jpeg -s formatOptions 50 "$f" --out "/tmp/$b.jpg" >/dev/null || continue
-            echo "SCREEN-BEGIN $b"; base64 -i "/tmp/$b.jpg"; echo "SCREEN-END"
-          done
-
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-smoke-screens
+          name: screens-${{ matrix.part }}
           include-hidden-files: true
           path: |
             screens/
@@ -249,11 +329,11 @@ jobs:
   #   App Store Connect team API key saved in the project's iOS credentials on
   #   expo.dev, so EAS can repair the signing profile without an Apple login.
   phone-build:
-    needs: smoke
+    needs: [js, walk]
     if: >-
-      needs.smoke.result == 'success' &&
-      (github.event_name == 'workflow_dispatch' ||
-       (needs.smoke.outputs.phone_built != 'true' &&
+      !cancelled() && needs.js.result == 'success' && needs.walk.result == 'success' &&
+      (inputs.phone ||
+       (needs.js.outputs.phone_built != 'true' && github.event_name == 'push' &&
         (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/v1-slice-'))))
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -312,17 +392,14 @@ jobs:
         if: steps.token.outputs.ready == 'true'
         run: npx -y eas-cli@latest build --platform ios --profile preview --non-interactive --wait --json > build.json
 
+      # An artifact, so every branch can see that this app already has a phone build.
       - name: Mark this app as built
         if: steps.token.outputs.ready == 'true'
-        run: cp build.json phone-build.txt
-
-      - name: Save the marker
-        if: steps.token.outputs.ready == 'true'
-        continue-on-error: true # already saved when a build is started by hand
-        uses: actions/cache/save@v4
+        uses: actions/upload-artifact@v4
         with:
-          path: phone-build.txt
-          key: phone-build-${{ needs.smoke.outputs.hash }}-${{ hashFiles('eas.json') }}
+          name: phone-build-${{ needs.js.outputs.app }}
+          path: build.json
+          retention-days: 90
 
       - name: Print the install page
         if: always() && steps.token.outputs.ready == 'true'

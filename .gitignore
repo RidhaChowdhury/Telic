@@ -48,3 +48,6 @@ maestro-debug/
 /assets/exercises/
 # Workout exports are personal data
 /private/
+
+# CI: the JavaScript half of the simulator app
+/js-half/
