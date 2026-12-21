@@ -4,21 +4,27 @@
  * rewriting this folder, not the app. Every value comes from tokens.ts.
  */
 import type { LucideIcon } from 'lucide-react-native';
-import type { ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet } from 'react-native';
+import { useContext, type ReactNode } from 'react';
+import { Platform, Pressable } from 'react-native';
 import { styled, Text as TText, useTheme, View, XStack, YStack, type TextProps } from 'tamagui';
 
-import { size, type } from '../tokens';
-import { px, TEXT, type TextVariant } from './text';
+import type { Band } from '@/domain/types';
+
+import { radius, size, space } from '../tokens';
 import { ChevronRight } from './icons';
+import { OnBandBlock } from './onBandBlock';
+import { TEXT, type TextVariant } from './text';
 
 export { TamaguiProvider } from 'tamagui';
 export { XStack as Row, YStack as Column };
 export * from './icons';
 export { Field, IconButton, Stepper, ToggleRow } from './controls';
+export { useFontsReady } from './fonts';
+export { BandBlock, ProgressSegments, Reading, RecoveryScale, StatTile } from './parts';
 
+/** The default block: a flat tonal panel, no border, no shadow. */
 export const Card = styled(YStack, {
-  backgroundColor: 'card',
+  backgroundColor: 'tone',
   borderRadius: 'card',
   padding: 'm',
   gap: 's',
@@ -26,21 +32,24 @@ export const Card = styled(YStack, {
 
 export const Section = styled(YStack, { gap: 's' });
 
-
-
 export { TEXT, type TextVariant };
 
-/** Text in one of the type styles from tokens.ts. Labels default to muted. */
+/**
+ * Text in one of the type styles from tokens.ts. Ink unless told otherwise; `meta`
+ * defaults to muted. On a BandBlock everything is ink, because muted is too faint there.
+ */
 export function Text({
   variant = 'body',
   tone,
   ...rest
-}: Omit<TextProps, 'color'> & { variant?: TextVariant; tone?: 'ink' | 'muted' }) {
-  const color = tone ?? (variant === 'label' ? 'muted' : 'ink');
+}: Omit<TextProps, 'color'> & { variant?: TextVariant; tone?: 'ink' | 'muted' | 'onInk' | 'onBand' }) {
+  const onBandBlock = useContext(OnBandBlock);
+  const wanted = tone ?? (variant === 'meta' ? 'muted' : 'ink');
+  const color = onBandBlock && wanted === 'muted' ? 'ink' : wanted;
   return <TText fontFamily="body" color={color} {...TEXT[variant]} {...rest} />;
 }
 
-export const Hairline = styled(View, { height: StyleSheet.hairlineWidth, backgroundColor: 'hairline' });
+export const Hairline = styled(View, { height: 1, backgroundColor: 'hairline' });
 
 /** Section or card heading: small, semibold, sentence case. */
 export function Label({ children }: { children: ReactNode }) {
@@ -53,7 +62,7 @@ export function Label({ children }: { children: ReactNode }) {
 }
 
 export type IconComponent = LucideIcon;
-type ThemeColor = 'ink' | 'muted' | 'page' | 'push' | 'maintain' | 'recover';
+type ThemeColor = 'ink' | 'muted' | 'page' | 'onInk' | 'push' | 'maintain' | 'recover';
 
 /** A Lucide icon in a theme colour. Decorative unless given a label. */
 export function Icon({
@@ -80,22 +89,27 @@ export function Icon({
 
 /**
  * One tappable row in a grouped list: icon, label, optional detail and value,
- * and a chevron when it opens another screen. At least 44 points tall.
+ * and a chevron when it opens another screen. `lead` is a short muted key in a
+ * fixed column ("Run"), `note` a muted line at the end.
  */
 export function ListRow({
   icon,
+  lead,
   label,
   detail,
   value,
+  note,
   onPress,
   chevron,
   last,
   trailing,
 }: {
   icon?: LucideIcon;
+  lead?: string;
   label: string;
   detail?: string;
   value?: string;
+  note?: string;
   onPress?: () => void;
   chevron?: boolean;
   last?: boolean;
@@ -103,23 +117,33 @@ export function ListRow({
 }) {
   const body = (
     <XStack
-      minHeight={size.tap}
+      minHeight={size.row}
       alignItems="center"
-      gap="m"
+      gap={lead ? 'gap' : 'm'}
       paddingVertical="s"
-      borderBottomWidth={last ? 0 : StyleSheet.hairlineWidth}
+      borderBottomWidth={last ? 0 : 1}
       borderBottomColor="hairline"
     >
       {icon && <Icon icon={icon} color="muted" />}
+      {lead ? (
+        <Text variant="meta" minWidth={size.rowKey}>
+          {lead}
+        </Text>
+      ) : null}
       <YStack flex={1} gap={2}>
-        <Text>{label}</Text>
+        <Text textAlign="left">{label}</Text>
         {detail ? (
-          <Text variant="small" tone="muted">
+          <Text variant="small" tone="muted" textAlign="left">
             {detail}
           </Text>
         ) : null}
       </YStack>
       {value ? <Text variant="strong">{value}</Text> : null}
+      {note ? (
+        <Text variant="caption" tone="muted">
+          {note}
+        </Text>
+      ) : null}
       {trailing}
       {chevron && <Icon icon={ChevronRight} color="muted" small />}
     </XStack>
@@ -153,7 +177,12 @@ export function PageTitle({ title, eyebrow }: { title: string; eyebrow?: string 
   );
 }
 
-/** Full-width button. Primary is ink on paper; secondary is an outline. At least 44 points tall. */
+/**
+ * Full-width button. `primary` is an ink fill, with an optional small `note` on
+ * the right ("Bench first"). `secondary` is an ink outline, for the page.
+ * `quiet` is the secondary button for a tone block. `compact` makes a primary
+ * the height of the others, for two buttons side by side.
+ */
 export function Button({
   title,
   onPress,
@@ -161,16 +190,23 @@ export function Button({
   disabled,
   testID,
   icon,
+  note,
+  compact,
 }: {
   title: string;
   onPress: () => void;
-  kind?: 'primary' | 'secondary';
+  kind?: 'primary' | 'secondary' | 'quiet';
   disabled?: boolean;
   testID?: string;
   icon?: LucideIcon;
+  note?: string;
+  compact?: boolean;
 }) {
   const t = useTheme();
   const primary = kind === 'primary';
+  const tall = primary && !compact;
+  const tone = primary ? 'onInk' : 'ink';
+  const fill = { primary: t.ink?.val as string, secondary: 'transparent', quiet: t.lift?.val as string }[kind];
   return (
     <Pressable
       onPress={onPress}
@@ -178,37 +214,38 @@ export function Button({
       testID={testID}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
-      accessibilityLabel={title}
+      accessibilityLabel={note ? `${title}. ${note}` : title}
       style={({ pressed }) => ({
-        minHeight: size.tap + 4,
-        paddingHorizontal: 16,
-        borderRadius: 12,
+        minHeight: tall ? size.button : size.tap,
+        paddingHorizontal: space.m,
+        paddingVertical: space.s,
+        borderRadius: tall ? radius.l : radius.m,
         flexDirection: 'row',
-        gap: 8,
+        gap: space.s,
         alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: primary ? (t.ink?.val as string) : 'transparent',
-        borderWidth: primary ? 0 : 1.5,
-        borderColor: t.hairline?.val as string,
+        justifyContent: note ? 'space-between' : 'center',
+        backgroundColor: fill,
+        borderWidth: primary ? 0 : 1,
+        borderColor: (kind === 'quiet' ? t.hairline?.val : t.ink?.val) as string,
         opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
       })}
     >
-      {icon ? <Icon icon={icon} color={primary ? 'page' : 'ink'} small /> : null}
-      <TText
-        fontFamily="body"
-        fontSize={type.bodyStrong.fontSize}
-        lineHeight={px(type.bodyStrong.lineHeight)}
-        fontWeight="600"
-        letterSpacing={0}
-        color={primary ? 'page' : 'ink'}
-      >
-        {title}
-      </TText>
+      <XStack gap="s" alignItems="center" flexShrink={1}>
+        {icon ? <Icon icon={icon} color={tone} small /> : null}
+        <Text variant="strong" tone={tone} flexShrink={1}>
+          {title}
+        </Text>
+      </XStack>
+      {note ? (
+        <Text variant="small" tone={tone}>
+          {note}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
 
-/** iOS-style segmented control. Each segment is its own button for VoiceOver and tests. */
+/** One of a few. Each segment is its own button for VoiceOver and tests. */
 export function Segmented<T extends string>({
   options,
   value,
@@ -222,7 +259,7 @@ export function Segmented<T extends string>({
 }) {
   const t = useTheme();
   return (
-    <XStack backgroundColor="track" borderRadius="m" padding={2} testID={testID}>
+    <XStack backgroundColor="tone" borderWidth={1} borderColor="hairline" borderRadius="m" testID={testID}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -234,23 +271,16 @@ export function Segmented<T extends string>({
             accessibilityLabel={o.label}
             style={{
               flex: 1,
-              minHeight: size.tap - 6,
+              minHeight: size.tap,
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: 8,
-              backgroundColor: on ? (t.card?.val as string) : 'transparent',
+              borderRadius: radius.m - 1,
+              backgroundColor: on ? (t.ink?.val as string) : 'transparent',
             }}
           >
-            <TText
-              fontFamily="body"
-              fontSize={type.small.fontSize + 1}
-              lineHeight={px(type.small.lineHeight)}
-              fontWeight="600"
-              letterSpacing={0}
-              color={on ? 'ink' : 'muted'}
-            >
+            <Text variant="label" tone={on ? 'onInk' : 'muted'}>
               {o.label}
-            </TText>
+            </Text>
           </Pressable>
         );
       })}
@@ -259,12 +289,12 @@ export function Segmented<T extends string>({
 }
 
 /** The band as a filled pill with its name: colour never appears without the word. */
-export function BandPill({ band, label }: { band: 'push' | 'maintain' | 'recover'; label: string }) {
+export function BandPill({ band, label }: { band: Band; label: string }) {
   return (
-    <View backgroundColor={band} borderRadius="pill" paddingHorizontal={10} paddingVertical={3}>
-      <TText fontFamily="body" fontSize={12} lineHeight={px(16)} fontWeight="700" letterSpacing={0} color="page">
+    <View backgroundColor={band} borderRadius="pill" minHeight={size.pill} paddingHorizontal="gap" justifyContent="center">
+      <Text variant="label" tone="onBand">
         {label}
-      </TText>
+      </Text>
     </View>
   );
 }

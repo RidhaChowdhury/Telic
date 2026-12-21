@@ -1,13 +1,13 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 
 import { HealthProvider } from '@/state/HealthContext';
 import { LogProvider } from '@/state/LogContext';
 import { WorkoutEffects } from '@/state/WorkoutEffects';
-import { TamaguiProvider } from '@/ui/kit';
+import { TamaguiProvider, useFontsReady } from '@/ui/kit';
 import { config } from '@/ui/tamagui.config';
-import { usePalette } from '@/ui/theme';
+import { type, usePalette } from '@/ui/theme';
 
 function RootStack() {
   const p = usePalette();
@@ -16,6 +16,8 @@ function RootStack() {
       screenOptions={{
         headerStyle: { backgroundColor: p.page },
         headerTintColor: p.ink,
+        headerTitleStyle: { fontFamily: type.bodyStrong.fontFamily, fontWeight: type.bodyStrong.fontWeight },
+        headerBackTitleStyle: { fontFamily: type.body.fontFamily },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: p.page },
         headerBackTitle: 'Back',
@@ -56,6 +58,10 @@ function RootStack() {
 
 export default function RootLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const p = usePalette();
+  const fontsReady = useFontsReady();
+  // Plain paper for the moment the fonts take, so text never appears in one typeface and jumps to another.
+  if (!fontsReady) return <View style={{ flex: 1, backgroundColor: p.page }} />;
   return (
     <TamaguiProvider config={config} defaultTheme={scheme}>
       <HealthProvider>

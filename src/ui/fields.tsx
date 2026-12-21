@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 
-import { space, type, usePalette } from './theme';
+import { radius, size, space, type, usePalette } from './theme';
 
 /**
  * Number input that keeps its own text while editing and commits on blur or
@@ -57,11 +57,12 @@ export function NumberField({
             color: p.ink,
             borderWidth: 1,
             borderColor: p.hairline,
-            borderRadius: 8,
-            paddingVertical: 6,
-            paddingHorizontal: 8,
+            borderRadius: radius.m,
+            backgroundColor: p.lift,
+            minHeight: size.tap,
+            paddingVertical: space.s,
+            paddingHorizontal: space.gap,
             textAlign: 'right',
-            fontVariant: ['tabular-nums'],
           },
         ]}
       />
@@ -96,7 +97,7 @@ export function TextField({
       autoCorrect={false}
       style={[
         type.body,
-        { color: p.ink, borderWidth: 1, borderColor: p.hairline, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: p.card },
+        { color: p.ink, borderWidth: 1, borderColor: p.hairline, borderRadius: radius.m, minHeight: size.tap, paddingVertical: space.gap, paddingHorizontal: space.m - space.xs, backgroundColor: p.lift },
       ]}
     />
   );

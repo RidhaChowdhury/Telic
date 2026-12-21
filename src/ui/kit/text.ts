@@ -7,35 +7,29 @@ import { type } from '../tokens';
  */
 export const px = (points: number) => `${points}px` as const;
 
+/** A type role as Tamagui style props. The family comes from `fontFamily="body"`. */
+const role = <T extends (typeof type)[keyof typeof type]>(t: T) => ({
+  fontSize: t.fontSize as T['fontSize'],
+  lineHeight: px(t.lineHeight),
+  fontWeight: t.fontWeight as T['fontWeight'],
+  letterSpacing: t.letterSpacing as T['letterSpacing'],
+  fontVariant: t.fontVariant,
+});
+
 /** Every variant states its line height and letter spacing, so nothing falls back to font-token defaults. */
 export const TEXT = {
-  largeTitle: {
-    fontSize: type.largeTitle.fontSize,
-    lineHeight: px(type.largeTitle.lineHeight),
-    fontWeight: type.largeTitle.fontWeight,
-    letterSpacing: type.largeTitle.letterSpacing,
-  },
-  title: {
-    fontSize: type.title.fontSize,
-    lineHeight: px(type.title.lineHeight),
-    fontWeight: type.title.fontWeight,
-    letterSpacing: type.title.letterSpacing,
-  },
-  label: { fontSize: type.h2.fontSize, lineHeight: px(type.h2.lineHeight), fontWeight: type.h2.fontWeight, letterSpacing: 0 },
-  body: { fontSize: type.body.fontSize, lineHeight: px(type.body.lineHeight), letterSpacing: 0 },
-  strong: {
-    fontSize: type.bodyStrong.fontSize,
-    lineHeight: px(type.bodyStrong.lineHeight),
-    fontWeight: type.bodyStrong.fontWeight,
-    letterSpacing: 0,
-  },
-  small: { fontSize: type.small.fontSize, lineHeight: px(type.small.lineHeight), letterSpacing: 0 },
-  value: {
-    fontSize: type.value.fontSize,
-    lineHeight: px(type.value.lineHeight),
-    fontWeight: type.value.fontWeight,
-    letterSpacing: 0,
-  },
-} as const;
+  hero: role(type.hero),
+  largeTitle: role(type.largeTitle),
+  title: role(type.title),
+  call: role(type.call),
+  tileValue: role(type.tileValue),
+  value: role(type.value),
+  body: role(type.body),
+  strong: role(type.bodyStrong),
+  label: role(type.h2),
+  small: role(type.small),
+  meta: role(type.meta),
+  caption: role(type.caption),
+};
 
 export type TextVariant = keyof typeof TEXT;

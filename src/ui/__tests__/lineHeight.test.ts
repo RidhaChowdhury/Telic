@@ -6,6 +6,11 @@ import { type } from '../tokens';
 const { resolveTextMetrics } = require(require('path').join(__dirname, '../../../node_modules/@tamagui/web/dist/cjs/helpers/nativeTextMetrics.native.js'));
 
 const expected: Record<keyof typeof TEXT, number> = {
+  hero: type.hero.lineHeight,
+  call: type.call.lineHeight,
+  tileValue: type.tileValue.lineHeight,
+  meta: type.meta.lineHeight,
+  caption: type.caption.lineHeight,
   largeTitle: type.largeTitle.lineHeight,
   title: type.title.lineHeight,
   label: type.h2.lineHeight,
