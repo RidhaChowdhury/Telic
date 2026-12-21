@@ -31,7 +31,7 @@ export function BlockPanel({ program, routines, onChange }: { program: Program; 
   return (
     <Card testID="program-block">
       <Label>Block</Label>
-      <Column gap={2}>
+      <Column gap="xs">
         <Text variant="largeTitle" testID="program-block-week">{`Week ${block.week} of ${block.weeks}`}</Text>
         {phase === 'deload' ? (
           <Text tone="muted">Deload: half the sets at 90%</Text>
@@ -52,9 +52,9 @@ export function BlockPanel({ program, routines, onChange }: { program: Program; 
         <Column gap="xs">
           <Text variant="strong">Planned sets by week</Text>
           {sessions.map(({ i, r }) => (
-            <Column key={i} gap={2} testID={`program-sets-${i}`}>
+            <Column key={i} gap="xs">
               <Text>{r.name}</Text>
-              <Text variant="small" tone="muted">
+              <Text variant="small" tone="muted" testID={`program-sets-${i}`}>
                 {weekTotals(
                   r.exercises.map((e) => e.sets),
                   block.weeks,

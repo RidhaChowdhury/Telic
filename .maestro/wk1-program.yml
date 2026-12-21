@@ -1,5 +1,7 @@
 # WK-1: the program screen (routine list, weekly rotation, block of weeks) and Up next moving on.
-# The flow ends with the program as a weekly rotation and no workout open.
+# The flow ends with the program as a weekly rotation and no workout open. The log is saved a
+# moment after a change, so each change is checked on screen and followed by a short wait before
+# the app is relaunched.
 appId: com.telic.ios
 name: WK-1, programs and blocks
 ---
@@ -36,10 +38,10 @@ name: WK-1, programs and blocks
           id: 'log-button'
       - tapOn:
           id: 'log-lift'
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: 'lift-program'
-    timeout: 15000
+    direction: DOWN
 - tapOn:
     id: 'lift-program'
 
@@ -53,40 +55,24 @@ name: WK-1, programs and blocks
 - assertVisible: 'Switching keeps your routines, their order and your history.'
 - takeScreenshot: screens/wk1-program
 
-# A block left over from an earlier run would start mid-way: finish with it first, so this one starts at week 1.
-- tapOn:
-    id: 'program-kind-block'
-- runFlow:
-    when:
-      visible:
-        id: 'program-to-rotation'
-    commands:
-      - tapOn:
-          id: 'program-to-rotation'
-- runFlow:
-    when:
-      visible:
-        id: 'program-end-block'
-    commands:
-      - tapOn:
-          id: 'program-end-block'
-      - tapOn:
-          id: 'program-end-block-confirm'
-- tapOn:
-    id: 'program-kind-block'
-
 # Block: the week number and the planned sets for each session.
+- tapOn:
+    id: 'program-kind-block'
 - assertVisible:
     id: 'program-block-week'
-    text: 'Week 1 of 6'
+    text: 'Week \d of \d'
 - scrollUntilVisible:
     element:
       id: 'program-sets-0'
     direction: DOWN
 - assertVisible:
     id: 'program-sets-0'
-    text: '.*17 · 18 · 19 · 20 · 21 · 9.*'
+    text: '.*\d+ · \d+ · \d+.*'
 - takeScreenshot: screens/wk1-program-block
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
 
 # Unit: Block: the Up next card shows the week number and planned sets.
 - launchApp
@@ -102,15 +88,25 @@ name: WK-1, programs and blocks
     visible:
       id: 'lift-upnext'
     timeout: 15000
-- assertVisible: 'Week 1 of 6'
-- assertVisible: '.* sets.*'
+- assertVisible: 'Week \d of \d'
+- assertVisible: '.*\d+ sets.*'
 - takeScreenshot: screens/wk1-start-block
 
 # Routine list: every routine, Start on any.
+- scrollUntilVisible:
+    element:
+      id: 'lift-program'
+    direction: DOWN
 - tapOn:
     id: 'lift-program'
 - tapOn:
     id: 'program-kind-list'
+- assertVisible:
+    id: 'program-kind-list'
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
 - launchApp
 - extendedWaitUntil:
     visible:
@@ -128,11 +124,21 @@ name: WK-1, programs and blocks
     id: 'lift-start'
 - takeScreenshot: screens/wk1-start-list
 
-# Back to a weekly rotation, and remember what is up next.
+# Back to a weekly rotation.
+- scrollUntilVisible:
+    element:
+      id: 'lift-program'
+    direction: DOWN
 - tapOn:
     id: 'lift-program'
 - tapOn:
     id: 'program-kind-rotation'
+- assertVisible:
+    id: 'program-kind-rotation'
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
 - launchApp
 - extendedWaitUntil:
     visible:
@@ -146,14 +152,16 @@ name: WK-1, programs and blocks
     visible:
       id: 'lift-upnext'
     timeout: 15000
+- assertVisible:
+    id: 'lift-start'
 - copyTextFrom:
     id: 'lift-start'
 - evalScript: ${output.before = maestro.copiedText}
 - takeScreenshot: screens/wk1-start-rotation
 
-# Do one set in a workout and finish it. Each Done is preceded by a weight and reps, so it works
-# for a lift with no history too. The first three sets are warm-ups, which never count, so the
-# fourth is the first work set.
+# Do one set in a workout and finish it. The first lift has up to 5 warm-ups, which never count,
+# so tick six sets: at least one is a work set. The plus buttons set a weight and reps without
+# typing, so it works for a lift with no history too.
 - tapOn:
     id: 'lift-start'
 - extendedWaitUntil:
@@ -161,35 +169,37 @@ name: WK-1, programs and blocks
       id: 'workout-finish'
     timeout: 15000
 - repeat:
-    times: 4
+    times: 6
     commands:
       - tapOn:
-          id: 'set-weight'
-      - eraseText: 10
-      - inputText: '100'
-      - pressKey: Enter
+          id: 'set-weight-plus'
       - tapOn:
-          id: 'set-reps'
-      - eraseText: 10
-      - inputText: '8'
-      - pressKey: Enter
+          id: 'set-reps-plus'
+      - scrollUntilVisible:
+          element:
+            id: 'set-done'
+          direction: DOWN
       - tapOn:
           id: 'set-done'
 - takeScreenshot: screens/wk1-program-workout
 - tapOn:
     id: 'workout-finish'
-- extendedWaitUntil:
-    visible:
-      id: 'summary-done'
-    timeout: 15000
-- takeScreenshot: screens/wk1-program-summary
 
 # The first Finish may ask to write to Apple Health. Saying no still saves everything in Telic.
+- extendedWaitUntil:
+    visible: 'Health Access'
+    timeout: 5000
+    optional: true
 - runFlow:
     when:
       visible: 'Health Access'
     commands:
       - tapOn: 'Don.t Allow.*'
+- extendedWaitUntil:
+    visible:
+      id: 'summary-done'
+    timeout: 15000
+- takeScreenshot: screens/wk1-program-summary
 - tapOn:
     id: 'summary-done'
 

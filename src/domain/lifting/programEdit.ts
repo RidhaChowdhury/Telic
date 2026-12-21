@@ -34,7 +34,14 @@ export function removeDay(p: Program, at: number): Program {
   const days = p.days.filter((_, i) => i !== at);
   const shift = (x: number) => (x < at ? x : x > at ? x - 1 : null);
   const position = p.position > at ? p.position - 1 : p.position === at && at >= days.length ? 0 : p.position;
-  return reindex(p, days, position, shift);
+  const out = reindex(p, days, position, shift);
+  // Taking out the one day left to do ends the week, as finishing it would have.
+  const b = out.block;
+  const left = days.flatMap((d, i) => (d === null ? [] : [i]));
+  if (b && blockPhase(b) !== 'finished' && left.length > 0 && left.every((i) => b.done.includes(i))) {
+    return { ...out, block: { ...b, week: b.week + 1, done: [] } };
+  }
+  return out;
 }
 
 /** Moves a day from one place to another. */

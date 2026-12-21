@@ -61,7 +61,7 @@ export function DaysEditor({
         return (
           <Card key={i} testID={`program-day-${i}`}>
             <Row alignItems="center" gap="xs">
-              <Column flex={1} gap={2}>
+              <Column flex={1} gap="xs">
                 <Text variant="strong">{name}</Text>
                 {notes.length ? (
                   <Text variant="small" tone="muted">
