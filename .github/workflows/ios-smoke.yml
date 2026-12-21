@@ -17,9 +17,10 @@ concurrency:
 
 jobs:
   smoke:
-    # Tells the phone-build job whether this run compiled a new app.
+    # Tells the phone-build job which app this is and whether Expo already built it.
     outputs:
-      fresh: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
+      hash: ${{ steps.inputs.outputs.hash }}
+      phone_built: ${{ steps.phone-built.outputs.cache-hit }}
     runs-on: xcode-27 # Xcode 27.1, the same Xcode as Expo's sdk-58 build image
     timeout-minutes: 90
     env:
@@ -55,6 +56,16 @@ jobs:
         with:
           path: app-build/Telic.app
           key: app-signed-${{ steps.inputs.outputs.hash }}
+
+      # The phone-build job leaves this marker after a finished build, so an app
+      # whose first walk failed on a test bug still gets its phone build later.
+      - name: Look for a finished phone build of this app
+        id: phone-built
+        uses: actions/cache/restore@v4
+        with:
+          path: phone-build.txt
+          key: phone-build-${{ steps.inputs.outputs.hash }}-${{ hashFiles('eas.json') }}
+          lookup-only: true
 
       - name: Install packages
         if: steps.app-cache.outputs.cache-hit != 'true'
@@ -188,9 +199,9 @@ jobs:
           retention-days: 14
 
   # Only after every screen passed: build the installable iPhone preview on
-  # Expo, with no PC and no Apple login. Runs when this push compiled a new app
-  # (app code, packages or native config changed) on main or a v1-slice branch,
-  # or when started by hand. One-time setup it needs, done by the owner:
+  # Expo, with no PC and no Apple login. Runs on main or a v1-slice branch when
+  # this version of the app (code, packages, native config) has no finished phone
+  # build yet, or when started by hand. One-time setup it needs, done by the owner:
   #   EXPO_TOKEN repository secret (expo.dev > Account settings > Access tokens)
   #   App Store Connect team API key saved in the project's iOS credentials on
   #   expo.dev, so EAS can repair the signing profile without an Apple login.
@@ -199,7 +210,7 @@ jobs:
     if: >-
       needs.smoke.result == 'success' &&
       (github.event_name == 'workflow_dispatch' ||
-       (needs.smoke.outputs.fresh == 'true' &&
+       (needs.smoke.outputs.phone_built != 'true' &&
         (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/v1-slice-'))))
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -257,6 +268,18 @@ jobs:
       - name: Build the iPhone preview on Expo
         if: steps.token.outputs.ready == 'true'
         run: npx -y eas-cli@latest build --platform ios --profile preview --non-interactive --wait --json > build.json
+
+      - name: Mark this app as built
+        if: steps.token.outputs.ready == 'true'
+        run: cp build.json phone-build.txt
+
+      - name: Save the marker
+        if: steps.token.outputs.ready == 'true'
+        continue-on-error: true # already saved when a build is started by hand
+        uses: actions/cache/save@v4
+        with:
+          path: phone-build.txt
+          key: phone-build-${{ needs.smoke.outputs.hash }}-${{ hashFiles('eas.json') }}
 
       - name: Print the install page
         if: always() && steps.token.outputs.ready == 'true'

@@ -169,7 +169,13 @@ name: Slice 0, onboarding and every main screen
 - launchApp:
     stopApp: false
 - tapOn: 'You, tab.*'
+# Account is the last row. Scroll to the end first: at rest it sits behind the
+# tab bar, where a tap lands on the + button instead.
+- scroll
+- scroll
 - tapOn: 'Account\. Data sources.*'
+- assertNotVisible:
+    id: 'log-sheet'
 - scrollUntilVisible:
     element: '(?i)telic server.*'
     direction: DOWN
