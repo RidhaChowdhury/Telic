@@ -1,6 +1,6 @@
 import { inUnit, stepperStep } from '@/domain/lifting';
 import { toKg, type LiftSet, type WeightUnit, type WorkoutSession } from '@/domain/log';
-import { Card, Column, Label, Row, Stepper, Text } from '@/ui/kit';
+import { Card, Column, Hairline, Label, Row, Stepper, Text } from '@/ui/kit';
 
 /** Fix a typo after the fact: every finished work set, weight and reps. Nothing is reopened or saved to Health again. */
 export function EditSets({
@@ -28,6 +28,7 @@ export function EditSets({
         if (rows.length === 0) return null;
         return (
           <Column key={`${ex.name}-${e}`} gap="s">
+            <Hairline />
             <Text variant="strong">{ex.name}</Text>
             {rows.map(({ set, s }, n) => (
               <Column key={s} gap="xs">

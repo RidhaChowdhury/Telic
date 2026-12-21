@@ -41,7 +41,7 @@ export function ExercisePicture({ exerciseId, size, animate }: { exerciseId: str
         width: size,
         height: size,
         borderRadius: radius.m,
-        backgroundColor: source ? p.picture : p.track,
+        backgroundColor: source ? p.picture : p.tone,
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
