@@ -32,7 +32,7 @@ export function KindCards({ kind, weeks, onChange }: { kind: ProgramKind; weeks:
               borderWidth={2}
               borderColor={on ? 'ink' : 'card'}
             >
-              <Column flex={1} gap={2}>
+              <Column flex={1} gap="xs">
                 <Text variant="strong">{card.title}</Text>
                 <Text variant="small" tone="muted">
                   {card.line(weeks)}

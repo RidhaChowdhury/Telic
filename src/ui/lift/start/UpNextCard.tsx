@@ -9,55 +9,51 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export const previewLine = (p: SessionPreview) =>
   [plural(p.lifts, 'lift'), plural(p.sets, 'set'), p.minutes > 0 ? `about ${p.minutes} min` : null].filter(Boolean).join(' · ');
 
-/** Week "3 of 6", this week's sets against week 1, and a bar per week. */
-function BlockWeeks({ block, preview }: { block: BlockProgress; preview: SessionPreview }) {
-  const phase = blockPhase(block);
+/** "19 sets, 2 more than week 1", or the deload's rule. */
+function blockLine(block: BlockProgress, preview: SessionPreview): string {
+  if (blockPhase(block) === 'deload') return 'Deload: half the sets at 90%';
+  const more = preview.sets - (weekTotals(preview.base, block.weeks)[0] ?? preview.sets);
+  return more > 0 ? `${plural(preview.sets, 'set')}, ${more} more than week 1` : plural(preview.sets, 'set');
+}
+
+/** "6 lifts · 19 sets, 2 more than week 1 · about 65 min" */
+const blockSessionLine = (block: BlockProgress, p: SessionPreview) =>
+  [plural(p.lifts, 'lift'), blockLine(block, p), p.minutes > 0 ? `about ${p.minutes} min` : null].filter(Boolean).join(' · ');
+
+/** One small bar per week with its sets. This week is dark and bold. */
+function BlockBars({ block, preview }: { block: BlockProgress; preview: SessionPreview }) {
   const totals = weekTotals(preview.base, block.weeks);
-  const first = totals[0] ?? preview.sets;
-  const more = preview.sets - first;
-  const detail =
-    phase === 'deload'
-      ? 'Deload: half the sets at 90%'
-      : more > 0
-        ? `${plural(preview.sets, 'set')}, ${more} more than week 1`
-        : plural(preview.sets, 'set');
   return (
-    <Column gap="s" testID="block-weeks">
-      <Column gap={2}>
-        <Text variant="strong">{`Week ${block.week} of ${block.weeks}`}</Text>
-        <Text variant="small" tone="muted">
-          {detail}
-        </Text>
-      </Column>
-      <Row
-        gap="xs"
-        accessible
-        aria-label={`Sets by week: ${totals.map((n, i) => `week ${i + 1}, ${n}${i === block.week - 1 ? ', this week' : ''}`).join('; ')}`}
-      >
-        {totals.map((n, i) => {
-          const now = i === block.week - 1;
-          return (
-            <Column key={i} flex={1} alignItems="center" gap="xs">
-              <Column
-                alignSelf="stretch"
-                height={now ? space.s : space.xs}
-                borderRadius="s"
-                backgroundColor={now ? 'ink' : i < block.week - 1 ? 'muted' : 'track'}
-              />
-              <Text variant="small" tone={now ? 'ink' : 'muted'} fontWeight={now ? '700' : '400'}>
-                {n}
-              </Text>
-            </Column>
-          );
-        })}
-      </Row>
-    </Column>
+    <Row
+      gap="xs"
+      accessible
+      aria-label={`Sets by week: ${totals.map((n, i) => `week ${i + 1}, ${n}${i === block.week - 1 ? ', this week' : ''}`).join('; ')}`}
+      testID="block-weeks"
+    >
+      {totals.map((n, i) => {
+        const now = i === block.week - 1;
+        return (
+          <Column key={i} flex={1} alignItems="center" gap="xs">
+            <Column
+              alignSelf="stretch"
+              height={now ? space.s : space.xs}
+              borderRadius="s"
+              backgroundColor={now ? 'ink' : i < block.week - 1 ? 'muted' : 'track'}
+            />
+            <Text variant="small" tone={now ? 'ink' : 'muted'} fontWeight={now ? '700' : '400'}>
+              {n}
+            </Text>
+          </Column>
+        );
+      })}
+    </Row>
   );
 }
 
 /**
- * The session to do next, with one tap to start it. On a rest day in a
- * rotation it says so and keeps the session as a smaller button.
+ * The session to do next, with one tap to start it. In a block the week comes
+ * first and the bars last. On a rest day in a rotation it says so and keeps
+ * the session as a smaller button.
  */
 export function UpNextCard({
   program,
@@ -74,18 +70,18 @@ export function UpNextCard({
   const block = program.kind === 'block' && program.block && blockPhase(program.block) !== 'finished' ? program.block : null;
   return (
     <Card testID="lift-upnext">
-      <Label>{rest ? 'Today' : 'Up next'}</Label>
-      <Column gap={2}>
+      <Label>{rest ? 'Today' : block ? `Week ${block.week} of ${block.weeks}` : 'Up next'}</Label>
+      <Column gap="xs">
         <Text variant="largeTitle">{rest ? 'Rest day' : next.routine.name}</Text>
-        <Text tone="muted">{rest ? `Next session: ${next.routine.name}` : previewLine(preview)}</Text>
+        <Text tone="muted">{rest ? `Next session: ${next.routine.name}` : block ? blockSessionLine(block, preview) : previewLine(preview)}</Text>
         {rest ? (
           <Text variant="small" tone="muted">
             {previewLine(preview)}
           </Text>
         ) : null}
       </Column>
-      {block ? <BlockWeeks block={block} preview={preview} /> : null}
       <Button title={`Start ${next.routine.name}`} kind={rest ? 'secondary' : 'primary'} testID="lift-start" onPress={onStart} />
+      {block ? <BlockBars block={block} preview={preview} /> : null}
     </Card>
   );
 }

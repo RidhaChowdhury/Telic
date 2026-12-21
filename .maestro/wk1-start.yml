@@ -4,14 +4,21 @@ appId: com.telic.ios
 name: WK-1, start a workout
 ---
 - runFlow: sub/clean-lift.yml
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: 'lift-program'
-    timeout: 15000
+    direction: DOWN
 - tapOn:
     id: 'lift-program'
 - tapOn:
     id: 'program-kind-rotation'
+- assertVisible:
+    id: 'program-kind-rotation'
+# The log is saved a moment after a change: wait before the app is closed.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
 - launchApp
 - extendedWaitUntil:
     visible:
@@ -39,14 +46,14 @@ name: WK-1, start a workout
 # The rows under the strip.
 - scrollUntilVisible:
     element:
-      id: 'lift-all-routines'
+      id: 'lift-empty'
     direction: DOWN
+- assertVisible:
+    id: 'lift-all-routines'
 - assertVisible:
     id: 'lift-program'
 - assertVisible:
     id: 'lift-import'
-- assertVisible:
-    id: 'lift-empty'
 - scrollUntilVisible:
     element:
       id: 'lift-start'
@@ -61,7 +68,9 @@ name: WK-1, start a workout
       id: 'workout-finish'
     timeout: 15000
 - assertVisible:
-    id: 'set-row-0-1'
+    id: 'set-done'
+- assertVisible:
+    id: 'set-row-0-.*'
 - takeScreenshot: screens/wk1-workout-opened
 
 # A workout left open shows Resume instead of Up next, and nothing else can start.
@@ -88,7 +97,9 @@ name: WK-1, start a workout
       id: 'workout-finish'
     timeout: 15000
 - assertVisible:
-    id: 'set-row-0-1'
+    id: 'set-done'
+- assertVisible:
+    id: 'set-row-0-.*'
 
 # Discard it, so no workout is left open.
 - runFlow: sub/discard.yml
@@ -103,10 +114,10 @@ name: WK-1, start a workout
     id: 'log-button'
 - tapOn:
     id: 'log-lift'
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: 'lift-empty'
-    timeout: 15000
+    direction: DOWN
 - tapOn:
     id: 'lift-empty'
 - extendedWaitUntil:

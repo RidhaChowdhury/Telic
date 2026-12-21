@@ -89,6 +89,16 @@ describe('removeDay', () => {
     const p = removeDay(program({ kind: 'block', block: { weeks: 6, week: 2, done: [0, 1, 3] } }), 1);
     expect(p.block!.done).toEqual([0, 2]);
   });
+  it('ends the block week when the only day left to do is removed', () => {
+    const p = removeDay(program({ kind: 'block', days: ['A', 'B', 'C'], block: { weeks: 6, week: 2, done: [0, 2] } }), 1);
+    expect(p.block).toEqual({ weeks: 6, week: 3, done: [] });
+    expect(upName(p)).toBe('A');
+  });
+  it('does not end the week when something is still to do, or nothing is left', () => {
+    const open = program({ kind: 'block', days: ['A', 'B', 'C'], block: { weeks: 6, week: 2, done: [0] } });
+    expect(removeDay(open, 2).block!.week).toBe(2);
+    expect(removeDay(program({ kind: 'block', days: ['A'], position: 0, block: { weeks: 6, week: 2, done: [] } }), 0).block!.week).toBe(2);
+  });
   it('can empty a program', () => expect(removeDay(program({ days: ['A'], position: 0 }), 0)).toMatchObject({ days: [], position: 0 }));
   it('ignores a day that is not there', () => {
     const p = program();
