@@ -1,0 +1,44 @@
+# Finishes the open workout, allows Apple Health the first time, and waits for the summary.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'workout-finish'
+- runFlow:
+    when:
+      visible:
+        id: 'workout-finish-anyway'
+    commands:
+      - tapOn:
+          id: 'workout-finish-anyway'
+- extendedWaitUntil:
+    visible: 'Health Access|Saved to Apple Health.*|Not saved to Apple Health.*|Couldn.t save to Apple Health.*'
+    timeout: 45000
+- runFlow:
+    when:
+      visible: 'Health Access'
+    commands:
+      - takeScreenshot: screens/health-write-sheet
+      - tapOn: 'Select All.*|Turn On All.*'
+      - swipe:
+          direction: UP
+          duration: 400
+      - swipe:
+          direction: UP
+          duration: 400
+      - waitForAnimationToEnd
+      - tapOn: 'Continue|Allow'
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: 'Health Access'
+    commands:
+      - takeScreenshot: screens/health-write-sheet-2
+      - tapOn:
+          text: 'All Recorded Data and Future Data'
+          optional: true
+      - tapOn: 'Allow'
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: 'summary-done'
+    timeout: 30000

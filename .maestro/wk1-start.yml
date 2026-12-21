@@ -74,13 +74,8 @@ name: WK-1, start a workout
 - takeScreenshot: screens/wk1-workout-opened
 
 # A workout left open shows Resume instead of Up next, and nothing else can start.
-# The workout has no leave button with a test id, so go to Lift by its link.
-- openLink: telic:///lift
-- runFlow:
-    when:
-      visible: 'Open'
-    commands:
-      - tapOn: 'Open'
+- tapOn:
+    id: 'workout-leave'
 - extendedWaitUntil:
     visible:
       id: 'lift-resume'
@@ -127,11 +122,11 @@ name: WK-1, start a workout
 - takeScreenshot: screens/wk1-empty-picker
 
 # Add one lift so there is a workout screen to discard it from.
-- tapOn:
-    id: 'picker-search'
-- inputText: 'bench press'
-- tapOn:
-    id: 'picker-row-bench-press'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'bench press'
+      ROW: 'bench-press'
 - tapOn:
     id: 'picker-add'
 - extendedWaitUntil:

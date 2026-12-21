@@ -18,17 +18,14 @@ name: Offline, log a whole workout
     direction: DOWN
 - tapOn:
     id: 'lift-empty'
-- extendedWaitUntil:
-    visible:
-      id: 'picker-search'
-    timeout: 10000
-- tapOn:
-    id: 'picker-search'
-- inputText: 'deadlift'
-- tapOn:
-    id: 'picker-row-deadlift'
+- runFlow:
+    file: ../sub/pick.yml
+    env:
+      Q: 'deadlift'
+      ROW: 'deadlift'
 - tapOn:
     id: 'picker-add'
+- runFlow: ../sub/no-warmups.yml
 - tapOn:
     id: 'set-weight'
 - eraseText
@@ -37,22 +34,12 @@ name: Offline, log a whole workout
     id: 'set-reps'
 - eraseText
 - inputText: '6'
-- hideKeyboard
+- tapOn: 'Weight, .*'
 - tapOn:
     id: 'set-done'
 - assertVisible:
     id: 'rest-bar'
-- tapOn:
-    id: 'workout-finish'
-- runFlow:
-    when:
-      visible: 'Finish anyway.*|Finish'
-    commands:
-      - tapOn: 'Finish anyway.*|Finish'
-- extendedWaitUntil:
-    visible:
-      id: 'summary-done'
-    timeout: 30000
+- runFlow: ../sub/finish.yml
 - takeScreenshot: screens/offline-1-summary
 - tapOn:
     id: 'summary-done'

@@ -8,6 +8,7 @@ import {
   type RecoveryCheck,
   type WorkoutSession,
 } from '@/domain/log';
+import { removeDay } from '@/domain/lifting/programEdit';
 import { DEFAULT_LIFTING, type Exercise, type LiftingSettings, type Program, type Routine } from '@/domain/lifting/types';
 import type { DayKey } from '@/domain/types';
 
@@ -130,17 +131,9 @@ function apply(
     case 'routine/remove': {
       // Take the routine out of every program too, so no day points at nothing.
       const touched = s.programs.filter((p) => p.days.includes(a.id));
-      const programs = s.programs.map((p) => {
-        if (!touched.includes(p)) return p;
-        const at = p.days.map((d, i) => (d === a.id ? i : -1)).filter((i) => i >= 0);
-        const shift = (i: number) => i - at.filter((x) => x < i).length;
-        return {
-          ...p,
-          days: p.days.filter((d) => d !== a.id),
-          position: shift(p.position),
-          block: p.block && { ...p.block, done: p.block.done.filter((i) => !at.includes(i)).map(shift) },
-        };
-      });
+      const programs = s.programs.map((p) =>
+        touched.includes(p) ? p.days.reduceRight((q, d, i) => (d === a.id ? removeDay(q, i) : q), p) : p,
+      );
       return [
         { routines: s.routines.filter((r) => r.id !== a.id), programs },
         [`routine:${a.id}`, ...touched.map((p) => `program:${p.id}`)],

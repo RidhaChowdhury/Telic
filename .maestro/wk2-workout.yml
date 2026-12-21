@@ -3,30 +3,7 @@
 appId: com.telic.ios
 name: WK-2, active workout
 ---
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
-
-# Start clean: if a workout is open, discard it (this also walks the inline confirm).
-- tapOn:
-    id: 'log-button'
-- tapOn:
-    id: 'log-lift'
-- waitForAnimationToEnd
-- runFlow:
-    when:
-      visible:
-        id: 'workout-more'
-    commands:
-      - tapOn:
-          id: 'workout-more'
-      - tapOn:
-          id: 'workout-discard'
-      - tapOn:
-          id: 'workout-discard-confirm'
-      - waitForAnimationToEnd
+- runFlow: sub/clean-lift.yml
 - scrollUntilVisible:
     element:
       id: 'lift-empty'
@@ -35,10 +12,11 @@ name: WK-2, active workout
     id: 'lift-empty'
 
 # Empty workout opens the picker straight away. Bench press first.
-- assertVisible:
-    id: 'picker-search'
-- tapOn:
-    id: 'picker-row-bench-press'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'bench press'
+      ROW: 'bench-press'
 - tapOn:
     id: 'picker-add'
 - assertVisible:
@@ -171,8 +149,11 @@ name: WK-2, active workout
     direction: DOWN
 - tapOn:
     id: 'workout-add-exercise'
-- tapOn:
-    id: 'picker-row-lateral-raise'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'dumbbell lateral raise'
+      ROW: 'lateral-raise'
 - tapOn:
     id: 'picker-add'
 - scrollUntilVisible:
@@ -183,10 +164,11 @@ name: WK-2, active workout
     id: 'exercise-menu-1'
 - tapOn:
     id: 'menu-swap'
-- tapOn:
-    id: 'picker-row-dips'
-- tapOn:
-    id: 'picker-add'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'chest dips'
+      ROW: 'dips'
 - assertNotVisible: 'Dumbbell Lateral Raise.*'
 - scrollUntilVisible:
     element: 'Chest Dips.*'
@@ -231,8 +213,11 @@ name: WK-2, active workout
     direction: DOWN
 - tapOn:
     id: 'workout-add-exercise'
-- tapOn:
-    id: 'picker-row-tricep-pushdown'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'tricep pushdown'
+      ROW: 'tricep-pushdown'
 - tapOn:
     id: 'picker-add'
 - scrollUntilVisible:
@@ -298,8 +283,7 @@ name: WK-2, active workout
     id: 'workout-finish-anyway'
 - takeScreenshot: screens/wk2-8-finish-anyway
 - tapOn:
-    id: 'workout-finish-anyway'
-- assertVisible:
-    id: 'summary-done'
+    id: 'workout-keep-going'
+- runFlow: sub/finish.yml
 - tapOn:
     id: 'summary-done'

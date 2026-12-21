@@ -94,6 +94,15 @@ export function LogProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [state, ready]);
 
+  // Leaving the app saves at once, so a set ticked just before it is swiped away is kept.
+  useEffect(() => {
+    if (!ready) return;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') store.current?.save(latest.current).catch(() => undefined);
+    });
+    return () => sub.remove();
+  }, [ready]);
+
   const sync = useCallback(async () => {
     if (!backendConfigured()) return;
     const s = latest.current;

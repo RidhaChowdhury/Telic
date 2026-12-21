@@ -34,6 +34,12 @@ describe('log store', () => {
     expect(back.programs).toEqual(s.programs);
     expect(back.lifting.activeProgramId).toBe('p');
   });
+  it('ends the block week when the last routine left to do is deleted', () => {
+    const routines = ['a', 'b'].map((id, order) => ({ id, name: id, order, exercises: [] }));
+    const program = { id: 'p', name: 'P', kind: 'block' as const, days: ['a', 'b'], position: 0, lastDay: null, block: { weeks: 6, week: 2, done: [0] } };
+    const s = logReducer(logReducer(EMPTY_LOG, { type: 'bulk', add: { routines, programs: [program] } }), { type: 'routine/remove', id: 'b' });
+    expect(s.programs[0]).toMatchObject({ days: ['a'], block: { week: 3, done: [] } });
+  });
   it('queues every change for sync and keeps a change made mid-sync', () => {
     let s = add(EMPTY_LOG, 'a', 'oats', '2026-12-16T08:00:00Z');
     const sent = { ...s.outbox };

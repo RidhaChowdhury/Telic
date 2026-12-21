@@ -1,0 +1,12 @@
+# Finds a lift in the open picker by typing, then taps it. Needs Q (what to type) and ROW (its library id).
+appId: com.telic.ios
+---
+- extendedWaitUntil:
+    visible:
+      id: 'picker-search'
+    timeout: 15000
+- tapOn:
+    id: 'picker-search'
+- inputText: ${Q}
+- tapOn:
+    id: 'picker-row-${ROW}'

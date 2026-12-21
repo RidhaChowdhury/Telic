@@ -94,16 +94,26 @@ export function WorkoutEffects() {
     };
   }, [ready, restEnd, settings.sound, settings.focusAlerts]);
 
-  // At zero with the app open: vibrate and chime. Back after the end: silent.
+  // At zero with the app open: vibrate, chime, and clear the rest. Away from the app the Lock Screen keeps saying
+  // "Rest over"; back after the end, the rest is cleared in silence. Only this clears a rest that ran out.
   useEffect(() => {
     if (!restEnd) return;
     const end = Date.parse(restEnd);
-    const id = setTimeout(() => {
-      if (AppState.currentState !== 'active' || Date.now() - end > LATE_MS) return;
-      void vibrateRestOver();
-      if (latest.current.settings.sound) void playRestSound();
-    }, Math.max(0, end - Date.now()));
-    return () => clearTimeout(id);
+    const over = () => {
+      if (AppState.currentState !== 'active' || Date.now() < end) return;
+      if (Date.now() - end <= LATE_MS) {
+        void vibrateRestOver();
+        if (latest.current.settings.sound) void playRestSound();
+      }
+      latest.current.update(stopRest);
+    };
+    // Timers may fire a moment early, so aim just past the end.
+    const id = setTimeout(over, Math.max(0, end - Date.now()) + 20);
+    const sub = AppState.addEventListener('change', over);
+    return () => {
+      clearTimeout(id);
+      sub.remove();
+    };
   }, [restEnd]);
 
   // -15, +15 and Skip on the Lock Screen.

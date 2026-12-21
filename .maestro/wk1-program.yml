@@ -150,23 +150,7 @@ name: WK-1, programs and blocks
       - tapOn:
           id: 'set-done'
 - takeScreenshot: screens/wk1-program-workout
-- tapOn:
-    id: 'workout-finish'
-
-# The first Finish may ask to write to Apple Health. Saying no still saves everything in Telic.
-- extendedWaitUntil:
-    visible: 'Health Access'
-    timeout: 5000
-    optional: true
-- runFlow:
-    when:
-      visible: 'Health Access'
-    commands:
-      - tapOn: 'Don.t Allow.*'
-- extendedWaitUntil:
-    visible:
-      id: 'summary-done'
-    timeout: 15000
+- runFlow: sub/finish.yml
 - takeScreenshot: screens/wk1-program-summary
 - tapOn:
     id: 'summary-done'

@@ -19,11 +19,11 @@ name: Slice 1, WK-5 workout summary
     commands:
       - tapOn:
           id: 'workout-add-exercise'
-- tapOn:
-    id: 'picker-search'
-- inputText: 'Barbell bench press'
-- tapOn:
-    id: 'picker-row-bench-press'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'bench press'
+      ROW: 'bench-press'
 - tapOn:
     id: 'picker-add'
 - repeat:
@@ -42,38 +42,10 @@ name: Slice 1, WK-5 workout summary
                 id: 'set-reps'
             - eraseText: 10
             - inputText: '8'
-            - hideKeyboard
+            - tapOn: 'Weight, .*'
             - tapOn:
                 id: 'set-done'
-- scrollUntilVisible:
-    element:
-      id: 'workout-finish'
-    direction: DOWN
-- tapOn:
-    id: 'workout-finish'
-
-# WK-5: the first Finish asks for permission to write. Saying yes saves it.
-- extendedWaitUntil:
-    visible: 'Health Access|Saved to Apple Health'
-    timeout: 30000
-    optional: true
-- runFlow:
-    when:
-      visible: 'Health Access'
-    commands:
-      - tapOn: 'Select All.*'
-      - swipe:
-          direction: UP
-          duration: 400
-      - swipe:
-          direction: UP
-          duration: 400
-      - swipe:
-          direction: UP
-          duration: 400
-      - waitForAnimationToEnd
-      - tapOn: 'Continue|Allow'
-      - waitForAnimationToEnd
+- runFlow: sub/finish.yml
 
 # The summary: sets and volume of this session (warm-ups never count).
 - extendedWaitUntil:

@@ -1,0 +1,13 @@
+# Takes the first exercise to 0 warm-ups, so the first row is a work set.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'exercise-menu-0'
+- repeat:
+    times: 5
+    commands:
+      - tapOn:
+          id: 'menu-warmups-minus'
+- tapOn:
+    id: 'exercise-menu-0'
+- assertVisible: 'Set 1 of .*'

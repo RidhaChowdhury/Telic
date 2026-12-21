@@ -63,6 +63,8 @@ export async function scheduleRestAlert(alert: RestAlert): Promise<void> {
 export async function cancelRestAlert(): Promise<void> {
   try {
     await Notifications.cancelScheduledNotificationAsync(IDENTIFIER);
+    // One already shown is out of date too.
+    await Notifications.dismissNotificationAsync(IDENTIFIER);
   } catch {
     // Nothing was waiting.
   }

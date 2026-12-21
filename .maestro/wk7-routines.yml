@@ -28,27 +28,27 @@ name: WK-7, routine list and routine editor
     id: 'routine-name'
 - eraseText
 - inputText: 'Maestro test'
-- hideKeyboard
+- pressKey: Enter
 
 # Add two exercises through the picker.
 - tapOn:
     id: 'routine-add-exercise'
-- tapOn:
-    id: 'picker-search'
-- inputText: 'lateral raise'
-- tapOn:
-    id: 'picker-row-lateral-raise'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'dumbbell lateral raise'
+      ROW: 'lateral-raise'
 - tapOn:
     id: 'picker-add'
 - assertVisible:
     id: 'routine-exercise-0'
 - tapOn:
     id: 'routine-add-exercise'
-- tapOn:
-    id: 'picker-search'
-- inputText: 'tricep pushdown'
-- tapOn:
-    id: 'picker-row-tricep-pushdown'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'tricep pushdown'
+      ROW: 'tricep-pushdown'
 - tapOn:
     id: 'picker-add'
 - assertVisible:

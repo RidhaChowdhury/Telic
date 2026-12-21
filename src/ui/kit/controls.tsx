@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { useState } from 'react';
-import { Pressable, Switch, TextInput } from 'react-native';
+import { useState, type Ref } from 'react';
+import { Pressable, Switch, TextInput, type TextInputInstance } from 'react-native';
 import { useTheme, View, XStack, YStack } from 'tamagui';
 
 import { radius, size, space, type } from '../tokens';
@@ -87,6 +87,7 @@ export function Stepper({
   max = 9999,
   format,
   large,
+  inputRef,
   testID,
 }: {
   /** Read by VoiceOver: "Weight", "Reps". */
@@ -99,6 +100,8 @@ export function Stepper({
   /** Shows something other than the number (3:00). Turns typing off. */
   format?: (v: number) => string;
   large?: boolean;
+  /** The number field, so a screen can put the cursor in it. */
+  inputRef?: Ref<TextInputInstance>;
   testID?: string;
 }) {
   const t = useTheme();
@@ -160,6 +163,7 @@ export function Stepper({
         </View>
       ) : (
         <TextInput
+          ref={inputRef}
           value={text}
           onChangeText={setText}
           onBlur={commit}

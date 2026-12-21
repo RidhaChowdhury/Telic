@@ -1,4 +1,5 @@
-import { Pressable, useWindowDimensions } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Pressable, useWindowDimensions, type TextInputInstance } from 'react-native';
 
 import { formatPlates, formatSet, inUnit, isBarbell, setLabel, stepperStep } from '@/domain/lifting';
 import { toKg, type LiftExercise, type LiftSet, type WeightUnit } from '@/domain/log';
@@ -183,6 +184,10 @@ export function CurrentCard({
 }) {
   // At big text sizes the large number would not fit between the buttons.
   const roomy = useWindowDimensions().fontScale < 1.3;
+  const reps = useRef<TextInputInstance>(null);
+  useEffect(() => {
+    if (needReps) reps.current?.focus();
+  }, [needReps]);
   const set = exercise.sets[setIndex]!;
   const plates = formatPlates(exercise, set.weightKg, settings, unit);
   const shown = set.weightKg === null ? null : inUnit(set.weightKg, unit);
@@ -217,7 +222,7 @@ export function CurrentCard({
       <Text variant="small" tone="muted">
         Reps
       </Text>
-      <Stepper large={roomy} label="Reps" value={set.reps} step={1} onChange={onReps} testID="set-reps" />
+      <Stepper large={roomy} label="Reps" value={set.reps} step={1} onChange={onReps} inputRef={reps} testID="set-reps" />
       {/* Barbell lifts always show this line, so Done does not move when a weight is typed. */}
       {isBarbell(exercise.plan ?? { equipment: '' }) ? (
         <Text variant="small" tone="muted">

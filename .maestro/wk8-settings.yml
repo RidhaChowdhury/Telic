@@ -81,11 +81,11 @@ name: WK-8, lifting settings and About
     direction: DOWN
 - tapOn:
     id: 'lift-empty'
-- tapOn:
-    id: 'picker-search'
-- inputText: 'lateral raise'
-- tapOn:
-    id: 'picker-row-lateral-raise'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'dumbbell lateral raise'
+      ROW: 'lateral-raise'
 - tapOn:
     id: 'picker-add'
 - tapOn:
@@ -94,7 +94,7 @@ name: WK-8, lifting settings and About
 - tapOn:
     id: 'set-reps'
 - inputText: '10'
-- hideKeyboard
+- tapOn: 'Weight, .*'
 - tapOn:
     id: 'set-done'
 - assertNotVisible:
@@ -131,11 +131,11 @@ name: WK-8, lifting settings and About
     direction: DOWN
 - tapOn:
     id: 'lift-empty'
-- tapOn:
-    id: 'picker-search'
-- inputText: 'lateral raise'
-- tapOn:
-    id: 'picker-row-lateral-raise'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'dumbbell lateral raise'
+      ROW: 'lateral-raise'
 - tapOn:
     id: 'picker-add'
 - tapOn:
@@ -144,7 +144,7 @@ name: WK-8, lifting settings and About
 - tapOn:
     id: 'set-reps'
 - inputText: '10'
-- hideKeyboard
+- tapOn: 'Weight, .*'
 - tapOn:
     id: 'set-done'
 - assertVisible:

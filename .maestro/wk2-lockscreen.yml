@@ -11,15 +11,11 @@ name: WK-2, Lock Screen and Dynamic Island
     direction: DOWN
 - tapOn:
     id: 'lift-empty'
-- extendedWaitUntil:
-    visible:
-      id: 'picker-search'
-    timeout: 10000
-- tapOn:
-    id: 'picker-search'
-- inputText: 'lateral raise'
-- tapOn:
-    id: 'picker-row-lateral-raise'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'dumbbell lateral raise'
+      ROW: 'lateral-raise'
 - tapOn:
     id: 'picker-add'
 - tapOn:

@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { findExercise, libraryExercise } from '@/data/exercises/library';
 import { linkOldLifts } from '@/data/exercises/match';
@@ -54,6 +54,23 @@ export function useLifting(): Lifting {
   const program = activeProgram(state);
   const open = openSession(state);
   const session = open?.kind === 'lift' ? open : null;
+  // The newest session, also before the next render: two changes in one tick both land.
+  const newest = useRef(session);
+  useEffect(() => {
+    newest.current = session;
+  }, [session]);
+
+  const update = useCallback(
+    (change: (s: WorkoutSession) => WorkoutSession) => {
+      const s = newest.current;
+      if (!s) return;
+      const next = change(s);
+      if (next === s) return;
+      newest.current = next;
+      putSession(next);
+    },
+    [putSession],
+  );
 
   const find = useCallback((id: string) => findExercise(id, customExercises), [customExercises]);
 
@@ -136,7 +153,8 @@ export function useLifting(): Lifting {
               const kept = e.sets.filter((s) => s.done);
               return kept.length ? [{ ...e, sets: kept }, ...added] : added;
             });
-      putSession({ ...session, exercises, rest: old ? null : session.rest });
+      // Positions move when a lift is swapped after some of its sets were done.
+      putSession({ ...session, exercises, rest: old ? null : session.rest, lastSet: old ? null : session.lastSet });
     },
     [session, plansFor, sessions, unit, settings, putSession],
   );
@@ -159,11 +177,13 @@ export function useLifting(): Lifting {
   );
 
   const finish = useCallback(() => {
-    if (!session) return null;
-    const out = finishSession(session, programs, routines, Date.now());
+    const s = newest.current;
+    if (!s) return null;
+    newest.current = null;
+    const out = finishSession(s, programs, routines, Date.now());
     addBulk({ sessions: [out.session], programs: out.program ? [out.program] : [] });
-    return session.id;
-  }, [session, programs, routines, addBulk]);
+    return s.id;
+  }, [programs, routines, addBulk]);
 
   return useMemo(
     () => ({
@@ -176,9 +196,7 @@ export function useLifting(): Lifting {
       seed,
       startRoutine,
       startEmpty: () => start('Workout', [], null),
-      update: (change) => {
-        if (session) putSession(change(session));
-      },
+      update,
       finish,
       discard: () => {
         if (session) removeSession(session.id);
@@ -186,6 +204,6 @@ export function useLifting(): Lifting {
       addToWorkout,
       addToRoutine,
     }),
-    [unit, settings, program, routines, session, find, seed, startRoutine, start, putSession, finish, removeSession, addToWorkout, addToRoutine],
+    [unit, settings, program, routines, session, find, seed, startRoutine, start, update, finish, removeSession, addToWorkout, addToRoutine],
   );
 }

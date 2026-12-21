@@ -3,38 +3,18 @@
 appId: com.telic.ios
 name: WK-6, rest timer
 ---
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
-
-# Start clean: discard any open workout.
-- tapOn:
-    id: 'log-button'
-- tapOn:
-    id: 'log-lift'
-- waitForAnimationToEnd
-- runFlow:
-    when:
-      visible:
-        id: 'workout-more'
-    commands:
-      - tapOn:
-          id: 'workout-more'
-      - tapOn:
-          id: 'workout-discard'
-      - tapOn:
-          id: 'workout-discard-confirm'
-      - waitForAnimationToEnd
+- runFlow: sub/clean-lift.yml
 - scrollUntilVisible:
     element:
       id: 'lift-empty'
     direction: DOWN
 - tapOn:
     id: 'lift-empty'
-- tapOn:
-    id: 'picker-row-lateral-raise'
+- runFlow:
+    file: sub/pick.yml
+    env:
+      Q: 'dumbbell lateral raise'
+      ROW: 'lateral-raise'
 - tapOn:
     id: 'picker-add'
 - assertNotVisible:
@@ -102,9 +82,4 @@ name: WK-6, rest timer
 - takeScreenshot: screens/wk6-3-skipped
 
 # Leave no workout open.
-- tapOn:
-    id: 'workout-more'
-- tapOn:
-    id: 'workout-discard'
-- tapOn:
-    id: 'workout-discard-confirm'
+- runFlow: sub/discard.yml
