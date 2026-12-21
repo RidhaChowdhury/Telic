@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { blockPhase, startDeload, type Program, type Routine } from '@/domain/lifting';
 import { endBlock, setBlockWeeks, startAnotherBlock, weekTotals } from '@/domain/lifting/programEdit';
 import { BLOCK_WEEKS } from '@/domain/lifting/programs';
-import { Button, Card, Column, Label, Row, Stepper, Text } from '@/ui/kit';
+import { Button, Card, Column, Hairline, Label, Row, Stepper, Text } from '@/ui/kit';
 
 /** A block of weeks: where it is, how long, what each week plans, and the ways to change it. */
 export function BlockPanel({ program, routines, onChange }: { program: Program; routines: readonly Routine[]; onChange: (p: Program) => void }) {
@@ -52,7 +52,8 @@ export function BlockPanel({ program, routines, onChange }: { program: Program; 
         <Column gap="s">
           <Text variant="label">Planned sets by week</Text>
           {sessions.map(({ i, r }) => (
-            <Column key={i} gap="xs" paddingTop="s" borderTopWidth={1} borderTopColor="hairline">
+            <Column key={i} gap="xs">
+              <Hairline />
               <Text>{r.name}</Text>
               <Text variant="strong" testID={`program-sets-${i}`}>
                 {weekTotals(

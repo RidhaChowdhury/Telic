@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { insertDay, moveDay, removeDay, startHere } from '@/domain/lifting/programEdit';
 import type { Program, Routine } from '@/domain/lifting';
-import { AddIcon, Button, Card, ChevronDown, ChevronUp, Column, DeleteIcon, IconButton, ListRow, Row, Text } from '@/ui/kit';
+import { AddIcon, Button, Card, ChevronDown, ChevronUp, Column, DeleteIcon, Hairline, IconButton, ListRow, Row, Text } from '@/ui/kit';
 
 const lifts = (r: Routine) => `${r.exercises.length} ${r.exercises.length === 1 ? 'lift' : 'lifts'}`;
 
@@ -59,7 +59,8 @@ export function DaysEditor({
           program.kind === 'block' && program.block?.done.includes(i) ? 'Done this week' : null,
         ].filter(Boolean);
         return (
-          <Column key={i} gap="s" paddingVertical="s" borderTopWidth={1} borderTopColor="hairline" testID={`program-day-${i}`}>
+          <Column key={i} gap="s" paddingBottom="s" testID={`program-day-${i}`}>
+            <Hairline />
             <Row alignItems="center" gap="xs">
               <Column flex={1} gap="xs">
                 <Text variant="strong">{name}</Text>

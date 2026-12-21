@@ -1,7 +1,7 @@
 import { blockPhase, type BlockProgress, type Program, type UpNext } from '@/domain/lifting';
 import { weekTotals, type SessionPreview } from '@/domain/lifting/programEdit';
 import { space } from '@/ui/tokens';
-import { Button, Card, Column, Label, Row, Text } from '@/ui/kit';
+import { Button, Card, Column, Hairline, Label, Row, Text } from '@/ui/kit';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -82,10 +82,13 @@ export function UpNextCard({
       </Column>
       <Column>
         {next.routine.exercises.map((e, i) => (
-          <Row key={e.key} borderTopWidth={1} borderTopColor="hairline" paddingVertical="s" alignItems="center" gap="m">
-            <Text flex={1}>{e.name}</Text>
-            <Text variant="strong" tone={rest ? 'muted' : 'ink'}>{`${preview.counts[i]} × ${e.repMin} to ${e.repMax}`}</Text>
-          </Row>
+          <Column key={e.key}>
+            <Hairline />
+            <Row paddingVertical="s" alignItems="center" gap="m">
+              <Text flex={1}>{e.name}</Text>
+              <Text variant="strong" tone={rest ? 'muted' : 'ink'}>{`${plural(preview.counts[i]!, 'set')} · ${e.repMin} to ${e.repMax}`}</Text>
+            </Row>
+          </Column>
         ))}
       </Column>
       <Button title={`Start ${next.routine.name}`} kind={rest ? 'quiet' : 'primary'} testID="lift-start" onPress={onStart} />

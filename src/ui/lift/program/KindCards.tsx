@@ -1,7 +1,7 @@
 import { Pressable } from 'react-native';
 
 import type { ProgramKind } from '@/domain/lifting';
-import { Card, Column, DoneIcon, Icon, Row, Text } from '@/ui/kit';
+import { Card, Column, DoneIcon, Hairline, Icon, Row, Text } from '@/ui/kit';
 import { size } from '@/ui/tokens';
 
 import { KIND_CARD } from './labels';
@@ -26,7 +26,8 @@ export function KindCards({ kind, weeks, onChange }: { kind: ProgramKind; weeks:
               accessibilityLabel={`${card.title}. ${card.line(weeks)}`}
               style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
             >
-              <Row gap="m" alignItems="center" paddingVertical="gap" borderTopWidth={i === 0 ? 0 : 1} borderTopColor="hairline">
+              {i === 0 ? null : <Hairline />}
+              <Row gap="m" alignItems="center" paddingVertical="gap">
                 <Column flex={1} gap="xs">
                   <Text variant={on ? 'strong' : 'body'}>{card.title}</Text>
                   <Text variant="small" tone="muted">
