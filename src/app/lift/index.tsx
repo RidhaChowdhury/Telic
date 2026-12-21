@@ -8,7 +8,7 @@ import { useLifting } from '@/state/useLifting';
 import { useLog } from '@/state/LogContext';
 import { openSession } from '@/state/logStore';
 import { Screen } from '@/ui/components';
-import { AddIcon, Card, Column, ImportIcon, LiftIcon, ListRow, ProgramIcon } from '@/ui/kit';
+import { AddIcon, Column, Hairline, ImportIcon, LiftIcon, ListRow, ProgramIcon } from '@/ui/kit';
 import { BlockFinishedCard, InProgressCard, NoDaysCard, NoRoutinesCard, OtherSessionCard } from '@/ui/lift/start/SessionCards';
 import { RoutineList } from '@/ui/lift/start/RoutineList';
 import { UpNextCard } from '@/ui/lift/start/UpNextCard';
@@ -81,8 +81,8 @@ export default function LiftStart() {
     <Screen>
       {main}
       {program?.kind === 'rotation' && next ? <WeekStrip days={weekStrip(program, routines, finished, today)} today={today} /> : null}
-      <Card paddingVertical="xs">
-        <Column>
+      <Column>
+          <Hairline />
           <Column testID="lift-all-routines">
             <ListRow icon={LiftIcon} label="All routines" detail={`${routines.length} ${routines.length === 1 ? 'routine' : 'routines'}`} chevron onPress={() => router.push('/lift/routines')} />
           </Column>
@@ -105,8 +105,7 @@ export default function LiftStart() {
               <ListRow icon={AddIcon} label="Empty workout" chevron last onPress={() => go(startEmpty)} />
             </Column>
           )}
-        </Column>
-      </Card>
+      </Column>
     </Screen>
   );
 }

@@ -11,7 +11,7 @@ export function InProgressCard({ session, now }: { session: WorkoutSession; now:
   return (
     <Card testID="lift-inprogress">
       <Label>In progress</Label>
-      <Text variant="largeTitle">{session.title}</Text>
+      <Text variant="tileValue">{session.title}</Text>
       <Text tone="muted">{`${elapsed(session, now)} so far`}</Text>
       <Button title="Resume" testID="lift-resume" onPress={() => router.push('/lift/workout')} />
     </Card>
@@ -24,9 +24,9 @@ export function OtherSessionCard({ session }: { session: WorkoutSession }) {
   return (
     <Card testID="lift-other-session">
       <Label>In progress</Label>
-      <Text variant="strong">{`A ${what} is open`}</Text>
+      <Text variant="title">{`A ${what} is open`}</Text>
       <Text tone="muted">Finish or discard it to start a lift.</Text>
-      <Button title={`Open the ${what}`} kind="secondary" testID="lift-open-other" onPress={() => router.push('/workout')} />
+      <Button title={`Open the ${what}`} kind="quiet" testID="lift-open-other" onPress={() => router.push('/workout')} />
     </Card>
   );
 }
@@ -36,7 +36,7 @@ export function NoRoutinesCard() {
   return (
     <Card testID="lift-no-routines">
       <Label>Up next</Label>
-      <Text variant="strong">No routines yet</Text>
+      <Text variant="title">No routines yet</Text>
       <Text tone="muted">A routine is a day of lifts. Make one to start a workout in one tap.</Text>
       <Button title="Create a routine" testID="lift-create-routine" onPress={() => router.push('/lift/routines')} />
     </Card>
@@ -48,7 +48,7 @@ export function NoDaysCard({ programId }: { programId: string }) {
   return (
     <Card testID="lift-no-days">
       <Label>Up next</Label>
-      <Text variant="strong">No days in this program</Text>
+      <Text variant="title">No days in this program</Text>
       <Text tone="muted">Add the routines you train, and rest days between them.</Text>
       <Button title="Add days" testID="lift-add-days" onPress={() => router.push(`/lift/program/${programId}`)} />
     </Card>
@@ -60,10 +60,10 @@ export function BlockFinishedCard({ onAnother, onRotation }: { onAnother: () => 
   return (
     <Card testID="lift-block-finished">
       <Label>Up next</Label>
-      <Text variant="largeTitle">Block finished</Text>
+      <Text variant="tileValue">Block finished</Text>
       <Text tone="muted">Every week is done. Start another block, or go back to a weekly rotation.</Text>
       <Button title="Start another block" testID="lift-new-block" onPress={onAnother} />
-      <Button title="Switch to weekly rotation" kind="secondary" testID="lift-to-rotation" onPress={onRotation} />
+      <Button title="Switch to weekly rotation" kind="quiet" testID="lift-to-rotation" onPress={onRotation} />
     </Card>
   );
 }

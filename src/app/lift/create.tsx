@@ -1,13 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import { muscleLabel } from '@/data/exercises/search';
 import { LIFT_TYPE_LABEL, REP_RANGE, type LiftType } from '@/domain/lifting';
 import { newId } from '@/state/logStore';
 import { useLog } from '@/state/LogContext';
 import { Screen } from '@/ui/components';
-import { Button, Card, Column, DoneIcon, Field, Icon, Label, ListRow, Stepper, Text } from '@/ui/kit';
+import { Button, Card, Column, DoneIcon, Field, Hairline, Icon, Label, ListRow, Stepper, Text } from '@/ui/kit';
 import { ChoiceChips } from '@/ui/lift/picker/ChoiceChips';
 import { buildExercise, CREATE_MUSCLES, EQUIPMENT, isLowerBody, nameError } from '@/ui/lift/picker/createExercise';
 
@@ -56,9 +55,10 @@ export default function CreateExercise() {
 
       <Column gap="s">
         <Label>Lift type</Label>
-        <Card>
+        <Column>
+          <Hairline />
           {TYPES.map((t, i) => (
-            <View key={t} testID={`create-type-${t}`}>
+            <Column key={t} testID={`create-type-${t}`}>
               <ListRow
                 label={LIFT_TYPE_LABEL[t]}
                 detail={`${REP_RANGE[t][0]} to ${REP_RANGE[t][1]} reps`}
@@ -66,9 +66,9 @@ export default function CreateExercise() {
                 trailing={t === liftType ? <Icon icon={DoneIcon} label="Selected" /> : undefined}
                 last={i === TYPES.length - 1}
               />
-            </View>
+            </Column>
           ))}
-        </Card>
+        </Column>
       </Column>
 
       <Column gap="s">

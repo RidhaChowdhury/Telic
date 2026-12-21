@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { blockPhase, startDeload, type Program, type Routine } from '@/domain/lifting';
 import { endBlock, setBlockWeeks, startAnotherBlock, weekTotals } from '@/domain/lifting/programEdit';
 import { BLOCK_WEEKS } from '@/domain/lifting/programs';
-import { Button, Card, Column, Label, Row, Stepper, Text } from '@/ui/kit';
+import { Button, Card, Column, Hairline, Label, Row, Stepper, Text } from '@/ui/kit';
 
 /** A block of weeks: where it is, how long, what each week plans, and the ways to change it. */
 export function BlockPanel({ program, routines, onChange }: { program: Program; routines: readonly Routine[]; onChange: (p: Program) => void }) {
@@ -23,7 +23,7 @@ export function BlockPanel({ program, routines, onChange }: { program: Program; 
         <Text variant="strong">Block finished</Text>
         <Text tone="muted">{`All ${block.weeks} weeks are done.`}</Text>
         <Button title="Start another block" testID="program-new-block" onPress={() => onChange(startAnotherBlock(program))} />
-        <Button title="Switch to weekly rotation" kind="secondary" testID="program-to-rotation" onPress={() => onChange(endBlock(program))} />
+        <Button title="Switch to weekly rotation" kind="quiet" testID="program-to-rotation" onPress={() => onChange(endBlock(program))} />
       </Card>
     );
   }
@@ -49,12 +49,13 @@ export function BlockPanel({ program, routines, onChange }: { program: Program; 
         onChange={(v) => v !== null && onChange(setBlockWeeks(program, v))}
       />
       {sessions.length ? (
-        <Column gap="xs">
-          <Text variant="strong">Planned sets by week</Text>
+        <Column gap="s">
+          <Text variant="label">Planned sets by week</Text>
           {sessions.map(({ i, r }) => (
             <Column key={i} gap="xs">
+              <Hairline />
               <Text>{r.name}</Text>
-              <Text variant="small" tone="muted" testID={`program-sets-${i}`}>
+              <Text variant="strong" testID={`program-sets-${i}`}>
                 {weekTotals(
                   r.exercises.map((e) => e.sets),
                   block.weeks,
@@ -68,17 +69,18 @@ export function BlockPanel({ program, routines, onChange }: { program: Program; 
         </Column>
       ) : null}
       {phase === 'build' ? (
-        <Button title="Start deload now" kind="secondary" testID="program-start-deload" onPress={() => onChange({ ...program, block: startDeload(block) })} />
+        <Button title="Start deload now" kind="quiet" testID="program-start-deload" onPress={() => onChange({ ...program, block: startDeload(block) })} />
       ) : null}
       {confirming ? (
         <Column gap="s" testID="program-end-confirm">
           <Text>End this block? Your days stay and the program becomes a weekly rotation.</Text>
           <Row gap="s">
             <Column flex={1}>
-              <Button title="Cancel" kind="secondary" testID="program-end-cancel" onPress={() => setConfirming(false)} />
+              <Button title="Cancel" kind="quiet" testID="program-end-cancel" onPress={() => setConfirming(false)} />
             </Column>
             <Column flex={1}>
               <Button
+                compact
                 title="End block"
                 testID="program-end-block-confirm"
                 onPress={() => {
@@ -90,7 +92,7 @@ export function BlockPanel({ program, routines, onChange }: { program: Program; 
           </Row>
         </Column>
       ) : (
-        <Button title="End block" kind="secondary" testID="program-end-block" onPress={() => setConfirming(true)} />
+        <Button title="End block" kind="quiet" testID="program-end-block" onPress={() => setConfirming(true)} />
       )}
     </Card>
   );

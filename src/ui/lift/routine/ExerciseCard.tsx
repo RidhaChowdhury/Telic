@@ -29,7 +29,7 @@ import {
   UnlinkIcon,
   type IconComponent,
 } from '@/ui/kit';
-import { size, space } from '@/ui/theme';
+import { radius, size, space } from '@/ui/tokens';
 
 import { HANDLE_WIDTH } from '../DragList';
 
@@ -75,10 +75,10 @@ export function ExerciseCard(props: ExerciseCardProps) {
   const stepSize = unit === 'lb' ? 2.5 : 1.25;
   const restDefault = settings.restSec[plan.liftType];
   const radii = {
-    borderTopLeftRadius: joined === 'above' ? 4 : undefined,
-    borderTopRightRadius: joined === 'above' ? 4 : undefined,
-    borderBottomLeftRadius: joined === 'below' ? 4 : undefined,
-    borderBottomRightRadius: joined === 'below' ? 4 : undefined,
+    borderTopLeftRadius: joined === 'above' ? radius.segment : undefined,
+    borderTopRightRadius: joined === 'above' ? radius.segment : undefined,
+    borderBottomLeftRadius: joined === 'below' ? radius.segment : undefined,
+    borderBottomRightRadius: joined === 'below' ? radius.segment : undefined,
   };
   const label = `${plan.name}${plan.superset ? ', superset' : ''}. ${summary(plan, settings)}`;
   const actions = [
@@ -105,11 +105,11 @@ export function ExerciseCard(props: ExerciseCardProps) {
         style={{ minHeight: size.tap + space.s, justifyContent: 'center', paddingLeft: HANDLE_WIDTH, paddingRight: space.m, paddingVertical: space.s }}
       >
         <Row alignItems="center" gap="s">
-          <Column flex={1} gap={2}>
+          <Column flex={1} gap={size.rule}>
             <Text variant="strong" textAlign="left">{plan.name}</Text>
             <Row gap="s" alignItems="center" flexWrap="wrap">
               {plan.superset ? (
-                <Row gap={4} alignItems="center">
+                <Row gap="xs" alignItems="center">
                   <Icon icon={SupersetIcon} color="muted" small />
                   <Text variant="small" tone="muted">
                     Superset
@@ -250,7 +250,7 @@ function Field({
   return (
     <Column gap="xs">
       <Row alignItems="center" justifyContent="space-between" gap="s">
-        <Text variant="strong">{label}</Text>
+        <Text variant="label">{label}</Text>
         {onDefault ? <Action label="Use default" onPress={onDefault} testID={testID} /> : value ? <Text tone="muted">{value}</Text> : null}
       </Row>
       {children}

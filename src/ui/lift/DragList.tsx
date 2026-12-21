@@ -4,11 +4,11 @@ import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-na
 
 import { dropIndex } from '@/domain/lifting/routineEdit';
 import { DragIcon, DeleteIcon, Icon, Text } from '@/ui/kit';
-import { size, space } from '@/ui/theme';
+import { size, space } from '@/ui/tokens';
 
 /** Room a row leaves on its left for the drag handle. */
 export const HANDLE_WIDTH = size.tap;
-const JOIN_GAP = 2;
+const JOIN_GAP = size.rule;
 const SWIPE_TO_REMOVE = 96;
 
 interface Drag {
@@ -28,6 +28,7 @@ export function DragList<T>({
   keyOf,
   renderItem,
   tightAfter,
+  flush,
   onMove,
   onRemove,
   onDragChange,
@@ -37,6 +38,8 @@ export function DragList<T>({
   renderItem: (item: T, index: number) => ReactNode;
   /** Rows that belong together (a superset) sit closer to the next row. */
   tightAfter?: (index: number) => boolean;
+  /** Hairline-ruled rows touch: no space between them. */
+  flush?: boolean;
   onMove: (from: number, to: number) => void;
   onRemove: (index: number) => void;
   /** Lets the screen fold open cards away while a row is lifted. */
@@ -46,7 +49,7 @@ export function DragList<T>({
   const live = useRef<Drag | null>(null);
   const heights = useRef(new Map<string, number>());
 
-  const gapAfter = (i: number) => (tightAfter?.(i) ? JOIN_GAP : space.s);
+  const gapAfter = (i: number) => (flush ? 0 : tightAfter?.(i) ? JOIN_GAP : space.s);
   const slotOf = (i: number) => (heights.current.get(keyOf(items[i]!)) ?? 0) + gapAfter(i);
 
   const start = (from: number) => {
@@ -188,7 +191,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'center',
     paddingRight: space.m,
-    gap: 2,
+    gap: size.rule,
   },
   handle: { position: 'absolute', left: 0, top: 0, width: HANDLE_WIDTH, height: size.tap + space.s, alignItems: 'center', justifyContent: 'center' },
 });

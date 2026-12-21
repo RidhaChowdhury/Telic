@@ -7,9 +7,9 @@ import type { Routine } from '@/domain/lifting';
 import { useLog } from '@/state/LogContext';
 import { newId } from '@/state/logStore';
 import { useLifting } from '@/state/useLifting';
-import { AddIcon, Button, Card, Column, DeleteIcon, IconButton, Row, Text } from '@/ui/kit';
+import { AddIcon, Button, Card, Column, DeleteIcon, Hairline, IconButton, Row, Text } from '@/ui/kit';
 import { DragList, HANDLE_WIDTH } from '@/ui/lift/DragList';
-import { size, space } from '@/ui/theme';
+import { size, space } from '@/ui/tokens';
 
 const counts = (r: Routine) => {
   const sets = r.exercises.reduce((n, e) => n + e.sets, 0);
@@ -42,39 +42,43 @@ export default function Routines() {
       contentContainerStyle={{ padding: space.m, paddingBottom: space.xl, gap: space.m }}
     >
       <DragList
+        flush
         items={routines}
         keyOf={(r) => r.id}
         onMove={reorder}
         onRemove={(i) => setAsking(routines[i]!.id)}
         onDragChange={setDragging}
         renderItem={(r, i) => (
-          <Card padding={0} flexDirection="row" alignItems="center" testID={`routine-row-${i}`}>
-            <Pressable
-              onPress={() => router.push(`/lift/routine/${r.id}`)}
-              accessibilityRole="button"
-              accessibilityLabel={`${r.name}. ${counts(r)}`}
-              accessibilityActions={[
-                ...(i > 0 ? [{ name: 'moveUp', label: 'Move up' }] : []),
-                ...(i < routines.length - 1 ? [{ name: 'moveDown', label: 'Move down' }] : []),
-                { name: 'delete', label: 'Delete' },
-              ]}
-              onAccessibilityAction={(e) => {
-                const name = e.nativeEvent.actionName;
-                if (name === 'moveUp') reorder(i, i - 1);
-                if (name === 'moveDown') reorder(i, i + 1);
-                if (name === 'delete') setAsking(r.id);
-              }}
-              style={{ flex: 1, minHeight: size.tap + space.s, justifyContent: 'center', paddingLeft: HANDLE_WIDTH, paddingVertical: space.s }}
-            >
-              <Column gap={2}>
-                <Text variant="strong" textAlign="left">{r.name}</Text>
-                <Text variant="small" tone="muted" textAlign="left">
-                  {counts(r)}
-                </Text>
-              </Column>
-            </Pressable>
-            <IconButton icon={DeleteIcon} label={`Delete ${r.name}`} color="muted" onPress={() => setAsking(r.id)} testID={`routine-delete-${i}`} />
-          </Card>
+          <Column backgroundColor="page" testID={`routine-row-${i}`}>
+            <Row alignItems="center">
+              <Pressable
+                onPress={() => router.push(`/lift/routine/${r.id}`)}
+                accessibilityRole="button"
+                accessibilityLabel={`${r.name}. ${counts(r)}`}
+                accessibilityActions={[
+                  ...(i > 0 ? [{ name: 'moveUp', label: 'Move up' }] : []),
+                  ...(i < routines.length - 1 ? [{ name: 'moveDown', label: 'Move down' }] : []),
+                  { name: 'delete', label: 'Delete' },
+                ]}
+                onAccessibilityAction={(e) => {
+                  const name = e.nativeEvent.actionName;
+                  if (name === 'moveUp') reorder(i, i - 1);
+                  if (name === 'moveDown') reorder(i, i + 1);
+                  if (name === 'delete') setAsking(r.id);
+                }}
+                style={{ flex: 1, minHeight: size.tap + space.s, justifyContent: 'center', paddingLeft: HANDLE_WIDTH, paddingVertical: space.s }}
+              >
+                <Column gap={size.rule}>
+                  <Text variant="strong" textAlign="left">{r.name}</Text>
+                  <Text variant="small" tone="muted" textAlign="left">
+                    {counts(r)}
+                  </Text>
+                </Column>
+              </Pressable>
+              <IconButton icon={DeleteIcon} label={`Delete ${r.name}`} color="muted" onPress={() => setAsking(r.id)} testID={`routine-delete-${i}`} />
+            </Row>
+            <Hairline />
+          </Column>
         )}
       />
 
@@ -96,6 +100,7 @@ export default function Routines() {
           <Row gap="s">
             <Column flex={1}>
               <Button
+                compact
                 title="Delete"
                 onPress={() => {
                   removeRoutine(target.id);
@@ -105,7 +110,7 @@ export default function Routines() {
               />
             </Column>
             <Column flex={1}>
-              <Button title="Keep" kind="secondary" onPress={() => setAsking(null)} testID="routine-delete-cancel" />
+              <Button title="Keep" kind="quiet" onPress={() => setAsking(null)} testID="routine-delete-cancel" />
             </Column>
           </Row>
         </Card>

@@ -1,7 +1,8 @@
 import { Pressable } from 'react-native';
 
 import type { ProgramKind } from '@/domain/lifting';
-import { Column, DoneIcon, Icon, Row, Text } from '@/ui/kit';
+import { Card, Column, DoneIcon, Hairline, Icon, Row, Text } from '@/ui/kit';
+import { size } from '@/ui/tokens';
 
 import { KIND_CARD } from './labels';
 
@@ -11,38 +12,34 @@ const KINDS: readonly ProgramKind[] = ['list', 'rotation', 'block'];
 export function KindCards({ kind, weeks, onChange }: { kind: ProgramKind; weeks: number; onChange: (k: ProgramKind) => void }) {
   return (
     <Column gap="s">
-      {KINDS.map((k) => {
-        const on = k === kind;
-        const card = KIND_CARD[k];
-        return (
-          <Pressable
-            key={k}
-            onPress={() => onChange(k)}
-            testID={`program-kind-${k}`}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on, selected: on }}
-            accessibilityLabel={`${card.title}. ${card.line(weeks)}`}
-          >
-            <Row
-              backgroundColor="card"
-              borderRadius="card"
-              padding="m"
-              gap="m"
-              alignItems="center"
-              borderWidth={2}
-              borderColor={on ? 'ink' : 'card'}
+      <Card paddingVertical="xs" gap={0}>
+        {KINDS.map((k, i) => {
+          const on = k === kind;
+          const card = KIND_CARD[k];
+          return (
+            <Pressable
+              key={k}
+              onPress={() => onChange(k)}
+              testID={`program-kind-${k}`}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on, selected: on }}
+              accessibilityLabel={`${card.title}. ${card.line(weeks)}`}
+              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
             >
-              <Column flex={1} gap="xs">
-                <Text variant="strong">{card.title}</Text>
-                <Text variant="small" tone="muted">
-                  {card.line(weeks)}
-                </Text>
-              </Column>
-              {on ? <Icon icon={DoneIcon} /> : null}
-            </Row>
-          </Pressable>
-        );
-      })}
+              {i === 0 ? null : <Hairline />}
+              <Row gap="m" alignItems="center" paddingVertical="gap">
+                <Column flex={1} gap="xs">
+                  <Text variant={on ? 'strong' : 'body'}>{card.title}</Text>
+                  <Text variant="small" tone="muted">
+                    {card.line(weeks)}
+                  </Text>
+                </Column>
+                <Column width={size.icon}>{on ? <Icon icon={DoneIcon} /> : null}</Column>
+              </Row>
+            </Pressable>
+          );
+        })}
+      </Card>
       <Text variant="small" tone="muted">
         Switching keeps your routines, their order and your history.
       </Text>
