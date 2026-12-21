@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { reopenSet, type SetRef } from '@/domain/lifting';
@@ -28,6 +28,7 @@ export function ExerciseBlock({
   nextLinked,
   joinedAbove,
   onDone,
+  onMenu,
   onLayoutY,
   onCardY,
 }: {
@@ -43,12 +44,19 @@ export function ExerciseBlock({
   /** Linked with the exercise above: sits close under it. */
   joinedAbove: boolean;
   onDone: () => void;
+  /** Told when this exercise's menu opens and closes: the screen stays put while it is open. */
+  onMenu: (open: boolean) => void;
   onLayoutY: (y: number) => void;
   onCardY: (y: number) => void;
 }) {
   const exercise = session.exercises[index]!;
   const { unit, settings, update } = lifting;
   const [menu, setMenu] = useState(false);
+  useEffect(() => {
+    if (!menu) return;
+    onMenu(true);
+    return () => onMenu(false);
+  }, [menu, onMenu]);
   const [effortRow, setEffortRow] = useState<number | null>(null);
   const nums = numbering(exercise);
   const plan = exercise.plan;

@@ -9,7 +9,11 @@ name: Slice 1, WK-5 workout summary
 ---
 - runFlow: sub/clean-lift.yml
 
-# Log bench press, 225 x 8 on every set.
+# Log bench press, 225 x 8 on every set. Empty workout is below the fold once there is a program.
+- scrollUntilVisible:
+    element:
+      id: 'lift-empty'
+    direction: DOWN
 - tapOn:
     id: 'lift-empty'
 - runFlow:

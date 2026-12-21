@@ -5,10 +5,10 @@ name: WK-3, exercise picker and create exercise
 ---
 - evalScript: ${output.liftName = 'Zottish press ' + new Date().getTime()}
 - runFlow: sub/clean-lift.yml
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: 'lift-empty'
-    timeout: 10000
+    direction: DOWN
 
 # Empty workout opens the picker. Recent is empty on a new install, so All lifts shows first.
 - tapOn:

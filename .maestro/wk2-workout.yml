@@ -106,7 +106,20 @@ name: WK-2, active workout
     text: '9'
 - takeScreenshot: screens/wk2-4-resumed
 
+# Maestro counts a row as visible when it is under the header or the rest bar, and a tap there
+# lands on Finish or opens the rest timer. So end the rest, and swipe to the top before a tap up there.
+- runFlow:
+    when:
+      visible:
+        id: 'rest-skip'
+    commands:
+      - tapOn:
+          id: 'rest-skip'
+
 # Add and remove a set. The 4 planned sets are rows 0 to 3, so the new one is row 4.
+- swipe:
+    start: 50%, 30%
+    end: 50%, 90%
 - scrollUntilVisible:
     element:
       id: 'exercise-menu-0'
@@ -119,6 +132,9 @@ name: WK-2, active workout
     element:
       id: 'set-row-0-4'
     direction: DOWN
+- swipe:
+    start: 50%, 30%
+    end: 50%, 90%
 - scrollUntilVisible:
     element:
       id: 'menu-remove-set'
@@ -162,6 +178,10 @@ name: WK-2, active workout
     direction: DOWN
 - tapOn:
     id: 'exercise-menu-1'
+- scrollUntilVisible:
+    element:
+      id: 'menu-swap'
+    direction: DOWN
 - tapOn:
     id: 'menu-swap'
 - runFlow:
@@ -182,6 +202,10 @@ name: WK-2, active workout
     direction: DOWN
 - tapOn:
     id: 'exercise-menu-1'
+- scrollUntilVisible:
+    element:
+      id: 'menu-move-up'
+    direction: DOWN
 - tapOn:
     id: 'menu-move-up'
 - scrollUntilVisible:
@@ -220,6 +244,9 @@ name: WK-2, active workout
       ROW: 'tricep-pushdown'
 - tapOn:
     id: 'picker-add'
+- swipe:
+    start: 50%, 30%
+    end: 50%, 90%
 - scrollUntilVisible:
     element:
       id: 'exercise-menu-0'

@@ -76,21 +76,22 @@ name: WK-7, routine list and routine editor
 - assertVisible:
     id: 'routine-warmups-0'
     text: '1'
-- assertVisible:
-    id: 'routine-warmups-preview-0'
 - takeScreenshot: screens/wk7-3-editor-open
 # Closing the card shows the summary line.
 - tapOn:
     id: 'routine-exercise-0'
 - assertVisible: '.*4 sets · 8 to 13 · 2:15.*'
 
-# Two exercises can be linked as a superset, and unlinked.
+# Two exercises can be linked as a superset, and unlinked. The line under the warm-ups stepper
+# that says what the warm-ups will be is below the fold until here, so it is checked now.
 - tapOn:
     id: 'routine-exercise-0'
 - scrollUntilVisible:
     element:
       id: 'routine-link-0'
     direction: DOWN
+- assertVisible:
+    id: 'routine-warmups-preview-0'
 - tapOn:
     id: 'routine-link-0'
 - assertVisible:

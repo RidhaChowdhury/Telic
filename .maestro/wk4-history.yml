@@ -6,7 +6,11 @@ name: WK-4, exercise history
 ---
 - runFlow: sub/clean-lift.yml
 
-# First workout: close-grip bench press 225 x 5.
+# First workout: close-grip bench press 225 x 5. Empty workout is below the fold once there is a program.
+- scrollUntilVisible:
+    element:
+      id: 'lift-empty'
+    direction: DOWN
 - tapOn:
     id: 'lift-empty'
 - runFlow:
@@ -49,10 +53,10 @@ name: WK-4, exercise history
     id: 'log-button'
 - tapOn:
     id: 'log-lift'
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: 'lift-empty'
-    timeout: 10000
+    direction: DOWN
 - tapOn:
     id: 'lift-empty'
 - runFlow:
@@ -95,10 +99,10 @@ name: WK-4, exercise history
     id: 'log-button'
 - tapOn:
     id: 'log-lift'
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: 'lift-empty'
-    timeout: 10000
+    direction: DOWN
 - tapOn:
     id: 'lift-empty'
 - runFlow:

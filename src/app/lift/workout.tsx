@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, ScrollView, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -73,10 +73,18 @@ function Workout({
     if (Date.now() - Date.parse(session.startedAt) < 15000) router.push('/lift/picker?for=workout');
   }, [empty, session.startedAt]);
 
-  // Keep the current set in view after Done.
+  // Keep the current set in view after Done. An edit from an exercise's open menu stays put instead:
+  // changing the warm-ups there can move the current set, and the menu being used must not slide away.
+  const openMenus = useRef(0);
+  const afterDone = useRef(false);
+  const onMenu = useCallback((open: boolean) => {
+    openMenus.current += open ? 1 : -1;
+  }, []);
   const at = current ? `${current.exercise}-${current.set}` : 'none';
   const currentExercise = current?.exercise ?? null;
   useEffect(() => {
+    if (openMenus.current > 0 && !afterDone.current) return;
+    afterDone.current = false;
     const id = setTimeout(() => {
       if (currentExercise === null) {
         scroll.current?.scrollToEnd({ animated: true });
@@ -97,6 +105,7 @@ function Workout({
       return;
     }
     setNeedReps(false);
+    afterDone.current = true;
     const now = Date.now();
     l.update((s) => finishSet(s, c, l.settings, now));
   };
@@ -213,6 +222,7 @@ function Workout({
             }
             joinedAbove={e.plan?.superset != null && session.exercises[i - 1]?.plan?.superset === e.plan.superset}
             onDone={onDone}
+            onMenu={onMenu}
             onLayoutY={(y) => {
               blockY.current[i] = y;
             }}
