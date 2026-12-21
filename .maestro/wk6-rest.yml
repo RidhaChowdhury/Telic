@@ -1,0 +1,110 @@
+# WK-6 rest timer: starts on Done, -15 / +15 / Skip from the bar and from the full screen.
+# Assumes the default 1:30 rest for an isolation lift. Times have a few seconds of room because each step takes a moment.
+appId: com.telic.ios
+name: WK-6, rest timer
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+
+# Start clean: discard any open workout.
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: 'workout-more'
+    commands:
+      - tapOn:
+          id: 'workout-more'
+      - tapOn:
+          id: 'workout-discard'
+      - tapOn:
+          id: 'workout-discard-confirm'
+      - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: 'lift-empty'
+    direction: DOWN
+- tapOn:
+    id: 'lift-empty'
+- tapOn:
+    id: 'picker-row-lateral-raise'
+- tapOn:
+    id: 'picker-add'
+- assertNotVisible:
+    id: 'rest-bar'
+
+# Weight 20, reps 10 for the first set, then Done.
+- tapOn:
+    id: 'set-weight'
+- eraseText
+- inputText: '20'
+- tapOn:
+    id: 'set-reps'
+- eraseText
+- inputText: '10'
+- tapOn: 'Weight, .*'
+- tapOn:
+    id: 'set-done'
+
+# The rest starts on Done with that exercise's rest time (1:30).
+- assertVisible:
+    id: 'rest-bar'
+- assertVisible: 'Rest, 1:(2[0-9]|30) left.*'
+- takeScreenshot: screens/wk6-1-bar
+
+# +15 and -15 from the bar.
+- tapOn:
+    id: 'rest-plus'
+- assertVisible: 'Rest, 1:(3[5-9]|4[0-5]) left.*'
+- tapOn:
+    id: 'rest-minus'
+- assertVisible: 'Rest, 1:(1[5-9]|2[0-9]|30) left.*'
+
+# Tapping the bar opens the full screen. Its length is 1:30 after +15 and -15.
+- tapOn:
+    id: 'rest-bar'
+- assertVisible: 'of 1:30 after.*'
+- assertVisible: 'Set 2 of 3.*'
+- takeScreenshot: screens/wk6-2-full
+
+# +15 and -15 from the full screen.
+- tapOn:
+    id: 'rest-full-plus'
+- assertVisible: 'of 1:45 after.*'
+- tapOn:
+    id: 'rest-full-minus'
+- assertVisible: 'of 1:30 after.*'
+
+# Skip rest from the full screen closes it and clears the bar.
+- tapOn:
+    id: 'rest-full-skip'
+- assertVisible:
+    id: 'workout-add-exercise'
+- assertNotVisible:
+    id: 'rest-bar'
+
+# Skip from the bar: finish set 2 (already filled in), then skip.
+- tapOn:
+    id: 'set-done'
+- assertVisible:
+    id: 'rest-bar'
+- tapOn:
+    id: 'rest-skip'
+- assertNotVisible:
+    id: 'rest-bar'
+- takeScreenshot: screens/wk6-3-skipped
+
+# Leave no workout open.
+- tapOn:
+    id: 'workout-more'
+- tapOn:
+    id: 'workout-discard'
+- tapOn:
+    id: 'workout-discard-confirm'
