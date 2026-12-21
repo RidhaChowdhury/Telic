@@ -106,7 +106,7 @@ export function RestBar({ lifting, onHeight }: { lifting: Lifting; onHeight: (h:
         >
           <Icon icon={RestIcon} color="muted" />
           <Text variant="meta">Rest</Text>
-          <Text variant="tileValue" numberOfLines={1}>
+          <Text variant="tileValue" numberOfLines={1} adjustsFontSizeToFit flexShrink={1}>
             {left}
           </Text>
         </Pressable>

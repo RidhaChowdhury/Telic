@@ -58,7 +58,7 @@ export default function RestScreen() {
       {next && nextSet ? (
         <Card gap="xs">
           <Label>Next</Label>
-          <Text variant="title">
+          <Text variant="strong" tone="muted">
             {setLabel(next, at!.set)} · {formatSet(nextSet, unit) || 'no target yet'}
           </Text>
           <Text tone="muted">{next.name}</Text>
