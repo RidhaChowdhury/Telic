@@ -1,10 +1,8 @@
-import { Screen } from '@/ui/components';
-import { Text } from '@/ui/kit';
+import { useLocalSearchParams } from 'expo-router';
 
-export default function RoutineEditor() {
-  return (
-    <Screen>
-      <Text>Routine</Text>
-    </Screen>
-  );
+import { RoutineEditor } from '@/ui/lift/routine/RoutineEditor';
+
+export default function RoutineScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <RoutineEditor id={id} />;
 }
