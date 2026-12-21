@@ -1,0 +1,195 @@
+# WK-8: lifting settings (effort, rest defaults, equipment) and the About credit.
+appId: com.telic.ios
+name: WK-8, lifting settings and About
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+
+# If a workout was left open, throw it away first.
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- runFlow:
+    when:
+      visible:
+        id: 'workout-discard'
+    commands:
+      - tapOn:
+          id: 'workout-discard'
+      - tapOn:
+          id: 'workout-discard-confirm'
+
+# Open Lifting under You.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn: 'You, tab.*'
+- scrollUntilVisible:
+    element: 'Lifting\. Programs.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Lifting\. Programs.*'
+- assertVisible:
+    id: 'lifting-programs'
+- takeScreenshot: screens/wk8-1-lifting
+
+# A rest default can be changed: isolations 1:30 to 1:45, then back.
+- tapOn:
+    id: 'lifting-rest-isolation-plus'
+- assertVisible:
+    id: 'lifting-rest-isolation'
+    text: '1:45'
+- tapOn:
+    id: 'lifting-rest-isolation-minus'
+- assertVisible:
+    id: 'lifting-rest-isolation'
+    text: '1:30'
+
+# The bar can be changed: 45 to 50, then back.
+- scrollUntilVisible:
+    element:
+      id: 'lifting-bar-plus'
+    direction: DOWN
+- tapOn:
+    id: 'lifting-bar-plus'
+- assertVisible:
+    id: 'lifting-bar'
+    text: '50'
+- tapOn:
+    id: 'lifting-bar-minus'
+- assertVisible:
+    id: 'lifting-bar'
+    text: '45'
+
+# Plates can be switched off and on again.
+- scrollUntilVisible:
+    element:
+      id: 'lifting-plate-2.5'
+    direction: DOWN
+- tapOn:
+    id: 'lifting-plate-2.5'
+- takeScreenshot: screens/wk8-2-plates
+- tapOn:
+    id: 'lifting-plate-2.5'
+
+# Turning effort off hides it on every set.
+- scrollUntilVisible:
+    element:
+      id: 'lifting-effort'
+    direction: UP
+- tapOn:
+    id: 'lifting-effort'
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- scrollUntilVisible:
+    element:
+      id: 'lift-empty'
+    direction: DOWN
+- tapOn:
+    id: 'lift-empty'
+- tapOn:
+    id: 'picker-search'
+- inputText: 'lateral raise'
+- tapOn:
+    id: 'picker-row-lateral-raise'
+- tapOn:
+    id: 'picker-add'
+- tapOn:
+    id: 'set-weight'
+- inputText: '20'
+- tapOn:
+    id: 'set-reps'
+- inputText: '10'
+- hideKeyboard
+- tapOn:
+    id: 'set-done'
+- assertNotVisible:
+    id: 'effort-0'
+- takeScreenshot: screens/wk8-3-no-effort
+- tapOn:
+    id: 'workout-discard'
+- tapOn:
+    id: 'workout-discard-confirm'
+
+# ...and on again brings it back.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn: 'You, tab.*'
+- scrollUntilVisible:
+    element: 'Lifting\. Programs.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Lifting\. Programs.*'
+- tapOn:
+    id: 'lifting-effort'
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- scrollUntilVisible:
+    element:
+      id: 'lift-empty'
+    direction: DOWN
+- tapOn:
+    id: 'lift-empty'
+- tapOn:
+    id: 'picker-search'
+- inputText: 'lateral raise'
+- tapOn:
+    id: 'picker-row-lateral-raise'
+- tapOn:
+    id: 'picker-add'
+- tapOn:
+    id: 'set-weight'
+- inputText: '20'
+- tapOn:
+    id: 'set-reps'
+- inputText: '10'
+- hideKeyboard
+- tapOn:
+    id: 'set-done'
+- assertVisible:
+    id: 'effort-0'
+- takeScreenshot: screens/wk8-4-effort
+- tapOn:
+    id: 'workout-discard'
+- tapOn:
+    id: 'workout-discard-confirm'
+
+# The About screen shows the picture credit.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn: 'You, tab.*'
+- scrollUntilVisible:
+    element: 'About\. Version.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'About\. Version.*'
+- assertVisible:
+    id: 'about-credit'
+- assertVisible: 'Exercise data by RepDB.*'
+- takeScreenshot: screens/wk8-5-about

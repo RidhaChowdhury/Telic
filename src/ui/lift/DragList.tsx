@@ -1,0 +1,194 @@
+import { useRef, useState, type ReactNode } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
+
+import { dropIndex } from '@/domain/lifting/routineEdit';
+import { DragIcon, DeleteIcon, Icon, Text } from '@/ui/kit';
+import { size, space } from '@/ui/theme';
+
+/** Room a row leaves on its left for the drag handle. */
+export const HANDLE_WIDTH = size.tap;
+const JOIN_GAP = 2;
+const SWIPE_TO_REMOVE = 96;
+
+interface Drag {
+  from: number;
+  over: number;
+  /** Height of the dragged row and the gap under it: how far its neighbours slide. */
+  slot: number;
+}
+
+/**
+ * A short list that can be reordered by dragging a handle and emptied by
+ * swiping a row left. The handle sits over the row's left edge, so scrolling
+ * from anywhere else still works. Rows reserve HANDLE_WIDTH for it.
+ */
+export function DragList<T>({
+  items,
+  keyOf,
+  renderItem,
+  tightAfter,
+  onMove,
+  onRemove,
+  onDragChange,
+}: {
+  items: readonly T[];
+  keyOf: (item: T) => string;
+  renderItem: (item: T, index: number) => ReactNode;
+  /** Rows that belong together (a superset) sit closer to the next row. */
+  tightAfter?: (index: number) => boolean;
+  onMove: (from: number, to: number) => void;
+  onRemove: (index: number) => void;
+  /** Lets the screen fold open cards away while a row is lifted. */
+  onDragChange?: (dragging: boolean) => void;
+}) {
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const live = useRef<Drag | null>(null);
+  const heights = useRef(new Map<string, number>());
+
+  const gapAfter = (i: number) => (tightAfter?.(i) ? JOIN_GAP : space.s);
+  const slotOf = (i: number) => (heights.current.get(keyOf(items[i]!)) ?? 0) + gapAfter(i);
+
+  const start = (from: number) => {
+    live.current = { from, over: from, slot: slotOf(from) };
+    setDrag(live.current);
+    onDragChange?.(true);
+  };
+  const update = (from: number, dy: number) => {
+    if (!live.current) return;
+    const over = dropIndex(from, dy, items.map((_, j) => slotOf(j)));
+    if (over !== live.current.over) {
+      live.current = { ...live.current, over };
+      setDrag(live.current);
+    }
+  };
+  const end = (canceled: boolean) => {
+    const d = live.current;
+    if (!d) return;
+    live.current = null;
+    setDrag(null);
+    onDragChange?.(false);
+    if (!canceled && d.over !== d.from) onMove(d.from, d.over);
+  };
+
+  const shiftFor = (i: number) => {
+    if (!drag || i === drag.from) return 0;
+    if (drag.from < drag.over && i > drag.from && i <= drag.over) return -drag.slot;
+    if (drag.from > drag.over && i >= drag.over && i < drag.from) return drag.slot;
+    return 0;
+  };
+
+  return (
+    // Expo Router's stack may not provide a root view, and a detector needs one.
+    <GestureHandlerRootView style={styles.root}>
+      {items.map((item, i) => {
+        const key = keyOf(item);
+        return (
+          <Row
+            key={key}
+            gap={gapAfter(i)}
+            lifted={drag?.from === i}
+            shift={shiftFor(i)}
+            onHeight={(h) => heights.current.set(key, h)}
+            onStart={() => start(i)}
+            onUpdate={(dy) => update(i, dy)}
+            onEnd={end}
+            onRemove={() => onRemove(i)}
+          >
+            {renderItem(item, i)}
+          </Row>
+        );
+      })}
+    </GestureHandlerRootView>
+  );
+}
+
+function Row({
+  children,
+  gap,
+  lifted,
+  shift,
+  onHeight,
+  onStart,
+  onUpdate,
+  onEnd,
+  onRemove,
+}: {
+  children: ReactNode;
+  gap: number;
+  lifted: boolean;
+  shift: number;
+  onHeight: (h: number) => void;
+  onStart: () => void;
+  onUpdate: (dy: number) => void;
+  onEnd: (canceled: boolean) => void;
+  onRemove: () => void;
+}) {
+  const [dy] = useState(() => new Animated.Value(0));
+  const [dx] = useState(() => new Animated.Value(0));
+
+  const handle = usePanGesture({
+    runOnJS: true,
+    minDistance: 4,
+    onActivate: onStart,
+    onUpdate: (e) => {
+      dy.setValue(e.translationY);
+      onUpdate(e.translationY);
+    },
+    onFinalize: (e) => {
+      dy.setValue(0);
+      onEnd(e.canceled);
+    },
+  });
+
+  const swipe = usePanGesture({
+    runOnJS: true,
+        activeOffsetX: [-16, 16],
+    failOffsetY: [-12, 12],
+    onUpdate: (e) => dx.setValue(Math.min(0, e.translationX)),
+    onDeactivate: (e) => {
+      if (!e.canceled && e.translationX < -SWIPE_TO_REMOVE) onRemove();
+    },
+    onFinalize: () => dx.setValue(0),
+  });
+
+  return (
+    <Animated.View
+      onLayout={(e) => onHeight(e.nativeEvent.layout.height)}
+      style={{ marginBottom: gap, zIndex: lifted ? 10 : 0, transform: [{ translateY: lifted ? dy : shift }] }}
+    >
+      <View>
+        <View style={styles.backdrop} pointerEvents="none">
+          <Icon icon={DeleteIcon} color="muted" small />
+          <Text variant="small" tone="muted">
+            Remove
+          </Text>
+        </View>
+        <GestureDetector gesture={swipe}>
+          <Animated.View style={{ transform: [{ translateX: dx }] }}>{children}</Animated.View>
+        </GestureDetector>
+        <GestureDetector gesture={handle}>
+          <Animated.View
+            style={[styles.handle, { transform: [{ translateX: dx }] }]}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Icon icon={DragIcon} color="muted" />
+          </Animated.View>
+        </GestureDetector>
+      </View>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', alignSelf: 'stretch' },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    paddingRight: space.m,
+    gap: 2,
+  },
+  handle: { position: 'absolute', left: 0, top: 0, width: HANDLE_WIDTH, height: size.tap + space.s, alignItems: 'center', justifyContent: 'center' },
+});
