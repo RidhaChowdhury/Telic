@@ -7,35 +7,7 @@
 appId: com.telic.ios
 name: Slice 1, WK-5 workout summary
 ---
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
-
-# Start clean: the Lift tile resumes an open workout, so discard it from there.
-- tapOn:
-    id: 'log-button'
-- tapOn:
-    id: 'log-lift'
-- runFlow:
-    when:
-      visible:
-        id: 'workout-discard'
-    commands:
-      - tapOn:
-          id: 'workout-discard'
-      - tapOn:
-          id: 'workout-discard-confirm'
-- runFlow:
-    when:
-      notVisible:
-        id: 'lift-empty'
-    commands:
-      - tapOn:
-          id: 'log-button'
-      - tapOn:
-          id: 'log-lift'
+- runFlow: sub/clean-lift.yml
 
 # Log bench press, 225 x 8 on every set.
 - tapOn:

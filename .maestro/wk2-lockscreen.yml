@@ -1,0 +1,77 @@
+# WK-2.6 and WK-2.5: the countdown on the Lock Screen and in the Dynamic Island,
+# and the alert at zero. The simulator can show these but can't vibrate, so
+# the haptic, Focus and a real locked phone are checked by hand.
+appId: com.telic.ios
+name: WK-2, Lock Screen and Dynamic Island
+---
+- runFlow: sub/clean-lift.yml
+- scrollUntilVisible:
+    element:
+      id: 'lift-empty'
+    direction: DOWN
+- tapOn:
+    id: 'lift-empty'
+- extendedWaitUntil:
+    visible:
+      id: 'picker-search'
+    timeout: 10000
+- tapOn:
+    id: 'picker-search'
+- inputText: 'lateral raise'
+- tapOn:
+    id: 'picker-row-lateral-raise'
+- tapOn:
+    id: 'picker-add'
+- tapOn:
+    id: 'set-weight'
+- eraseText
+- inputText: '20'
+- tapOn:
+    id: 'set-reps'
+- eraseText
+- inputText: '12'
+- tapOn: 'Weight, .*'
+- tapOn:
+    id: 'set-done'
+# The first rest is when Telic asks to send alerts.
+- tapOn:
+    text: 'Allow'
+    optional: true
+- assertVisible:
+    id: 'rest-bar'
+
+# Home: the Dynamic Island counts down.
+- pressKey: Home
+- waitForAnimationToEnd
+- takeScreenshot: screens/wk2-island
+
+# Lock Screen: which lift and set are next.
+- pressKey: Lock
+- pressKey: Lock
+- waitForAnimationToEnd
+- takeScreenshot: screens/wk2-lock-resting
+- extendedWaitUntil:
+    visible: '(?i).*lateral raise.*'
+    timeout: 15000
+
+# 1:30 later the alert is there and the countdown says the rest is over.
+- extendedWaitUntil:
+    visible: '(?i).*rest over.*'
+    timeout: 110000
+- takeScreenshot: screens/wk2-lock-over
+
+# Ending the workout clears the Lock Screen.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: 'workout-more'
+    timeout: 20000
+- runFlow: sub/discard.yml
+- pressKey: Lock
+- pressKey: Lock
+- waitForAnimationToEnd
+- assertNotVisible: '(?i).*set 2 of 3.*'
+- takeScreenshot: screens/wk2-lock-cleared
+- launchApp:
+    stopApp: false

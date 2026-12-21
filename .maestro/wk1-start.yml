@@ -3,39 +3,7 @@
 appId: com.telic.ios
 name: WK-1, start a workout
 ---
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
-
-# Setup: get rid of any open workout, then make sure the program is a weekly rotation.
-- tapOn:
-    id: 'log-button'
-- tapOn:
-    id: 'log-lift'
-- runFlow:
-    when:
-      visible:
-        id: 'workout-finish'
-    commands:
-      - scrollUntilVisible:
-          element:
-            id: 'workout-discard'
-          direction: DOWN
-      - tapOn:
-          id: 'workout-discard'
-      - tapOn:
-          id: 'workout-discard-confirm'
-      - launchApp
-      - extendedWaitUntil:
-          visible:
-            id: 'daily-call'
-          timeout: 30000
-      - tapOn:
-          id: 'log-button'
-      - tapOn:
-          id: 'log-lift'
+- runFlow: sub/clean-lift.yml
 - extendedWaitUntil:
     visible:
       id: 'lift-program'
@@ -123,14 +91,7 @@ name: WK-1, start a workout
     id: 'set-row-0-1'
 
 # Discard it, so no workout is left open.
-- scrollUntilVisible:
-    element:
-      id: 'workout-discard'
-    direction: DOWN
-- tapOn:
-    id: 'workout-discard'
-- tapOn:
-    id: 'workout-discard-confirm'
+- runFlow: sub/discard.yml
 
 # Empty workout opens with the exercise picker.
 - launchApp
@@ -166,11 +127,4 @@ name: WK-1, start a workout
     visible:
       id: 'workout-finish'
     timeout: 15000
-- scrollUntilVisible:
-    element:
-      id: 'workout-discard'
-    direction: DOWN
-- tapOn:
-    id: 'workout-discard'
-- tapOn:
-    id: 'workout-discard-confirm'
+- runFlow: sub/discard.yml

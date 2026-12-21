@@ -3,39 +3,7 @@
 appId: com.telic.ios
 name: WK-1, programs and blocks
 ---
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
-
-# Setup: get rid of any open workout.
-- tapOn:
-    id: 'log-button'
-- tapOn:
-    id: 'log-lift'
-- runFlow:
-    when:
-      visible:
-        id: 'workout-finish'
-    commands:
-      - scrollUntilVisible:
-          element:
-            id: 'workout-discard'
-          direction: DOWN
-      - tapOn:
-          id: 'workout-discard'
-      - tapOn:
-          id: 'workout-discard-confirm'
-      - launchApp
-      - extendedWaitUntil:
-          visible:
-            id: 'daily-call'
-          timeout: 30000
-      - tapOn:
-          id: 'log-button'
-      - tapOn:
-          id: 'log-lift'
+- runFlow: sub/clean-lift.yml
 - extendedWaitUntil:
     visible:
       id: 'lift-program'

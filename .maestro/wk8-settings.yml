@@ -2,26 +2,7 @@
 appId: com.telic.ios
 name: WK-8, lifting settings and About
 ---
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
-
-# If a workout was left open, throw it away first.
-- tapOn:
-    id: 'log-button'
-- tapOn:
-    id: 'log-lift'
-- runFlow:
-    when:
-      visible:
-        id: 'workout-discard'
-    commands:
-      - tapOn:
-          id: 'workout-discard'
-      - tapOn:
-          id: 'workout-discard-confirm'
+- runFlow: sub/clean-lift.yml
 
 # Open Lifting under You.
 - launchApp
@@ -119,10 +100,7 @@ name: WK-8, lifting settings and About
 - assertNotVisible:
     id: 'effort-0'
 - takeScreenshot: screens/wk8-3-no-effort
-- tapOn:
-    id: 'workout-discard'
-- tapOn:
-    id: 'workout-discard-confirm'
+- runFlow: sub/discard.yml
 
 # ...and on again brings it back.
 - launchApp
@@ -172,10 +150,7 @@ name: WK-8, lifting settings and About
 - assertVisible:
     id: 'effort-0'
 - takeScreenshot: screens/wk8-4-effort
-- tapOn:
-    id: 'workout-discard'
-- tapOn:
-    id: 'workout-discard-confirm'
+- runFlow: sub/discard.yml
 
 # The About screen shows the picture credit.
 - launchApp

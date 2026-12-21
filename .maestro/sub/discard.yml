@@ -1,0 +1,10 @@
+# From the workout screen: throw the workout away, so the next flow starts clean.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'workout-more'
+- tapOn:
+    id: 'workout-discard'
+- tapOn:
+    id: 'workout-discard-confirm'
+- waitForAnimationToEnd

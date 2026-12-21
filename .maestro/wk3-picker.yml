@@ -3,36 +3,8 @@
 appId: com.telic.ios
 name: WK-3, exercise picker and create exercise
 ---
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
 - evalScript: ${output.liftName = 'Zottish press ' + new Date().getTime()}
-
-# Start clean: an open workout opens on Resume, so discard it first.
-- tapOn:
-    id: 'log-button'
-- tapOn:
-    id: 'log-lift'
-- runFlow:
-    when:
-      visible:
-        id: 'workout-discard'
-    commands:
-      - tapOn:
-          id: 'workout-discard'
-      - tapOn:
-          id: 'workout-discard-confirm'
-- runFlow:
-    when:
-      notVisible:
-        id: 'lift-empty'
-    commands:
-      - tapOn:
-          id: 'log-button'
-      - tapOn:
-          id: 'log-lift'
+- runFlow: sub/clean-lift.yml
 - extendedWaitUntil:
     visible:
       id: 'lift-empty'
@@ -164,11 +136,4 @@ name: WK-3, exercise picker and create exercise
     id: 'picker-cancel'
 
 # Leave no workout open.
-- scrollUntilVisible:
-    element:
-      id: 'workout-discard'
-    direction: DOWN
-- tapOn:
-    id: 'workout-discard'
-- tapOn:
-    id: 'workout-discard-confirm'
+- runFlow: sub/discard.yml

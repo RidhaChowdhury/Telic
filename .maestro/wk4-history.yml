@@ -4,35 +4,7 @@
 appId: com.telic.ios
 name: WK-4, exercise history
 ---
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
-
-# Start clean: an open workout opens on Resume, so discard it first.
-- tapOn:
-    id: 'log-button'
-- tapOn:
-    id: 'log-lift'
-- runFlow:
-    when:
-      visible:
-        id: 'workout-discard'
-    commands:
-      - tapOn:
-          id: 'workout-discard'
-      - tapOn:
-          id: 'workout-discard-confirm'
-- runFlow:
-    when:
-      notVisible:
-        id: 'lift-empty'
-    commands:
-      - tapOn:
-          id: 'log-button'
-      - tapOn:
-          id: 'log-lift'
+- runFlow: sub/clean-lift.yml
 
 # First workout: bench press 225 x 5.
 - tapOn:
@@ -213,11 +185,4 @@ name: WK-4, exercise history
 - swipe:
     start: 2%, 50%
     end: 80%, 50%
-- scrollUntilVisible:
-    element:
-      id: 'workout-discard'
-    direction: DOWN
-- tapOn:
-    id: 'workout-discard'
-- tapOn:
-    id: 'workout-discard-confirm'
+- runFlow: sub/discard.yml
