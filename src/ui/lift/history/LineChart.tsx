@@ -44,7 +44,7 @@ export function LineChart({ series, metric, unit }: { series: readonly Point[]; 
             </SvgText>
           ))}
           {l.xTicks.map((t) => (
-            <SvgText key={t.label + t.x} x={t.x} y={HEIGHT - space.xs} fontSize={font} fill={p.muted} textAnchor="middle">
+            <SvgText key={t.label + t.x} x={t.x} y={HEIGHT - space.xs} fontSize={font} fill={p.muted} textAnchor={t.x > width - space.xl ? 'end' : 'middle'}>
               {t.label}
             </SvgText>
           ))}
