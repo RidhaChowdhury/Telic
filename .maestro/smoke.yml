@@ -162,3 +162,18 @@ name: Slice 0, onboarding and every main screen
     timeout: 30000
 - assertNotVisible:
     id: 'onboarding-skip-signin'
+
+# Backup: leaving the app and coming back sends the log to the Telic server
+# (EXPO_PUBLIC_API_URL). "Last backup" shows only after the server accepted it.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- tapOn: 'You, tab.*'
+- tapOn: 'Account'
+- scrollUntilVisible:
+    element: '(?i)telic server.*'
+    direction: DOWN
+- extendedWaitUntil:
+    visible: '(?i).*last backup.*'
+    timeout: 30000
+- takeScreenshot: screens/11-backup
