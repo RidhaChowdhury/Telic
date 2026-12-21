@@ -7,7 +7,7 @@ import { workSets } from '@/domain/lifting';
 import { readWorkoutLog, type ImportProblem, type ImportResult } from '@/domain/lifting/importLog';
 import { useLog } from '@/state/LogContext';
 import { Screen } from '@/ui/components';
-import { Button, Card, ImportIcon, Label, ListRow, Section, Text, ToggleRow } from '@/ui/kit';
+import { Button, Card, Column, Hairline, ImportIcon, Label, ListRow, Section, Text, ToggleRow } from '@/ui/kit';
 
 type Step =
   | { at: 'start'; problem: string | null }
@@ -82,7 +82,7 @@ export default function ImportWorkouts() {
     return (
       <Screen>
         <Card testID="import-review">
-          <Text variant="title">{count(sessions.length, 'workout')}</Text>
+          <Text variant="tileValue">{count(sessions.length, 'workout')}</Text>
           <Text tone="muted">
             {dayText(sessions[0]!.day)} to {dayText(sessions[sessions.length - 1]!.day)} · {count(sets, 'set')}
           </Text>
@@ -103,11 +103,12 @@ export default function ImportWorkouts() {
         {customExercises.length > 0 ? (
           <Section>
             <Label>Not in the library, added as your own</Label>
-            <Card paddingVertical="xs">
+            <Column>
+              <Hairline />
               {customExercises.map((e, i) => (
                 <ListRow key={e.id} label={e.name} last={i === customExercises.length - 1} />
               ))}
-            </Card>
+            </Column>
           </Section>
         ) : null}
         <Button title={`Import ${count(sessions.length, 'workout')}`} testID="import-save" onPress={() => save(step.result)} />
@@ -119,7 +120,7 @@ export default function ImportWorkouts() {
   return (
     <Screen>
       <Card>
-        <Text variant="strong">From MacroFactor</Text>
+        <Text variant="title">From MacroFactor</Text>
         <Text tone="muted">
           In MacroFactor, open More, then Data Management, Data Export and Granular Export. Choose Workout Log, export it, and save it to
           Files.

@@ -59,7 +59,7 @@ export function DaysEditor({
           program.kind === 'block' && program.block?.done.includes(i) ? 'Done this week' : null,
         ].filter(Boolean);
         return (
-          <Card key={i} testID={`program-day-${i}`}>
+          <Column key={i} gap="s" paddingVertical="s" borderTopWidth={1} borderTopColor="hairline" testID={`program-day-${i}`}>
             <Row alignItems="center" gap="xs">
               <Column flex={1} gap="xs">
                 <Text variant="strong">{name}</Text>
@@ -91,7 +91,7 @@ export function DaysEditor({
                 ) : null}
               </Row>
             ) : null}
-          </Card>
+          </Column>
         );
       })}
       {locked ? null : adding ? (
@@ -100,7 +100,7 @@ export function DaysEditor({
           {routines.length === 0 ? (
             <>
               <Text tone="muted">You have no routines yet.</Text>
-              <Button title="Create a routine" kind="secondary" testID="program-create-routine" onPress={onCreateRoutine} />
+              <Button title="Create a routine" kind="quiet" testID="program-create-routine" onPress={onCreateRoutine} />
             </>
           ) : (
             routines.map((r, i) => (
@@ -112,7 +112,7 @@ export function DaysEditor({
           <Column testID="program-add-rest">
             <ListRow icon={AddIcon} label="Rest day" last onPress={() => add(null)} />
           </Column>
-          <Button title="Cancel" kind="secondary" testID="program-add-cancel" onPress={() => setAdding(false)} />
+          <Button title="Cancel" kind="quiet" testID="program-add-cancel" onPress={() => setAdding(false)} />
         </Card>
       ) : (
         <Button title="Add a day" kind="secondary" icon={AddIcon} testID="program-add-day" onPress={() => setAdding(true)} />

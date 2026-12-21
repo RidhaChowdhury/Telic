@@ -18,9 +18,9 @@ export function RoutineList({ routines, onStart }: { routines: readonly Routine[
           accessibilityLabel={`Start ${r.name}, ${r.exercises.length} lifts`}
           style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
         >
-          <Row minHeight={size.tap} alignItems="center" gap="m">
+          <Row minHeight={size.button} alignItems="center" gap="m" paddingVertical="s" borderTopWidth={1} borderTopColor="hairline">
             <Column flex={1}>
-              <Text variant="strong">{r.name}</Text>
+              <Text variant="title">{r.name}</Text>
               <Text variant="small" tone="muted">{`${r.exercises.length} ${r.exercises.length === 1 ? 'lift' : 'lifts'}`}</Text>
             </Column>
             <Text variant="strong">Start</Text>

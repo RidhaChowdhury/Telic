@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { Program } from '@/domain/lifting';
-import { AddIcon, Button, Card, Column, ListRow, Row, Text } from '@/ui/kit';
+import { AddIcon, Button, Column, ListRow, Row, Text } from '@/ui/kit';
 
 import { KIND_NAME } from './labels';
 
@@ -27,7 +27,7 @@ export function ProgramList({
   const isActive = current.id === activeId;
   return (
     <Column gap="s">
-      <Card paddingVertical="xs" testID="program-list">
+      <Column testID="program-list">
         {programs.map((p, i) => (
           <Column key={p.id} testID={`program-row-${i}`}>
             <ListRow
@@ -40,7 +40,7 @@ export function ProgramList({
             />
           </Column>
         ))}
-      </Card>
+      </Column>
       {isActive ? null : <Button title="Make this the active program" testID="program-activate" onPress={onMakeActive} />}
       <Button title="New program" kind="secondary" icon={AddIcon} testID="program-new" onPress={onCreate} />
       {programs.length > 1 ? (
@@ -52,7 +52,7 @@ export function ProgramList({
                 <Button title="Cancel" kind="secondary" testID="program-delete-cancel" onPress={() => setConfirming(false)} />
               </Column>
               <Column flex={1}>
-                <Button title="Delete" testID="program-delete-confirm" onPress={onDelete} />
+                <Button compact title="Delete" testID="program-delete-confirm" onPress={onDelete} />
               </Column>
             </Row>
           </Column>

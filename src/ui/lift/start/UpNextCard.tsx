@@ -72,7 +72,7 @@ export function UpNextCard({
     <Card testID="lift-upnext">
       <Label>{rest ? 'Today' : block ? `Week ${block.week} of ${block.weeks}` : 'Up next'}</Label>
       <Column gap="xs">
-        <Text variant="largeTitle">{rest ? 'Rest day' : next.routine.name}</Text>
+        <Text variant="tileValue">{rest ? 'Rest day' : next.routine.name}</Text>
         <Text tone="muted">{rest ? `Next session: ${next.routine.name}` : block ? blockSessionLine(block, preview) : previewLine(preview)}</Text>
         {rest ? (
           <Text variant="small" tone="muted">
@@ -80,7 +80,15 @@ export function UpNextCard({
           </Text>
         ) : null}
       </Column>
-      <Button title={`Start ${next.routine.name}`} kind={rest ? 'secondary' : 'primary'} testID="lift-start" onPress={onStart} />
+      <Column>
+        {next.routine.exercises.map((e, i) => (
+          <Row key={e.key} borderTopWidth={1} borderTopColor="hairline" paddingVertical="s" alignItems="center" gap="m">
+            <Text flex={1}>{e.name}</Text>
+            <Text variant="strong" tone={rest ? 'muted' : 'ink'}>{`${preview.counts[i]} × ${e.repMin} to ${e.repMax}`}</Text>
+          </Row>
+        ))}
+      </Column>
+      <Button title={`Start ${next.routine.name}`} kind={rest ? 'quiet' : 'primary'} testID="lift-start" onPress={onStart} />
       {block ? <BlockBars block={block} preview={preview} /> : null}
     </Card>
   );

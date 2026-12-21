@@ -8,7 +8,7 @@ import { useLog } from '@/state/LogContext';
 import { newId } from '@/state/logStore';
 import { useLifting } from '@/state/useLifting';
 import { AddIcon, Button, Card, Column, Field, Row, Text } from '@/ui/kit';
-import { size, space } from '@/ui/theme';
+import { size, space } from '@/ui/tokens';
 
 import { DragList } from '../DragList';
 import { ExerciseCard } from './ExerciseCard';
