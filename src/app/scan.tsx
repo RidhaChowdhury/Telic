@@ -1,18 +1,21 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { lookupBarcode } from '@/data/foods';
 import { mealFor, type FoodItem } from '@/domain/log';
 import { useLog } from '@/state/LogContext';
-import { Button, Screen } from '@/ui/components';
+import { Screen } from '@/ui/components';
 import { PortionPicker } from '@/ui/food';
-import { space, type, usePalette } from '@/ui/theme';
+import { Button, Column, Text } from '@/ui/kit';
+import { space, usePalette } from '@/ui/theme';
 
 /** Barcode scan: one code, look it up, pick a portion, back to the food screen. */
 export default function Scan() {
   const p = usePalette();
+  const insets = useSafeAreaInsets();
   const { logFood } = useLog();
   const [permission, requestPermission] = useCameraPermissions();
   const [item, setItem] = useState<FoodItem | null>(null);
@@ -43,7 +46,7 @@ export default function Scan() {
   if (!permission.granted) {
     return (
       <Screen>
-        <Text style={[type.body, { color: p.ink }]}>Telic needs the camera to read food barcodes. Nothing is recorded or saved.</Text>
+        <Text variant="title">Telic needs the camera to read food barcodes. Nothing is recorded or saved.</Text>
         <Button title="Allow camera" onPress={requestPermission} />
       </Screen>
     );
@@ -73,22 +76,22 @@ export default function Scan() {
         barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
         onBarcodeScanned={status === 'scanning' ? onScan : undefined}
       />
-      <View style={{ padding: space.m, gap: space.s }}>
-        {status === 'scanning' && <Text style={[type.body, { color: p.ink }]}>Point the camera at the barcode.</Text>}
+      <Column padding="m" paddingBottom={insets.bottom + space.m} gap="gap">
+        {status === 'scanning' && <Text variant="strong">Point the camera at the barcode.</Text>}
         {status === 'looking' && <ActivityIndicator color={p.muted} />}
         {status === 'missing' && (
           <>
-            <Text style={[type.body, { color: p.ink }]}>That barcode is not in the food database yet. Search by name or use quick add.</Text>
+            <Text variant="strong">That barcode is not in the food database yet. Search by name or use quick add.</Text>
             <Button title="Scan another" onPress={again} />
           </>
         )}
         {status === 'error' && (
           <>
-            <Text style={[type.body, { color: p.ink }]}>Could not reach the food database. Check your connection.</Text>
+            <Text variant="strong">Could not reach the food database. Check your connection.</Text>
             <Button title="Try again" onPress={again} />
           </>
         )}
-      </View>
+      </Column>
     </View>
   );
 }

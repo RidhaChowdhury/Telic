@@ -1,6 +1,5 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
 
 import type { WorkoutSession } from '@/domain/log';
 import {
@@ -14,9 +13,9 @@ import {
 import { useLog } from '@/state/LogContext';
 import { openSession } from '@/state/logStore';
 import { useToday } from '@/state/useToday';
-import { Button, Card, Divider, Label, Segmented, Screen } from '@/ui/components';
+import { Screen } from '@/ui/components';
 import { NumberField } from '@/ui/fields';
-import { space, type, usePalette } from '@/ui/theme';
+import { Button, Card, Column, Hairline, Label, Row, Text } from '@/ui/kit';
 
 function useTick(ms = 1000): number {
   const [t, setT] = useState(() => Date.now());
@@ -30,7 +29,6 @@ function useTick(ms = 1000): number {
 const elapsedSec = (s: WorkoutSession, now: number) => Math.max(0, (now - new Date(s.startedAt).getTime()) / 1000);
 
 function Chooser() {
-  const p = usePalette();
   const { startSession } = useLog();
   const [now] = useState(() => new Date());
   const view = useToday('workout', now);
@@ -38,11 +36,11 @@ function Chooser() {
   const begin = (...a: Parameters<typeof startSession>) => startSession(...a);
   return (
     <Screen>
-      <View style={{ gap: space.s }}>
+      <Column gap="s">
         <Label>{"Today's plan"}</Label>
         <Card>
-          <Text style={[type.bodyStrong, { color: p.ink }]}>{planned.title}</Text>
-          <Text style={[type.small, { color: p.muted }]}>{planned.detail}</Text>
+          <Text variant="title">{planned.title}</Text>
+          <Text tone="muted">{planned.detail}</Text>
           <Button
             title="Start this"
             onPress={() => {
@@ -52,8 +50,8 @@ function Chooser() {
             }}
           />
         </Card>
-      </View>
-      <View style={{ gap: space.s }}>
+      </Column>
+      <Column gap="s">
         <Label>Or start</Label>
         <Button title="Lifting" kind="secondary" onPress={() => router.replace('/lift')} />
         <Button title="Run" kind="secondary" onPress={() => begin('run', 'Run')} />
@@ -65,13 +63,12 @@ function Chooser() {
             onPress={() => begin('mobility', r.title, r.id)}
           />
         ))}
-      </View>
+      </Column>
     </Screen>
   );
 }
 
 function Run({ session }: { session: WorkoutSession }) {
-  const p = usePalette();
   const { state, putSession } = useLog();
   const now = useTick();
   const miles = state.profile.weightUnit === 'lb';
@@ -82,10 +79,12 @@ function Run({ session }: { session: WorkoutSession }) {
   return (
     <Card>
       <Label>Time</Label>
-      <Text style={[type.value, { color: p.ink, fontSize: 44 }]}>{formatSeconds(run.durationSec ?? elapsed)}</Text>
-      <Divider />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={[type.body, { color: p.ink }]}>Distance</Text>
+      <Text variant="hero" numberOfLines={1} adjustsFontSizeToFit>
+        {formatSeconds(run.durationSec ?? elapsed)}
+      </Text>
+      <Hairline />
+      <Row alignItems="center" justifyContent="space-between" gap="m">
+        <Text>Distance</Text>
         <NumberField
           value={shownDist}
           decimals={2}
@@ -93,13 +92,13 @@ function Run({ session }: { session: WorkoutSession }) {
           accessibilityLabel="Distance"
           onCommit={(v) => putSession({ ...session, run: { ...run, distanceKm: v === null ? null : miles ? v * KM_PER_MI : v } })}
         />
-      </View>
+      </Row>
       {pace !== null && (
-        <Text style={[type.small, { color: p.muted }]}>
+        <Text variant="strong">
           Pace {formatSeconds(miles ? pace * KM_PER_MI : pace)} per {miles ? 'mile' : 'km'}
         </Text>
       )}
-      <Text style={[type.small, { color: p.muted }]}>
+      <Text variant="small" tone="muted">
         Running with your watch? Its workout comes in from Apple Health too, so you can skip this and just finish.
       </Text>
     </Card>
@@ -107,7 +106,6 @@ function Run({ session }: { session: WorkoutSession }) {
 }
 
 function Mobility({ session }: { session: WorkoutSession }) {
-  const p = usePalette();
   const { putSession } = useLog();
   const now = useTick(250);
   const routine = ROUTINES.find((r) => r.id === session.mobility?.routineId) ?? ROUTINES[0]!;
@@ -135,33 +133,42 @@ function Mobility({ session }: { session: WorkoutSession }) {
       {hold ? (
         <Card>
           <Label>{`${current + 1} of ${holds.length}`}</Label>
-          <Text style={[type.title, { color: p.ink }]}>{hold.name}</Text>
-          <Text style={[type.value, { color: p.ink, fontSize: 44 }]}>{formatSeconds(left)}</Text>
+          <Text variant="title">{hold.name}</Text>
+          <Text variant="hero" numberOfLines={1} adjustsFontSizeToFit>
+            {formatSeconds(left)}
+          </Text>
           {endsAt === null ? (
             <Button title="Start hold" onPress={() => setEndsAt(Date.now() + hold.seconds * 1000)} />
           ) : (
-            <Button title="Pause" kind="secondary" onPress={() => setEndsAt(null)} />
+            <Button title="Pause" kind="quiet" onPress={() => setEndsAt(null)} />
           )}
-          <Button title="Next" kind="secondary" onPress={() => markDone(current)} />
+          <Button title="Next" kind="quiet" onPress={() => markDone(current)} />
         </Card>
       ) : (
         <Card>
-          <Text style={[type.bodyStrong, { color: p.ink }]}>Routine complete.</Text>
+          <Text variant="title">Routine complete.</Text>
         </Card>
       )}
-      <Card>
+      <Column>
         {holds.map((h, i) => (
-          <Text key={i} style={[type.small, { color: done.has(i) ? p.muted : p.ink, textDecorationLine: done.has(i) ? 'line-through' : 'none' }]}>
-            {h.name} · {h.seconds}s
-          </Text>
+          <Column key={i}>
+            <Hairline />
+            <Text
+              variant="small"
+              paddingVertical="s"
+              tone={done.has(i) ? 'muted' : 'ink'}
+              textDecorationLine={done.has(i) ? 'line-through' : 'none'}
+            >
+              {h.name} · {h.seconds}s
+            </Text>
+          </Column>
         ))}
-      </Card>
+      </Column>
     </>
   );
 }
 
 export default function Workout() {
-  const p = usePalette();
   const { state, putSession, removeSession } = useLog();
   const session = openSession(state);
   const now = useTick();
@@ -179,30 +186,36 @@ export default function Workout() {
 
   return (
     <Screen>
-      <View style={{ gap: space.xs }}>
-        <Text style={[type.title, { color: p.ink }]}>{session.title}</Text>
-        <Text style={[type.small, { color: p.muted }]}>Started {formatSeconds(elapsedSec(session, now))} ago</Text>
-      </View>
+      <Column gap="xs">
+        <Text variant="largeTitle" role="heading">
+          {session.title}
+        </Text>
+        <Text variant="small" tone="muted">
+          Started {formatSeconds(elapsedSec(session, now))} ago
+        </Text>
+      </Column>
       {session.kind === 'run' && <Run session={session} />}
       {session.kind === 'mobility' && <Mobility session={session} />}
       <Button title="Finish workout" onPress={finish} />
       {confirmDiscard ? (
-        <View style={{ gap: space.s }}>
-          <Text style={[type.small, { color: p.muted }]}>Delete this workout? This cannot be undone.</Text>
-          <Segmented
-            value={null}
-            options={[
-              { label: 'Delete it', value: 'yes' },
-              { label: 'Keep it', value: 'no' },
-            ]}
-            onChange={(v) => {
-              if (v === 'yes') {
-                removeSession(session.id);
-                router.back();
-              } else setConfirmDiscard(false);
-            }}
-          />
-        </View>
+        <Column gap="s">
+          <Text variant="strong">Delete this workout? This cannot be undone.</Text>
+          <Row gap="s">
+            <Column flex={1}>
+              <Button
+                title="Delete it"
+                kind="secondary"
+                onPress={() => {
+                  removeSession(session.id);
+                  router.back();
+                }}
+              />
+            </Column>
+            <Column flex={1}>
+              <Button title="Keep it" kind="secondary" onPress={() => setConfirmDiscard(false)} />
+            </Column>
+          </Row>
+        </Column>
       ) : (
         <Button title="Discard" kind="secondary" onPress={() => setConfirmDiscard(true)} />
       )}

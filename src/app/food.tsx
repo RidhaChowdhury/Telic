@@ -1,16 +1,17 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable } from 'react-native';
 
 import { quickItem, searchFoods } from '@/data/foods';
 import { dayKey } from '@/domain/dates';
 import { entryNutrients, mealFor, sumFood, type FoodItem, type FoodSource } from '@/domain/log';
 import { useLog } from '@/state/LogContext';
 import { foodOn, recentFoods } from '@/state/logStore';
-import { Button, Card, Divider, Label, Screen } from '@/ui/components';
+import { Screen } from '@/ui/components';
 import { NumberField, TextField } from '@/ui/fields';
 import { FoodRow, PortionPicker } from '@/ui/food';
-import { space, type, usePalette } from '@/ui/theme';
+import { Button, Card, Column, Hairline, Label, Row, Text } from '@/ui/kit';
+import { size, usePalette } from '@/ui/theme';
 
 /**
  * Food logger. Recents first because most meals repeat; search runs on
@@ -55,69 +56,88 @@ export default function Food() {
   };
 
   const list = (items: readonly FoodItem[], source: FoodSource) => (
-    <Card>
+    <Column>
       {items.map((it, i) => (
-        <View key={`${it.key}-${i}`}>
-          {i > 0 && <Divider />}
+        <Column key={`${it.key}-${i}`}>
+          <Hairline />
           <FoodRow item={it} onPress={() => setPicked({ item: it, source })} />
-        </View>
+        </Column>
       ))}
-    </Card>
+    </Column>
   );
 
   return (
     <Screen>
-      <Text style={[type.bodyStrong, { color: p.ink }]}>
-        Today: {Math.round(totals.kcal).toLocaleString('en-US')} kcal · {Math.round(totals.proteinG)} g protein
-      </Text>
+      <Card>
+        <Label>Today</Label>
+        <Row alignItems="baseline" gap="s">
+          <Text variant="hero" numberOfLines={1} adjustsFontSizeToFit flexShrink={1}>
+            {Math.round(totals.kcal).toLocaleString('en-US')}
+          </Text>
+          <Text variant="value" tone="muted">
+            kcal
+          </Text>
+        </Row>
+        <Hairline />
+        <Row alignItems="baseline" justifyContent="space-between" gap="m">
+          <Text>Protein</Text>
+          <Text variant="value">{Math.round(totals.proteinG)} g</Text>
+        </Row>
+      </Card>
 
       {picked && (
         <PortionPicker item={picked.item} defaultMeal={mealFor(new Date())} onAdd={add} onCancel={() => setPicked(null)} />
       )}
 
-      <View style={{ gap: space.s }}>
+      <Column gap="s">
         <TextField value={query} onChangeText={setQuery} placeholder="Search foods" onSubmit={search} />
-        <View style={{ flexDirection: 'row', gap: space.s }}>
-          <View style={{ flex: 1 }}>
-            <Button title="Search" onPress={search} />
-          </View>
+        <Row gap="s">
+          <Column flex={1}>
+            <Button title="Search" compact onPress={search} />
+          </Column>
           {Platform.OS !== 'web' && (
-            <View style={{ flex: 1 }}>
+            <Column flex={1}>
               <Button title="Scan barcode" kind="secondary" onPress={() => router.push('/scan')} />
-            </View>
+            </Column>
           )}
-        </View>
-      </View>
+        </Row>
+      </Column>
 
       {busy && <ActivityIndicator color={p.muted} />}
-      {error && <Text style={[type.small, { color: p.muted }]}>Search did not work: {error}</Text>}
+      {error && (
+        <Text variant="small" tone="muted">
+          Search did not work: {error}
+        </Text>
+      )}
       {results && !busy && (
-        <View style={{ gap: space.s }}>
+        <Column gap="s">
           <Label>Results</Label>
           {results.length > 0 ? (
             list(results, 'search')
           ) : (
-            <Text style={[type.small, { color: p.muted }]}>Nothing found. Try fewer words, or use quick add.</Text>
+            <Text variant="small" tone="muted">
+              Nothing found. Try fewer words, or use quick add.
+            </Text>
           )}
-        </View>
+        </Column>
       )}
 
       {!results && recents.length > 0 && (
-        <View style={{ gap: space.s }}>
+        <Column gap="s">
           <Label>Recent</Label>
           {list(recents, 'recent')}
-        </View>
+        </Column>
       )}
 
-      <View style={{ gap: space.s }}>
+      <Column gap="s">
         <Label>Quick add</Label>
         {quick ? (
           <Card>
             <TextField value={quick.name} onChangeText={(name) => setQuick({ ...quick, name })} placeholder="What was it?" />
-            <View style={{ flexDirection: 'row', gap: space.m }}>
+            <Row gap="m" flexWrap="wrap">
               <NumberField value={quick.kcal} onCommit={(kcal) => setQuick({ ...quick, kcal })} suffix="kcal" accessibilityLabel="Calories" />
               <NumberField value={quick.protein} onCommit={(protein) => setQuick({ ...quick, protein })} suffix="g protein" accessibilityLabel="Protein" />
-            </View>
+            </Row>
             <Button
               title="Add"
               onPress={() => {
@@ -130,33 +150,46 @@ export default function Food() {
         ) : (
           <Button title="Add calories by hand" kind="secondary" onPress={() => setQuick({ name: '', kcal: null, protein: null })} />
         )}
-      </View>
+      </Column>
 
       {entries.length > 0 && (
-        <View style={{ gap: space.s }}>
+        <Column gap="s">
           <Label>Logged today</Label>
-          <Card>
-            {entries.map((e, i) => (
-              <View key={e.id}>
-                {i > 0 && <Divider />}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: space.xs }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[type.body, { color: p.ink }]} numberOfLines={1}>
+          <Column>
+            {entries.map((e) => (
+              <Column key={e.id}>
+                <Hairline />
+                <Row alignItems="center" gap="s" minHeight={size.row} paddingVertical="s">
+                  <Column flex={1}>
+                    <Text numberOfLines={1}>
                       {e.item.name}
                       {e.quantity !== 1 ? ` × ${e.quantity}` : ''}
                     </Text>
-                    <Text style={[type.small, { color: p.muted }]}>
+                    <Text variant="small" tone="muted">
                       {e.meal} · {Math.round(entryNutrients(e).kcal)} kcal
                     </Text>
-                  </View>
-                  <Pressable onPress={() => removeFood(e.id)} accessibilityRole="button" accessibilityLabel={`Remove ${e.item.name}`}>
-                    <Text style={[type.small, { color: p.muted, textDecorationLine: 'underline' }]}>Remove</Text>
+                  </Column>
+                  <Pressable
+                    onPress={() => removeFood(e.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${e.item.name}`}
+                    style={({ pressed }) => ({
+                      minHeight: size.tap,
+                      minWidth: size.tap,
+                      alignItems: 'flex-end',
+                      justifyContent: 'center',
+                      opacity: pressed ? 0.6 : 1,
+                    })}
+                  >
+                    <Text variant="small" tone="muted" textDecorationLine="underline">
+                      Remove
+                    </Text>
                   </Pressable>
-                </View>
-              </View>
+                </Row>
+              </Column>
             ))}
-          </Card>
-        </View>
+          </Column>
+        </Column>
       )}
     </Screen>
   );

@@ -3,6 +3,9 @@ import { Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 
 import { radius, size, space, type, usePalette } from './theme';
 
+// iOS drops a single-line input's text below centre when the style sets a line height.
+const inputType = { ...type.body, lineHeight: undefined };
+
 /**
  * Number input that keeps its own text while editing and commits on blur or
  * submit, so typing "7" on the way to "75" never saves a 7.
@@ -51,8 +54,9 @@ export function NumberField({
         placeholderTextColor={p.muted}
         accessibilityLabel={accessibilityLabel}
         style={[
-          type.bodyStrong,
+          inputType,
           {
+            fontWeight: type.bodyStrong.fontWeight,
             width,
             color: p.ink,
             borderWidth: 1,
@@ -96,8 +100,8 @@ export function TextField({
       autoFocus={autoFocus}
       autoCorrect={false}
       style={[
-        type.body,
-        { color: p.ink, borderWidth: 1, borderColor: p.hairline, borderRadius: radius.m, minHeight: size.tap, paddingVertical: space.gap, paddingHorizontal: space.m - space.xs, backgroundColor: p.lift },
+        inputType,
+        { color: p.ink, borderWidth: 1, borderColor: p.hairline, borderRadius: radius.m, minHeight: size.tap, paddingVertical: space.gap, paddingHorizontal: space.gap, backgroundColor: p.lift },
       ]}
     />
   );
