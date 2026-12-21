@@ -3,23 +3,13 @@
  * version for web and tests, where there is nothing to show;
  * liveActivity.ios.ts is the real one. Screens call it without checking.
  */
-export interface WorkoutActivity {
-  /** "Upper" */
-  readonly title: string;
-  /** "Bench press" */
-  readonly exercise: string;
-  /** "Set 3 of 4", "Warm-up 1 of 3" */
-  readonly setLabel: string;
-  /** "225 x 8" with a real multiplication sign, or "" when not known yet. */
-  readonly target: string;
-  /** Epoch ms. Both null when not resting. */
-  readonly restStartedAt: number | null;
-  readonly restEndsAt: number | null;
-}
+import type { WorkoutActivity } from '@/domain/lifting/activity';
+
+export type { WorkoutActivity };
 
 export type ActivityAction = 'minus15' | 'plus15' | 'skip';
 
-/** False when the user turned Live Activities off for Telic in iOS Settings, or on web. */
+/** False on web, or once iOS has refused to start one because Live Activities are off for Telic in iOS Settings. Starting is the only way to find out, so it stays true until then. */
 export const liveActivitiesEnabled = (): boolean => false;
 
 /** Shows or updates the workout. Starting needs the app in the foreground, so call it when a workout opens. */
