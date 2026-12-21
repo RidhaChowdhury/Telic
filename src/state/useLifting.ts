@@ -149,9 +149,10 @@ export function useLifting(): Lifting {
         old === undefined
           ? [...session.exercises, ...added]
           : session.exercises.flatMap((e) => {
-              if (e !== old) return [e];
+              // A second swap: the lift that started here now leads to the newest one.
+              if (e !== old) return [old.plan && e.swappedFor === old.plan.key ? { ...e, swappedFor: added[0]?.plan?.key } : e];
               const kept = e.sets.filter((s) => s.done);
-              return kept.length ? [{ ...e, sets: kept }, ...added] : added;
+              return kept.length ? [{ ...e, sets: kept, swappedFor: added[0]?.plan?.key }, ...added] : added;
             });
       // Positions move when a lift is swapped after some of its sets were done.
       putSession({ ...session, exercises, rest: old ? null : session.rest, lastSet: old ? null : session.lastSet });

@@ -44,11 +44,12 @@ function Summary({ session }: { session: WorkoutSession }) {
 
   const totals = sessionTotals(session);
   const prs = sessionPrs(state.sessions, session);
-  const next = nextForMain(session, state.sessions, unit);
   const kcal = session.health?.kcal ?? liftingKcal(totals.minutes, effectiveProfile(state.profile, extras).weightKg);
   const { saving, retry } = useHealthWrite(session, fresh, kcal);
 
   const routine = state.routines.find((r) => r.id === session.program?.routineId) ?? null;
+  const program = state.programs.find((p) => p.id === session.program?.programId) ?? null;
+  const next = nextForMain(session, state.sessions, unit, state.lifting, routine, program);
   const changes = fresh && !session.changesAnswered ? routineChanges(session, routine) : [];
 
   const answer = () => putSession({ ...session, changesAnswered: true });

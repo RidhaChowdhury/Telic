@@ -1,6 +1,6 @@
 import { toKg, type LiftExercise, type LiftSet, type WorkoutSession } from '../../log';
 import type { DayMetrics, Workout } from '../../types';
-import { planFor, type Exercise, type Routine } from '..';
+import { DEFAULT_LIFTING, planFor, type Exercise, type Routine } from '..';
 import {
   applyChanges,
   changesQuestion,
@@ -77,21 +77,21 @@ describe('nextForMain', () => {
   it('names the first big compound and its next target', () => {
     const curl: LiftExercise = { name: 'Curl', exerciseId: 'curl', plan: plan('curl', 3, { liftType: 'isolation' }), sets: [done(30, 12)] };
     const s = lift([curl, benchEx(4, 8)]);
-    const n = nextForMain(s, [s], 'lb');
+    const n = nextForMain(s, [s], 'lb', DEFAULT_LIFTING);
     expect(n?.name).toBe('Bench');
     // 4 sets of 8 tops the 6 to 8 range, so the weight goes up and the reps start over.
     expect(n?.text).toBe('230 × 6, 6, 6, 6');
   });
   it('is null the first time a lift is done without a plan', () => {
     const e: LiftExercise = { name: 'Old', sets: [done(100, 5)] };
-    expect(nextForMain(lift([e]), [], 'lb')).toBeNull();
+    expect(nextForMain(lift([e]), [], 'lb', DEFAULT_LIFTING)).toBeNull();
   });
   it('after a deload uses the last normal session', () => {
     const normal = lift([benchEx(4, 7)], { id: 'a', startedAt: '2026-12-14T17:00:00.000Z', endedAt: '2026-12-14T18:00:00.000Z' });
     const deload = lift([{ ...benchEx(2, 8), sets: [done(200, 8), done(200, 8)] }], {
       program: { programId: 'p', routineId: 'r', dayIndex: 0, week: 6, deload: true },
     });
-    expect(nextForMain(deload, [normal, deload], 'lb')?.text).toBe('225 × 8, 8, 8, 8');
+    expect(nextForMain(deload, [normal, deload], 'lb', DEFAULT_LIFTING, routine(plan('bench', 4)))?.text).toBe('225 × 8, 8, 8, 8');
   });
 });
 

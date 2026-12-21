@@ -61,7 +61,10 @@ export function WorkoutEffects() {
   }, [ready, activityKey]);
 
   // The alert waits for the exact end of the rest. It moves with -15 and +15 and goes when the rest does.
+  // Its words follow the next set, which can change during the rest.
   const restEnd = session?.rest?.endsAt ?? null;
+  const next = session?.rest ? activityFor(session, unit) : null;
+  const words = next ? [next.exercise, next.setLabel, next.target].filter(Boolean).join(' · ') : '';
   useEffect(() => {
     if (!ready) return;
     if (!restEnd) {
@@ -79,20 +82,18 @@ export function WorkoutEffects() {
         if (stale) return;
       }
       if (status !== 'on') return;
-      const { session: s, settings: set, unit: u } = latest.current;
-      const a = s && activityFor(s, u);
       await scheduleRestAlert({
         endsAt: Date.parse(restEnd),
         title: 'Rest over',
-        body: a ? [a.exercise, a.setLabel, a.target].filter(Boolean).join(' · ') : 'Time for your next set.',
-        sound: set.sound,
-        timeSensitive: set.focusAlerts,
+        body: words,
+        sound: settings.sound,
+        timeSensitive: settings.focusAlerts,
       });
     })();
     return () => {
       stale = true;
     };
-  }, [ready, restEnd, settings.sound, settings.focusAlerts]);
+  }, [ready, restEnd, words, settings.sound, settings.focusAlerts]);
 
   // At zero with the app open: vibrate, chime, and clear the rest. Away from the app the Lock Screen keeps saying
   // "Rest over"; back after the end, the rest is cleared in silence. Only this clears a rest that ran out.

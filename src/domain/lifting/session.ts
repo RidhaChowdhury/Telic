@@ -34,6 +34,11 @@ export function pastFor(
     );
 }
 
+/** Fewer work sets than were planned then and are planned now: a lift swapped away, or sets removed, part way. */
+export function cutShort(past: LiftExercise, plan: ExercisePlan): boolean {
+  return past.plan !== undefined && workSets(past.sets).length < Math.min(past.plan.sets, plan.sets);
+}
+
 export interface BuildArgs {
   readonly plans: readonly ExercisePlan[];
   readonly sessions: readonly WorkoutSession[];
@@ -58,7 +63,7 @@ export function buildExercises({ plans, sessions, unit, settings, block = null }
   const deload = block !== null && blockPhase(block) === 'deload';
   return plans.map((plan, i) => {
     const past = pastFor(sessions, plan)[0]?.exercise ?? null;
-    const t = nextTargets(plan, past?.sets ?? null, unit, counts[i]);
+    const t = nextTargets(plan, past?.sets ?? null, unit, counts[i], past !== null && cutShort(past, plan));
     const work: LiftSet[] = t.sets.map((s) => {
       const weightKg =
         deload && s.weightKg !== null
@@ -118,7 +123,9 @@ export interface SetRef {
 }
 
 const firstOpen = (e: LiftExercise) => e.sets.findIndex((s) => !s.done);
-const doneCount = (e: LiftExercise) => e.sets.filter((s) => s.done).length;
+const isWarm = (e: LiftExercise, set: number) => e.sets[set]?.kind === 'warmup';
+/** Work sets done. Warm-ups never take part in a superset's rounds. */
+const doneCount = (e: LiftExercise) => workSets(e.sets).filter((s) => s.done).length;
 
 /** Exercises supersetted with this one, itself included, in order. */
 export function linkedWith(exercises: readonly LiftExercise[], i: number): number[] {
@@ -126,11 +133,13 @@ export function linkedWith(exercises: readonly LiftExercise[], i: number): numbe
   return g === null ? [i] : exercises.map((_, k) => k).filter((k) => exercises[k]!.plan?.superset === g);
 }
 
-/** The set to do now. After ticking a set, pass it: supersets alternate, other lifts finish first. */
+/** The set to do now. After ticking a set, pass it: supersets warm up first and then alternate, other lifts finish first. */
 export function nextSet(exercises: readonly LiftExercise[], after: SetRef | null = null): SetRef | null {
   if (after && exercises[after.exercise]) {
     const open = linkedWith(exercises, after.exercise).filter((k) => firstOpen(exercises[k]!) >= 0);
     if (open.length) {
+      const warm = open.find((k) => isWarm(exercises[k]!, firstOpen(exercises[k]!)));
+      if (warm !== undefined) return { exercise: warm, set: firstOpen(exercises[warm]!) };
       const least = Math.min(...open.map((k) => doneCount(exercises[k]!)));
       const k = open.find((m) => doneCount(exercises[m]!) === least)!;
       return { exercise: k, set: firstOpen(exercises[k]!) };
@@ -139,8 +148,9 @@ export function nextSet(exercises: readonly LiftExercise[], after: SetRef | null
   const from = after ? after.exercise : 0;
   for (let n = 0; n < exercises.length; n++) {
     const k = (from + n) % exercises.length;
-    // Start a superset from its first lift.
-    const at = linkedWith(exercises, k).find((m) => firstOpen(exercises[m]!) >= 0);
+    // Start a superset from its first lift, after both have warmed up.
+    const open = linkedWith(exercises, k).filter((m) => firstOpen(exercises[m]!) >= 0);
+    const at = open.find((m) => isWarm(exercises[m]!, firstOpen(exercises[m]!))) ?? open[0];
     if (at !== undefined) return { exercise: at, set: firstOpen(exercises[at]!) };
   }
   return null;
@@ -151,11 +161,11 @@ export function restAfter(exercises: readonly LiftExercise[], done: SetRef, sett
   const next = nextSet(exercises, done);
   const e = exercises[done.exercise];
   if (!next || !e) return 0;
+  if (isWarm(e, done.set)) return settings.warmupRestSec;
   const midRound =
     next.exercise !== done.exercise &&
     linkedWith(exercises, done.exercise).includes(next.exercise) &&
     doneCount(exercises[next.exercise]!) < doneCount(e);
   if (midRound) return 0;
-  if (e.sets[done.set]?.kind === 'warmup') return settings.warmupRestSec;
   return e.plan?.restSec ?? settings.restSec[e.plan?.liftType ?? 'two-muscle'];
 }

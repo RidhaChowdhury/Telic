@@ -59,6 +59,8 @@ interface LogApi {
 }
 
 const SYNC_BATCH = 200;
+const SYNC_DELAY_MS = 8000;
+const SYNC_RETRY_MS = 60_000;
 
 const Ctx = createContext<LogApi | null>(null);
 
@@ -103,11 +105,14 @@ export function LogProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [ready]);
 
+  const syncing = useRef(false);
+  const [retries, setRetries] = useState(0);
   const sync = useCallback(async () => {
-    if (!backendConfigured()) return;
+    if (!backendConfigured() || syncing.current) return;
     const s = latest.current;
     const changes = pendingChanges(s);
     if (changes.length === 0) return;
+    syncing.current = true;
     const sent = { ...s.outbox };
     try {
       // An import can add thousands of records; the server takes 500 at a time.
@@ -119,8 +124,18 @@ export function LogProvider({ children }: { children: ReactNode }) {
       setSyncError(null);
     } catch (e) {
       setSyncError(e instanceof Error ? e.message : String(e));
+      setRetries((n) => n + 1);
+    } finally {
+      syncing.current = false;
     }
   }, []);
+
+  // Back up a moment after the last change, and keep trying while there is no connection.
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => void sync(), retries > 0 && syncError ? SYNC_RETRY_MS : SYNC_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [ready, state.rev, retries, syncError, sync]);
 
   const restoreFromServer = useCallback(async () => {
     if (!backendConfigured() || !isEmptyLog(latest.current)) return false;

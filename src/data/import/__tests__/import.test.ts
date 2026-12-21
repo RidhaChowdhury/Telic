@@ -66,6 +66,12 @@ describe('MacroFactor import', () => {
     expect(new Set([...r.sessions, ...longer.sessions].map((s) => s.id)).size).toBe(3);
   });
 
+  it('leaves an imported routine alone after it was renamed and edited', () => {
+    const renamed = { ...r.routines[0]!, name: 'My day' };
+    const later = read(CSV, { sessions: [], routines: [renamed], customExercises: [] });
+    expect(later.routines.map((x) => x.id)).not.toContain(renamed.id);
+  });
+
   it('feeds history, records and today’s target like a native workout', () => {
     const rows = exerciseHistory(r.sessions, { exerciseId: 'bench-press', name: 'x' });
     expect(rows.map((x) => x.prs)).toEqual([['e1rm', 'heaviest'], []]);

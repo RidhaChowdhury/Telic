@@ -34,8 +34,9 @@ export function stepFor(plan: ExercisePlan, unit: WeightUnit): number {
  * Double progression: add a rep to each set until every set tops the range,
  * then add weight and go back to the bottom. `last` is every work set planned
  * last time, done or not, so a cut-short workout never earns a weight jump.
+ * `cutShort` says so when the sets left undone are no longer in the list.
  */
-export function nextTargets(plan: ExercisePlan, last: readonly LiftSet[] | null, unit: WeightUnit, count = plan.sets): Targets {
+export function nextTargets(plan: ExercisePlan, last: readonly LiftSet[] | null, unit: WeightUnit, count = plan.sets, cutShort = false): Targets {
   const planned = last ? workSets(last) : [];
   const done = planned.filter((s) => s.done && s.reps !== null);
   if (done.length === 0) {
@@ -43,7 +44,7 @@ export function nextTargets(plan: ExercisePlan, last: readonly LiftSet[] | null,
   }
 
   const { repMin, repMax } = plan;
-  const topped = done.length === planned.length && done.every((s) => s.reps! >= repMax);
+  const topped = !cutShort && done.length === planned.length && done.every((s) => s.reps! >= repMax);
   const loaded = done.every((s) => s.weightKg !== null && s.weightKg > 0);
   // Copy the last set for any extra sets a block week adds.
   const from = Array.from({ length: count }, (_, i) => done[Math.min(i, done.length - 1)]!);

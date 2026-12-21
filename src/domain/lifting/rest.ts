@@ -38,11 +38,12 @@ export function finishSet(s: WorkoutSession, at: SetRef, settings: LiftingSettin
   };
 }
 
-/** Tapping a finished set opens it again. Its rest stops. */
-export const reopenSet = (s: WorkoutSession, at: SetRef): WorkoutSession => stopRest(withSet(s, at, { done: false }));
+/** Tapping a finished set opens it again and makes it the current one. The rest stops. */
+export const reopenSet = (s: WorkoutSession, at: SetRef): WorkoutSession => ({ ...stopRest(withSet(s, at, { done: false })), lastSet: at });
 
-/** The set to show as current: the one after the set being rested from, else the first open one. */
+/** The set to show as current: one just opened again, the one after the set being rested from, else the first open one. */
 export function currentSet(s: WorkoutSession): SetRef | null {
+  if (s.lastSet && s.exercises[s.lastSet.exercise]?.sets[s.lastSet.set]?.done === false) return s.lastSet;
   return nextSet(s.exercises, s.rest ? { exercise: s.rest.afterExercise, set: s.rest.afterSet } : lastDone(s));
 }
 
@@ -64,9 +65,11 @@ export function finishSession(
 ): { session: WorkoutSession; program: Program | null } {
   const from = s.program;
   const program = (from && programs.find((p) => p.id === from.programId)) ?? null;
+  // Days move when a routine is deleted while its workout is open, so check the day still is this routine.
+  const dayIndex = !program || !from ? -1 : program.days[from.dayIndex ?? -1] === from.routineId ? from.dayIndex! : program.days.indexOf(from.routineId);
   const trained = s.exercises.some((e) => e.sets.some((x) => x.done && x.kind !== 'warmup'));
   return {
     session: { ...s, rest: null, endedAt: iso(nowMs) },
-    program: program && trained && from && from.dayIndex !== null ? afterSession(program, routines, from.dayIndex, s.day) : null,
+    program: program && trained && from && from.dayIndex !== null && dayIndex >= 0 ? afterSession(program, routines, dayIndex, s.day) : null,
   };
 }

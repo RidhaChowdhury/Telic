@@ -92,7 +92,9 @@ export function buildToday(args: {
   const trainedToday =
     (metrics?.workouts.length ?? 0) > 0 || log.sessions.some((s) => s.day === today && s.endedAt !== null);
   const check = checkOn(log, today);
-  const workoutMin = usualWorkoutMin(profile.workoutTime, days, log.sessions);
+  // Imported workouts have no time of day, so the usual time comes from Health and Telic's own.
+  const timed = log.sessions.filter((s) => !s.importKey);
+  const workoutMin = usualWorkoutMin(profile.workoutTime, daysWithoutOwnWorkouts(args.days, timed), timed);
 
   return {
     today,

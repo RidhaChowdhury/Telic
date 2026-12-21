@@ -27,16 +27,16 @@ const withExercise = (s: WorkoutSession, i: number, change: (e: LiftExercise) =>
   exercises: s.exercises.map((e, k) => (k === i ? change(e) : e)),
 });
 
-/** Keeps `plan.sets` equal to the number of work sets. */
-const counted = (e: LiftExercise): LiftExercise => (e.plan ? { ...e, plan: { ...e.plan, sets: workSets(e.sets).length } } : e);
-
-/** Another work set after the last one, copying its weight and reps. */
+/**
+ * Another work set after the last one, copying its weight and reps. `plan.sets`
+ * keeps what was planned, so the summary can tell what changed today.
+ */
 export function addSet(s: WorkoutSession, exercise: number): WorkoutSession {
   if (!s.exercises[exercise]) return s;
   return withExercise(s, exercise, (e) => {
     const last = workSets(e.sets).at(-1);
     const added: LiftSet = { weightKg: last?.weightKg ?? null, reps: last?.reps ?? null, done: false, kind: 'work', rir: null };
-    return counted({ ...e, sets: [...e.sets, added] });
+    return { ...e, sets: [...e.sets, added] };
   });
 }
 
@@ -46,7 +46,7 @@ export function removeSet(s: WorkoutSession, exercise: number, set: number): Wor
   const target = e?.sets[set];
   if (!e || !target) return s;
   if (target.kind !== 'warmup' && workSets(e.sets).length <= 1) return s;
-  const out = withExercise(s, exercise, (x) => counted({ ...x, sets: x.sets.filter((_, j) => j !== set) }));
+  const out = withExercise(s, exercise, (x) => ({ ...x, sets: x.sets.filter((_, j) => j !== set) }));
   return {
     ...out,
     ...remember(s, (p) => {

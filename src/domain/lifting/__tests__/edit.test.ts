@@ -53,7 +53,8 @@ describe('addSet and removeSet', () => {
     const s = addSet(session([exercise('bench', four())]), 0);
     expect(s.exercises[0]!.sets).toHaveLength(5);
     expect(s.exercises[0]!.sets[4]).toMatchObject({ weightKg: lb(225), reps: 7, done: false });
-    expect(s.exercises[0]!.plan!.sets).toBe(5);
+    // The plan keeps what was planned, so the summary can ask about the extra set.
+    expect(s.exercises[0]!.plan!.sets).toBe(4);
   });
 
   it('removes the last work set, not a warm-up', () => {
@@ -61,7 +62,7 @@ describe('addSet and removeSet', () => {
     const s = removeLastSet(session([exercise('bench', sets)]), 0);
     expect(s.exercises[0]!.sets).toHaveLength(4);
     expect(s.exercises[0]!.sets[0]!.kind).toBe('warmup');
-    expect(s.exercises[0]!.plan!.sets).toBe(3);
+    expect(s.exercises[0]!.plan!.sets).toBe(sets.length);
   });
 
   it('keeps the only work set', () => {

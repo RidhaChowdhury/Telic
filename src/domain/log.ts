@@ -104,6 +104,8 @@ export interface LiftExercise {
   /** The plan this was done under, copied when the session was built. */
   readonly plan?: ExercisePlan;
   readonly sets: readonly LiftSet[];
+  /** Swapped for another lift after some sets were done: that lift's plan key. Its open sets are gone. */
+  readonly swappedFor?: string;
 }
 
 export interface RunLog {

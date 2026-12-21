@@ -215,11 +215,12 @@ export function readWorkoutLog(rows: readonly (readonly string[])[], { match, ex
   };
 }
 
-/** The newest version of each named workout. Names already used by a routine are left alone. */
+/** The newest version of each named workout. Routines you already have, even renamed, are left alone. */
 function routinesFrom(drafts: readonly Draft[], existing: readonly Routine[]): Routine[] {
   const latest = new Map<string, Draft>();
   for (const d of drafts) latest.set(normalName(d.title), d);
   const taken = new Set(existing.map((r) => normalName(r.name)));
+  const ids = new Set(existing.map((r) => r.id));
   const first = existing.reduce((n, r) => Math.max(n, r.order + 1), 0);
   return [...latest]
     .filter(([name]) => !taken.has(name))
@@ -234,6 +235,6 @@ function routinesFrom(drafts: readonly Draft[], existing: readonly Routine[]): R
         return [{ ...planFor(exercise, exercise.id, Math.min(10, work.length)), warmups: warmups || null }];
       }),
     }))
-    .filter((r) => r.exercises.length > 0);
+    .filter((r) => r.exercises.length > 0 && !ids.has(r.id));
 }
 

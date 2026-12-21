@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
 import { LIBRARY } from '@/data/exercises/library';
@@ -55,9 +55,12 @@ export default function ExercisePicker() {
     if (!swapping) setPicked((list) => (list.includes(created) ? list : [...list, created]));
   }
 
+  // Saving changes the workout, which makes a new `commit` before this screen is gone: only the first one counts.
+  const committed = useRef(false);
   const commit = useCallback(
     (ids: readonly string[]) => {
-      if (ids.length === 0) return;
+      if (ids.length === 0 || committed.current) return;
+      committed.current = true;
       if (target === 'routine' && routineId) addToRoutine(routineId, ids, swapping ? replace : undefined);
       else addToWorkout(ids, swapping ? Number(replace) : undefined);
       router.back();

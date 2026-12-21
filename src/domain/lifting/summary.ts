@@ -1,11 +1,11 @@
-import type { LiftExercise, LiftSet, WeightUnit, WorkoutSession } from '../log';
+import type { LiftExercise, WeightUnit, WorkoutSession } from '../log';
 import { dayKey } from '../dates';
 import type { DayMetrics } from '../types';
-import { nextTargets, workSets } from './progression';
-import { pastFor } from './session';
+import { workSets } from './progression';
+import { buildExercises, sameExercise } from './session';
 import { setStats } from './stats';
 import { formatSets } from './format';
-import type { ExercisePlan, Routine } from './types';
+import type { ExercisePlan, LiftingSettings, Program, Routine } from './types';
 
 const MIN_MS = 60_000;
 
@@ -51,21 +51,35 @@ export interface NextTarget {
 }
 
 /**
- * What the main lift asks for next time. After a deload that comes from the last
- * normal session, as the next workout will build it. Null for a first time or a
- * lift without a plan.
+ * What the main lift asks for next time, built the way the next workout will
+ * build it: from the routine as it is now, with a block's next week. Null for a
+ * first time or a lift without a plan.
  */
-export function nextForMain(s: WorkoutSession, all: readonly WorkoutSession[], unit: WeightUnit): NextTarget | null {
+export function nextForMain(
+  s: WorkoutSession,
+  all: readonly WorkoutSession[],
+  unit: WeightUnit,
+  settings: LiftingSettings,
+  routine: Routine | null = null,
+  program: Program | null = null,
+): NextTarget | null {
   const e = mainLift(s);
-  const plan = e?.plan;
-  if (!e || !plan) return null;
-  const deload = !!s.program?.deload;
-  const last = deload ? (pastFor(all, e)[0]?.exercise.sets ?? null) : e.sets;
-  // The deload did fewer sets; the next workout goes back to the full number.
-  const t = nextTargets(plan, last, unit, deload && last ? workSets(last).length : plan.sets);
-  if (t.reason === 'first-time') return null;
-  const sets: LiftSet[] = t.sets.map((x) => ({ weightKg: x.weightKg, reps: x.reps, done: false }));
-  return { name: e.name, text: formatSets(sets, unit) };
+  if (!e?.plan) return null;
+  const plans = routine?.exercises.some((p) => sameExercise(p, e)) ? routine.exercises : [e.plan];
+  const week = s.program?.week ?? null;
+  const block = program?.kind === 'block' ? program.block : null;
+  const running = block !== null && week !== null && (block.week === week || block.week === week + 1);
+  // Looking back at an old workout shows what it led to, not today's target.
+  const upTo = [...all.filter((x) => x.id !== s.id && x.startedAt < s.startedAt), s];
+  const built = buildExercises({
+    plans,
+    sessions: upTo,
+    unit,
+    settings,
+    block: running && week + 1 <= block.weeks ? { weeks: block.weeks, week: week + 1, done: [] } : null,
+  }).find((b) => sameExercise(b.exercise, e));
+  if (!built || built.reason === 'first-time') return null;
+  return { name: e.name, text: formatSets(workSets(built.exercise.sets), unit) };
 }
 
 /** Bodyweight lifts show added weight with a plus: "+30 × 8". */
@@ -91,9 +105,18 @@ export function routineChanges(session: WorkoutSession, routine: Routine | null)
   const inRoutine = new Set(routine.exercises.map((p) => p.key));
 
   const removed = routine.exercises.filter((p) => !inSession.has(p.key));
-  const added = session.exercises.filter((e) => e.plan && !inRoutine.has(e.plan.key) && workSets(e.sets).some((x) => x.done));
+  const worked = session.exercises.filter((e) => e.plan && !inRoutine.has(e.plan.key) && workSets(e.sets).some((x) => x.done));
 
   const changes: RoutineChange[] = [];
+  // Swapped part way: the first lift keeps its done sets, and says which lift took over.
+  const tookOver = new Set<LiftExercise>();
+  for (const p of routine.exercises) {
+    const by = worked.find((e) => e.plan!.key === inSession.get(p.key)?.swappedFor);
+    if (!by) continue;
+    tookOver.add(by);
+    changes.push({ kind: 'swapped', key: p.key, from: p.name, plan: by.plan! });
+  }
+  const added = worked.filter((e) => !tookOver.has(e));
   const swaps = Math.min(removed.length, added.length);
   for (let i = 0; i < swaps; i++) changes.push({ kind: 'swapped', key: removed[i]!.key, from: removed[i]!.name, plan: added[i]!.plan! });
   for (const p of removed.slice(swaps)) changes.push({ kind: 'removed', key: p.key, name: p.name });
@@ -101,7 +124,7 @@ export function routineChanges(session: WorkoutSession, routine: Routine | null)
 
   for (const p of routine.exercises) {
     const e = inSession.get(p.key);
-    if (!e?.plan) continue;
+    if (!e?.plan || e.swappedFor) continue;
     const delta = workSets(e.sets).length - e.plan.sets;
     if (delta !== 0) changes.push({ kind: 'sets', key: p.key, name: p.name, delta });
   }
