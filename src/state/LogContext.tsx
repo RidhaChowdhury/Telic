@@ -16,6 +16,8 @@ import {
   type WorkoutSession,
 } from '@/domain/log';
 
+import type { Exercise, LiftingSettings, Program, Routine } from '@/domain/lifting';
+
 import {
   EMPTY_LOG,
   isEmptyLog,
@@ -24,6 +26,7 @@ import {
   pendingChanges,
   stateFromEntries,
   type Entitlement,
+  type LogAction,
   type LogState,
 } from './logStore';
 
@@ -38,6 +41,14 @@ interface LogApi {
   removeFood: (id: string) => void;
   startSession: (kind: WorkoutKind, title: string, routineId?: string | null) => WorkoutSession;
   putSession: (s: WorkoutSession) => void;
+  putRoutine: (r: Routine) => void;
+  removeRoutine: (id: string) => void;
+  putProgram: (p: Program) => void;
+  removeProgram: (id: string) => void;
+  putExercise: (e: Exercise) => void;
+  updateLifting: (patch: Partial<LiftingSettings>) => void;
+  /** Several records in one step: the starter split, or an import. */
+  addBulk: (add: Extract<LogAction, { type: 'bulk' }>['add'], lifting?: Partial<LiftingSettings>) => void;
   removeSession: (id: string) => void;
   putCheck: (patch: Partial<Omit<RecoveryCheck, 'day'>>, day?: string) => void;
   setEntitlement: (e: Entitlement) => void;
@@ -152,6 +163,13 @@ export function LogProvider({ children }: { children: ReactNode }) {
         return session;
       },
       putSession: (session) => dispatch({ type: 'session/put', session }),
+      putRoutine: (routine) => dispatch({ type: 'routine/put', routine }),
+      removeRoutine: (id) => dispatch({ type: 'routine/remove', id }),
+      putProgram: (program) => dispatch({ type: 'program/put', program }),
+      removeProgram: (id) => dispatch({ type: 'program/remove', id }),
+      putExercise: (exercise) => dispatch({ type: 'exercise/put', exercise }),
+      updateLifting: (patch) => dispatch({ type: 'lifting', patch }),
+      addBulk: (add, lifting) => dispatch({ type: 'bulk', add, lifting }),
       removeSession: (id) => dispatch({ type: 'session/remove', id }),
       putCheck: (patch, day) => {
         const d = day ?? dayKey(new Date());

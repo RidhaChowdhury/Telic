@@ -70,6 +70,21 @@ describe('logRepo', () => {
     expect(loadLog(db)).toEqual(state);
   });
 
+  it('opens a log saved before lifting programs existed', () => {
+    const db = open();
+    migrate(db);
+    writeChanges(db, EMPTY_LOG, run(EMPTY_LOG, { type: 'session/put', session: session('old', '2026-12-16T19:00:00.000Z') }));
+    db.run(sql`delete from kv where key in ('routines', 'programs', 'customExercises', 'lifting')`);
+    const log = loadLog(db);
+    expect(log.sessions).toHaveLength(1);
+    expect([log.routines, log.programs, log.customExercises]).toEqual([[], [], []]);
+    expect(log.lifting).toEqual(EMPTY_LOG.lifting);
+    // The next save must not lose anything either.
+    writeChanges(db, log, logReducer(log, { type: 'lifting', patch: { askEffort: false } }));
+    expect(loadLog(db).lifting.askEffort).toBe(false);
+    expect(loadLog(db).sessions).toHaveLength(1);
+  });
+
   it('writes adds, edits and removals since the last state', () => {
     const db = open();
     migrate(db);

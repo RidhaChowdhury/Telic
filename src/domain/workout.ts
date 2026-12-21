@@ -1,4 +1,4 @@
-import type { LiftExercise, LiftSet, WorkoutKind, WorkoutSession } from './log';
+import type { LiftExercise, WorkoutKind, WorkoutSession } from './log';
 
 /** Built-in mobility routines: stretching and yoga, one timer per hold. */
 export interface MobilityStep {
@@ -57,66 +57,15 @@ export const ROUTINES: readonly MobilityRoutine[] = [
 
 export const routineSeconds = (r: MobilityRoutine) => r.steps.reduce((a, s) => a + s.seconds * (s.perSide ? 2 : 1), 0);
 
-/** Default rest between lifting sets, seconds. */
-export const DEFAULT_REST_SEC = 120;
-
-/** Most recent finished session's sets for an exercise, matched case-insensitively. */
-export function lastSetsFor(sessions: readonly WorkoutSession[], exercise: string, excludeId?: string): readonly LiftSet[] | null {
-  const key = exercise.trim().toLowerCase();
-  const finished = sessions
-    .filter((s) => s.kind === 'lift' && s.endedAt !== null && s.id !== excludeId)
-    .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-  for (const s of finished) {
-    const ex = s.exercises.find((e) => e.name.trim().toLowerCase() === key);
-    const done = ex?.sets.filter((x) => x.done);
-    if (done && done.length > 0) return done;
-  }
-  return null;
-}
-
-/** New exercise prefilled from last time (not ticked), or three empty sets. */
-export function newExercise(sessions: readonly WorkoutSession[], name: string): LiftExercise {
-  const last = lastSetsFor(sessions, name);
-  const sets: LiftSet[] = last
-    ? last.map((s) => ({ weightKg: s.weightKg, reps: s.reps, done: false }))
-    : [0, 1, 2].map(() => ({ weightKg: null, reps: null, done: false }));
-  return { name: name.trim(), sets };
-}
-
 export function volumeKg(exercises: readonly LiftExercise[]): number {
   return exercises.reduce(
-    (a, e) => a + e.sets.reduce((b, s) => b + (s.done && s.weightKg && s.reps ? s.weightKg * s.reps : 0), 0),
+    (a, e) => a + e.sets.reduce((b, s) => b + (s.done && s.kind !== 'warmup' && s.weightKg && s.reps ? s.weightKg * s.reps : 0), 0),
     0,
   );
 }
 
 export const doneSets = (exercises: readonly LiftExercise[]) =>
-  exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0);
-
-/** Exercise names used before, most recent first, for the add-exercise picker. */
-export function knownExercises(sessions: readonly WorkoutSession[]): string[] {
-  const seen = new Map<string, string>();
-  const sorted = [...sessions].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-  for (const s of sorted)
-    for (const e of s.exercises) {
-      const k = e.name.toLowerCase();
-      if (!seen.has(k)) seen.set(k, e.name);
-    }
-  return [...seen.values()];
-}
-
-export const COMMON_LIFTS = [
-  'Back squat',
-  'Bench press',
-  'Deadlift',
-  'Overhead press',
-  'Barbell row',
-  'Pull-up',
-  'Romanian deadlift',
-  'Incline dumbbell press',
-  'Lat pulldown',
-  'Leg press',
-] as const;
+  exercises.reduce((a, e) => a + e.sets.filter((s) => s.done && s.kind !== 'warmup').length, 0);
 
 /** The last finished session of a kind, for "repeat last". */
 export function lastSession(sessions: readonly WorkoutSession[], kind: WorkoutKind): WorkoutSession | null {

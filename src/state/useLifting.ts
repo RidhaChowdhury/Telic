@@ -1,0 +1,186 @@
+import { useCallback, useMemo } from 'react';
+
+import { findExercise, libraryExercise } from '@/data/exercises/library';
+import { dayKey } from '@/domain/dates';
+import {
+  blockPhase,
+  buildExercises,
+  finishSession,
+  planFor,
+  starterProgram,
+  type Exercise,
+  type LiftingSettings,
+  type ExercisePlan,
+  type Program,
+  type Routine,
+} from '@/domain/lifting';
+import type { LiftExercise, WeightUnit, WorkoutSession } from '@/domain/log';
+
+import { useLog } from './LogContext';
+import { activeProgram, newId, openSession } from './logStore';
+
+export interface Lifting {
+  readonly unit: WeightUnit;
+  readonly settings: LiftingSettings;
+  readonly program: Program | null;
+  readonly routines: readonly Routine[];
+  /** The lifting session in progress, if any. */
+  readonly session: WorkoutSession | null;
+  /** Library or custom exercise. */
+  readonly find: (exerciseId: string) => Exercise | null;
+  /** Adds the starter split the first time Lift is opened. Safe to call every time. */
+  readonly seed: () => void;
+  /** Starts a session from a routine with warm-ups and today's targets filled in. Does nothing if one is open. */
+  readonly startRoutine: (routine: Routine, from?: { program: Program; dayIndex: number }) => void;
+  readonly startEmpty: () => void;
+  /** Saves a change to the open session. Side effects of a rest (alerts, Lock Screen) follow by themselves: see WorkoutEffects. */
+  readonly update: (change: (session: WorkoutSession) => WorkoutSession) => void;
+  /** Ends the open session, moves the program on, and returns the session id for the summary screen. Null if none is open. */
+  readonly finish: () => string | null;
+  /** Deletes the open session. */
+  readonly discard: () => void;
+  /** Picker results. Adds in the order given. With `replace`, the first one takes that place instead. */
+  readonly addToWorkout: (exerciseIds: readonly string[], replace?: number) => void;
+  readonly addToRoutine: (routineId: string, exerciseIds: readonly string[], replaceKey?: string) => void;
+}
+
+/** Everything the lifting screens share. Rules live in src/domain/lifting; this only joins them to the log. */
+export function useLifting(): Lifting {
+  const { ready, state, addBulk, putSession, putRoutine, removeSession } = useLog();
+  const { routines, sessions, lifting: settings, customExercises, programs } = state;
+  const unit = state.profile.weightUnit;
+  const program = activeProgram(state);
+  const open = openSession(state);
+  const session = open?.kind === 'lift' ? open : null;
+
+  const find = useCallback((id: string) => findExercise(id, customExercises), [customExercises]);
+
+  const seed = useCallback(() => {
+    if (!ready || settings.seeded || programs.length > 0) return;
+    const s = starterProgram(libraryExercise, newId);
+    addBulk({ routines: s.routines, programs: [s.program] }, { seeded: true, activeProgramId: s.program.id });
+  }, [ready, settings.seeded, programs.length, addBulk]);
+
+  const start = useCallback(
+    (title: string, exercises: readonly LiftExercise[], from: WorkoutSession['program']) => {
+      if (open) return;
+      const now = new Date();
+      putSession({
+        id: newId(),
+        kind: 'lift',
+        title,
+        day: dayKey(now),
+        startedAt: now.toISOString(),
+        endedAt: null,
+        exercises,
+        run: null,
+        mobility: null,
+        notes: '',
+        program: from,
+        rest: null,
+      });
+    },
+    [open, putSession],
+  );
+
+  const startRoutine = useCallback(
+    (routine: Routine, from?: { program: Program; dayIndex: number }) => {
+      const block = from?.program.kind === 'block' ? from.program.block : null;
+      const built = buildExercises({ plans: routine.exercises, sessions, unit, settings, block });
+      start(
+        routine.name,
+        built.map((b) => b.exercise),
+        {
+          programId: from?.program.id ?? null,
+          routineId: routine.id,
+          dayIndex: from?.dayIndex ?? null,
+          week: block?.week ?? null,
+          deload: block !== null && blockPhase(block) === 'deload',
+        },
+      );
+    },
+    [sessions, unit, settings, start],
+  );
+
+  const plansFor = useCallback(
+    (ids: readonly string[]): ExercisePlan[] =>
+      ids.flatMap((id) => {
+        const e = findExercise(id, customExercises);
+        return e ? [planFor(e, newId())] : [];
+      }),
+    [customExercises],
+  );
+
+  const addToWorkout = useCallback(
+    (ids: readonly string[], replace?: number) => {
+      if (!session) return;
+      const old = replace === undefined ? undefined : session.exercises[replace];
+      const others = session.exercises.filter((e) => e !== old);
+      // Only the workout's first big lift warms up by default.
+      const warm = others.some((e) => e.plan?.liftType === 'compound');
+      const plans = plansFor(ids).map((p, i) => ({
+        ...p,
+        warmups: warm ? 0 : p.warmups,
+        superset: i === 0 && old?.plan ? old.plan.superset : null,
+        sets: i === 0 && old?.plan ? old.plan.sets : p.sets,
+      }));
+      const added = buildExercises({ plans, sessions, unit, settings }).map((b) => b.exercise);
+      const exercises =
+        old === undefined
+          ? [...session.exercises, ...added]
+          : session.exercises.flatMap((e) => {
+              if (e !== old) return [e];
+              const kept = e.sets.filter((s) => s.done);
+              return kept.length ? [{ ...e, sets: kept }, ...added] : added;
+            });
+      putSession({ ...session, exercises, rest: old ? null : session.rest });
+    },
+    [session, plansFor, sessions, unit, settings, putSession],
+  );
+
+  const addToRoutine = useCallback(
+    (routineId: string, ids: readonly string[], replaceKey?: string) => {
+      const routine = routines.find((r) => r.id === routineId);
+      if (!routine) return;
+      const plans = plansFor(ids);
+      putRoutine({
+        ...routine,
+        exercises: replaceKey
+          ? routine.exercises.flatMap((e) => (e.key === replaceKey ? plans.map((p, i) => (i === 0 ? { ...p, sets: e.sets, superset: e.superset } : p)) : [e]))
+          : [...routine.exercises, ...plans],
+      });
+    },
+    [routines, plansFor, putRoutine],
+  );
+
+  const finish = useCallback(() => {
+    if (!session) return null;
+    const out = finishSession(session, programs, routines, Date.now());
+    addBulk({ sessions: [out.session], programs: out.program ? [out.program] : [] });
+    return session.id;
+  }, [session, programs, routines, addBulk]);
+
+  return useMemo(
+    () => ({
+      unit,
+      settings,
+      program,
+      routines: [...routines].sort((a, b) => a.order - b.order),
+      session,
+      find,
+      seed,
+      startRoutine,
+      startEmpty: () => start('Workout', [], null),
+      update: (change) => {
+        if (session) putSession(change(session));
+      },
+      finish,
+      discard: () => {
+        if (session) removeSession(session.id);
+      },
+      addToWorkout,
+      addToRoutine,
+    }),
+    [unit, settings, program, routines, session, find, seed, startRoutine, start, putSession, finish, removeSession, addToWorkout, addToRoutine],
+  );
+}

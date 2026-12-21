@@ -4,6 +4,7 @@ import { useColorScheme } from 'react-native';
 
 import { HealthProvider } from '@/state/HealthContext';
 import { LogProvider } from '@/state/LogContext';
+import { WorkoutEffects } from '@/state/WorkoutEffects';
 import { TamaguiProvider } from '@/ui/kit';
 import { config } from '@/ui/tamagui.config';
 import { usePalette } from '@/ui/theme';
@@ -27,6 +28,17 @@ function RootStack() {
       <Stack.Screen name="food" options={{ title: 'Log food' }} />
       <Stack.Screen name="scan" options={{ title: 'Scan barcode', presentation: 'modal' }} />
       <Stack.Screen name="workout" options={{ title: 'Workout', gestureEnabled: false }} />
+      <Stack.Screen name="lift/index" options={{ title: 'Lift' }} />
+      <Stack.Screen name="lift/workout" options={{ headerShown: false, gestureEnabled: false }} />
+      <Stack.Screen name="lift/rest" options={{ title: 'Rest', presentation: 'modal' }} />
+      <Stack.Screen name="lift/picker" options={{ title: 'Add exercise', presentation: 'modal' }} />
+      <Stack.Screen name="lift/create" options={{ title: 'Create exercise', presentation: 'modal' }} />
+      <Stack.Screen name="lift/exercise/[id]" options={{ title: '' }} />
+      <Stack.Screen name="lift/summary/[id]" options={{ title: 'Finished', gestureEnabled: false, headerBackVisible: false }} />
+      <Stack.Screen name="lift/routines" options={{ title: 'All routines' }} />
+      <Stack.Screen name="lift/routine/[id]" options={{ title: 'Routine' }} />
+      <Stack.Screen name="lift/program/[id]" options={{ title: 'Program' }} />
+      <Stack.Screen name="lift/import" options={{ title: 'Import workouts' }} />
       <Stack.Screen
         name="add"
         options={{
@@ -50,6 +62,7 @@ export default function RootLayout() {
         <LogProvider>
           <StatusBar style="auto" />
           <RootStack />
+          <WorkoutEffects />
         </LogProvider>
       </HealthProvider>
     </TamaguiProvider>

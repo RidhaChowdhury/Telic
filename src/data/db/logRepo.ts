@@ -7,7 +7,18 @@ import type { SyncDb } from './migrations';
 import { foodEntries, kv, recoveryChecks, workoutSessions } from './schema';
 
 /** LogState fields kept as single records in the kv table. */
-const KV_KEYS = ['profile', 'prefs', 'entitlement', 'outbox', 'rev', 'lastSyncAt'] as const;
+const KV_KEYS = [
+  'profile',
+  'prefs',
+  'routines',
+  'programs',
+  'customExercises',
+  'lifting',
+  'entitlement',
+  'outbox',
+  'rev',
+  'lastSyncAt',
+] as const;
 type KvKey = (typeof KV_KEYS)[number];
 
 /** True when nothing has been written yet, so a one-time import can run. */

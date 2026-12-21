@@ -41,3 +41,10 @@ yarn-error.*
 /android
 screens/
 maestro-debug/
+
+# RepDB exercise set: downloaded at install (scripts/fetch-exercises.mjs). Its
+# licence does not allow republishing it, and this repository is public.
+/src/generated/
+/assets/exercises/
+# Workout exports are personal data
+/private/

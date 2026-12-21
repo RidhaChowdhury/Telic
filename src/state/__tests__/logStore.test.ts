@@ -1,6 +1,8 @@
 import { DEFAULT_PROFILE, type FoodItem } from '@/domain/log';
 
-import { EMPTY_LOG, hydrate, logReducer, pendingChanges, recentFoods, type LogState } from '../logStore';
+import type { Program } from '@/domain/lifting';
+
+import { EMPTY_LOG, hydrate, logReducer, pendingChanges, recentFoods, stateFromEntries, type LogState } from '../logStore';
 
 const item = (key: string, kcal = 100): FoodItem => ({
   key,
@@ -18,6 +20,20 @@ const add = (s: LogState, id: string, key: string, at: string) =>
   });
 
 describe('log store', () => {
+  it('syncs routines and programs, and a removed routine leaves its program', () => {
+    const program: Program = {
+      id: 'p', name: 'Split', kind: 'block', days: ['a', null, 'b', 'c'], position: 2, lastDay: null, block: { weeks: 6, week: 2, done: [0, 2] },
+    };
+    const routines = ['a', 'b', 'c'].map((id, order) => ({ id, name: id, order, exercises: [] }));
+    let s = logReducer(EMPTY_LOG, { type: 'bulk', add: { routines, programs: [program] }, lifting: { seeded: true, activeProgramId: 'p' } });
+    expect(Object.keys(s.outbox).sort()).toEqual(['lifting', 'program:p', 'routine:a', 'routine:b', 'routine:c']);
+    s = logReducer({ ...s, outbox: {} }, { type: 'routine/remove', id: 'a' });
+    expect(s.programs[0]).toMatchObject({ days: [null, 'b', 'c'], position: 1, block: { done: [1] } });
+    expect(pendingChanges(s).map((c) => [c.id, c.deleted])).toEqual([['routine:a', true], ['program:p', false]]);
+    const back = stateFromEntries(pendingChanges({ ...s, outbox: { 'program:p': 1, 'routine:b': 1, lifting: 1 } }));
+    expect(back.programs).toEqual(s.programs);
+    expect(back.lifting.activeProgramId).toBe('p');
+  });
   it('queues every change for sync and keeps a change made mid-sync', () => {
     let s = add(EMPTY_LOG, 'a', 'oats', '2026-12-16T08:00:00Z');
     const sent = { ...s.outbox };

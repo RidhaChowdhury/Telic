@@ -19,6 +19,8 @@ export const light = {
   hairline: '#E2DED7',
   track: '#ECE9E3',
   bar: '#161616',
+  /** Behind exercise drawings, which are black on white in both themes. */
+  picture: '#FFFFFF',
   band: { push: '#2F7D4F', maintain: '#946010', recover: '#B5382C' } satisfies Record<Band, string>,
 };
 
@@ -30,6 +32,7 @@ export const dark: typeof light = {
   hairline: '#2C2A28',
   track: '#262422',
   bar: '#F2F0EC',
+  picture: '#FFFFFF',
   band: { push: '#5DB07C', maintain: '#D9A040', recover: '#E8766A' },
 };
 

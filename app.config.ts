@@ -35,13 +35,16 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-apple-authentication',
+    // Plays one short sound when a rest ends: no microphone, nothing in the background.
+    ['expo-audio', { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false }],
+    'expo-image',
+    'expo-sharing',
     [
       '@kingstinct/react-native-healthkit',
       {
         NSHealthShareUsageDescription:
           'Telic reads heart rate variability, resting heart rate, sleep, steps, workouts, body weight and logged food to build your daily plan.',
-        // Read-only app: omit the write permission string.
-        NSHealthUpdateUsageDescription: false,
+        NSHealthUpdateUsageDescription: 'Telic saves the workouts you finish here to Apple Health.',
         // Background delivery is not used in the MVP. Turn on when adding morning notifications.
         background: false,
       },
