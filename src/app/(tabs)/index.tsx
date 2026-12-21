@@ -54,10 +54,12 @@ function Recovery({ view, reading }: { view: TodayView; reading: boolean }) {
   if (result && result.score !== null) {
     // A skipped day can hold a Push day at moderate, so don't say to go hard over it.
     const heldBack = plan.band === 'push' && plan.note !== null && state.prefs.onSkippedWorkout === 'adjust';
-    return <ScoreBlock result={result} usual={usualScore(results, view.today)} sentence={heldBack ? undefined : directive?.call} readings />;
+    const usual = usualScore(results, view.today);
+    return <ScoreBlock result={result} usual={usual} sentence={heldBack ? undefined : directive?.call} readings />;
   }
   const nights = nightsIn(days, view.today);
-  const missing = [directive?.training, nights < MIN_BASELINE_DAYS ? `${nights} of ${MIN_BASELINE_DAYS} nights in.` : null];
+  // The coach's line is about the latest day read, so only use it when that day is today.
+  const missing = [result && directive?.training, nights < MIN_BASELINE_DAYS ? `${nights} of ${MIN_BASELINE_DAYS} nights in.` : null];
   return (
     <ScoreBlock
       result={result}
@@ -203,7 +205,7 @@ function SecondCard({ view, now }: { view: TodayView; now: Date }) {
     const routine = s.routineId ? ROUTINES.find((r) => r.id === s.routineId) : null;
     return (
       <Column gap="s">
-        <Column gap={2}>
+        <Column gap="xs">
           <Text variant="meta">{view.workoutMin !== null ? `Workout around ${clock(view.workoutMin)}` : 'Workout'}</Text>
           <Text variant="strong">{s.title}</Text>
           {routine && <Text variant="meta">{routine.title}</Text>}

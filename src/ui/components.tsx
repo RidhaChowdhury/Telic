@@ -76,7 +76,7 @@ function readingsOf({ hrv, restingHr, sleep }: RecoveryResult['components']) {
   const change = (c: ComponentResult) => {
     if (c.state !== 'ok' || c.value === null || c.baseline === null) return undefined;
     const d = Math.round(c.value) - Math.round(c.baseline);
-    return `${d < 0 ? '−' : '+'}${Math.abs(d)}`;
+    return `${d === 0 ? '±' : d < 0 ? '−' : '+'}${Math.abs(d)}`;
   };
   const out: { label: string; value: string; change?: string }[] = [];
   if (hrv.value !== null) out.push({ label: 'HRV', value: `${Math.round(hrv.value)} ms`, change: change(hrv) });
