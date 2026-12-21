@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 
 import { findExercise, libraryExercise } from '@/data/exercises/library';
+import { linkOldLifts } from '@/data/exercises/match';
 import { dayKey } from '@/domain/dates';
 import {
   blockPhase,
@@ -58,8 +59,9 @@ export function useLifting(): Lifting {
   const seed = useCallback(() => {
     if (!ready || settings.seeded || programs.length > 0) return;
     const s = starterProgram(libraryExercise, newId);
-    addBulk({ routines: s.routines, programs: [s.program] }, { seeded: true, activeProgramId: s.program.id });
-  }, [ready, settings.seeded, programs.length, addBulk]);
+    // Lifts typed by name before the library existed get its ids here, so their history and targets carry on.
+    addBulk({ routines: s.routines, programs: [s.program], sessions: linkOldLifts(sessions) }, { seeded: true, activeProgramId: s.program.id });
+  }, [ready, settings.seeded, programs.length, sessions, addBulk]);
 
   const start = useCallback(
     (title: string, exercises: readonly LiftExercise[], from: WorkoutSession['program']) => {
