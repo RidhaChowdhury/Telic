@@ -10,6 +10,7 @@ import { checkOn, openSession } from '@/state/logStore';
 import {
   Column,
   FoodIcon,
+  Hairline,
   Icon,
   LiftIcon,
   MobilityIcon,
@@ -27,55 +28,41 @@ const ML_PER_OZ = 29.5735;
 
 const UNDO_MS = 4000;
 
-function Tile({ icon, label, onPress, testID }: { icon: IconComponent; label: string; onPress: () => void; testID: string }) {
-  const p = usePalette();
+/** One logger: a full-width row under a hairline, with a muted line when there is something to say. */
+function Choice({
+  icon,
+  label,
+  detail,
+  onPress,
+  testID,
+}: {
+  icon: IconComponent;
+  label: string;
+  detail?: string;
+  onPress: () => void;
+  testID: string;
+}) {
   return (
     <Pressable
       onPress={onPress}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({
-        flex: 1,
-        minHeight: size.tap * 1.8,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: space.xs,
-        borderRadius: radius.card,
-        backgroundColor: p.card,
-        opacity: pressed ? 0.6 : 1,
-      })}
+      accessibilityHint={detail}
+      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
-      <Icon icon={icon} />
-      <Text variant="small" fontWeight="600">
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-function Quick({ icon, label, onPress, testID }: { icon: IconComponent; label: string; onPress: () => void; testID: string }) {
-  const p = usePalette();
-  return (
-    <Pressable
-      onPress={onPress}
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => ({
-        flex: 1,
-        minHeight: size.tap,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.s,
-        paddingHorizontal: space.m,
-        borderRadius: radius.l,
-        backgroundColor: p.card,
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
-      <Icon icon={icon} small />
-      <Text variant="small">{label}</Text>
+      <Hairline />
+      <Row minHeight={size.row + space.s} alignItems="center" gap="m" paddingVertical="s">
+        <Icon icon={icon} />
+        <Column flex={1}>
+          <Text variant="strong">{label}</Text>
+          {detail ? (
+            <Text variant="small" tone="muted">
+              {detail}
+            </Text>
+          ) : null}
+        </Column>
+      </Row>
     </Pressable>
   );
 }
@@ -120,35 +107,46 @@ export default function AddSheet() {
   };
 
   const resume = (k: WorkoutKind) => open?.kind === k;
+  const resumeDetail = (k: WorkoutKind) => (resume(k) ? open?.title : undefined);
+  const amount = (ml: number) => (imperial ? `${Math.round(ml / ML_PER_OZ)} oz` : `${(ml / 1000).toFixed(2)} L`);
 
   return (
-    <Column padding="m" paddingBottom={insets.bottom + space.m} gap="m" backgroundColor="page" testID="log-sheet">
-      <Row gap="s">
-        <Tile icon={FoodIcon} label="Food" testID="log-food" onPress={() => go('/food')} />
-        <Tile
+    <Column padding="m" paddingTop="l" paddingBottom={insets.bottom + space.m} gap="gap" backgroundColor="card" testID="log-sheet">
+      <Column>
+        <Choice icon={FoodIcon} label="Food" testID="log-food" onPress={() => go('/food')} />
+        <Choice
           icon={LiftIcon}
           label={resume('lift') ? 'Resume' : 'Lift'}
+          detail={resumeDetail('lift')}
           testID="log-lift"
           onPress={() => go(resume('lift') ? '/lift/workout' : '/lift')}
         />
-        <Tile icon={RunIcon} label={resume('run') ? 'Resume' : 'Run'} testID="log-run" onPress={() => train('run', 'Run')} />
-        <Tile
+        <Choice
+          icon={RunIcon}
+          label={resume('run') ? 'Resume' : 'Run'}
+          detail={resumeDetail('run')}
+          testID="log-run"
+          onPress={() => train('run', 'Run')}
+        />
+        <Choice
           icon={MobilityIcon}
           label={resume('mobility') ? 'Resume' : 'Mobility'}
+          detail={resumeDetail('mobility')}
           testID="log-mobility"
           onPress={() => train('mobility', 'Mobility')}
         />
-      </Row>
+      </Column>
       <Text variant="label">Quick</Text>
-      <Row gap="s">
-        <Quick
+      <Column>
+        <Choice
           icon={WaterIcon}
           label={imperial ? `Water +${Math.round(GLASS_ML / ML_PER_OZ)} oz` : `Water +${GLASS_ML} ml`}
+          detail={water > 0 ? `${amount(water)} today` : undefined}
           testID="log-water"
           onPress={addWater}
         />
-        <Quick icon={ScanIcon} label="Scan barcode" testID="log-scan" onPress={() => go('/scan')} />
-      </Row>
+        <Choice icon={ScanIcon} label="Scan barcode" testID="log-scan" onPress={() => go('/scan')} />
+      </Column>
       {undo !== null ? (
         <View
           testID="water-toast"
@@ -156,27 +154,33 @@ export default function AddSheet() {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: space.s,
+            gap: space.s,
+            paddingHorizontal: space.m,
             borderRadius: radius.l,
             backgroundColor: p.ink,
           }}
         >
-          <Text variant="small" style={{ color: p.page }}>
-            Water added · {imperial ? `${Math.round(water / ML_PER_OZ)} oz` : `${(water / 1000).toFixed(2)} L`} today
+          <Text variant="small" tone="onInk" flexShrink={1}>
+            Water added · {amount(water)} today
           </Text>
           <Pressable
             onPress={undoWater}
             accessibilityRole="button"
             accessibilityLabel="Undo water"
             testID="water-undo"
-            hitSlop={10}
+            style={({ pressed }) => ({
+              minHeight: size.tap,
+              minWidth: size.tap,
+              justifyContent: 'center',
+              opacity: pressed ? 0.6 : 1,
+            })}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Icon icon={UndoIcon} color="page" small />
-              <Text variant="small" fontWeight="600" style={{ color: p.page }}>
+            <Row alignItems="center" gap="xs">
+              <Icon icon={UndoIcon} color="onInk" small />
+              <Text variant="strong" tone="onInk">
                 Undo
               </Text>
-            </View>
+            </Row>
           </Pressable>
         </View>
       ) : null}
