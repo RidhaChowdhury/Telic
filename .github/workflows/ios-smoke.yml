@@ -181,7 +181,7 @@ jobs:
           - part: start
             flows: wk1-start wk1-program wk1-import wk7-routines
           - part: workout
-            flows: wk2-workout wk2-lockscreen wk6-rest
+            flows: wk2-workout wk6-rest wk2-lockscreen # last: after its lock presses iOS can report no app in front
           - part: history
             flows: wk3-picker wk4-history wk5-summary wk8-settings
             offline: true
@@ -203,6 +203,8 @@ jobs:
         with:
           path: js-half
           key: js-${{ github.run_id }}-${{ github.run_attempt }}
+          # GitHub often has no Mac for one part. Re-running only that part uses the first try's JavaScript.
+          restore-keys: js-${{ github.run_id }}-
           fail-on-cache-miss: true
       - uses: actions/download-artifact@v4
         with:
@@ -327,6 +329,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: screens-${{ matrix.part }}
+          overwrite: true # a part that is run again
           include-hidden-files: true
           path: |
             screens/
