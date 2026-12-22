@@ -44,6 +44,26 @@ name: Slice 0, onboarding and every main screen
 - extendedWaitUntil:
     visible: 'Select All.*|From Apple Health'
     timeout: 60000
+    optional: true
+# That second sheet can be open while the test sees nothing in it (the screenshot shows it). Reopen the app once.
+- runFlow:
+    when:
+      notVisible: 'Select All.*|From Apple Health'
+    commands:
+      - takeScreenshot: screens/02c-second-sheet-unreadable
+      - stopApp
+      - launchApp
+      - extendedWaitUntil:
+          visible:
+            id: 'onboarding-skip-signin'
+          timeout: 60000
+      - tapOn:
+          id: 'onboarding-skip-signin'
+      - tapOn:
+          id: 'onboarding-connect-health'
+      - extendedWaitUntil:
+          visible: 'Select All.*|From Apple Health'
+          timeout: 60000
 - runFlow:
     when:
       visible: 'Select All.*'
