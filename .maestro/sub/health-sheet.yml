@@ -28,6 +28,8 @@ appId: com.telic.ios
     commands:
       # iOS 27 asks how much history to share; Allow stays grey until one is picked.
       - takeScreenshot: screens/02b-health-sheet-history
-      - tapOn: 'All Recorded Data and Future Data'
+      - tapOn:
+          text: 'All Recorded Data and Future Data'
+          optional: true
       - tapOn: 'Allow'
       - waitForAnimationToEnd

@@ -20,25 +20,31 @@ appId: com.telic.ios
     when:
       notVisible: 'Health Access|Saved to Apple Health.*|Not saved to Apple Health.*|Couldn.t save to Apple Health.*'
     commands:
-      - takeScreenshot: screens/health-write-sheet-unreadable
-      - tapOn:
-          point: '28%,49%'
-      - swipe:
-          start: '50%,75%'
-          end: '50%,25%'
-          duration: 400
-      - swipe:
-          start: '50%,75%'
-          end: '50%,25%'
-          duration: 400
-      - takeScreenshot: screens/health-write-sheet-unreadable-bottom
-      - tapOn:
-          point: '50%,78%'
-      - takeScreenshot: screens/health-write-sheet-unreadable-2
-      - tapOn:
-          point: '50%,70%'
-      - tapOn:
-          point: '50%,86%'
+      # Only when the summary is hidden too: these taps must never land on the summary itself.
+      - runFlow:
+          when:
+            notVisible:
+              id: 'summary-done'
+          commands:
+            - takeScreenshot: screens/health-write-sheet-unreadable
+            - tapOn:
+                point: '28%,49%'
+            - swipe:
+                start: '50%,75%'
+                end: '50%,25%'
+                duration: 400
+            - swipe:
+                start: '50%,75%'
+                end: '50%,25%'
+                duration: 400
+            - takeScreenshot: screens/health-write-sheet-unreadable-bottom
+            - tapOn:
+                point: '50%,78%'
+            - takeScreenshot: screens/health-write-sheet-unreadable-2
+            - tapOn:
+                point: '50%,70%'
+            - tapOn:
+                point: '50%,86%'
 - runFlow:
     when:
       visible: 'Health Access'
@@ -52,6 +58,7 @@ appId: com.telic.ios
           direction: UP
           duration: 400
       - waitForAnimationToEnd
+      - takeScreenshot: screens/health-write-sheet-bottom
       - tapOn: 'Continue|Allow'
       - waitForAnimationToEnd
 - runFlow:
@@ -68,3 +75,11 @@ appId: com.telic.ios
     visible:
       id: 'summary-done'
     timeout: 30000
+# The summary must say what happened with Apple Health; scroll only if a long summary pushed the line down.
+- extendedWaitUntil:
+    visible: 'Saved to Apple Health.*|Not saved to Apple Health.*|Couldn.t save to Apple Health.*'
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element: 'Saved to Apple Health.*|Not saved to Apple Health.*|Couldn.t save to Apple Health.*'
+    direction: DOWN
