@@ -4,8 +4,9 @@
 appId: com.telic.ios
 name: Slice 0, onboarding and every main screen
 ---
-- launchApp:
-    clearState: true
+# Needs a new install or scripts/ci/empty-app.sh first. Not clearState: that reinstalls the app, and iOS
+# can clear the old copy's Health permission minutes later, taking the new answer with it.
+- launchApp
 
 # ON-1: first launch opens onboarding with no crash. "Not now" skips sign-in.
 - extendedWaitUntil:
