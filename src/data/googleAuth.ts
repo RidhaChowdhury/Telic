@@ -1,6 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
+
+import { timedFetch } from './timedFetch';
 
 /**
  * Google sign-in for the Google Health API, on the phone only: nothing goes
@@ -10,6 +13,8 @@ import * as WebBrowser from 'expo-web-browser';
  */
 const CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
 const KEY = 'telic.google-health.v1';
+/** The keychain outlives a deleted app and AsyncStorage does not: without this mark, a saved sign-in is from an earlier install. */
+const INSTALL_KEY = 'telic.google-health.this-install.v1';
 
 /** HRV and resting heart rate, read only. The one permission Telic asks Google for. */
 export const HRV_SCOPE = 'https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly';
@@ -39,6 +44,8 @@ interface TokenResponse {
 const EXPIRED = 'expired';
 let access: { token: string; until: number } | null = null;
 let renewing: Promise<string> | null = null;
+/** Goes up on every sign-in and disconnect, so a renewal that was already running cannot undo them. */
+let session = 0;
 
 export const googleConfigured = () => CLIENT_ID.length > 0;
 
@@ -49,25 +56,48 @@ export function redirectUri(clientId: string = CLIENT_ID): string {
 
 export async function googleConnection(): Promise<GoogleConnection> {
   if (!googleConfigured()) return 'not-set-up';
-  const saved = await SecureStore.getItemAsync(KEY);
+  const saved = await read();
   if (!saved) return 'off';
   return saved === EXPIRED ? 'expired' : 'on';
 }
 
+async function read(): Promise<string | null> {
+  const saved = await SecureStore.getItemAsync(KEY);
+  if (!saved || (await AsyncStorage.getItem(INSTALL_KEY))) return saved;
+  await SecureStore.deleteItemAsync(KEY);
+  return null;
+}
+
 /** Kept in the iPhone's keychain, on this phone only: not in backups, not on a new phone. */
-const save = (value: string) =>
-  SecureStore.setItemAsync(KEY, value, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY });
+async function save(value: string): Promise<void> {
+  await AsyncStorage.setItem(INSTALL_KEY, '1');
+  await SecureStore.setItemAsync(KEY, value, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY });
+}
+
+/** After Google refuses a token that should still work: the next request gets a new one. */
+export function dropAccessToken(): void {
+  access = null;
+}
+
+function remember(t: TokenResponse): string {
+  access = { token: t.access_token!, until: Date.now() + (t.expires_in ?? 0) * 1000 - EARLY_MS };
+  return access.token;
+}
 
 async function requestToken(fields: Record<string, string>): Promise<TokenResponse> {
-  const res = await fetch(TOKEN_URL, {
+  const res = await timedFetch(TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: CLIENT_ID, ...fields }).toString(),
   });
-  const body = (await res.json().catch(() => ({}))) as TokenResponse;
+  let body: TokenResponse = {};
+  try {
+    body = JSON.parse(res.text) as TokenResponse;
+  } catch {
+    // Not from Google's token service, e.g. a hotel Wi-Fi page. Reported by status below.
+  }
   if (body.error === 'invalid_grant') throw new SignInExpired();
   if (!res.ok || !body.access_token) throw new Error(`Google sign-in failed (${body.error ?? res.status}).`);
-  access = { token: body.access_token, until: Date.now() + (body.expires_in ?? 0) * 1000 - EARLY_MS };
   return body;
 }
 
@@ -108,43 +138,53 @@ export async function signInWithGoogle(): Promise<boolean> {
   });
   // Google lets people untick a permission and still finish.
   if (!tokens.scope?.split(' ').includes(HRV_SCOPE)) {
-    access = null;
     throw new Error('Google Health was not allowed. Connect again and leave the health box ticked.');
   }
   if (!tokens.refresh_token) throw new Error('Google did not return a lasting sign-in. Try again.');
+  session += 1;
+  renewing = null;
   await save(tokens.refresh_token);
+  remember(tokens);
   return true;
 }
 
 async function renew(): Promise<string> {
-  const saved = await SecureStore.getItemAsync(KEY);
+  const mine = session;
+  const saved = await read();
   if (!saved || saved === EXPIRED) throw new SignInExpired();
+  let t: TokenResponse;
   try {
-    const t = await requestToken({ grant_type: 'refresh_token', refresh_token: saved });
-    if (t.refresh_token) await save(t.refresh_token);
-    return t.access_token!;
+    t = await requestToken({ grant_type: 'refresh_token', refresh_token: saved });
   } catch (error) {
-    if (error instanceof SignInExpired) await save(EXPIRED);
+    if (error instanceof SignInExpired && mine === session) await save(EXPIRED);
     throw error;
   }
+  if (mine !== session) throw new Error('The Google sign-in changed. Try again.');
+  if (t.refresh_token) await save(t.refresh_token);
+  return remember(t);
 }
 
 /** A working access token. Requests made at the same time share one renewal. */
 export async function accessToken(): Promise<string> {
   if (access && access.until > Date.now()) return access.token;
-  renewing ??= renew().finally(() => {
-    renewing = null;
-  });
+  if (!renewing) {
+    const mine: Promise<string> = renew().finally(() => {
+      if (renewing === mine) renewing = null;
+    });
+    renewing = mine;
+  }
   return renewing;
 }
 
 /** Forgets the sign-in on this phone, and tells Google to end it when online. */
 export async function disconnectGoogle(): Promise<void> {
-  const saved = await SecureStore.getItemAsync(KEY);
+  session += 1;
   access = null;
+  renewing = null;
+  const saved = await read();
   await SecureStore.deleteItemAsync(KEY);
   if (!saved || saved === EXPIRED) return;
-  await fetch(REVOKE_URL, {
+  await timedFetch(REVOKE_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ token: saved }).toString(),

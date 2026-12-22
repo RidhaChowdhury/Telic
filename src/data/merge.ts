@@ -1,10 +1,11 @@
-import { dayKey } from '@/domain/dates';
+import { addDays } from '@/domain/dates';
+import { overnightHrvKey } from '@/domain/metrics';
 import type { DailyTotal, RawHealthData, Sample } from '@/domain/types';
 
 /**
  * Combines data from several sources.
  *
- * - HRV comes from one source only, whichever has more days. Apple Health holds
+ * - HRV comes from one source only (see chooseHrv). Apple Health holds
  *   SDNN and Google Health RMSSD: different measures that must never share a
  *   baseline. The whole window is read again on every load, so the baseline and
  *   today always come from the same source.
@@ -23,9 +24,27 @@ function maxPerDay(totals: readonly DailyTotal[]): DailyTotal[] {
   return [...byDay].map(([day, value]) => ({ day, value }));
 }
 
-function mostDays(parts: readonly (readonly Sample[])[]): readonly Sample[] {
-  const days = (p: readonly Sample[]) => new Set(p.map((s) => dayKey(s.at))).size;
-  return parts.reduce<readonly Sample[]>((best, p) => (days(p) > days(best) ? p : best), []);
+/** How far back to look when choosing between two HRV sources. */
+const RECENT_DAYS = 14;
+
+/**
+ * Only overnight readings count, as in scoring. The source with more of the
+ * last 14 nights wins, so a new wearable takes over once it has about a week,
+ * which is also when it has a baseline. Ties go to more nights overall, then to
+ * the later source: Google Health is only there because someone connected it.
+ */
+function chooseHrv(parts: readonly (readonly Sample[])[]): readonly Sample[] {
+  const nights = parts.map((p) => new Set(p.flatMap((s) => (s.value > 0 ? (overnightHrvKey(s.at) ?? []) : []))));
+  const newest = nights.flatMap((n) => [...n]).sort().at(-1);
+  if (!newest) return [];
+  const since = addDays(newest, -(RECENT_DAYS - 1));
+  let best = 0;
+  const recent = nights.map((n) => [...n].filter((d) => d >= since).length);
+  for (let i = 1; i < parts.length; i++) {
+    const lead = recent[i]! - recent[best]! || nights[i]!.size - nights[best]!.size;
+    if (lead >= 0) best = i;
+  }
+  return parts[best]!;
 }
 
 export function mergeRaw(parts: readonly RawHealthData[]): RawHealthData {
@@ -40,7 +59,7 @@ export function mergeRaw(parts: readonly RawHealthData[]): RawHealthData {
     });
 
   return {
-    hrv: mostDays(parts.map((p) => p.hrv)),
+    hrv: chooseHrv(parts.map((p) => p.hrv)),
     restingHr: parts.flatMap((p) => p.restingHr),
     sleep: parts.flatMap((p) => p.sleep),
     steps,

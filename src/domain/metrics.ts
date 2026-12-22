@@ -7,7 +7,7 @@ import type { DayKey, DayMetrics, RawHealthData, Sample, Workout } from './types
  * Daytime HRV swings with activity, caffeine and posture; overnight readings
  * are the stable signal.
  */
-function overnightHrvKey(at: Date): DayKey | null {
+export function overnightHrvKey(at: Date): DayKey | null {
   const h = at.getHours();
   if (h >= 20) return dayKey(new Date(at.getTime() + 12 * 3600_000));
   if (h < 10) return dayKey(at);

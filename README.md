@@ -8,7 +8,7 @@ One daily call on what to train and how much to eat, built from Apple Health and
 - **Coach:** Pro pitch and a chat shell. Chat and purchases are not switched on yet.
 - **Settings:** profile and goal, coach intensity, plan (Free or Preview Pro), sleep target, data sources, demo data, backup.
 
-The product spec is [docs/PRD.md](docs/PRD.md). Scoring is documented in [docs/scoring.md](docs/scoring.md). The Google Health plan is in [docs/google-health.md](docs/google-health.md). Workflow and tooling plans are in [docs/roadmap.md](docs/roadmap.md).
+The product spec is [docs/PRD.md](docs/PRD.md). Scoring is documented in [docs/scoring.md](docs/scoring.md). The Google Health connection is described in [docs/google-health.md](docs/google-health.md). Workflow and tooling plans are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Stack
 
@@ -23,7 +23,7 @@ The product spec is [docs/PRD.md](docs/PRD.md). Scoring is documented in [docs/s
 src/
   app/          screens (Expo Router)
   domain/       pure TS: score, daily plan, food targets and guardrails, workouts, second card, notifications policy, coach questions (unit tested)
-  data/         HealthSource interface; Apple Health, Google Health (stub), demo data, merge; Open Food Facts client; backend client
+  data/         HealthSource interface; Apple Health, Google Health (Fitbit HRV), demo data, merge; Open Food Facts client; backend client
   state/        HealthProvider, LogProvider (food, workouts, check-ins, outbox sync), settings persistence
   ui/           theme, components, fields, food and profile pieces, bar chart
 server/         Cloudflare Worker + D1 backup API (not deployed)

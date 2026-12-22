@@ -12,9 +12,9 @@ Turn on the first route in the Google Health app: Connections, Apps and services
 ## How it works
 
 - `src/data/googleAuth.ts`: Google sign-in on the phone with an **iOS OAuth client** (PKCE, no secret, no Telic server). The lasting token is kept in the keychain on that phone only. One scope: `googlehealth.health_metrics_and_measurements.readonly`.
-- `src/data/googleHealth.ts`: `GET https://health.googleapis.com/v4/users/me/dataTypes/daily-heart-rate-variability/dataPoints`, one value per night. Points whose platform is `HEALTH_KIT` or `HEALTH_CONNECT` are dropped: those were copied in from a phone.
-- `src/data/merge.ts`: Fitbit HRV is RMSSD, Apple Watch HRV is SDNN. They are never mixed; the source with more days supplies all of it.
-- Offline or Google down: that load has no HRV and the score is partial. Sign-in ended: You, Account shows "Ended" and "Connect again".
+- `src/data/googleHealth.ts`: `GET https://health.googleapis.com/v4/users/me/dataTypes/daily-heart-rate-variability/dataPoints`, one value per night, from wearables only (`dataSourceFamily` `google-wearables`). Anything a phone copied in is dropped. Every request gives up after 10 seconds, so Google cannot hold up Apple Health.
+- `src/data/merge.ts`: Fitbit HRV is RMSSD, Apple Watch HRV is SDNN. They are never mixed; the source with more of the last 14 nights supplies all of it.
+- Offline or Google down: that load has no Fitbit HRV. Apple Watch HRV is used if there is any, otherwise the score is partial, and You, Account says why. Sign-in ended: You, Account shows "Ended" and "Connect again".
 
 ## Google Cloud set-up (owner, once)
 
