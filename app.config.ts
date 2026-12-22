@@ -44,6 +44,9 @@ const config: ExpoConfig = {
     // Plays one short sound when a rest ends: no microphone, nothing in the background.
     ['expo-audio', { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false }],
     'expo-image',
+    // Keeps the Google Health sign-in in the keychain. Telic never asks for Face ID.
+    ['expo-secure-store', { faceIDPermission: false }],
+    'expo-web-browser',
     // Rest alerts are local notifications: no push entitlement, no background modes.
     [
       'expo-notifications',

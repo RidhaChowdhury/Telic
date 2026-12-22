@@ -178,8 +178,8 @@ export default function HealthStep() {
       {!summary.hasHrv ? (
         <Card>
           <Text variant="small">
-            No HRV in Apple Health, which is normal for Fitbit. Recovery uses resting heart rate, sleep and how you feel until
-            Telic connects to Google Health directly.
+            No HRV in Apple Health, which is normal for Fitbit. Recovery uses resting heart rate, sleep and how you feel. To add
+            Fitbit HRV, connect Google Health later under You, Account.
           </Text>
         </Card>
       ) : null}

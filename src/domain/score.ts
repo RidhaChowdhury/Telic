@@ -12,7 +12,7 @@ import type { Band, ComponentKey, ComponentResult, DayKey, DayMetrics, RecoveryR
 /**
  * Telic recovery score, 0-100.
  *
- *   HRV         45%   overnight SDNN vs your 30-day baseline, log scale
+ *   HRV         45%   overnight HRV vs your 30-day baseline, log scale
  *   Resting HR  25%   vs your 30-day baseline, lower is better
  *   Sleep       30%   last night vs your target (75%) + 7-night debt (25%)
  *

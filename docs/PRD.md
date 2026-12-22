@@ -100,7 +100,7 @@ What other apps provide, as checked on December 17, 2026:
 | Strength apps (including MacroFactor Workouts) | Workout summary only: type, time, energy, heart rate. HealthKit has no data type for sets, reps or weight (found none in Apple's docs, including the iOS 27 workout update; inferred from absence, not an Apple statement). MacroFactor documents only "training-related data". | Imported lifts appear as summaries. **The native logger is the only source of full set data.** |
 | Strava | With "Send to Health" on: runs with type, distance, time, calories and route. Routes from Garmin or Zwift recordings do not pass through. | Runs import well. |
 | MacroFactor nutrition | Exports nutrition to Apple Health. | Imported as daily calorie and protein totals. |
-| Fitbit via Google Health app | Resting HR, sleep, steps, workouts. **Not HRV.** | Fitbit-only nights score as partial. See [google-health.md](google-health.md). |
+| Fitbit via Google Health app | Resting HR, sleep, steps, workouts. **Not HRV.** | HRV comes from the direct Google Health connection; without it, Fitbit-only nights score as partial. See [google-health.md](google-health.md). |
 
 Duplicate handling: a workout logged natively and also read back from Apple Health counts once (same type, start within 2 minutes; see `src/data/merge.ts`).
 

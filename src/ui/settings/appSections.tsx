@@ -8,6 +8,7 @@ import { useLog } from '@/state/LogContext';
 
 import { Column, Stepper, Text, ToggleRow } from '../kit';
 import { size } from '../tokens';
+import { GoogleHealthRow } from './GoogleHealthRow';
 import { Choice, Setting, StepperSlot } from './rows';
 
 const STEP = 15;
@@ -79,11 +80,7 @@ export function DataSourcesSection() {
           </Text>
         }
       />
-      <Setting
-        label="Google Health"
-        detail="Needed for Fitbit HRV. Google Health already syncs resting HR, sleep, steps and workouts into Apple Health; HRV is not synced."
-        control={<Text variant="strong">Planned</Text>}
-      />
+      <GoogleHealthRow />
       <Setting>
         <ToggleRow label="Use demo data" value={settings.useDemoData} onChange={(v) => updateSettings({ useDemoData: v })} />
       </Setting>

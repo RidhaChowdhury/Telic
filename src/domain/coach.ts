@@ -161,7 +161,7 @@ export function coach(history: readonly DayMetrics[], results: readonly Recovery
     lines.push({
       id: 'no-hrv',
       priority: 'info',
-      text: 'No overnight HRV, so this score uses resting HR and sleep only. Fitbit HRV does not sync to Apple Health; wear your Apple Watch to bed for a full score.',
+      text: 'No overnight HRV, so this score uses resting HR and sleep only. Wearing a Fitbit? Connect Google Health under You, Account. With an Apple Watch, wear it to bed.',
     });
   }
   if (restingHr.state === 'ok' && today.restingHrCarried) {

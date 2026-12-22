@@ -9,7 +9,7 @@ export type SourceId = 'apple-health' | 'google-health' | 'demo';
 /** Local calendar day, `YYYY-MM-DD`. */
 export type DayKey = string;
 
-/** A point reading: HRV (ms, SDNN) or resting heart rate (bpm). */
+/** A point reading: HRV (ms; SDNN from Apple Health, RMSSD from Google Health) or resting heart rate (bpm). */
 export interface Sample {
   readonly at: Date;
   readonly value: number;
@@ -75,7 +75,7 @@ export interface Night {
 
 export interface DayMetrics {
   readonly day: DayKey;
-  /** Mean overnight SDNN in ms. */
+  /** Overnight HRV in ms: SDNN or RMSSD, the same measure on every day (see merge.ts). */
   readonly hrv: number | null;
   readonly restingHr: number | null;
   /** True when today's RHR was missing and yesterday's value was used. */

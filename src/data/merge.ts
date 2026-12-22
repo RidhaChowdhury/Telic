@@ -1,9 +1,14 @@
-import type { DailyTotal, RawHealthData } from '@/domain/types';
+import { dayKey } from '@/domain/dates';
+import type { DailyTotal, RawHealthData, Sample } from '@/domain/types';
 
 /**
  * Combines data from several sources.
  *
- * - HRV and resting HR samples are concatenated; the daily step averages them.
+ * - HRV comes from one source only, whichever has more days. Apple Health holds
+ *   SDNN and Google Health RMSSD: different measures that must never share a
+ *   baseline. The whole window is read again on every load, so the baseline and
+ *   today always come from the same source.
+ * - Resting HR samples are concatenated; the daily step averages them.
  * - Sleep is concatenated; buildNights() keeps the single best source per night,
  *   so a Fitbit night synced to Apple Health and read again from Google Health
  *   is not counted twice.
@@ -18,6 +23,11 @@ function maxPerDay(totals: readonly DailyTotal[]): DailyTotal[] {
   return [...byDay].map(([day, value]) => ({ day, value }));
 }
 
+function mostDays(parts: readonly (readonly Sample[])[]): readonly Sample[] {
+  const days = (p: readonly Sample[]) => new Set(p.map((s) => dayKey(s.at))).size;
+  return parts.reduce<readonly Sample[]>((best, p) => (days(p) > days(best) ? p : best), []);
+}
+
 export function mergeRaw(parts: readonly RawHealthData[]): RawHealthData {
   const steps = maxPerDay(parts.flatMap((p) => p.steps));
 
@@ -30,7 +40,7 @@ export function mergeRaw(parts: readonly RawHealthData[]): RawHealthData {
     });
 
   return {
-    hrv: parts.flatMap((p) => p.hrv),
+    hrv: mostDays(parts.map((p) => p.hrv)),
     restingHr: parts.flatMap((p) => p.restingHr),
     sleep: parts.flatMap((p) => p.sleep),
     steps,

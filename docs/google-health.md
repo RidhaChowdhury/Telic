@@ -1,26 +1,36 @@
-# Google Health connection (planned)
+# Google Health connection
 
-## What changed (checked December 2026)
+A Fitbit reaches Telic by two routes (checked December 2026):
 
-Since Google Health for iOS version 5.05 (August 2026), the app writes Fitbit data **into Apple Health**: steps, resting heart rate, sleep sessions and stages, exercise, heart rate and more. It does **not** write heart rate variability.
+| Data | Route |
+|---|---|
+| Resting heart rate, sleep, steps, workouts | Google Health app (iOS 5.05 or later) writes them into Apple Health; Telic reads Apple Health |
+| Overnight HRV | Google Health does not write it to Apple Health, so Telic reads it from the Google Health API |
 
-Source: Google Health Help, "How do I use Apple Health with the Google Health app?" (support.google.com/googlehealth/answer/17037331), which lists HRV as read-from-Apple-Health only.
+Turn on the first route in the Google Health app: Connections, Apps and services, Apple Health. Turn on the second in Telic: You, Account, Google Health.
 
-So with Google Health's Apple Health sync turned on, a Fitbit Air already feeds Margin's resting HR, sleep, steps and workouts. Margin then scores **partial** (resting HR + sleep) on nights without an Apple Watch. A direct Google Health connection is only needed for Fitbit **HRV**.
+## How it works
 
-Turn it on: Google Health app > connections / partner apps > Apple Health, and allow the categories.
+- `src/data/googleAuth.ts`: Google sign-in on the phone with an **iOS OAuth client** (PKCE, no secret, no Telic server). The lasting token is kept in the keychain on that phone only. One scope: `googlehealth.health_metrics_and_measurements.readonly`.
+- `src/data/googleHealth.ts`: `GET https://health.googleapis.com/v4/users/me/dataTypes/daily-heart-rate-variability/dataPoints`, one value per night. Points whose platform is `HEALTH_KIT` or `HEALTH_CONNECT` are dropped: those were copied in from a phone.
+- `src/data/merge.ts`: Fitbit HRV is RMSSD, Apple Watch HRV is SDNN. They are never mixed; the source with more days supplies all of it.
+- Offline or Google down: that load has no HRV and the score is partial. Sign-in ended: You, Account shows "Ended" and "Connect again".
 
-## The direct connection
+## Google Cloud set-up (owner, once)
 
-The Fitbit Web API is being replaced by the **Google Health API** (Google OAuth 2.0, consolidated data types, REST and gRPC). The legacy API's shutdown date has been reported differently in Google's own pages, so check the current migration guide.
+1. Create a project at console.cloud.google.com with the Google account the Fitbit uses. It must be a personal account; Workspace accounts are not supported.
+2. Enable the **Google Health API**.
+3. Google Auth Platform: user type External. Under Audience, add yourself as a test user.
+4. Data Access: add the scope above.
+5. Clients: create an OAuth client, type **iOS**, bundle ID `com.telic.ios`. Copy the client ID.
+6. Put it in `eas.json` as `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` for the build profiles. It is not a secret: every copy of the app contains it. Without it, the row reads "Not in this build".
 
-Plan:
+## Limits
 
-1. Create a Google Cloud project, enable the Google Health API, set up an OAuth consent screen, add yourself as a test user.
-2. In the app: `expo-auth-session` for OAuth, refresh token in `expo-secure-store`.
-3. Implement `GoogleHealthSource.fetch()` in `src/data/googleHealth.ts`: pull HRV (and optionally the rest) for the date range, map into `RawHealthData`.
-4. `src/data/merge.ts` already handles two sources: per-night sleep keeps one source, steps take the max per day, HRV and resting HR average.
+- While the project's status is **Testing**, Google ends each sign-in after **7 days**.
+- Every Google Health scope is *Restricted*. Up to 100 people can use an unverified project; more needs Google's verification and a security assessment, which cost time and money.
 
-**Constraint:** all Google Health API scopes are *Restricted*. Personal use as a test user on your own project is fine. Shipping it to other people requires Google's OAuth verification and a security assessment, which costs time and money. Decide before building it for anyone but yourself.
+## Not confirmed yet
 
-Before implementing, re-read the API reference for exact data type names and endpoints; this doc deliberately doesn't guess them.
+- Google's Health guide only shows a web client. The iOS client follows Google's general rules for phone apps, but has not been tried with this API.
+- That a night's `date` is the morning you woke up, not the evening you fell asleep. Compare one night with the Google Health app after connecting.

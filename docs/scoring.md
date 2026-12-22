@@ -6,7 +6,7 @@ Code: `src/domain/score.ts`, `baseline.ts`, `metrics.ts`, `sleep.ts`. Tests: `sr
 
 | Input | Daily value | Compared against | Weight |
 |---|---|---|---|
-| HRV (SDNN) | Geometric mean of readings 20:00-10:00 before the morning | Your median, previous 30 days, log scale | 45% |
+| HRV (SDNN from Apple Health, RMSSD from Google Health) | Geometric mean of readings 20:00-10:00 before the morning | Your median, previous 30 days, log scale | 45% |
 | Resting HR | Apple's daily resting HR (yesterday's if today's isn't written yet) | Your median, previous 30 days, lower is better | 25% |
 | Sleep | Minutes asleep for the night ending that morning | Your fixed target (default 8h) + 7-night debt | 30% |
 
@@ -50,5 +50,6 @@ Each line cites the number that triggered it. At most 4 lines, critical first.
 ## Known limits
 
 - HRV from Apple Watch is SDNN from short spot readings, not a full-night RMSSD. Fine for trends against yourself, not comparable to chest-strap or Oura numbers.
+- HRV from a Fitbit (Google Health) is a nightly RMSSD. The two measures are never mixed: whichever source has more days in the window supplies all of the HRV.
 - Training load uses workout minutes, not heart-rate intensity. A strain-style load score is the obvious next feature.
 - The constants are reasoned defaults, not fitted to outcomes. Watch a few weeks of your own data and adjust.
