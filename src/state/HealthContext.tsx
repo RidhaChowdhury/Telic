@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
 import { AppleHealthSource } from '@/data/appleHealth';
@@ -107,6 +107,8 @@ async function fetchAll(useDemoData: boolean): Promise<LoadResult> {
 
 export function HealthProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings | null>(null);
+  /** What is stored right now. A Health answer can take minutes, and must not write back older settings. */
+  const latest = useRef<Settings | null>(null);
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState<string | null>(null);
   const [sources, setSources] = useState<HealthSource[]>([]);
@@ -115,7 +117,10 @@ export function HealthProvider({ children }: { children: ReactNode }) {
   const [characteristics, setCharacteristics] = useState<HealthCharacteristics>(NO_CHARACTERISTICS);
 
   useEffect(() => {
-    loadSettings().then(setSettings);
+    loadSettings().then((s) => {
+      latest.current = s;
+      setSettings(s);
+    });
   }, []);
 
   // Only these two settings change what is fetched. Changing the sleep target
@@ -154,25 +159,21 @@ export function HealthProvider({ children }: { children: ReactNode }) {
     apply(await fetchAll(useDemoData));
   }, [mayRead, useDemoData, apply]);
 
-  const updateSettings = useCallback(
-    async (patch: Partial<Settings>) => {
-      const next = { ...(settings ?? DEFAULT_SETTINGS), ...patch };
-      setSettings(next);
-      await saveSettings(next);
-    },
-    [settings],
-  );
+  const updateSettings = useCallback(async (patch: Partial<Settings>) => {
+    const next = { ...(latest.current ?? DEFAULT_SETTINGS), ...patch };
+    latest.current = next;
+    setSettings(next);
+    await saveSettings(next);
+  }, []);
 
   const connectHealth = useCallback(async () => {
     setStatus('loading');
     const res = await fetchAll(useDemoData);
     apply(res);
     // Mark connected even when nothing came back: HealthKit never says whether reads were denied.
-    const next = { ...(settings ?? DEFAULT_SETTINGS), healthConnected: true };
-    setSettings(next);
-    await saveSettings(next);
+    await updateSettings({ healthConnected: true });
     return res;
-  }, [useDemoData, apply, settings]);
+  }, [useDemoData, apply, updateSettings]);
 
   const effective = settings ?? DEFAULT_SETTINGS;
   const results = useMemo(() => (days.length ? scoreHistory(days, effective) : []), [days, effective]);

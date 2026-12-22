@@ -92,7 +92,11 @@ export default function CreateExercise() {
         </Text>
       </Column>
 
-      <Button title="Save exercise" onPress={save} testID="create-save" />
+      <Column gap="s">
+        {/* The name is at the top, off screen by now, so say here too why nothing was saved. */}
+        {tried && error ? <Text variant="small">{error}</Text> : null}
+        <Button title="Save exercise" onPress={save} testID="create-save" />
+      </Column>
     </Screen>
   );
 }

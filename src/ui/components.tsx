@@ -27,6 +27,8 @@ export function Screen({
   return (
     <ScrollView
       style={{ backgroundColor: p.page }}
+      // Dragging closes the keyboard, or a button at the end of a form stays behind it.
+      keyboardDismissMode="on-drag"
       contentContainerStyle={{
         paddingTop: (underHeader ? 0 : insets.top) + space.m,
         paddingBottom: space.xl,
