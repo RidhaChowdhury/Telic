@@ -23,12 +23,18 @@ const SESSION_KEY = 'HKExternalUUID';
 
 const ACCESS = { toShare: [WORKOUT, ACTIVE_ENERGY], toRead: [WORKOUT] } as const;
 
+/** The summary is still sliding in when it asks. Apple's sheet opens after that, or screen readers can find nothing in it. */
+const SETTLE_MS = 1000;
+
 const STRENGTH = new Set<number>([WorkoutActivityType.traditionalStrengthTraining, WorkoutActivityType.functionalStrengthTraining]);
 
 /** Asks the first time only. True when Telic may write workouts. */
 async function mayWrite(): Promise<boolean> {
   const status = await getRequestStatusForAuthorization(ACCESS);
-  if (status !== AuthorizationRequestStatus.unnecessary) await requestAuthorization(ACCESS);
+  if (status !== AuthorizationRequestStatus.unnecessary) {
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await requestAuthorization(ACCESS);
+  }
   return authorizationStatusFor(WORKOUT) === AuthorizationStatus.sharingAuthorized;
 }
 

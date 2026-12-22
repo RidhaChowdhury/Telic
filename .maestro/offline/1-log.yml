@@ -8,6 +8,13 @@ name: Offline, log a whole workout
     visible:
       id: 'daily-call'
     timeout: 30000
+    optional: true
+# An unanswered Health sheet opens again at launch.
+- runFlow: ../sub/health-sheet.yml
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
 - tapOn:
     id: 'log-button'
 - tapOn:

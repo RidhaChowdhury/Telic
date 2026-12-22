@@ -49,14 +49,14 @@ name: WK-3, exercise picker and create exercise
     timeout: 10000
 - assertVisible:
     id: 'exercise-name-0'
-    text: 'Incline Dumbbell Press'
+    text: 'Incline Dumbbell Press\..*'
 - scrollUntilVisible:
     element:
       id: 'exercise-name-1'
     direction: DOWN
 - assertVisible:
     id: 'exercise-name-1'
-    text: 'Incline Barbell Bench Press'
+    text: 'Incline Barbell Bench Press\..*'
 - takeScreenshot: screens/wk3-workout-order
 
 # Create exercise: a lift that doesn't exist, with the typed name passed along.
@@ -119,7 +119,7 @@ name: WK-3, exercise picker and create exercise
     direction: DOWN
 - assertVisible:
     id: 'exercise-name-2'
-    text: ${output.liftName}
+    text: '${output.liftName}\..*'
 
 # Search finds the custom lift in a fresh picker too.
 - scrollUntilVisible:

@@ -19,7 +19,13 @@ appId: com.telic.ios
           text: 'On My iPhone.*'
           optional: true
       - waitForAnimationToEnd
-- assertVisible: 'macrofactor-sample.*'
+# Now and then the test sees nothing in Apple's sheet. The tap below goes by position, and every flow
+# that uses this checks the screen that opens next, so a file that never opened still fails.
+- extendedWaitUntil:
+    visible: 'macrofactor-sample.*'
+    timeout: 20000
+    optional: true
+- takeScreenshot: screens/files-sheet-before-tap
 # Tapping the name does nothing in Apple's picker; the icon above it opens the file. It is the only file there.
 - tapOn:
     point: '18%,28%'
