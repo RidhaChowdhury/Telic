@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dayKey } from '@/domain/dates';
@@ -22,11 +22,9 @@ import {
   WaterIcon,
   type IconComponent,
 } from '@/ui/kit';
-import { radius, size, space, usePalette } from '@/ui/theme';
+import { size, space } from '@/ui/theme';
 
 const ML_PER_OZ = 29.5735;
-
-const UNDO_MS = 4000;
 
 /** One logger: a full-width row under a hairline, with a muted line when there is something to say. */
 function Choice({
@@ -35,56 +33,57 @@ function Choice({
   detail,
   onPress,
   testID,
+  trailing,
 }: {
   icon: IconComponent;
   label: string;
   detail?: string;
   onPress: () => void;
   testID: string;
+  /** A button of its own at the end of the row, beside the row's tap area and not inside it. */
+  trailing?: ReactNode;
 }) {
   return (
-    <Pressable
-      onPress={onPress}
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={detail}
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-    >
+    <Column>
       <Hairline />
-      <Row minHeight={size.row + space.s} alignItems="center" gap="m" paddingVertical="s">
-        <Icon icon={icon} />
-        <Column flex={1}>
-          <Text variant="strong">{label}</Text>
-          {detail ? (
-            <Text variant="small" tone="muted">
-              {detail}
-            </Text>
-          ) : null}
-        </Column>
+      <Row alignItems="center" gap="s">
+        <Pressable
+          onPress={onPress}
+          testID={testID}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityHint={detail}
+          style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.6 : 1 })}
+        >
+          <Row minHeight={size.row + space.s} alignItems="center" gap="m" paddingVertical="s">
+            <Icon icon={icon} />
+            <Column flex={1}>
+              <Text variant="strong">{label}</Text>
+              {detail ? (
+                <Text variant="small" tone="muted">
+                  {detail}
+                </Text>
+              ) : null}
+            </Column>
+          </Row>
+        </Pressable>
+        {trailing}
       </Row>
-    </Pressable>
+    </Column>
   );
 }
 
 /** TD-3: the center + sheet. Every logger is one tap; water is one tap with Undo. */
 export default function AddSheet() {
   const insets = useSafeAreaInsets();
-  const p = usePalette();
   const { state, startSession, putCheck } = useLog();
   // Pounds means fluid ounces for water too.
   const imperial = state.profile.weightUnit === 'lb';
   const open = openSession(state);
   const today = dayKey(new Date());
   const water = checkOn(state, today)?.waterMl ?? 0;
+  /** The amount before the last glass. Undo stays until the sheet closes: nothing here may move under a finger. */
   const [undo, setUndo] = useState<number | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
 
   const go = (path: '/food' | '/workout' | '/scan' | '/lift' | '/lift/workout') => {
     router.back();
@@ -97,8 +96,6 @@ export default function AddSheet() {
   const addWater = () => {
     putCheck({ waterMl: water + GLASS_ML });
     setUndo(water);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setUndo(null), UNDO_MS);
   };
   const undoWater = () => {
     if (undo === null) return;
@@ -141,49 +138,28 @@ export default function AddSheet() {
         <Choice
           icon={WaterIcon}
           label={imperial ? `Water +${Math.round(GLASS_ML / ML_PER_OZ)} oz` : `Water +${GLASS_ML} ml`}
-          detail={water > 0 ? `${amount(water)} today` : undefined}
+          detail={`${amount(water)} today`}
           testID="log-water"
           onPress={addWater}
+          trailing={
+            undo !== null ? (
+              <Pressable
+                onPress={undoWater}
+                accessibilityRole="button"
+                accessibilityLabel="Undo water"
+                testID="water-undo"
+                style={({ pressed }) => ({ minHeight: size.tap, minWidth: size.tap, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+              >
+                <Row alignItems="center" gap="xs">
+                  <Icon icon={UndoIcon} small />
+                  <Text variant="strong">Undo</Text>
+                </Row>
+              </Pressable>
+            ) : undefined
+          }
         />
         <Choice icon={ScanIcon} label="Scan barcode" testID="log-scan" onPress={() => go('/scan')} />
       </Column>
-      {undo !== null ? (
-        <View
-          testID="water-toast"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: space.s,
-            paddingHorizontal: space.m,
-            borderRadius: radius.l,
-            backgroundColor: p.ink,
-          }}
-        >
-          <Text variant="small" tone="onInk" flexShrink={1}>
-            Water added · {amount(water)} today
-          </Text>
-          <Pressable
-            onPress={undoWater}
-            accessibilityRole="button"
-            accessibilityLabel="Undo water"
-            testID="water-undo"
-            style={({ pressed }) => ({
-              minHeight: size.tap,
-              minWidth: size.tap,
-              justifyContent: 'center',
-              opacity: pressed ? 0.6 : 1,
-            })}
-          >
-            <Row alignItems="center" gap="xs">
-              <Icon icon={UndoIcon} color="onInk" small />
-              <Text variant="strong" tone="onInk">
-                Undo
-              </Text>
-            </Row>
-          </Pressable>
-        </View>
-      ) : null}
     </Column>
   );
 }

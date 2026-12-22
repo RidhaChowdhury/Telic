@@ -146,12 +146,17 @@ name: Slice 0, onboarding and every main screen
 - tapOn:
     id: 'log-water'
 - assertVisible:
-    id: 'water-toast'
+    id: 'water-undo'
+# A second glass, tapped in the same place, must not land on another row.
+- tapOn:
+    id: 'log-water'
+- assertVisible:
+    id: 'log-sheet'
 - takeScreenshot: screens/08-log-sheet
 - tapOn:
     id: 'water-undo'
 - assertNotVisible:
-    id: 'water-toast'
+    id: 'water-undo'
 - tapOn:
     id: 'log-food'
 - assertVisible: 'Search'
