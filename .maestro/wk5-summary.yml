@@ -96,6 +96,16 @@ name: Slice 1, WK-5 workout summary
       visible: 'Close'
     commands:
       - tapOn: 'Close'
+# iOS 27 has no Close button: drag the share sheet down by its top.
+- runFlow:
+    when:
+      visible: 'Save Image|Copy|AirDrop'
+    commands:
+      - swipe:
+          start: '50%,60%'
+          end: '50%,98%'
+          duration: 300
+      - waitForAnimationToEnd
 - assertVisible:
     id: 'summary-done'
 

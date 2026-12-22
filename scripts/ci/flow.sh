@@ -10,7 +10,7 @@ out=$(mktemp)
 run() {
   frozen=$(mktemp -u)
   : > "$out"
-  maestro "$@" > >(tee "$out") 2>&1 &
+  maestro "$@" -e "HEALTH=${HEALTH:-required}" > >(tee "$out") 2>&1 &
   local pid=$!
   (
     for ((i = 0; i < limit; i++)); do sleep 1; kill -0 "$pid" 2>/dev/null || exit 0; done

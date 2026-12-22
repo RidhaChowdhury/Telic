@@ -185,7 +185,10 @@ jobs:
           - part: history
             flows: wk3-picker wk4-history wk5-summary wk8-settings
             offline: true
+            health: required # this Mac proves Apple Health; the others only have to get past it
     name: walk (${{ matrix.part }})
+    env:
+      HEALTH: ${{ matrix.health || 'optional' }}
     steps:
       - uses: actions/checkout@v4
 

@@ -80,6 +80,18 @@ appId: com.telic.ios
     visible: 'Saved to Apple Health.*|Not saved to Apple Health.*|Couldn.t save to Apple Health.*'
     timeout: 20000
     optional: true
-- scrollUntilVisible:
-    element: 'Saved to Apple Health.*|Not saved to Apple Health.*|Couldn.t save to Apple Health.*'
-    direction: DOWN
+- runFlow:
+    when:
+      true: ${HEALTH != 'optional'}
+    commands:
+      - scrollUntilVisible:
+          element: 'Saved to Apple Health.*|Not saved to Apple Health.*|Couldn.t save to Apple Health.*'
+          direction: DOWN
+# Where Health is not what this Mac checks, a simulator that never answers may leave it saving.
+- runFlow:
+    when:
+      true: ${HEALTH == 'optional'}
+    commands:
+      - scrollUntilVisible:
+          element: 'Saving to Apple Health|Saved to Apple Health.*|Not saved to Apple Health.*|Couldn.t save to Apple Health.*'
+          direction: DOWN

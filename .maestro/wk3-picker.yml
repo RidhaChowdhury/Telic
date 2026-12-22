@@ -82,6 +82,11 @@ name: WK-3, exercise picker and create exercise
 - tapOn:
     id: 'create-name'
 - eraseText: 80
+# Dragging closes the keyboard, which covers the button.
+- swipe:
+    start: '50%,50%'
+    end: '50%,20%'
+    duration: 400
 - scrollUntilVisible:
     element:
       id: 'create-save'
@@ -96,6 +101,11 @@ name: WK-3, exercise picker and create exercise
 - tapOn:
     id: 'create-name'
 - inputText: ${output.liftName}
+# Dragging closes the keyboard, which covers the button.
+- swipe:
+    start: '50%,50%'
+    end: '50%,20%'
+    duration: 400
 - scrollUntilVisible:
     element:
       id: 'create-save'

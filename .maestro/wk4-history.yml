@@ -162,7 +162,9 @@ name: WK-4, exercise history
 - tapOn:
     id: 'history-howto'
 - assertVisible: '1\..*'
-- assertVisible: 'Exercise data by RepDB \(repdb.co\)'
+- scrollUntilVisible:
+    element: 'Exercise data by RepDB \(repdb.co\)'
+    direction: DOWN
 - takeScreenshot: screens/wk4-history-howto
 
 # Leave no workout open: swipe back to the workout (the iOS back gesture), then discard it.

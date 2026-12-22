@@ -39,16 +39,29 @@ name: Slice 0, onboarding and every main screen
       - extendedWaitUntil:
           visible: 'Health Access|From Apple Health'
           timeout: 60000
+          optional: true
+# Some simulators never answer. Where Health is not what this Mac checks (HEALTH=optional), go on without it.
+- runFlow:
+    when:
+      notVisible: 'Health Access|From Apple Health'
+      true: ${HEALTH == 'optional'}
+    commands:
+      - tapOn:
+          id: 'onboarding-health-without'
+      - extendedWaitUntil:
+          visible: 'About you'
+          timeout: 10000
+      - takeScreenshot: screens/02y-without-health
 - runFlow: sub/health-sheet.yml
 # If iOS fails to save the answers, Telic asks once more.
 - extendedWaitUntil:
-    visible: 'Select All.*|From Apple Health'
+    visible: 'Select All.*|From Apple Health|About you'
     timeout: 60000
     optional: true
 # That second sheet can be open while the test sees nothing in it (the screenshot shows it). Reopen the app once.
 - runFlow:
     when:
-      notVisible: 'Select All.*|From Apple Health'
+      notVisible: 'Select All.*|From Apple Health|About you'
     commands:
       - takeScreenshot: screens/02c-second-sheet-unreadable
       - stopApp
@@ -68,10 +81,21 @@ name: Slice 0, onboarding and every main screen
     when:
       visible: 'Select All.*'
     file: sub/health-sheet.yml
-- extendedWaitUntil:
-    visible: 'From Apple Health'
-    timeout: 60000
-- assertVisible: 'HRV'
+- runFlow:
+    when:
+      true: ${HEALTH != 'optional'}
+    commands:
+      - extendedWaitUntil:
+          visible: 'From Apple Health'
+          timeout: 60000
+      - assertVisible: 'HRV'
+- runFlow:
+    when:
+      true: ${HEALTH == 'optional'}
+    commands:
+      - extendedWaitUntil:
+          visible: 'From Apple Health|About you'
+          timeout: 60000
 - takeScreenshot: screens/02-health
 - scrollUntilVisible:
     element:
