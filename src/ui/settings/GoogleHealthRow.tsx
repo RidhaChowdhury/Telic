@@ -17,7 +17,7 @@ export function GoogleHealthRow() {
   const { refresh, settings } = useHealth();
   const [connection, setConnection] = useState<GoogleConnection | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(googleProblem);
+  const [message, setMessage] = useState<string | null>(null);
   const ios = Platform.OS === 'ios';
 
   useEffect(() => {
@@ -63,15 +63,18 @@ export function GoogleHealthRow() {
       return null;
     });
 
+  // A failed load matters only while connected.
+  const shown = message ?? (connection === 'on' ? googleProblem() : null);
+
   return (
     <Setting
       label="Google Health"
       detail="Adds overnight HRV from a Fitbit. Resting heart rate, sleep, steps and workouts come through Apple Health."
       control={<Text variant="strong">{!ios ? 'iOS only' : connection === 'on' && settings.useDemoData ? 'Paused' : connection ? STATE[connection] : ''}</Text>}
     >
-      {message ? (
+      {shown ? (
         <Text variant="small" testID="google-health-message">
-          {message}
+          {shown}
         </Text>
       ) : null}
       {connection === 'off' || connection === 'expired' ? (
