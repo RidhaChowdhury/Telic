@@ -240,7 +240,7 @@ jobs:
           xcrun simctl install "$UDID" app-build/Telic.app
 
       # First, because it goes through onboarding; every other flow starts after it.
-      # On some Macs the simulator never starts Apple's Health service, so its sheet never opens.
+      # On some Macs the simulator's Apple Health service does not work: its sheet never opens, or never saves.
       # Only then: restart the simulator and run the flow once more. Any other failure stands.
       - name: Run the smoke flow
         id: main
@@ -248,8 +248,8 @@ jobs:
           smoke() { bash scripts/ci/flow.sh 900 --device "$UDID" test .maestro/smoke.yml --debug-output "maestro-debug/$1" 2>&1 | tee "$1.log"; return "${PIPESTATUS[0]}"; }
           xcrun simctl spawn "$UDID" launchctl list | grep -i healthd || echo "healthd is not listed"
           smoke smoke && exit 0
-          grep -q 'Assertion is false: "Health Access|From Apple Health" is visible' smoke.log || exit 1
-          echo "::warning::Apple's Health sheet never opened. Restarting the simulator for one more try."
+          grep -qE 'Assertion is false: "((Health Access|Select All\.\*)\|)?From Apple Health" is visible' smoke.log || exit 1
+          echo "::warning::Apple Health did not work on this simulator. Restarting the simulator for one more try."
           xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b; sleep 90
           xcrun simctl spawn "$UDID" launchctl list | grep -i healthd || echo "healthd is not listed"
           smoke smoke-again
