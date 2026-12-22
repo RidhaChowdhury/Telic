@@ -3,6 +3,7 @@ import { useState, type Ref } from 'react';
 import { Pressable, Switch, TextInput, type TextInputInstance } from 'react-native';
 import { useTheme, View, XStack, YStack } from 'tamagui';
 
+import { usePalette } from '../theme';
 import { radius, size, space, type } from '../tokens';
 import { Icon, Text } from './index';
 import { CloseIcon, MinusIcon, AddIcon, SearchIcon } from './icons';
@@ -43,6 +44,36 @@ export function IconButton({
   );
 }
 
+/** An on/off switch in ink. Apple's default is green, which here would read as the day's band. */
+export function Toggle({
+  label,
+  value,
+  onChange,
+  testID,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (on: boolean) => void;
+  testID?: string;
+}) {
+  const p = usePalette();
+  const thumb = value ? p.onInk : p.muted;
+  // The web preview takes the "on" thumb from its own prop.
+  const web = { activeThumbColor: thumb };
+  return (
+    <Switch
+      value={value}
+      onValueChange={onChange}
+      trackColor={{ false: p.track, true: p.ink }}
+      thumbColor={thumb}
+      ios_backgroundColor={p.track}
+      accessibilityLabel={label}
+      testID={testID}
+      {...web}
+    />
+  );
+}
+
 /** A setting that is on or off. The whole row is 48 points tall. */
 export function ToggleRow({
   label,
@@ -67,7 +98,7 @@ export function ToggleRow({
           </Text>
         ) : null}
       </YStack>
-      <Switch value={value} onValueChange={onChange} accessibilityLabel={label} testID={testID} />
+      <Toggle value={value} onChange={onChange} label={label} testID={testID} />
     </XStack>
   );
 }

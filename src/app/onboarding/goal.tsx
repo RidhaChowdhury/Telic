@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Switch } from 'react-native';
+import { Pressable } from 'react-native';
 
 import { fromKg, toKg, type Goal, type Intensity, type TrainingFocus } from '@/domain/log';
 import { paceLabel } from '@/domain/onboarding';
@@ -19,6 +19,7 @@ import {
   PageTitle,
   Row,
   Section,
+  Toggle,
   type IconComponent,
 } from '@/ui/kit';
 import { Choices, OnboardingPage } from '@/ui/settings/onboarding';
@@ -135,7 +136,7 @@ export default function GoalStep() {
           label="Under 18 or pregnant"
           detail="Optional. Turns off weight-loss targets."
           trailing={
-            <Switch value={guard} onValueChange={setGuard} accessibilityLabel="Under 18 or pregnant" testID="onboarding-guard" />
+            <Toggle value={guard} onChange={setGuard} label="Under 18 or pregnant" testID="onboarding-guard" />
           }
           last
         />

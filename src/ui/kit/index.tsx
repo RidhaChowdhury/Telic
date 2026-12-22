@@ -18,7 +18,7 @@ import { TEXT, type TextVariant } from './text';
 export { TamaguiProvider } from 'tamagui';
 export { XStack as Row, YStack as Column };
 export * from './icons';
-export { Field, IconButton, Stepper, ToggleRow } from './controls';
+export { Field, IconButton, Stepper, Toggle, ToggleRow } from './controls';
 export { useFontsReady } from './fonts';
 export { BandBlock, ProgressSegments, Reading, RecoveryScale, StatTile } from './parts';
 
