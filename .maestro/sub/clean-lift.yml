@@ -9,6 +9,14 @@ appId: com.telic.ios
     optional: true
 # An unanswered Health sheet opens again at launch.
 - runFlow: health-sheet.yml
+# After Maestro has hung it can see only the home screen behind the app. Opening the app again fixes that.
+- runFlow:
+    when:
+      notVisible:
+        id: 'daily-call'
+    commands:
+      - launchApp
+      - runFlow: health-sheet.yml
 - extendedWaitUntil:
     visible:
       id: 'daily-call'

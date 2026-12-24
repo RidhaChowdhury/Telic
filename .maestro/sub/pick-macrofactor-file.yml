@@ -19,8 +19,19 @@ appId: com.telic.ios
           text: 'On My iPhone.*'
           optional: true
       - waitForAnimationToEnd
-# Now and then the test sees nothing in Apple's sheet. The tap below goes by position, and every flow
-# that uses this checks the screen that opens next, so a file that never opened still fails.
+# Now and then the test sees nothing in Apple's sheet, so the taps go by position: Recents, then Browse,
+# which ends on Browse wherever the sheet opened. Every flow that uses this checks the screen that opens
+# next, so a file that never opened still fails.
+- runFlow:
+    when:
+      notVisible: 'macrofactor-sample.*'
+    commands:
+      - tapOn:
+          point: '28%,93%'
+      - waitForAnimationToEnd
+      - tapOn:
+          point: '71%,93%'
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'macrofactor-sample.*'
     timeout: 20000
