@@ -50,20 +50,17 @@ name: WK-3, exercise picker and create exercise
 - assertVisible:
     id: 'exercise-name-0'
     text: 'Incline Dumbbell Press\..*'
-- scrollUntilVisible:
-    element:
-      id: 'exercise-name-1'
-    direction: DOWN
+# Each lift is its own page: its tab in the bar shows it.
+- tapOn:
+    id: 'lift-tab-1'
 - assertVisible:
     id: 'exercise-name-1'
     text: 'Incline Barbell Bench Press\..*'
 - takeScreenshot: screens/wk3-workout-order
 
 # Create exercise: a lift that doesn't exist, with the typed name passed along.
-- scrollUntilVisible:
-    element:
-      id: 'workout-add-exercise'
-    direction: DOWN
+- tapOn:
+    id: 'workout-all'
 - tapOn:
     id: 'workout-add-exercise'
 - tapOn:
@@ -123,19 +120,19 @@ name: WK-3, exercise picker and create exercise
 - takeScreenshot: screens/wk3-created
 - tapOn:
     id: 'picker-add'
-- scrollUntilVisible:
-    element:
-      id: 'exercise-name-2'
-    direction: DOWN
+# Back in All lifts, which lists the new lift too.
+- assertVisible: '${output.liftName}\..*'
+- tapOn:
+    id: 'sheet-close'
+- tapOn:
+    id: 'lift-tab-2'
 - assertVisible:
     id: 'exercise-name-2'
     text: '${output.liftName}\..*'
 
 # Search finds the custom lift in a fresh picker too.
-- scrollUntilVisible:
-    element:
-      id: 'workout-add-exercise'
-    direction: DOWN
+- tapOn:
+    id: 'workout-all'
 - tapOn:
     id: 'workout-add-exercise'
 - tapOn:
@@ -144,6 +141,8 @@ name: WK-3, exercise picker and create exercise
 - assertVisible: '${output.liftName}.*'
 - tapOn:
     id: 'picker-cancel'
+- tapOn:
+    id: 'sheet-close'
 
 # Leave no workout open.
 - runFlow: sub/discard.yml

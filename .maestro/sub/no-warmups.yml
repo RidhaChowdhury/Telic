@@ -1,4 +1,4 @@
-# Takes the first exercise to 0 warm-ups, so the first row is a work set.
+# Takes the first exercise to 0 warm-ups in its More sheet, so the first row is a work set.
 appId: com.telic.ios
 ---
 - tapOn:
@@ -9,5 +9,5 @@ appId: com.telic.ios
       - tapOn:
           id: 'menu-warmups-minus'
 - tapOn:
-    id: 'exercise-menu-0'
+    id: 'sheet-close'
 - assertVisible: 'Set 1 of .*'

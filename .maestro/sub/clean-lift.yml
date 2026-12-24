@@ -22,10 +22,10 @@ appId: com.telic.ios
 - runFlow:
     when:
       visible:
-        id: 'workout-more'
+        id: 'workout-all'
     commands:
       - tapOn:
-          id: 'workout-more'
+          id: 'workout-all'
       - tapOn:
           id: 'workout-discard'
       - tapOn:

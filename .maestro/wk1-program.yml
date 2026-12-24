@@ -143,12 +143,16 @@ name: WK-1, programs and blocks
           id: 'set-weight-plus'
       - tapOn:
           id: 'set-reps-plus'
-      - scrollUntilVisible:
-          element:
-            id: 'set-done'
-          direction: DOWN
       - tapOn:
           id: 'set-done'
+      # The rest takes the place of the set. Its button goes on, to the next lift too.
+      - runFlow:
+          when:
+            visible:
+              id: 'rest-skip'
+          commands:
+            - tapOn:
+                id: 'rest-skip'
 - takeScreenshot: screens/wk1-program-workout
 - runFlow: sub/finish.yml
 - takeScreenshot: screens/wk1-program-summary

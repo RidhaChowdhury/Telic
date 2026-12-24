@@ -1,4 +1,4 @@
-# WK-6 rest timer: starts on Done, -15 / +15 / Skip from the bar and from the full screen.
+# WK-6 rest timer: starts on Done, -15 / +15 / start the next set from the panel and from the full screen.
 # Assumes the default 1:30 rest for an isolation lift. Times have a few seconds of room because each step takes a moment.
 appId: com.telic.ios
 name: WK-6, rest timer
@@ -62,15 +62,15 @@ name: WK-6, rest timer
     id: 'rest-full-minus'
 - assertVisible: 'of 1:30 after.*'
 
-# Skip rest from the full screen closes it and clears the bar.
+# Skip rest from the full screen closes it, and the panel has the next set.
 - tapOn:
     id: 'rest-full-skip'
 - assertVisible:
-    id: 'workout-add-exercise'
+    id: 'set-done'
 - assertNotVisible:
     id: 'rest-bar'
 
-# Skip from the bar: finish set 2 (already filled in), then skip.
+# Skip from the panel: finish set 2 (already filled in), then start set 3.
 - tapOn:
     id: 'set-done'
 - assertVisible:

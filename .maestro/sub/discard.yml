@@ -1,8 +1,8 @@
-# From the workout screen: throw the workout away, so the next flow starts clean.
+# From the workout screen: throw the workout away in All lifts, so the next flow starts clean.
 appId: com.telic.ios
 ---
 - tapOn:
-    id: 'workout-more'
+    id: 'workout-all'
 - tapOn:
     id: 'workout-discard'
 - tapOn:

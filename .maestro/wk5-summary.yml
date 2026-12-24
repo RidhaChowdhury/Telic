@@ -49,6 +49,13 @@ name: Slice 1, WK-5 workout summary
             - tapOn: 'Weight, .*'
             - tapOn:
                 id: 'set-done'
+            - runFlow:
+                when:
+                  visible:
+                    id: 'rest-skip'
+                commands:
+                  - tapOn:
+                      id: 'rest-skip'
 - runFlow: sub/finish.yml
 
 # The summary: sets and volume of this session (warm-ups never count).

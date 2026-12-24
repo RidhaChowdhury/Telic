@@ -61,7 +61,7 @@ name: WK-2, Lock Screen and Dynamic Island
     stopApp: false
 - extendedWaitUntil:
     visible:
-      id: 'workout-more'
+      id: 'workout-all'
     timeout: 20000
 - runFlow: sub/discard.yml
 - pressKey: Lock

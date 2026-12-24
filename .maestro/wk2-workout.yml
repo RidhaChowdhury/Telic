@@ -1,4 +1,4 @@
-# WK-2 active workout. Starts an empty workout, so it never depends on another flow's data.
+# WK-2 active workout: one page per lift, a bar of lifts at the bottom, sheets for the rest. Starts an empty workout, so it never depends on another flow's data.
 # Row ids are set-row-<exercise>-<set>, counting every set of the exercise, warm-ups first.
 appId: com.telic.ios
 name: WK-2, active workout
@@ -23,7 +23,7 @@ name: WK-2, active workout
     id: 'exercise-name-0'
 - takeScreenshot: screens/wk2-1-empty-then-bench
 
-# Warm-ups: the first big lift starts with 3. Take them to 0 from the menu, then close it.
+# Warm-ups: the first big lift starts with 3. Take them to 0 in the More sheet, then close it.
 - tapOn:
     id: 'exercise-menu-0'
 - tapOn:
@@ -33,7 +33,7 @@ name: WK-2, active workout
 - tapOn:
     id: 'menu-warmups-minus'
 - tapOn:
-    id: 'exercise-menu-0'
+    id: 'sheet-close'
 - assertVisible: 'Set 1 of 4'
 
 # Typing works: weight 225, reps 8. Tapping the label closes the keyboard.
@@ -48,7 +48,7 @@ name: WK-2, active workout
 - tapOn: 'Weight, .*'
 - takeScreenshot: screens/wk2-2-current-set
 
-# Done is 1 tap and the rest bar shows.
+# Done is 1 tap and the rest shows in the same place.
 - tapOn:
     id: 'set-done'
 - assertVisible:
@@ -59,10 +59,14 @@ name: WK-2, active workout
     id: 'effort-2'
 - tapOn:
     id: 'effort-2'
-- assertVisible: 'Effort, 2 left.*'
+- assertVisible: 'Effort, 2 to spare.*'
 - takeScreenshot: screens/wk2-3-effort-and-rest
 
-# Steppers: weight moves by 5 and reps by 1 on the next set.
+# Start the next set. Steppers: weight moves by 5 and reps by 1.
+- tapOn:
+    id: 'rest-skip'
+- assertNotVisible:
+    id: 'rest-bar'
 - tapOn:
     id: 'set-weight'
 - eraseText
@@ -106,20 +110,17 @@ name: WK-2, active workout
     text: '9'
 - takeScreenshot: screens/wk2-4-resumed
 
-# Maestro counts a row as visible when it is under the header or the rest bar, and a tap there
-# lands on Finish or opens the rest timer. So end the rest, and swipe to the top before a tap up there.
-- runFlow:
-    when:
-      visible:
-        id: 'rest-skip'
-    commands:
-      - tapOn:
-          id: 'rest-skip'
-
 # Add and remove a set. The 4 planned sets are rows 0 to 3, so the new one is row 4.
-- swipe:
-    start: 50%, 30%
-    end: 50%, 90%
+- tapOn:
+    id: 'exercise-menu-0'
+- tapOn:
+    id: 'menu-sets-plus'
+- tapOn:
+    id: 'sheet-close'
+- scrollUntilVisible:
+    element:
+      id: 'set-row-0-4'
+    direction: DOWN
 - scrollUntilVisible:
     element:
       id: 'exercise-menu-0'
@@ -127,42 +128,35 @@ name: WK-2, active workout
 - tapOn:
     id: 'exercise-menu-0'
 - tapOn:
-    id: 'menu-add-set'
-- scrollUntilVisible:
-    element:
-      id: 'set-row-0-4'
-    direction: DOWN
-- swipe:
-    start: 50%, 30%
-    end: 50%, 90%
-- scrollUntilVisible:
-    element:
-      id: 'menu-remove-set'
-    direction: UP
+    id: 'menu-sets-minus'
 - tapOn:
-    id: 'menu-remove-set'
+    id: 'sheet-close'
 - assertNotVisible:
     id: 'set-row-0-4'
 
 # Warm-ups can be changed during the workout: 2 more, then none again.
 - tapOn:
-    id: 'menu-warmups-plus'
+    id: 'exercise-menu-0'
 - tapOn:
     id: 'menu-warmups-plus'
-- assertVisible: 'Warm-up 1 of 2'
 - tapOn:
-    id: 'menu-warmups-minus'
+    id: 'menu-warmups-plus'
 - tapOn:
-    id: 'menu-warmups-minus'
-- assertNotVisible: 'Warm-up [0-9] of .*'
+    id: 'sheet-close'
+- assertVisible: 'Warm-up 1 of 2.*'
 - tapOn:
     id: 'exercise-menu-0'
+- tapOn:
+    id: 'menu-warmups-minus'
+- tapOn:
+    id: 'menu-warmups-minus'
+- tapOn:
+    id: 'sheet-close'
+- assertNotVisible: 'Warm-up [0-9] of .*'
 
-# Add a lateral raise, then swap it for dips.
-- scrollUntilVisible:
-    element:
-      id: 'workout-add-exercise'
-    direction: DOWN
+# Add a lateral raise from All lifts. Its tab shows its page; a swipe goes back to bench press.
+- tapOn:
+    id: 'workout-all'
 - tapOn:
     id: 'workout-add-exercise'
 - runFlow:
@@ -172,16 +166,28 @@ name: WK-2, active workout
       ROW: 'lateral-raise'
 - tapOn:
     id: 'picker-add'
-- scrollUntilVisible:
-    element:
-      id: 'exercise-menu-1'
-    direction: DOWN
 - tapOn:
-    id: 'exercise-menu-1'
-- scrollUntilVisible:
-    element:
-      id: 'menu-swap'
-    direction: DOWN
+    id: 'sheet-close'
+- tapOn:
+    id: 'lift-tab-1'
+- assertVisible:
+    id: 'exercise-name-1'
+    text: 'Dumbbell Lateral Raise.*'
+- swipe:
+    start: 20%, 30%
+    end: 80%, 30%
+- assertVisible:
+    id: 'exercise-name-0'
+- swipe:
+    start: 80%, 30%
+    end: 20%, 30%
+- assertVisible:
+    id: 'exercise-name-1'
+
+# The machine is taken: swap the raise for dips.
+- tapOn:
+    id: 'lift-taken'
+- takeScreenshot: screens/wk2-5-taken
 - tapOn:
     id: 'menu-swap'
 - runFlow:
@@ -189,17 +195,13 @@ name: WK-2, active workout
     env:
       Q: 'chest dips'
       ROW: 'dips'
+- assertVisible:
+    id: 'exercise-name-1'
+    text: 'Chest Dips.*'
 - assertNotVisible: 'Dumbbell Lateral Raise.*'
-- scrollUntilVisible:
-    element: 'Chest Dips.*'
-    direction: DOWN
 - takeScreenshot: screens/wk2-5-swapped
 
-# Reorder: dips moves above bench press.
-- scrollUntilVisible:
-    element:
-      id: 'exercise-menu-1'
-    direction: DOWN
+# Reorder without dragging (holding and sliding is checked by hand): dips moves before bench press, and its page stays on screen.
 - tapOn:
     id: 'exercise-menu-1'
 - scrollUntilVisible:
@@ -208,33 +210,42 @@ name: WK-2, active workout
     direction: DOWN
 - tapOn:
     id: 'menu-move-up'
-- scrollUntilVisible:
-    element:
-      id: 'exercise-name-0'
-    direction: UP
+- tapOn:
+    id: 'sheet-close'
 - assertVisible:
     id: 'exercise-name-0'
     text: 'Chest Dips.*'
 
-# Remove bench press (now row 1), add a tricep pushdown, and link the two as a superset.
-- scrollUntilVisible:
-    element:
-      id: 'exercise-menu-1'
-    direction: DOWN
+# Remove bench press: no question, Undo brings it back, then remove it for good.
 - tapOn:
-    id: 'exercise-menu-1'
+    id: 'lift-tab-1'
+- assertVisible: 'Barbell Bench Press\. Open.*'
+- tapOn: 'Barbell Bench Press menu'
 - scrollUntilVisible:
     element:
       id: 'menu-remove'
     direction: DOWN
 - tapOn:
     id: 'menu-remove'
+- assertVisible: 'Barbell Bench Press removed'
+- takeScreenshot: screens/wk2-5-removed
 - tapOn:
-    id: 'menu-remove-confirm'
+    id: 'lift-undo'
+- assertVisible: 'Barbell Bench Press\. Open.*'
+- tapOn: 'Barbell Bench Press menu'
 - scrollUntilVisible:
     element:
-      id: 'workout-add-exercise'
+      id: 'menu-remove'
     direction: DOWN
+- tapOn:
+    id: 'menu-remove'
+- assertVisible:
+    id: 'exercise-name-0'
+    text: 'Chest Dips.*'
+
+# Add a tricep pushdown, and link the two as a superset.
+- tapOn:
+    id: 'workout-all'
 - tapOn:
     id: 'workout-add-exercise'
 - runFlow:
@@ -244,13 +255,8 @@ name: WK-2, active workout
       ROW: 'tricep-pushdown'
 - tapOn:
     id: 'picker-add'
-- swipe:
-    start: 50%, 30%
-    end: 50%, 90%
-- scrollUntilVisible:
-    element:
-      id: 'exercise-menu-0'
-    direction: UP
+- tapOn:
+    id: 'sheet-close'
 - tapOn:
     id: 'exercise-menu-0'
 - scrollUntilVisible:
@@ -259,14 +265,12 @@ name: WK-2, active workout
     direction: DOWN
 - tapOn:
     id: 'menu-superset'
-- assertVisible: 'Superset'
+- tapOn:
+    id: 'sheet-close'
+- assertVisible: 'Chest Dips, .*superset with.*'
 - takeScreenshot: screens/wk2-6-superset
 
-# Superset alternates with no rest in between: dips set, then pushdown set, then rest.
-- scrollUntilVisible:
-    element:
-      id: 'set-reps'
-    direction: DOWN
+# Superset alternates with no rest in between: dips set, then the pushdown page by itself, then rest.
 - tapOn:
     id: 'set-reps'
 - eraseText
@@ -276,10 +280,8 @@ name: WK-2, active workout
     id: 'set-done'
 - assertNotVisible:
     id: 'rest-bar'
-- scrollUntilVisible:
-    element:
-      id: 'set-reps'
-    direction: DOWN
+- assertVisible:
+    id: 'exercise-name-1'
 - tapOn:
     id: 'set-reps'
 - eraseText
@@ -292,10 +294,8 @@ name: WK-2, active workout
 - takeScreenshot: screens/wk2-7-after-pair
 
 # A finished set opens again when tapped. Its rest stops.
-- scrollUntilVisible:
-    element:
-      id: 'set-row-0-0'
-    direction: UP
+- assertVisible:
+    id: 'exercise-name-0'
 - tapOn:
     id: 'set-row-0-0'
 - assertNotVisible:
@@ -303,7 +303,7 @@ name: WK-2, active workout
 - assertVisible:
     id: 'set-done'
 
-# Finish with sets left asks first, then goes to the summary. Done leaves no workout open.
+# Finish with sets left lists them first, then goes to the summary. Done leaves no workout open.
 - tapOn:
     id: 'workout-finish'
 - assertVisible:
