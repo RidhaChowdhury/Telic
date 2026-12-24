@@ -15,12 +15,14 @@ import { UpNextCard } from '@/ui/lift/start/UpNextCard';
 import { useNow } from '@/ui/lift/start/useNow';
 import { WeekStrip } from '@/ui/lift/start/WeekStrip';
 import { KIND_NAME } from '@/ui/lift/program/labels';
+import { useTodayBand } from '@/ui/lift/workout/useTodayBand';
 
 /** WK-1: today's session is one tap away. */
 export default function LiftStart() {
   const { ready, state, putProgram } = useLog();
   const { program, routines, session, settings, seed, startRoutine, startEmpty } = useLifting();
   const now = useNow();
+  const band = useTodayBand();
   const today = dayKey(new Date(now));
   const open = openSession(state);
 
@@ -54,7 +56,7 @@ export default function LiftStart() {
 
   const next = program ? upNext(program, routines, today) : null;
   const finishedBlock = program?.kind === 'block' && !!program.block && blockPhase(program.block) === 'finished';
-  const from = (r: Routine, dayIndex: number) => () => program && startRoutine(r, { program, dayIndex });
+  const from = (r: Routine, dayIndex: number, lighter = false) => () => program && startRoutine(r, { program, dayIndex }, { lighter });
 
   let main;
   if (session) main = <InProgressCard session={session} now={now} />;
@@ -73,6 +75,7 @@ export default function LiftStart() {
         next={next}
         preview={sessionPreview(next.routine, program, settings)}
         onStart={() => go(from(next.routine, next.dayIndex))}
+        onStartLighter={band === 'recover' && !next.restToday ? () => go(from(next.routine, next.dayIndex, true)) : null}
       />
     );
   }

@@ -7,6 +7,7 @@ import {
   applyChanges,
   changesQuestion,
   isFresh,
+  liftResults,
   nextForMain,
   routineChanges,
   sessionTotals,
@@ -22,6 +23,7 @@ import { ChangesPrompt } from '@/ui/lift/summary/ChangesPrompt';
 import { EditSets } from '@/ui/lift/summary/EditSets';
 import { healthText, RetryHealth } from '@/ui/lift/summary/HealthStatus';
 import { shareView } from '@/ui/lift/summary/share';
+import { LiftResults } from '@/ui/lift/summary/LiftResults';
 import { SummaryCard } from '@/ui/lift/summary/SummaryCard';
 import { useHealthWrite } from '@/ui/lift/summary/useHealthWrite';
 
@@ -50,6 +52,7 @@ function Summary({ session }: { session: WorkoutSession }) {
   const routine = state.routines.find((r) => r.id === session.program?.routineId) ?? null;
   const program = state.programs.find((p) => p.id === session.program?.programId) ?? null;
   const next = nextForMain(session, state.sessions, unit, state.lifting, routine, program);
+  const results = liftResults(session, state.sessions, unit, state.lifting, routine, program);
   const changes = fresh && !session.changesAnswered ? routineChanges(session, routine) : [];
 
   const answer = () => putSession({ ...session, changesAnswered: true });
@@ -91,6 +94,7 @@ function Summary({ session }: { session: WorkoutSession }) {
           status={saved ? health : null}
           kcal={kcal}
         />
+        {results.length > 0 && !editing ? <LiftResults results={results} /> : null}
         {editing ? <EditSets session={session} unit={unit} onChange={putSession} /> : null}
         <Column gap="m">
           {health && !saved ? (

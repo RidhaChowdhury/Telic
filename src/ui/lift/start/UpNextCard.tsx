@@ -60,11 +60,14 @@ export function UpNextCard({
   next,
   preview,
   onStart,
+  onStartLighter,
 }: {
   program: Program;
   next: UpNext;
   preview: SessionPreview;
   onStart: () => void;
+  /** Only on a Recover day. Null hides it. */
+  onStartLighter: (() => void) | null;
 }) {
   const rest = next.restToday;
   const block = program.kind === 'block' && program.block && blockPhase(program.block) !== 'finished' ? program.block : null;
@@ -92,6 +95,14 @@ export function UpNextCard({
         ))}
       </Column>
       <Button title={`Start ${next.routine.name}`} kind={rest ? 'quiet' : 'primary'} testID="lift-start" onPress={onStart} />
+      {onStartLighter ? (
+        <Column gap="xs">
+          <Button title={`Start lighter ${next.routine.name}`} kind="secondary" testID="lift-start-lighter" onPress={onStartLighter} />
+          <Text variant="small" tone="muted">
+            Today says Recover. Lighter is one set less on each lift. It does not change your next weights.
+          </Text>
+        </Column>
+      ) : null}
       {block ? <BlockBars block={block} preview={preview} /> : null}
     </Card>
   );
