@@ -24,6 +24,8 @@ run "$@"; code=$?
 if [ -e "$frozen" ]; then
   rm -f "$frozen"
   echo "::warning::Maestro hung for $limit seconds. Trying once more."
+  # The driver it left behind answers the next run without seeing the app.
+  xcrun simctl terminate booted dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null
   [ -n "$BEFORE_RETRY" ] && $BEFORE_RETRY
   run "$@"; code=$?
   if [ -e "$frozen" ]; then rm -f "$frozen"; echo "::error::Maestro hung twice."; code=1; fi

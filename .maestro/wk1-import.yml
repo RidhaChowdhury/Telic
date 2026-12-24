@@ -17,6 +17,23 @@ name: WK-1, import from MacroFactor
     visible:
       id: 'import-review'
     timeout: 20000
+    optional: true
+# Apple's sheet can open somewhere without the file. Close it by its X and pick once more: it opens on Browse now.
+- runFlow:
+    when:
+      notVisible:
+        id: 'import-review'
+    commands:
+      - tapOn:
+          point: '77%,11%'
+      - waitForAnimationToEnd
+      - tapOn:
+          id: 'import-pick'
+      - runFlow: sub/pick-macrofactor-file.yml
+- extendedWaitUntil:
+    visible:
+      id: 'import-review'
+    timeout: 20000
 - assertVisible: '3 workouts'
 - takeScreenshot: screens/wk1-import-review
 - scrollUntilVisible:
