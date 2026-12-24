@@ -174,6 +174,8 @@ export function LiftBar({
   const pan = usePanGesture({
     runOnJS: true,
     activateAfterLongPress: BAR.holdMs,
+    // Only a touch that starts on a lift: a slow press on All is still a press.
+    hitSlop: { left: -TABS_LEFT },
     onActivate: (e) => pick(e.x, e.y),
     onUpdate: (e) => {
       if (!live.current) return;

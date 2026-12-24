@@ -122,7 +122,7 @@ export function SheetRow({
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <YStack flex={1} gap={2}>
+      <YStack flex={1} gap="hair">
         <Text variant="strong" textAlign="left">
           {label}
         </Text>

@@ -121,7 +121,7 @@ export function AllLiftsSheet({
                       opacity: pressed ? 0.6 : 1,
                     })}
                   >
-                    <Column flex={1} gap={2}>
+                    <Column flex={1} gap="hair">
                       <Text variant="strong" textAlign="left" tone={e.skipped ? 'muted' : 'ink'} textDecorationLine={e.skipped ? 'line-through' : 'none'}>
                         {e.name}
                       </Text>

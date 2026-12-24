@@ -10,7 +10,6 @@ import {
   currentSet,
   doLater,
   exerciseHistory,
-  finishSet,
   formatSet,
   lastNote,
   liftKey,
@@ -29,6 +28,7 @@ import {
   startLift,
   staysAfterRest,
   stopRest,
+  tapDone,
   workSets,
   type RemovedLift,
 } from '@/domain/lifting';
@@ -267,10 +267,9 @@ function Workout({
         let missing = false;
         const now = Date.now();
         update((s) => {
-          const set = s.exercises[to.exercise]?.sets[to.set];
-          if (!set || set.done) return s;
-          missing = (set.dropping && set.drop ? set.drop : set).reps === null;
-          return missing ? s : finishSet(s, to, settings, now);
+          const next = tapDone(s, to, dropping ? 'drop' : 'set', settings, now);
+          missing = next === null;
+          return next ?? s;
         });
         setAsking(missing ? panelId : null);
         if (!missing) setBrowsed(null);

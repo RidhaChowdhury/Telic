@@ -65,7 +65,7 @@ export function PageHead({
           testID={`exercise-name-${index}`}
           accessibilityRole="button"
           accessibilityLabel={`${exercise.name}. Open its history`}
-          style={({ pressed }) => ({ flex: 1, minHeight: size.tap, gap: 2, alignItems: 'flex-start', opacity: pressed ? 0.6 : 1 })}
+          style={({ pressed }) => ({ flex: 1, minHeight: size.tap, gap: space.hair, alignItems: 'flex-start', opacity: pressed ? 0.6 : 1 })}
         >
           {partners.length ? (
             <Row alignItems="center" gap="xs">

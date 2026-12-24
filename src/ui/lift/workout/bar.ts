@@ -8,10 +8,10 @@ import { size, space } from '@/ui/tokens';
  */
 export const BAR = {
   /** Room around the buttons. */
-  padTop: 6,
+  padTop: space.bar,
   padSide: space.s,
   /** Between two lifts, and between All and the first lift. */
-  gap: 2,
+  gap: space.hair,
   /** How long to hold before a lift comes up, and how far it comes up. */
   holdMs: 300,
   raise: 10,
@@ -95,4 +95,4 @@ export function edgeScroll(f: Pick<Finger, 'x' | 'travel'>, barWidth: number, ov
 }
 
 /** Width of one set's mark, so any number of sets fits the tab. */
-export const markWidth = (sets: number): number => Math.max(2, Math.min(10, (size.liftTab - 2 * space.xs - 3 * (sets - 1)) / Math.max(1, sets)));
+export const markWidth = (sets: number): number => Math.max(2, Math.min(10, (size.liftTab - 2 * space.xs - space.mark * (sets - 1)) / Math.max(1, sets)));

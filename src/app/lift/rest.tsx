@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 
-import { currentSet, formatPlates, formatRest, formatSet, setLabel, shiftRest, stopRest } from '@/domain/lifting';
+import { currentSet, formatGoal, formatPlates, formatRest, setLabel, shiftRest, stopRest } from '@/domain/lifting';
 import { useLog } from '@/state/LogContext';
 import { useLifting } from '@/state/useLifting';
 import { Button, Card, Column, Label, Row, Text } from '@/ui/kit';
@@ -59,7 +59,7 @@ export default function RestScreen() {
         <Card gap="xs">
           <Label>Next</Label>
           <Text variant="strong" tone="muted">
-            {setLabel(next, at!.set)} · {formatSet(nextSet, unit) || 'no target yet'}
+            {setLabel(next, at!.set)} · {formatGoal(nextSet, unit) || 'no target yet'}
           </Text>
           <Text tone="muted">{next.name}</Text>
           {plates ? <Text tone="muted">{plates}</Text> : null}

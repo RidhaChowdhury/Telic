@@ -17,7 +17,7 @@ export function LiftResults({ results }: { results: readonly LiftResult[] }) {
           paddingVertical="s"
           borderTopWidth={i ? 1 : 0}
           borderTopColor="hairline"
-          gap={2}
+          gap="hair"
         >
           <Row justifyContent="space-between" columnGap="m" flexWrap="wrap">
             <Text variant="strong" flexShrink={1}>

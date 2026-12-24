@@ -101,7 +101,7 @@ export function LiftUnit({
             }}
           >
             {joined ? <SupersetMark /> : null}
-            <Row gap={3} alignItems="center">
+            <Row gap="mark" alignItems="center">
               {Array.from({ length: lift.total }, (_, n) => (
                 <Column
                   key={n}
@@ -118,7 +118,7 @@ export function LiftUnit({
               numberOfLines={1}
               maxFontSizeMultiplier={MAX_TAB_SCALE}
               textDecorationLine={lift.skipped ? 'line-through' : 'none'}
-              paddingHorizontal={2}
+              paddingHorizontal="hair"
             >
               {lift.label}
             </Text>

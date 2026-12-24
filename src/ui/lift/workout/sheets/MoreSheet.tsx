@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { formatGoal, formatRest, formatWeight, MAX_WARMUPS, workSets, type LiftingSettings } from '@/domain/lifting';
+import { formatGoal, formatRest, formatWeight, MAX_WARMUPS, wasLifted, workSets, type LiftingSettings } from '@/domain/lifting';
 import { addSet, canJoinNext, changeRest, changeWarmups, joinNext, linkWithNext, moveLift, removeLastSet, setLastSet, units, unlink } from '@/domain/lifting/edit';
 import { REST_MAX_SEC, REST_STEP_SEC, SETS } from '@/domain/lifting/routineEdit';
 import type { WeightUnit, WorkoutSession } from '@/domain/log';
@@ -59,7 +59,7 @@ export function MoreSheet({
           label="Sets"
           value={work.length}
           // A finished set is never thrown away here: open it again first.
-          min={last?.done ? work.length : SETS.min}
+          min={last?.done || last?.dropping ? work.length : SETS.min}
           max={SETS.max}
           format={String}
           onChange={(n) => n !== null && onChange((s) => (n > work.length ? addSet(s, index) : removeLastSet(s, index)))}
@@ -140,7 +140,7 @@ export function MoreSheet({
       ) : null}
       <SheetRow
         label="Remove from this workout"
-        detail={work.some((s) => s.done) ? 'Your logged sets go too. You can undo.' : 'Only today. You can undo.'}
+        detail={work.some(wasLifted) ? 'Your logged sets go too. You can undo.' : 'Only today. You can undo.'}
         icon={DeleteIcon}
         onPress={onRemove}
         testID="menu-remove"
