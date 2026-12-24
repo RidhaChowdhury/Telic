@@ -74,20 +74,38 @@ export function tapDone(s: WorkoutSession, at: SetRef, part: 'set' | 'drop', set
 }
 
 /**
- * Tapping a finished set opens it again and makes it the current one. The rest
- * stops. A skipped lift is wanted after all. The set remembers that it was
+ * Tapping a finished set opens it again and makes it the current one, to change
+ * it. The set remembers that it was
  * lifted, so leaving it open does not lose it.
  */
 export function reopenSet(s: WorkoutSession, at: SetRef): WorkoutSession {
   const set = s.exercises[at.exercise]?.sets[at.set];
   if (!set) return s;
-  const open = stopRest(withSet(s, at, { done: false, reopened: set.drop ? 'drop' : 'set' }));
-  const exercises = open.exercises.map((e, i) => {
+  return makeCurrent(s, at, { ...set, done: false, reopened: set.drop ? 'drop' : 'set' });
+}
+
+/** Puts an open set in place of this one and goes to it: the rest stops, and a skipped lift is wanted after all. */
+function makeCurrent(s: WorkoutSession, at: SetRef, set: LiftSet): WorkoutSession {
+  const exercises = s.exercises.map((e, i) => {
     if (i !== at.exercise) return e;
     const { skipped: _skipped, ...wanted } = e;
-    return wanted;
+    return { ...wanted, sets: e.sets.map((x, j) => (j === at.set ? set : x)) };
   });
-  return { ...open, exercises, lastSet: at, upNext: null };
+  return { ...stopRest(s), exercises, lastSet: at, upNext: null };
+}
+
+/**
+ * Takes the last Done on a set back, for one tapped by mistake: it is not done,
+ * with the same weight and reps, and it is the current one again. A drop set
+ * steps back one part. A set that was opened again leaves the log.
+ */
+export function undoDone(s: WorkoutSession, at: SetRef): WorkoutSession {
+  const set = s.exercises[at.exercise]?.sets[at.set];
+  if (!set || !(set.done || set.dropping || set.reopened)) return s;
+  const { dropping, reopened, ...bare } = set;
+  // The effort was about the set that was logged.
+  if (set.done) return makeCurrent(s, at, { ...bare, done: false, rir: null, ...(set.drop ? { dropping: true } : {}) });
+  return makeCurrent(s, at, dropping && reopened ? { ...bare, reopened } : bare);
 }
 
 /**

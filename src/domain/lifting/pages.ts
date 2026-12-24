@@ -45,9 +45,11 @@ export function shownLift(s: WorkoutSession, browsed: string | null = null): num
   return now?.exercise ?? s.lastSet?.exercise ?? Math.max(0, s.exercises.length - 1);
 }
 
-/** Whether to keep showing a lift the user went to look at, once the rest is over: only while it has sets left. */
+/** Whether to keep showing a lift the user went to look at, once the rest is over: only while it has sets left, and not when a Done elsewhere was undone. */
 export function staysAfterRest(s: WorkoutSession, browsed: string | null): boolean {
   const i = indexOfKey(s, browsed);
+  const held = s.lastSet && s.exercises[s.lastSet.exercise]?.sets[s.lastSet.set]?.done === false;
+  if (held && s.lastSet!.exercise !== i) return false;
   return i >= 0 && isOpen(s.exercises[i]!);
 }
 

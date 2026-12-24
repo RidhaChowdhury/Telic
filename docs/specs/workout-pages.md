@@ -127,8 +127,12 @@ New, not in today's app: drop sets, sets to failure, notes on a lift, skip, "com
 - A drop's second part counts toward volume. It never counts toward records or next time's weight.
 - What was lifted is never lost. Finishing, swapping or skipping half way through a drop set saves its first part as a
   done set, and the second part is dropped. A finished set that was opened again and left open is saved as done with the
-  values it has now. The count of sets left still includes both, because the panel is waiting for them. To take a logged
-  last set out, open it again and lower Sets in More.
+  values it has now. The count of sets left still includes both, because the panel is waiting for them. To take a
+  logged set out, see the next rule.
+- Undo at the top of the rest panel, and on the full-screen rest, takes the last Done back: the set is not done, with the
+  same weight and reps, and the rest stops. A drop set steps back one part, and a superset goes back to the lift logged
+  last. A finished set opened from its row has "Not done" in the same place. It is plain
+  text that names the set, so it is not mistaken for the dark Undo bar of a removed lift.
 - Opening a set of a skipped lift brings the lift back.
 - Removing half of a superset starts a rest only if the other half was still waiting for it.
 - Remove takes only the lift you hold, even in a superset. Sorting takes the whole superset.

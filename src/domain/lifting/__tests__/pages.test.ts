@@ -20,6 +20,7 @@ import {
   restoreLift,
   roundOf,
   setsDone,
+  sessionPrs,
   setsKept,
   setStats,
   shiftRest,
@@ -31,6 +32,7 @@ import {
   staysAfterRest,
   stopRest,
   tapDone,
+  undoDone,
   type Exercise,
 } from '..';
 import { activityFor } from '../activity';
@@ -598,6 +600,15 @@ describe('what was lifted is never lost', () => {
     expect(own(ended(finishSet(open, at, S, NOW)))).toEqual(own(both));
   });
 
+  it('an earlier set never fills in the weight of one that was lifted without', () => {
+    // Set 2 was logged with no weight, set 3 is still empty.
+    const s = session([exercise('a', [work(null, null), work(null, 12), work(null, null)])]);
+    const open = reopenSet(finishSet(s, at, S, NOW), at);
+    for (const lifted of [finishSet(s, at, S, NOW), open]) {
+      expect(own(changeWeight(lifted, { exercise: 0, set: 0 }, lb(50), S, 'lb')).map((x) => x.weightKg)).toEqual([lb(50), null, lb(50)]);
+    }
+  });
+
   it('opening a set of a skipped lift brings the lift back', () => {
     const skipped = skipLift(step(four()), 0);
     const s = reopenSet(skipped, { exercise: 0, set: 0 });
@@ -605,6 +616,80 @@ describe('what was lifted is never lost', () => {
     expect(shownLift(s)).toBe(0);
     expect(panelFor(s, 0)).toEqual({ kind: 'set', at: { exercise: 0, set: 0 } });
     expect(setsDone(s)).toEqual({ done: 0, total: 8 });
+  });
+});
+
+describe('undoing a Done', () => {
+  const first = { exercise: 0, set: 0 };
+  const ended = (s: WorkoutSession) => finishSession(s, [], [], NOW).session;
+
+  it('puts the set back as it was, and the rest is gone from the Lock Screen too', () => {
+    const before = changeWeight(four(), first, lb(105), S, 'lb');
+    const resting = setEffort(finishSet(before, first, S, NOW), first, 2);
+    const s = undoDone(resting, first);
+    expect(s.exercises).toEqual(before.exercises);
+    expect(s.rest).toBeNull();
+    expect(panelFor(s, shownLift(s))).toEqual({ kind: 'set', at: first });
+    expect(activityFor(s, 'lb')).toMatchObject({ exercise: 'a', setLabel: 'Set 1 of 2', restStartedAt: null, restEndsAt: null });
+    // It was never lifted, so nothing keeps it.
+    expect(setsKept(s)).toBe(0);
+    expect(ended(s).exercises[0]!.sets[0]!.done).toBe(false);
+    // A second tap changes nothing.
+    expect(undoDone(s, first)).toBe(s);
+  });
+
+  it('steps a drop set back one part at a time', () => {
+    const open = setLastSet(session([exercise('a', [work(205, 7)])]), 0, 'drop', S, 'lb');
+    const half = finishSet(open, first, S, NOW);
+    const s = undoDone(finishSet(changeDrop(half, first, { reps: 9 }), first, S, NOW), first);
+    expect(s.exercises[0]!.sets[0]).toMatchObject({ done: false, dropping: true, reps: 7, drop: { reps: 9 } });
+    expect(currentSet(s)).toEqual(first);
+    expect(setsKept(s)).toBe(1);
+    const whole = undoDone(half, first);
+    expect(whole.exercises).toEqual(open.exercises);
+    expect(setsKept(whole)).toBe(0);
+  });
+
+  it('after a superset round goes back to the lift just logged and leaves its partner', () => {
+    const one = step(startLift(pair(), 1));
+    const round = step(one, true);
+    const s = undoDone(round, { exercise: round.rest!.afterExercise, set: round.rest!.afterSet });
+    expect(s.exercises).toEqual(one.exercises);
+    expect(s.rest).toBeNull();
+    expect(currentSet(s)).toEqual({ exercise: 2, set: 0 });
+    expect(shownLift(s)).toBe(2);
+  });
+
+  it('goes back to its own lift when another was chosen, put off or skipped since', () => {
+    const resting = step(four(), true);
+    for (const s of [skipLift(resting, 0), doLater(resting, 0)]) {
+      const back = undoDone(s, first);
+      expect(currentSet(back)).toEqual(first);
+      expect(shownLift(back)).toBe(0);
+      expect(back.exercises[0]).not.toHaveProperty('skipped');
+    }
+  });
+
+  it('does not stay on another page the user was looking at', () => {
+    const resting = step(four(), true);
+    expect(staysAfterRest(stopRest(resting), 'c')).toBe(true);
+    expect(staysAfterRest(undoDone(resting, first), 'c')).toBe(false);
+    expect(staysAfterRest(undoDone(resting, first), 'a')).toBe(true);
+  });
+
+  it('takes a personal best back', () => {
+    const old = ended(finishSet(session([exercise('a', [work(100)])], { id: 's0', startedAt: '2026-12-14T10:00:00.000Z' }), first, S, NOW));
+    const best = finishSet(session([exercise('a', [work(120), work(100)])]), first, S, NOW);
+    expect(sessionPrs([old, ended(best)], ended(best))).toHaveLength(1);
+    const s = ended(finishSet(undoDone(best, first), { exercise: 0, set: 1 }, S, NOW));
+    expect(sessionPrs([old, s], s)).toEqual([]);
+  });
+
+  it('takes a set that was opened again out of the log', () => {
+    const s = undoDone(reopenSet(step(four()), first), first);
+    expect(s.exercises).toEqual(four().exercises);
+    expect(setsKept(s)).toBe(0);
+    expect(currentSet(s)).toEqual(first);
   });
 });
 
