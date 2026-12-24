@@ -1,34 +1,44 @@
-import { useEffect, useRef } from 'react';
-import { Pressable, useWindowDimensions, type TextInputInstance } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable } from 'react-native';
 
-import { formatPlates, formatSet, inUnit, isBarbell, setLabel, stepperStep } from '@/domain/lifting';
-import { toKg, type LiftExercise, type LiftSet, type WeightUnit } from '@/domain/log';
-import type { LiftingSettings } from '@/domain/lifting';
-import type { Band } from '@/domain/types';
-import { BandBlock, BandPill, Button, Card, Column, DoneIcon, Hairline, Icon, Row, Stepper, Text } from '@/ui/kit';
-import { BAND_LABEL, radius, size, space, type, usePalette } from '@/ui/theme';
+import { formatGoal } from '@/domain/lifting';
+import type { LiftSet, WeightUnit } from '@/domain/log';
+import { ChevronDown, ChevronUp, Column, DoneIcon, Icon, Row, Text } from '@/ui/kit';
+import { size, space, usePalette } from '@/ui/theme';
 
-const EFFORTS = [0, 1, 2, 3, 4] as const;
-const effortWord = (rir: number) => (rir >= 4 ? '4+' : String(rir));
+import { effortText } from './EffortPicker';
 
 /** "W1" for warm-ups, "3" for work sets. */
 export const rowNumber = (kind: 'work' | 'warmup', n: number) => (kind === 'warmup' ? `W${n}` : String(n));
 
-function Number({ children, light }: { children: string; light?: boolean }) {
+const STYLE_NOTE = { drop: 'Drop set', failure: 'To failure' } as const;
+
+function Line({ number, load, side, tone, strong }: { number: string; load: string; side: string | null; tone: 'ink' | 'muted'; strong: boolean }) {
   return (
-    <Column width={size.rowKey}>
-      <Text variant="strong" tone={light ? 'muted' : 'ink'}>
-        {children}
+    <>
+      <Column minWidth={size.rowKey - space.s}>
+        <Text variant="strong" tone={tone} textAlign="left">
+          {number}
+        </Text>
+      </Column>
+      <Text variant={strong ? 'strong' : 'body'} tone={tone} textAlign="left" flexGrow={1}>
+        {load}
       </Text>
-    </Column>
+      {side ? <Text variant="meta">{side}</Text> : null}
+    </>
   );
 }
 
-/** A set that is done: one line. Tapping it opens it again. The effort chip changes the effort. */
-export function FinishedRow({
+/**
+ * One set of the lift: number, load, and at the end what it was last time, or
+ * how it is done. A finished one opens again when tapped, and its effort can
+ * be changed. The one to do now is ink, the ones after it muted.
+ */
+export function SetRow({
   testID,
   number,
   set,
+  now,
   last,
   unit,
   showEffort,
@@ -38,6 +48,8 @@ export function FinishedRow({
   testID: string;
   number: string;
   set: LiftSet;
+  /** The set in the panel. */
+  now: boolean;
   last: string | null;
   unit: WeightUnit;
   /** False for warm-ups, and when effort is turned off. */
@@ -45,46 +57,46 @@ export function FinishedRow({
   onReopen: () => void;
   onEffort: () => void;
 }) {
+  const p = usePalette();
+  // The row keeps both parts of a drop set in view; the panel shows the one being done.
+  const load = formatGoal({ ...set, dropping: undefined }, unit);
   const warm = set.kind === 'warmup';
-  const text = formatSet(set, unit);
-  const effort = set.rir === null || set.rir === undefined ? null : `${effortWord(set.rir)} left`;
+  const kind = set.style ? STYLE_NOTE[set.style] : null;
+  const row = {
+    minHeight: size.tap,
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    alignItems: 'center' as const,
+    alignContent: 'center' as const,
+    columnGap: space.s,
+  };
+  if (!set.done) {
+    const spoken = [`Set ${number}`, load || 'no target yet', now ? 'to do now' : null, kind, last ? `last time ${last}` : null];
+    return (
+      <Column testID={testID} accessible aria-label={spoken.filter(Boolean).join(', ')} style={{ ...row, borderTopWidth: 1, borderTopColor: p.hairline }}>
+        <Line number={number} load={load || '–'} side={kind ?? (last ? `Last ${last}` : null)} tone={now ? 'ink' : 'muted'} strong={now} />
+      </Column>
+    );
+  }
+  const effort = effortText(set.rir);
   return (
-    <Row alignItems="center" gap="xs" testID={testID} borderTopWidth={1} borderTopColor="hairline">
+    <Row testID={testID} alignItems="center" gap="xs" borderTopWidth={1} borderTopColor="hairline">
       <Pressable
         onPress={onReopen}
         accessibilityRole="button"
-        accessibilityLabel={`Set ${number}, ${text}, done${effort ? `, ${effort}` : ''}. Tap to open it again`}
-        style={({ pressed }) => ({
-          flex: 1,
-          minHeight: size.tap,
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          columnGap: space.s,
-          alignContent: 'center',
-          opacity: pressed ? 0.6 : 1,
-        })}
+        accessibilityLabel={[`Set ${number}, ${load}, done`, kind, effort].filter(Boolean).join(', ') + '. Tap to open it again'}
+        style={({ pressed }) => ({ ...row, flex: 1, opacity: pressed ? 0.6 : 1 })}
       >
-        <Number light={warm}>{number}</Number>
-        <Text variant="strong" tone={warm ? 'muted' : 'ink'} minWidth={size.tap * 2}>
-          {text}
-        </Text>
-        {last ? (
-          <Text variant="small" tone="muted">
-            Last {last}
-          </Text>
-        ) : null}
+        <Line number={number} load={load} side={last ? `Last ${last}` : null} tone={warm ? 'muted' : 'ink'} strong={!warm} />
       </Pressable>
       {showEffort ? (
         <Pressable
           onPress={onEffort}
           accessibilityRole="button"
           accessibilityLabel={effort ? `Effort, ${effort}. Change it` : 'Add effort'}
-          style={({ pressed }) => ({ minHeight: size.tap, justifyContent: 'center', paddingHorizontal: space.s, opacity: pressed ? 0.6 : 1 })}
+          style={({ pressed }) => ({ minHeight: size.tap, minWidth: size.tap, justifyContent: 'center', alignItems: 'flex-end', paddingLeft: space.xs, opacity: pressed ? 0.6 : 1 })}
         >
-          <Text variant="small" tone="muted">
-            {effort ?? 'Effort'}
-          </Text>
+          <Text variant="meta">{effort ?? 'Effort'}</Text>
         </Pressable>
       ) : null}
       <Icon icon={DoneIcon} color={warm ? 'muted' : 'ink'} small />
@@ -92,147 +104,32 @@ export function FinishedRow({
   );
 }
 
-/** A set still to do, below the current one. */
-export function UpcomingRow({
-  testID,
-  number,
-  set,
-  last,
-  unit,
-}: {
-  testID: string;
-  number: string;
-  set: LiftSet;
-  last: string | null;
-  unit: WeightUnit;
-}) {
-  const warm = set.kind === 'warmup';
-  const text = formatSet(set, unit);
-  return (
-    <Row alignItems="center" gap="s" flexWrap="wrap" minHeight={size.tap} borderTopWidth={1} borderTopColor="hairline" testID={testID} accessible aria-label={`Set ${number}, ${text || 'no target yet'}${last ? `. Last time ${last}` : ''}`}>
-      <Number light={warm}>{number}</Number>
-      <Text tone="muted" minWidth={size.tap * 2}>
-        {text || '–'}
-      </Text>
-      {last ? (
-        <Text variant="small" tone="muted">
-          Last {last}
-        </Text>
-      ) : null}
-    </Row>
-  );
-}
-
-/** "How many more could you have done?" with 0, 1, 2, 3, 4+. */
-export function EffortPicker({ value, onPick }: { value: number | null; onPick: (rir: number) => void }) {
+/** The finished warm-ups as one row. Tap to see them. */
+export function WarmupsFold({ count, open, onPress, children }: { count: number; open: boolean; onPress: () => void; children: ReactNode }) {
   const p = usePalette();
+  const label = `${count} ${count === 1 ? 'warm-up' : 'warm-ups'} done`;
   return (
-    <Column gap="xs" paddingBottom="s">
-      <Text variant="meta">
-        How many more could you have done?
-      </Text>
-      <Row gap="xs">
-        {EFFORTS.map((n) => {
-          const on = value === n;
-          return (
-            <Pressable
-              key={n}
-              onPress={() => onPick(n)}
-              testID={`effort-${n}`}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={n === 4 ? '4 or more reps left' : `${n} ${n === 1 ? 'rep' : 'reps'} left`}
-              style={({ pressed }) => ({
-                flex: 1,
-                minHeight: size.tap,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: radius.m,
-                borderWidth: 1,
-                borderColor: on ? p.ink : p.hairline,
-                backgroundColor: on ? p.ink : p.lift,
-                opacity: pressed ? 0.6 : 1,
-              })}
-            >
-              <Text variant="strong" tone={on ? 'onInk' : 'ink'}>
-                {effortWord(n)}
-              </Text>
-            </Pressable>
-          );
+    <Column>
+      <Pressable
+        onPress={onPress}
+        testID="warmups-fold"
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={label}
+        style={({ pressed }) => ({
+          minHeight: size.tap,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          borderTopWidth: 1,
+          borderTopColor: p.hairline,
+          opacity: pressed ? 0.6 : 1,
         })}
-      </Row>
+      >
+        <Text variant="meta">{label}</Text>
+        <Icon icon={open ? ChevronUp : ChevronDown} color="muted" small />
+      </Pressable>
+      {open ? children : null}
     </Column>
   );
-}
-
-/** The set to do now: large steppers and a full-width Done, on today's band fill when there is one. */
-export function CurrentCard({
-  band,
-  exercise,
-  setIndex,
-  last,
-  unit,
-  settings,
-  needReps,
-  onWeight,
-  onReps,
-  onDone,
-}: {
-  band: Band | null;
-  exercise: LiftExercise;
-  setIndex: number;
-  last: string | null;
-  unit: WeightUnit;
-  settings: LiftingSettings;
-  needReps: boolean;
-  onWeight: (kg: number | null) => void;
-  onReps: (reps: number | null) => void;
-  onDone: () => void;
-}) {
-  // At big text sizes the large number would not fit between the buttons.
-  const roomy = useWindowDimensions().fontScale < 1.3;
-  const reps = useRef<TextInputInstance>(null);
-  useEffect(() => {
-    if (needReps) reps.current?.focus();
-  }, [needReps]);
-  const set = exercise.sets[setIndex]!;
-  const plates = formatPlates(exercise, set.weightKg, settings, unit);
-  const shown = set.weightKg === null ? null : inUnit(set.weightKg, unit);
-  const barbell = isBarbell(exercise.plan ?? { equipment: '' });
-  const body = (
-    <>
-      <Row justifyContent="space-between" alignItems="center" gap="s" flexWrap="wrap">
-        <Text variant="strong">{setLabel(exercise, setIndex)}</Text>
-        {band ? <BandPill band={band} label={BAND_LABEL[band]} /> : null}
-      </Row>
-      <Text variant="label">Weight, {unit}</Text>
-      <Stepper
-        large={roomy}
-        label="Weight"
-        value={shown}
-        step={stepperStep(unit)}
-        onChange={(v) => onWeight(v === null ? null : toKg(v, unit))}
-        testID="set-weight"
-      />
-      <Text variant="label">Reps</Text>
-      <Stepper large={roomy} label="Reps" value={set.reps} step={1} onChange={onReps} inputRef={reps} testID="set-reps" />
-      <Hairline backgroundColor={band ? 'ink' : 'hairline'} />
-      {/* One line is always held for the plates, so Done does not move while the weight changes. */}
-      <Column minHeight={type.h2.lineHeight}>
-        {barbell ? (
-          <Text variant="label" numberOfLines={1} adjustsFontSizeToFit>
-            {plates ?? (set.weightKg === null ? 'Set a weight to see the plates' : 'Lighter than the bar')}
-          </Text>
-        ) : null}
-      </Column>
-      {last ? <Text variant="label">Last {last}</Text> : null}
-      {needReps ? (
-        <Text variant="small" role="alert">
-          Add the reps first, then tap Done.
-        </Text>
-      ) : null}
-      <Button title="Done" onPress={onDone} testID="set-done" />
-    </>
-  );
-  return band ? <BandBlock band={band}>{body}</BandBlock> : <Card>{body}</Card>;
 }

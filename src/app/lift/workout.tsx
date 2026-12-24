@@ -1,24 +1,79 @@
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, ScrollView, type ScrollViewInstance } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { currentSet, finishSet, pastFor, workSets } from '@/domain/lifting';
+import { LIBRARY, libraryExercise } from '@/data/exercises/library';
+import { recentLifts, similarLifts } from '@/data/exercises/search';
+import {
+  bringBack,
+  currentSet,
+  doLater,
+  exerciseHistory,
+  finishSet,
+  formatSet,
+  lastNote,
+  liftKey,
+  linkedWith,
+  panelFor,
+  pastFor,
+  removeLift,
+  reopenSet,
+  restoreLift,
+  setsDone,
+  shiftRest,
+  shortNames,
+  shownAfterRemoval,
+  shownLift,
+  skipLift,
+  startLift,
+  staysAfterRest,
+  stopRest,
+  workSets,
+  type RemovedLift,
+} from '@/domain/lifting';
+import { changeDrop, changeReps, changeWeight, moveLift, moveUnit, setEffort, setNote, units } from '@/domain/lifting/edit';
 import type { WorkoutSession } from '@/domain/log';
 import { useLog } from '@/state/LogContext';
-import { useTimerNotice } from '@/state/useTimerNotice';
 import type { Lifting } from '@/state/useLifting';
 import { useLifting } from '@/state/useLifting';
-import { AddIcon, Button, Card, Column, Row, Text } from '@/ui/kit';
-import { ExerciseBlock } from '@/ui/lift/workout/ExerciseBlock';
+import { useTimerNotice } from '@/state/useTimerNotice';
+import { Column, Text } from '@/ui/kit';
 import { WorkoutHeader } from '@/ui/lift/workout/Header';
-import { setsLeft, workProgress } from '@/ui/lift/workout/lines';
-import { RestBar } from '@/ui/lift/workout/RestBar';
+import { LiftBar } from '@/ui/lift/workout/LiftBar';
+import { LiftPage } from '@/ui/lift/workout/LiftPage';
+import type { BarLift, LiftAction } from '@/ui/lift/workout/LiftUnit';
+import { lastTime, numbering } from '@/ui/lift/workout/lines';
+import type { HeadAction } from '@/ui/lift/workout/PageHead';
+import { SetPanel, type SetPanelActions } from '@/ui/lift/workout/SetPanel';
+import { AllLiftsSheet } from '@/ui/lift/workout/sheets/AllLiftsSheet';
+import { FinishSheet } from '@/ui/lift/workout/sheets/FinishSheet';
+import { HistorySheet } from '@/ui/lift/workout/sheets/HistorySheet';
+import { HowToSheet } from '@/ui/lift/workout/sheets/HowToSheet';
+import { MoreSheet } from '@/ui/lift/workout/sheets/MoreSheet';
+import { NoteSheet } from '@/ui/lift/workout/sheets/NoteSheet';
+import { TakenSheet } from '@/ui/lift/workout/sheets/TakenSheet';
+import { UndoBar } from '@/ui/lift/workout/UndoBar';
 import { useKeepScreenOn } from '@/ui/lift/workout/useKeepScreenOn';
+import { useRest } from '@/ui/lift/workout/useRest';
+import { settle, useKeyboardUp } from '@/ui/lift/workout/useSettled';
 import { useTodayBand } from '@/ui/lift/workout/useTodayBand';
-import { space } from '@/ui/theme';
+import { usePalette } from '@/ui/theme';
 
-type Panel = 'more' | 'discard' | 'finish' | 'nothing' | null;
+/** The sheet that is open, and the lift it is about. It keeps its own lift, so a page that changes by itself never switches it. */
+type Open = { readonly kind: 'all' } | { readonly kind: 'finish' } | { readonly kind: Exclude<HeadAction, 'name'>; readonly key: string } | null;
+
+interface Gone {
+  readonly removed: RemovedLift;
+  /** It was on screen, and this lift took its place: Undo goes back to it only from there. */
+  readonly then: string | null | undefined;
+}
+
+/** A tap this soon after the panel changed was meant for what was there before. */
+const SETTLE_MS = 400;
+
+/** The time of a tap. Only for event handlers. */
+const clockMs = () => Date.now();
 
 export default function LiftWorkout() {
   const lifting = useLifting();
@@ -27,225 +82,408 @@ export default function LiftWorkout() {
   // While the open workout loads from storage there is no session yet. Don't send the user away.
   if (!ready || leaving) return null;
   if (!lifting.session) return <Redirect href="/lift" />;
-  return <Workout lifting={lifting} session={lifting.session} sessions={state.sessions} onLeaving={() => setLeaving(true)} />;
+  return <Workout key={lifting.session.id} lifting={lifting} newest={lifting.session} sessions={state.sessions} onLeaving={() => setLeaving(true)} />;
 }
+
+const historyHref = (id: string | undefined, name: string) =>
+  id ? (`/lift/exercise/${id}` as const) : (`/lift/exercise/by-name?name=${encodeURIComponent(name)}` as const);
+
+const at = (s: WorkoutSession, key: string) => s.exercises.findIndex((e) => liftKey(e) === key);
 
 function Workout({
   lifting,
-  session,
+  newest,
   sessions,
   onLeaving,
 }: {
   lifting: Lifting;
-  session: WorkoutSession;
+  newest: WorkoutSession;
   sessions: readonly WorkoutSession[];
   onLeaving: () => void;
 }) {
   useKeepScreenOn();
-  const insets = useSafeAreaInsets();
+  const { unit, settings, update } = lifting;
+  const { state } = useLog();
   const notice = useTimerNotice();
   const band = useTodayBand();
-  const [panel, setPanel] = useState<Panel>(null);
-  const [needReps, setNeedReps] = useState(false);
-  const [barHeight, setBarHeight] = useState(0);
-  const scroll = useRef<ScrollViewInstance>(null);
-  const blockY = useRef<Record<number, number>>({});
-  const cardY = useRef(0);
-  const latest = useRef({ lifting, current: currentSet(session) });
-  const asked = useRef(false);
+  const clock = useRest(lifting);
+  const typing = useKeyboardUp();
+  const p = usePalette();
 
-  const current = currentSet(session);
+  /** A lift the user went to look at. Null: follow the workout. */
+  const [browsed, setBrowsed] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<Open>(null);
+  const [gone, setGone] = useState<readonly Gone[]>([]);
+  /** The set that was tapped Done without reps. */
+  const [asking, setAsking] = useState<string | null>(null);
+  /** The lift being swapped in the picker. */
+  const [swapping, setSwapping] = useState<string | null>(null);
+
+  // A rest that ends by itself waits for the finger to come up, so nothing moves under it.
+  const [touching, setTouching] = useState(false);
+  const [session, setSession] = useState(newest);
+  const endedAlone = session.rest && !newest.rest && session.exercises === newest.exercises;
+  if (session !== newest && !(touching && endedAlone)) {
+    setSession(newest);
+    if (session.rest && session.rest.startedAt !== newest.rest?.startedAt && !staysAfterRest(newest, browsed)) setBrowsed(null);
+    if (swapping && newest.exercises.find((e) => liftKey(e) === swapping)?.swappedFor) {
+      setSwapping(null);
+      setBrowsed(null);
+    }
+  }
+
+  const { exercises } = session;
+  const empty = exercises.length === 0;
+  const shown = shownLift(session, browsed);
+  const lift = exercises[shown];
+  const panel = panelFor(session, shown);
+  const todo = panel.kind === 'set' ? panel.at : panel.kind === 'rest' && panel.next?.exercise === shown ? panel.next : null;
+  const dropping = todo ? !!exercises[todo.exercise]!.sets[todo.set]!.dropping : false;
+  const panelId = `${panel.kind}-${lift ? liftKey(lift) : ''}-${todo?.set ?? ''}${dropping ? '-drop' : ''}`;
+
+  const changedAt = useRef(0);
   useEffect(() => {
-    latest.current = { lifting, current };
-  });
+    changedAt.current = Date.now();
+  }, [panelId]);
+  const tooSoon = () => clockMs() - changedAt.current < SETTLE_MS;
+
+  // A workout that was just started empty opens the picker, once. Removing the last lift does not.
+  const [startedEmpty] = useState(() => newest.exercises.length === 0 && Date.now() - Date.parse(newest.startedAt) < 15000);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!startedEmpty || asked.current) return;
+    asked.current = true;
+    router.push('/lift/picker?for=workout');
+  }, [startedEmpty]);
 
   // The last time each lift was done, found again only when the lifts or the history change.
-  const lifts = session.exercises.map((e) => e.exerciseId ?? e.name).join('|');
+  const lifts = exercises.map((e) => e.exerciseId ?? e.name).join('|');
   const past = useMemo(
-    () => session.exercises.map((e) => workSets(pastFor(sessions, e, { excludeId: session.id })[0]?.exercise.sets ?? [])),
+    () => exercises.map((e) => workSets(pastFor(sessions, e, { excludeId: session.id })[0]?.exercise.sets ?? [])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sessions, session.id, lifts],
   );
-
-  // A workout that was just started empty opens the picker, once.
-  const empty = session.exercises.length === 0;
-  useEffect(() => {
-    if (asked.current || !empty) return;
-    asked.current = true;
-    if (Date.now() - Date.parse(session.startedAt) < 15000) router.push('/lift/picker?for=workout');
-  }, [empty, session.startedAt]);
-
-  // Keep the current set in view after Done. An edit from an exercise's open menu stays put instead:
-  // changing the warm-ups there can move the current set, and the menu being used must not slide away.
-  const openMenus = useRef(0);
-  const afterDone = useRef(false);
-  const onMenu = useCallback((open: boolean) => {
-    openMenus.current += open ? 1 : -1;
-  }, []);
-  const at = current ? `${current.exercise}-${current.set}` : 'none';
-  const currentExercise = current?.exercise ?? null;
-  useEffect(() => {
-    if (openMenus.current > 0 && !afterDone.current) return;
-    afterDone.current = false;
-    const id = setTimeout(() => {
-      if (currentExercise === null) {
-        scroll.current?.scrollToEnd({ animated: true });
-        return;
-      }
-      const y = (blockY.current[currentExercise] ?? 0) + cardY.current;
-      scroll.current?.scrollTo({ y: Math.max(0, y - space.xl * 2), animated: true });
-    }, 120);
-    return () => clearTimeout(id);
-  }, [at, currentExercise]);
-
-  const finishCurrent = () => {
-    const { lifting: l, current: c } = latest.current;
-    const set = c ? l.session?.exercises[c.exercise]?.sets[c.set] : undefined;
-    if (!c || !set) return;
-    if (set.reps === null) {
-      setNeedReps(true);
-      return;
-    }
-    setNeedReps(false);
-    afterDone.current = true;
-    const now = Date.now();
-    l.update((s) => finishSet(s, c, l.settings, now));
+  const oldNotes = useMemo(
+    () => exercises.map((e) => lastNote(sessions, e, session.id)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sessions, session.id, lifts],
+  );
+  const noteOf = (i: number) => {
+    const own = exercises[i]!.note;
+    const text = own ?? oldNotes[i];
+    return text ? { text, today: own !== undefined } : null;
   };
-  // A typed number is saved when the field loses focus, so close the keyboard and finish once it is down.
-  const onDone = () => {
-    if (!Keyboard.isVisible?.()) {
-      finishCurrent();
-      return;
-    }
-    const sub = Keyboard.addListener('keyboardDidHide', () => {
-      sub.remove();
-      finishCurrent();
+
+  // ----- moving between lifts
+
+  /** Shows a lift. The one the workout is on anyway is followed, not browsed. */
+  const show = (s: WorkoutSession, key: string | null) => {
+    const own = s.exercises[shownLift(s)];
+    setBrowsed(key === null || (own && liftKey(own) === key) ? null : key);
+  };
+  const go = (key: string) =>
+    settle(() => {
+      setSheet(null);
+      show(session, key);
     });
-    Keyboard.dismiss();
+  const openSheet = (next: Open) => settle(() => setSheet(next));
+
+  // ----- sorting and removing
+
+  const sort = (key: string, to: number) =>
+    update((s) => {
+      const from = units(s.exercises).findIndex((u) => u.includes(at(s, key)));
+      return from < 0 ? s : moveUnit(s, from, to);
+    });
+  const remove = (key: string) => {
+    const now = Date.now();
+    let out: ReturnType<typeof removeLift> | null = null;
+    let place = -1;
+    update((s) => {
+      place = at(s, key);
+      if (place < 0) return s;
+      out = removeLift(s, place, settings, now);
+      return out.session;
+    });
+    const done = out as ReturnType<typeof removeLift> | null;
+    if (!done?.removed) return;
+    const removed = done.removed;
+    const onScreen = lift ? liftKey(lift) === key : false;
+    const then = onScreen ? shownAfterRemoval(done.session, place) : undefined;
+    if (then !== undefined) show(done.session, then);
+    setGone((g) => [...g, { removed, then }]);
+    setSheet((o) => (o && 'key' in o && o.key === key ? null : o));
+  };
+  const undo = () => {
+    const last = gone.at(-1);
+    if (!last) return;
+    const now = Date.now();
+    let back: WorkoutSession | null = null;
+    update((s) => (back = restoreLift(s, last.removed, now)));
+    setGone(gone.slice(0, -1));
+    const here = lift ? liftKey(lift) : null;
+    if (back && last.then === here) show(back, liftKey(last.removed.lift));
+  };
+  const forget = useCallback(() => setGone([]), []);
+  const act = (key: string, action: LiftAction) => {
+    if (action === 'remove') remove(key);
+    else update((s) => (at(s, key) < 0 ? s : moveLift(s, at(s, key), action === 'earlier' ? -1 : 1)));
   };
 
-  const { done, total } = workProgress(session);
-  const left = total - done;
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/lift'));
+  // ----- finishing
+
+  const leave = () => settle(() => (router.canGoBack() ? router.back() : router.replace('/lift')));
   const finishNow = () => {
     onLeaving();
     const id = lifting.finish();
     if (id) router.replace(`/lift/summary/${id}`);
   };
-  const requestFinish = () => {
-    if (done === 0) setPanel('nothing');
-    else if (left > 0) setPanel('finish');
-    else finishNow();
-  };
+  const requestFinish = () =>
+    settle(() => {
+      const { done, total } = setsDone(session);
+      if (done > 0 && done === total) finishNow();
+      else setSheet({ kind: 'finish' });
+    });
   const discard = () => {
     onLeaving();
     lifting.discard();
     router.replace('/lift');
   };
-  const addExercise = () => router.push('/lift/picker?for=workout');
+  const add = () => settle(() => router.push('/lift/picker?for=workout'));
+
+  // ----- the panel
+
+  const isDrop = (s: WorkoutSession, e: number, j: number) => !!s.exercises[e]?.sets[j]?.dropping;
+  const actions: SetPanelActions = {
+    weight: (to, kg) => update((s) => (isDrop(s, to.exercise, to.set) ? changeDrop(s, to, { weightKg: kg }) : changeWeight(s, to, kg, settings, unit))),
+    reps: (to, reps) => {
+      if (reps !== null) setAsking(null);
+      update((s) => (isDrop(s, to.exercise, to.set) ? changeDrop(s, to, { reps }) : changeReps(s, to, reps, settings, unit)));
+    },
+    done: () => {
+      if (panel.kind !== 'set' || tooSoon()) return;
+      const to = panel.at;
+      settle(() => {
+        let missing = false;
+        const now = Date.now();
+        update((s) => {
+          const set = s.exercises[to.exercise]?.sets[to.set];
+          if (!set || set.done) return s;
+          missing = (set.dropping && set.drop ? set.drop : set).reps === null;
+          return missing ? s : finishSet(s, to, settings, now);
+        });
+        setAsking(missing ? panelId : null);
+        if (!missing) setBrowsed(null);
+      });
+    },
+    effort: (to, rir) => update((s) => setEffort(s, to, rir)),
+    shiftRest: (sec) => {
+      const now = clockMs();
+      update((s) => shiftRest(s, sec, now));
+    },
+    openRest: () => router.push('/lift/rest'),
+    start: (exercise) => {
+      if (tooSoon()) return;
+      update((s) => (exercise === null ? stopRest(s) : startLift(s, exercise)));
+      setBrowsed(null);
+    },
+    bringBack: () => {
+      update((s) => bringBack(s, shown));
+      setBrowsed(null);
+    },
+    add,
+    finish: requestFinish,
+  };
+
+  // ----- what the bar and the panel show
+
+  const labels = shortNames(exercises.map((e) => e.name));
+  const due = currentSet(session)?.exercise ?? null;
+  const bar: BarLift[][] = units(exercises).map((u) =>
+    u.map((i) => {
+      const e = exercises[i]!;
+      const work = workSets(e.sets);
+      return {
+        key: liftKey(e),
+        index: i,
+        name: e.name,
+        label: labels[i]!,
+        done: work.filter((s) => s.done).length,
+        total: work.length,
+        skipped: !!e.skipped,
+        shown: i === shown,
+        turn: i === due,
+      };
+    }),
+  );
+  const number = todo && lift ? numbering(lift)[todo.set] : undefined;
+  const last = number?.kind === 'work' ? lastTime(past[shown] ?? [], number.n - 1, unit) : null;
+  const openHistory = (i: number) => router.push(historyHref(exercises[i]!.exerciseId, exercises[i]!.name));
+
+  const onHead = (action: HeadAction) => {
+    if (!lift) return;
+    if (action === 'name') settle(() => openHistory(shown));
+    else openSheet({ kind: action, key: liftKey(lift) });
+  };
 
   return (
-    <Column flex={1} backgroundColor="page">
-      <WorkoutHeader session={session} band={band} onLeave={leave} onMore={() => setPanel((p) => (p === 'more' || p === 'discard' ? null : 'more'))} onFinish={requestFinish} />
-      {notice ? (
-        <Text variant="small" tone="muted" paddingHorizontal="m" paddingVertical="s">
-          {notice}
-        </Text>
-      ) : null}
-      {panel ? (
-        <Card margin="m" marginBottom={0}>
-          {panel === 'more' ? (
-            <Button title="Discard workout" kind="quiet" onPress={() => setPanel('discard')} testID="workout-discard" />
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: p.page }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View
+          style={{ flex: 1 }}
+          onTouchStart={() => {
+            if (session.rest) setTouching(true);
+          }}
+          onTouchEnd={() => setTouching(false)}
+          onTouchCancel={() => setTouching(false)}
+        >
+          <WorkoutHeader session={session} onLeave={leave} onFinish={requestFinish} />
+          {notice ? (
+            <Text variant="small" tone="muted" paddingHorizontal="m" paddingBottom="s">
+              {notice}
+            </Text>
           ) : null}
-          {panel === 'discard' ? (
-            <>
-              <Text>Delete this workout and everything in it? This cannot be undone.</Text>
-              <Row gap="s">
-                <Column flex={1}>
-                  <Button compact title="Delete workout" onPress={discard} testID="workout-discard-confirm" />
-                </Column>
-                <Column flex={1}>
-                  <Button title="Keep it" kind="quiet" onPress={() => setPanel(null)} />
-                </Column>
-              </Row>
-            </>
-          ) : null}
-          {panel === 'finish' ? (
-            <>
-              <Text>{setsLeft(left)}. Finish anyway?</Text>
-              <Row gap="s">
-                <Column flex={1}>
-                  <Button compact title="Finish" onPress={finishNow} testID="workout-finish-anyway" />
-                </Column>
-                <Column flex={1}>
-                  <Button title="Keep going" kind="quiet" onPress={() => setPanel(null)} testID="workout-keep-going" />
-                </Column>
-              </Row>
-            </>
-          ) : null}
-          {panel === 'nothing' ? (
-            <>
-              <Text>Nothing is logged yet. Discard this workout instead?</Text>
-              <Row gap="s">
-                <Column flex={1}>
-                  <Button compact title="Discard" onPress={discard} testID="workout-discard-confirm" />
-                </Column>
-                <Column flex={1}>
-                  <Button title="Keep going" kind="quiet" onPress={() => setPanel(null)} testID="workout-keep-going" />
-                </Column>
-              </Row>
-            </>
-          ) : null}
-        </Card>
-      ) : null}
-      <ScrollView
-        ref={scroll}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{
-          padding: space.m,
-          gap: space.l,
-          paddingBottom: insets.bottom + space.xl * 2 + (session.rest ? barHeight : 0),
-        }}
-      >
-        {session.exercises.map((e, i) => (
-          <ExerciseBlock
-            key={e.plan?.key ?? `${e.name}-${i}`}
-            index={i}
-            band={band}
-            count={session.exercises.length}
+          {lift ? (
+            <LiftPage
+              index={shown}
+              count={exercises.length}
+              id={liftKey(lift)}
+              exercise={lift}
+              now={todo}
+              past={past[shown] ?? []}
+              unit={unit}
+              askEffort={settings.askEffort}
+              restSec={lift.plan ? (lift.plan.restSec ?? settings.restSec[lift.plan.liftType]) : null}
+              partners={linkedWith(exercises, shown)
+                .filter((i) => i !== shown)
+                .map((i) => exercises[i]!.name)}
+              note={noteOf(shown)}
+              onHead={onHead}
+              onSwipe={(step) => go(liftKey(exercises[shown + step]!))}
+              onReopen={(set) =>
+                settle(() => {
+                  update((s) => reopenSet(s, { exercise: shown, set }));
+                  setBrowsed(null);
+                })
+              }
+              onEffort={(set, rir) => actions.effort({ exercise: shown, set }, rir)}
+            />
+          ) : (
+            <Column flex={1} />
+          )}
+          {gone.length ? <UndoBar name={gone.at(-1)!.removed.lift.name} count={gone.length} onUndo={undo} onGone={forget} /> : null}
+          <SetPanel
+            state={panel}
             session={session}
-            past={past[i]!}
-            current={current}
-            lifting={lifting}
-            needReps={needReps && current?.exercise === i && e.sets[current.set]?.reps === null}
-            nextLinked={
-              e.plan?.superset == null ? (session.exercises[i + 1]?.plan?.superset ?? null) !== null : session.exercises[i + 1]?.plan?.superset === e.plan.superset
-            }
-            joinedAbove={e.plan?.superset != null && session.exercises[i - 1]?.plan?.superset === e.plan.superset}
-            onDone={onDone}
-            onMenu={onMenu}
-            onLayoutY={(y) => {
-              blockY.current[i] = y;
+            shown={shown}
+            band={band}
+            unit={unit}
+            settings={settings}
+            last={last}
+            clock={clock}
+            needReps={asking !== null && asking === panelId}
+            actions={actions}
+          />
+          {typing ? null : (
+            <LiftBar units={bar} band={band} onAll={() => openSheet({ kind: 'all' })} onPress={go} onAction={act} onSort={sort} onRemove={remove} />
+          )}
+        </View>
+      </KeyboardAvoidingView>
+      {renderSheet()}
+    </GestureHandlerRootView>
+  );
+
+  function renderSheet() {
+    if (!sheet) return null;
+    const close = () => setSheet(null);
+    if (sheet.kind === 'all') {
+      return <AllLiftsSheet session={session} shown={empty ? -1 : shown} unit={unit} onClose={close} onPress={go} onSort={sort} onAction={act} onAdd={add} onDiscard={discard} />;
+    }
+    if (sheet.kind === 'finish') return <FinishSheet session={session} onClose={close} onPress={go} onFinish={finishNow} onDiscard={discard} />;
+
+    const { key } = sheet;
+    const i = at(session, key);
+    const e = exercises[i];
+    if (!e) return null;
+    switch (sheet.kind) {
+      case 'more':
+        return (
+          <MoreSheet
+            session={session}
+            index={i}
+            unit={unit}
+            settings={settings}
+            onClose={close}
+            onChange={(edit) => update((s) => (at(s, key) < 0 ? s : edit(s)))}
+            onRemove={() => remove(key)}
+          />
+        );
+      case 'taken': {
+        const exercise = e.exerciseId ? lifting.find(e.exerciseId) : null;
+        const recent = recentLifts(sessions);
+        const best = new Map(recent.map((r) => [r.exerciseId, r.best]));
+        const similar = exercise
+          ? similarLifts(exercise, [...LIBRARY, ...state.customExercises], {
+              recentIds: recent.map((r) => r.exerciseId),
+              not: exercises.flatMap((x) => x.exerciseId ?? []),
+            })
+          : [];
+        const then = (edit: (s: WorkoutSession, i: number) => WorkoutSession) => () => {
+          update((s) => (at(s, key) < 0 ? s : edit(s, at(s, key))));
+          setBrowsed(null);
+          close();
+        };
+        return (
+          <TakenSheet
+            session={session}
+            index={i}
+            short={labels[i]!}
+            similar={similar.map((x) => {
+              const b = best.get(x.id);
+              return { lift: x, last: b ? formatSet(b, unit) : null };
+            })}
+            onClose={close}
+            onLater={then(doLater)}
+            onSkip={then(skipLift)}
+            onSwap={(id) => {
+              lifting.addToWorkout([id], i);
+              setBrowsed(null);
+              close();
             }}
-            onCardY={(y) => {
-              cardY.current = y;
+            onSearch={() => {
+              setSwapping(key);
+              close();
+              router.push(`/lift/picker?for=workout&replace=${i}`);
             }}
           />
-        ))}
-        {empty ? (
-          <Card>
-            <Text variant="title">Add your first exercise</Text>
-            <Text tone="muted">Pick a lift and its sets show up here.</Text>
-          </Card>
-        ) : null}
-        {!empty && current === null ? (
-          <Button title="Finish workout" onPress={requestFinish} testID="workout-finish-bottom" />
-        ) : null}
-        <Button title="Add exercise" kind="secondary" icon={AddIcon} onPress={addExercise} testID="workout-add-exercise" />
-      </ScrollView>
-      <RestBar lifting={lifting} onHeight={setBarHeight} />
-    </Column>
-  );
+        );
+      }
+      case 'note':
+        return (
+          <NoteSheet
+            name={e.name}
+            text={noteOf(i)?.text ?? ''}
+            onClose={close}
+            onSave={(text) => {
+              update((s) => (at(s, key) < 0 ? s : setNote(s, at(s, key), text)));
+              close();
+            }}
+          />
+        );
+      case 'history':
+        return (
+          <HistorySheet name={e.name} rows={exerciseHistory(sessions, { exerciseId: e.exerciseId, name: e.name })} unit={unit} onClose={close} onAll={() => openHistory(i)} />
+        );
+      case 'how':
+        return (
+          <HowToSheet
+            name={e.name}
+            exerciseId={e.exerciseId}
+            steps={e.exerciseId ? (libraryExercise(e.exerciseId)?.instructions ?? []) : []}
+            onClose={close}
+            onHistory={() => setSheet({ kind: 'history', key })}
+          />
+        );
+    }
+  }
 }

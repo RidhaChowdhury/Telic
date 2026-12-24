@@ -5,7 +5,7 @@ import { currentSet, formatPlates, formatRest, formatSet, setLabel, shiftRest, s
 import { useLog } from '@/state/LogContext';
 import { useLifting } from '@/state/useLifting';
 import { Button, Card, Column, Label, Row, Text } from '@/ui/kit';
-import { REST_STEP, RestButton, RestProgress } from '@/ui/lift/workout/RestBar';
+import { REST_STEP, RestButton, RestProgress } from '@/ui/lift/workout/RestControls';
 import { useRest } from '@/ui/lift/workout/useRest';
 import { Screen } from '@/ui/components';
 import { type } from '@/ui/theme';

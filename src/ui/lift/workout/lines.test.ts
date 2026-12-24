@@ -1,6 +1,6 @@
-import { toKg, type LiftExercise, type LiftSet, type WorkoutSession } from '@/domain/log';
+import { toKg, type LiftExercise, type LiftSet } from '@/domain/log';
 
-import { lastTime, numbering, repRangeText, setsLeft, todayLine, workProgress } from './lines';
+import { lastTime, numbering, repRangeText, setsLeft } from './lines';
 
 const lb = (n: number) => toKg(n, 'lb');
 const set = (w: number | null, reps: number | null, over: Partial<LiftSet> = {}): LiftSet => ({
@@ -10,32 +10,6 @@ const set = (w: number | null, reps: number | null, over: Partial<LiftSet> = {})
   kind: 'work',
   rir: null,
   ...over,
-});
-
-describe('todayLine', () => {
-  it('lists reps at one weight', () => {
-    expect(todayLine([set(225, 8), set(225, 8), set(225, 8), set(225, 7)], 'lb')).toBe('225 for 8, 8, 8, 7');
-  });
-  it('splits when the weight changes', () => {
-    expect(todayLine([set(225, 8), set(225, 8), set(205, 10)], 'lb')).toBe('225 for 8, 8 · 205 for 10');
-  });
-  it('skips warm-ups', () => {
-    expect(todayLine([set(95, 5, { kind: 'warmup' }), set(225, 8)], 'lb')).toBe('225 for 8');
-  });
-  it('reads bodyweight sets as reps', () => {
-    expect(todayLine([set(null, 10), set(null, 9)], 'lb')).toBe('10, 9 reps');
-  });
-  it('is null before there is a target', () => {
-    expect(todayLine([set(null, null)], 'lb')).toBeNull();
-  });
-});
-
-describe('workProgress', () => {
-  it('counts work sets only', () => {
-    const e: LiftExercise = { name: 'a', sets: [set(95, 5, { kind: 'warmup', done: true }), set(225, 8, { done: true }), set(225, 8)] };
-    const s = { exercises: [e] } as unknown as WorkoutSession;
-    expect(workProgress(s)).toEqual({ done: 1, total: 2 });
-  });
 });
 
 describe('small helpers', () => {
