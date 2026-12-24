@@ -5,7 +5,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import type { SetRef } from '@/domain/lifting';
 import type { LiftExercise, LiftSet, WeightUnit } from '@/domain/log';
 import { Column } from '@/ui/kit';
-import { space } from '@/ui/theme';
+import { size, space } from '@/ui/theme';
 import { useReduceMotion } from '@/ui/useReduceMotion';
 
 import { EffortPicker } from './EffortPicker';
@@ -30,6 +30,7 @@ export function LiftPage({
   past,
   unit,
   askEffort,
+  typing,
   restSec,
   partners,
   note,
@@ -49,6 +50,8 @@ export function LiftPage({
   past: readonly LiftSet[];
   unit: WeightUnit;
   askEffort: boolean;
+  /** The keyboard is up: the panel needs the room. */
+  typing: boolean;
   restSec: number | null;
   partners: readonly string[];
   note: { readonly text: string; readonly today: boolean } | null;
@@ -156,7 +159,8 @@ export function LiftPage({
     <GestureDetector gesture={swipe}>
       <Animated.View
         testID="lift-page"
-        style={{ flex: 1, opacity: x.interpolate({ inputRange: [-width, -SLIDE, 0, SLIDE, width], outputRange: [0, 0.6, 1, 0.6, 0], extrapolate: 'clamp' }), transform: [{ translateX: x }] }}
+        // At large text sizes the panel would take it all: keep a few rows, and let the inside of the panel scroll.
+        style={{ flex: 1, minHeight: typing ? 0 : size.tap * 3, opacity: x.interpolate({ inputRange: [-width, -SLIDE, 0, SLIDE, width], outputRange: [0, 0.6, 1, 0.6, 0], extrapolate: 'clamp' }), transform: [{ translateX: x }] }}
       >
         <ScrollView
           ref={scroller}

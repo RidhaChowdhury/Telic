@@ -353,6 +353,7 @@ function Workout({
               past={past[shown] ?? []}
               unit={unit}
               askEffort={settings.askEffort}
+              typing={typing}
               restSec={lift.plan ? (lift.plan.restSec ?? settings.restSec[lift.plan.liftType]) : null}
               partners={linkedWith(exercises, shown)
                 .filter((i) => i !== shown)
