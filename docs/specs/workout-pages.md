@@ -63,7 +63,8 @@ J = Jest, M = Maestro step (needs a Mac or GitHub), W = clicked through on the w
 23. Undo brings back its place, sets, note, effort and superset, and its rest if it is still running. (J, W)
 24. Removing the lift you are on goes to its superset partner, else the next lift with sets left. (J)
 25. Removing one lift of a superset leaves the partner a normal lift; two of three stay a superset. (J)
-26. Removing the lift being rested from ends the rest, which cancels its alert. Removing another lift keeps it. (J)
+26. Removing the lift being rested from ends the rest, which cancels its alert. A rest after a superset round goes on with
+    the partner, and removing any other lift leaves the rest alone. (J)
 27. Removing the only lift shows "Add your first exercise" with Undo, and does not open the picker by itself. (W)
 28. Remove also works without dragging: in More, and as a VoiceOver action. (M wk2)
 
@@ -124,8 +125,8 @@ New, not in today's app: drop sets, sets to failure, notes on a lift, skip, "com
 
 - A drop's second part counts toward volume. It never counts toward records or next time's weight.
 - Remove takes only the lift you hold, even in a superset. Sorting takes the whole superset.
-- Undo stays until the next set is logged, another lift is removed, or it is closed. It does not survive
-  closing the app.
+- Undo shows for 8 seconds, as in the design, and longer while VoiceOver is on. Several removals undo one by one. It does
+  not survive closing the app.
 - Supersets are still made two at a time. A third lift joins from More on the last lift of a superset; the routine
   editor only knows pairs.
 

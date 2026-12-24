@@ -8,6 +8,7 @@ import {
   findRecorded,
   formatTimeRange,
   isFresh,
+  liftResults,
   nextForMain,
   overlapShare,
   routineChanges,
@@ -261,3 +262,49 @@ describe('isFresh', () => {
   });
 });
 
+
+describe('changes to the last set and the rest', () => {
+  const r = () => routine(plan('bench', 4));
+
+  it('asks about a last set taken to failure, and keeps it in the routine', () => {
+    const e = benchEx();
+    const s = lift([{ ...e, sets: e.sets.map((x, i) => (i === e.sets.length - 1 ? { ...x, style: 'failure' as const } : x)) }]);
+    const changes = routineChanges(s, r());
+    expect(changes).toEqual([{ kind: 'lastSet', key: 'bench', name: 'bench', style: 'failure' }]);
+    expect(changesQuestion(changes, 'Upper')).toBe('You took the last set of bench to failure. Keep it in Upper?');
+    const kept = applyChanges(r(), changes);
+    expect(kept.exercises[0]!.lastSet).toBe('failure');
+    expect(routineChanges(s, kept)).toEqual([]);
+    expect(routineChanges(lift([benchEx()]), kept)).toMatchObject([{ kind: 'lastSet', style: null }]);
+    expect(applyChanges(kept, [{ kind: 'lastSet', key: 'bench', name: 'bench', style: null }]).exercises[0]).not.toHaveProperty('lastSet');
+  });
+
+  it('asks about a new rest', () => {
+    const e = benchEx();
+    const s = lift([{ ...e, plan: { ...e.plan!, restSec: 210 } }]);
+    const changes = routineChanges(s, r());
+    expect(changesQuestion(changes, 'Upper')).toBe('You set the rest after bench to 3:30. Keep it in Upper?');
+    expect(applyChanges(r(), changes).exercises[0]!.restSec).toBe(210);
+  });
+
+  it('does not offer to drop a lift that was only skipped', () => {
+    const e = benchEx();
+    expect(routineChanges(lift([{ ...e, skipped: true, sets: e.sets.map((x) => ({ ...x, done: false })) }]), r())).toEqual([]);
+  });
+});
+
+describe('liftResults', () => {
+  const last = () => lift([benchEx(4, 7)], { id: 's0', startedAt: '2026-12-14T17:15:00.000Z', endedAt: '2026-12-14T18:21:00.000Z' });
+
+  it('says what was done, what changed and what is next', () => {
+    const s = lift([benchEx(4, 8)]);
+    expect(liftResults(s, [last(), s], 'lb', DEFAULT_LIFTING)).toEqual([{ name: 'Bench', did: '225 × 8, 8, 8, 8', next: '230 × 6, 6, 6, 6', change: '+4 reps' }]);
+  });
+
+  it('compares the weight first, and leaves out lifts that were not done', () => {
+    const heavier = { ...benchEx(), sets: [done(230, 6)] };
+    const idle: LiftExercise = { name: 'Row', exerciseId: 'row', plan: plan('row', 3), sets: [{ ...done(100, 8), done: false }] };
+    expect(liftResults(lift([heavier, idle]), [last()], 'lb', DEFAULT_LIFTING).map((x) => x.change)).toEqual(['+5 lb']);
+    expect(liftResults(lift([benchEx()]), [], 'lb', DEFAULT_LIFTING)[0]!.change).toBe('First time');
+  });
+});

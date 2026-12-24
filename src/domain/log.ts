@@ -95,7 +95,15 @@ export interface LiftSet {
   readonly kind?: 'work' | 'warmup';
   /** Reps left in reserve, 0 to 4 (4 means 4 or more). Null or missing = not logged. */
   readonly rir?: number | null;
+  /** Missing = a normal set. A drop set goes on at once with less weight; a set to failure has no rep goal. */
+  readonly style?: SetStyle;
+  /** The second part of a drop set. Counts toward volume, never toward records or next time's weight. */
+  readonly drop?: { readonly weightKg: number | null; readonly reps: number | null };
+  /** The first part of a drop set is done and the second is under way. */
+  readonly dropping?: boolean;
 }
+
+export type SetStyle = 'drop' | 'failure';
 
 export interface LiftExercise {
   readonly name: string;
@@ -106,6 +114,12 @@ export interface LiftExercise {
   readonly sets: readonly LiftSet[];
   /** Swapped for another lift after some sets were done: that lift's plan key. Its open sets are gone. */
   readonly swappedFor?: string;
+  /** What the user wrote about this lift today. The newest one shows the next time the lift is done. */
+  readonly note?: string;
+  /** Skipped today: not offered, not counted, still in the routine. */
+  readonly skipped?: boolean;
+  /** Put off because its machine was taken: comes back after the lift done instead. */
+  readonly later?: boolean;
 }
 
 export interface RunLog {
@@ -131,6 +145,8 @@ export interface SessionProgram {
   readonly week: number | null;
   /** Deload sessions never count for or against progression. */
   readonly deload: boolean;
+  /** One set less on each lift, on a day to recover. Like a deload, it never counts for or against progression. */
+  readonly lighter?: boolean;
 }
 
 /** A running rest. Kept on the session so it survives the app being closed; the clock decides what is left. */
@@ -166,6 +182,8 @@ export interface WorkoutSession {
   readonly rest?: RestTimer | null;
   /** The set ticked most recently, so the screen stays on that exercise. */
   readonly lastSet?: { readonly exercise: number; readonly set: number } | null;
+  /** Plan key of a lift the user chose to do next. Cleared when a set is done. */
+  readonly upNext?: string | null;
   readonly health?: HealthLink | null;
   /** The summary asked whether to keep today's changes in the routine, and the user answered. */
   readonly changesAnswered?: boolean;

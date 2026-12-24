@@ -1,10 +1,11 @@
-import type { LiftExercise, WeightUnit, WorkoutSession } from '../log';
+import type { LiftExercise, LiftSet, SetStyle, WeightUnit, WorkoutSession } from '../log';
 import { dayKey } from '../dates';
 import type { DayMetrics } from '../types';
 import { workSets } from './progression';
-import { buildExercises, sameExercise } from './session';
+import { buildExercises, pastFor, sameExercise } from './session';
 import { setStats } from './stats';
-import { formatSets } from './format';
+import { formatRest, formatSets } from './format';
+import { inUnit } from './weights';
 import type { ExercisePlan, LiftingSettings, Program, Routine } from './types';
 
 const MIN_MS = 60_000;
@@ -64,7 +65,20 @@ export function nextForMain(
   program: Program | null = null,
 ): NextTarget | null {
   const e = mainLift(s);
-  if (!e?.plan) return null;
+  return e ? nextFor(e, s, all, unit, settings, routine, program) : null;
+}
+
+/** The same, for any lift of the workout. */
+function nextFor(
+  e: LiftExercise,
+  s: WorkoutSession,
+  all: readonly WorkoutSession[],
+  unit: WeightUnit,
+  settings: LiftingSettings,
+  routine: Routine | null,
+  program: Program | null,
+): NextTarget | null {
+  if (!e.plan) return null;
   const plans = routine?.exercises.some((p) => sameExercise(p, e)) ? routine.exercises : [e.plan];
   const week = s.program?.week ?? null;
   const block = program?.kind === 'block' ? program.block : null;
@@ -82,6 +96,54 @@ export function nextForMain(
   return { name: e.name, text: formatSets(workSets(built.exercise.sets), unit) };
 }
 
+export interface LiftResult {
+  readonly name: string;
+  /** "205 × 8, 8, 8, 7" */
+  readonly did: string;
+  /** "205 × 8, 8, 8, 8", what next time asks for. */
+  readonly next: string | null;
+  /** Against last time: "+5 lb", "+2 reps", "Same", or "First time". */
+  readonly change: string;
+}
+
+const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
+
+/** Heaviest weight first; at the same weight, the reps of the sets both days have. */
+function changeSince(now: readonly LiftSet[], then: readonly LiftSet[], unit: WeightUnit): string {
+  const top = (sets: readonly LiftSet[]) => Math.max(0, ...sets.map((x) => (x.weightKg === null ? 0 : inUnit(x.weightKg, unit))));
+  const weight = Math.round((top(now) - top(then)) * 100) / 100;
+  if (weight !== 0) return `${signed(weight)} ${unit}`;
+  const n = Math.min(now.length, then.length);
+  const reps = (sets: readonly LiftSet[]) => sets.slice(0, n).reduce((sum, x) => sum + (x.reps ?? 0), 0);
+  const more = reps(now) - reps(then);
+  return more === 0 ? 'Same' : `${signed(more)} ${Math.abs(more) === 1 ? 'rep' : 'reps'}`;
+}
+
+/** Every lift that was done: what was done, against last time, and what next time asks for. */
+export function liftResults(
+  s: WorkoutSession,
+  all: readonly WorkoutSession[],
+  unit: WeightUnit,
+  settings: LiftingSettings,
+  routine: Routine | null = null,
+  program: Program | null = null,
+): LiftResult[] {
+  const earlier = all.filter((x) => x.id !== s.id && x.startedAt < s.startedAt);
+  return s.exercises.flatMap((e) => {
+    const done = workSets(e.sets).filter((x) => x.done);
+    if (done.length === 0) return [];
+    const before = workSets(pastFor(earlier, e)[0]?.exercise.sets ?? []).filter((x) => x.done);
+    return [
+      {
+        name: e.name,
+        did: formatSets(done, unit),
+        next: nextFor(e, s, all, unit, settings, routine, program)?.text ?? null,
+        change: before.length ? changeSince(done, before, unit) : 'First time',
+      },
+    ];
+  });
+}
+
 /** Bodyweight lifts show added weight with a plus: "+30 × 8". */
 export const addsWeight = (equipment: string | undefined) =>
   equipment === 'pull_up_bar' || equipment === 'dip_station' || equipment === 'bodyweight' || equipment === 'rings';
@@ -92,7 +154,9 @@ export type RoutineChange =
   | { readonly kind: 'added'; readonly plan: ExercisePlan; readonly sets: number }
   | { readonly kind: 'removed'; readonly key: string; readonly name: string }
   | { readonly kind: 'swapped'; readonly key: string; readonly from: string; readonly plan: ExercisePlan }
-  | { readonly kind: 'sets'; readonly key: string; readonly name: string; readonly delta: number };
+  | { readonly kind: 'sets'; readonly key: string; readonly name: string; readonly delta: number }
+  | { readonly kind: 'rest'; readonly key: string; readonly name: string; readonly restSec: number }
+  | { readonly kind: 'lastSet'; readonly key: string; readonly name: string; readonly style: SetStyle | null };
 
 /**
  * What the user changed while lifting, compared with what the session was built
@@ -127,6 +191,9 @@ export function routineChanges(session: WorkoutSession, routine: Routine | null)
     if (!e?.plan || e.swappedFor) continue;
     const delta = workSets(e.sets).length - e.plan.sets;
     if (delta !== 0) changes.push({ kind: 'sets', key: p.key, name: p.name, delta });
+    if (e.plan.restSec !== null && e.plan.restSec !== p.restSec) changes.push({ kind: 'rest', key: p.key, name: p.name, restSec: e.plan.restSec });
+    const style = e.sets.at(-1)?.style ?? null;
+    if (delta === 0 && style !== (p.lastSet ?? null)) changes.push({ kind: 'lastSet', key: p.key, name: p.name, style });
   }
   return changes;
 }
@@ -137,6 +204,13 @@ export function applyChanges(routine: Routine, changes: readonly RoutineChange[]
   for (const c of changes) {
     if (c.kind === 'removed') exercises = exercises.filter((p) => p.key !== c.key);
     else if (c.kind === 'sets') exercises = exercises.map((p) => (p.key === c.key ? { ...p, sets: Math.max(1, p.sets + c.delta) } : p));
+    else if (c.kind === 'rest') exercises = exercises.map((p) => (p.key === c.key ? { ...p, restSec: c.restSec } : p));
+    else if (c.kind === 'lastSet')
+      exercises = exercises.map((p) => {
+        if (p.key !== c.key) return p;
+        const { lastSet: _lastSet, ...rest } = p;
+        return c.style ? { ...rest, lastSet: c.style } : rest;
+      });
     else if (c.kind === 'swapped')
       exercises = exercises.map((p) => (p.key === c.key ? { ...c.plan, warmups: null, sets: p.sets, superset: p.superset } : p));
     else exercises.push({ ...c.plan, warmups: null, sets: Math.max(1, c.sets) });
@@ -160,6 +234,12 @@ export function describeChange(c: RoutineChange): string {
       return c.delta > 0
         ? `You added ${count(c.delta, 'a set', 'sets')} of ${lower(c.name)}.`
         : `You removed ${count(-c.delta, 'a set', 'sets')} of ${lower(c.name)}.`;
+    case 'rest':
+      return `You set the rest after ${lower(c.name)} to ${formatRest(c.restSec)}.`;
+    case 'lastSet':
+      return c.style === 'failure'
+        ? `You took the last set of ${lower(c.name)} to failure.`
+        : `You made the last set of ${lower(c.name)} a ${c.style === 'drop' ? 'drop set' : 'normal set'}.`;
   }
 }
 

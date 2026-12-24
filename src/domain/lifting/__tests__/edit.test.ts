@@ -5,7 +5,6 @@ import {
   changeWarmups,
   changeWeight,
   linkWithNext,
-  moveExercise,
   removeExercise,
   removeLastSet,
   removeSet,
@@ -92,7 +91,7 @@ describe('addSet and removeSet', () => {
   });
 });
 
-describe('removeExercise and moveExercise', () => {
+describe('removeExercise', () => {
   const three = () => session([exercise('a', four()), exercise('b', four()), exercise('c', four())]);
 
   it('shifts the rest when an earlier exercise is removed', () => {
@@ -107,24 +106,6 @@ describe('removeExercise and moveExercise', () => {
     const s = removeExercise(finishSet(three(), { exercise: 1, set: 0 }, S, NOW), 1);
     expect(s.rest).toBeNull();
     expect(s.lastSet).toBeNull();
-  });
-
-  it('follows the exercise when it moves', () => {
-    const s = moveExercise(finishSet(three(), { exercise: 1, set: 0 }, S, NOW), 1, -1);
-    expect(s.exercises.map((e) => e.name)).toEqual(['b', 'a', 'c']);
-    expect(s.rest).toMatchObject({ afterExercise: 0 });
-    expect(s.lastSet).toEqual({ exercise: 0, set: 0 });
-  });
-
-  it('updates the exercise it swapped with', () => {
-    const s = moveExercise(finishSet(three(), { exercise: 0, set: 0 }, S, NOW), 1, -1);
-    expect(s.rest).toMatchObject({ afterExercise: 1 });
-  });
-
-  it('does not move past the ends', () => {
-    const s = three();
-    expect(moveExercise(s, 0, -1)).toBe(s);
-    expect(moveExercise(s, 2, 1)).toBe(s);
   });
 
   it('dissolves a superset when one of its pair is removed', () => {

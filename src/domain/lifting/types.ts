@@ -1,3 +1,4 @@
+import type { SetStyle } from '../log';
 import type { DayKey } from '../types';
 
 /** Decides the rep range, rest and warm-ups an exercise starts with. */
@@ -38,6 +39,8 @@ export interface ExercisePlan {
   readonly warmups: number | null;
   /** Exercises sharing a group alternate, and rest only after the round. */
   readonly superset: string | null;
+  /** How the last work set is done. Missing = a normal set. */
+  readonly lastSet?: SetStyle;
 }
 
 export interface Routine {

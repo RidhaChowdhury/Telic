@@ -2,7 +2,7 @@ import type { Exercise } from '@/domain/lifting';
 import type { WorkoutSession } from '@/domain/log';
 
 import { LIBRARY } from '../library';
-import { mainMuscles, MUSCLE_GROUPS, muscleLabel, queryWords, recentLifts, searchExercises } from '../search';
+import { mainMuscles, MUSCLE_GROUPS, muscleLabel, queryWords, recentLifts, searchExercises, similarLifts } from '../search';
 
 const names = (xs: readonly Exercise[]) => xs.map((e) => e.name);
 
@@ -141,5 +141,29 @@ describe('recentLifts', () => {
     ]);
     expect(r.map((x) => x.exerciseId)).toEqual(['bench-press', 'squat']);
     expect(r[0]!.best).toEqual({ weightKg: 105, reps: 5 });
+  });
+});
+
+describe('similarLifts', () => {
+  const lift = (id: string) => LIBRARY.find((e) => e.id === id)!;
+  const bench = lift('bench-press');
+
+  it('offers two lifts for the same main muscle on other equipment', () => {
+    const found = similarLifts(bench, LIBRARY);
+    expect(found).toHaveLength(2);
+    for (const e of found) {
+      expect(e.primaryMuscles).toEqual(expect.arrayContaining([...bench.primaryMuscles]));
+      expect(e.equipment).not.toBe(bench.equipment);
+    }
+    expect(names(found)).toContain('Dumbbell Bench Press');
+  });
+
+  it('puts one you have done first, and never one already in the workout', () => {
+    expect(similarLifts(bench, LIBRARY, { recentIds: ['incline-db-press'] })[0]!.id).toBe('incline-db-press');
+    expect(similarLifts(bench, LIBRARY, { recentIds: ['incline-db-press'], not: ['incline-db-press'] }).map((e) => e.id)).not.toContain('incline-db-press');
+  });
+
+  it('has nothing for a lift with no muscles', () => {
+    expect(similarLifts({ ...bench, primaryMuscles: [] }, LIBRARY)).toEqual([]);
   });
 });

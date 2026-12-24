@@ -31,7 +31,7 @@ export function setStats(sets: readonly LiftSet[]): SetStats {
       best = { weightKg: s.weightKg, reps: s.reps };
     }
     heaviest = Math.max(heaviest, s.weightKg);
-    volume += s.weightKg * s.reps;
+    volume += s.weightKg * s.reps + (s.drop?.weightKg ?? 0) * (s.drop?.reps ?? 0);
   }
   return { e1rmKg: e1rm, heaviestKg: heaviest, volumeKg: volume, best };
 }

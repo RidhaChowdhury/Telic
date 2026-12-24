@@ -8,3 +8,5 @@ export * from './rest';
 export * from './format';
 export * from './stats';
 export * from './starter';
+export * from './names';
+export * from './pages';

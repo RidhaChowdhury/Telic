@@ -1,6 +1,6 @@
 import type { LiftSet, RestTimer, WorkoutSession } from '../log';
 import { afterSession } from './programs';
-import { nextSet, restAfter, type SetRef } from './session';
+import { firstOpen, nextSet, restAfter, type SetRef } from './session';
 import type { LiftingSettings, Program, Routine } from './types';
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -27,9 +27,24 @@ const withSet = (s: WorkoutSession, at: SetRef, patch: Partial<LiftSet>): Workou
   exercises: s.exercises.map((e, i) => (i === at.exercise ? { ...e, sets: e.sets.map((x, j) => (j === at.set ? { ...x, ...patch } : x)) } : e)),
 });
 
-/** Done: marks the set and starts its rest. No rest in the middle of a superset round or after the last set. */
+/**
+ * Done: marks the set and starts its rest. No rest in the middle of a superset round or after the last set.
+ * The first Done on a drop set only moves on to its second part.
+ */
 export function finishSet(s: WorkoutSession, at: SetRef, settings: LiftingSettings, nowMs: number): WorkoutSession {
-  const next = withSet(s, at, { done: true });
+  const set = s.exercises[at.exercise]?.sets[at.set];
+  if (!set) return s;
+  if (set.style === 'drop' && !set.dropping) return { ...withSet(s, at, { dropping: true }), rest: null, lastSet: at, upNext: null };
+  const { dropping: _dropping, ...finished } = { ...set, done: true };
+  const next: WorkoutSession = {
+    ...s,
+    exercises: s.exercises.map((e, i) => {
+      if (i !== at.exercise) return e;
+      const { later: _later, ...rest } = e;
+      return { ...rest, sets: e.sets.map((x, j) => (j === at.set ? finished : x)) };
+    }),
+    upNext: null,
+  };
   const sec = restAfter(next.exercises, at, settings);
   return {
     ...next,
@@ -39,11 +54,16 @@ export function finishSet(s: WorkoutSession, at: SetRef, settings: LiftingSettin
 }
 
 /** Tapping a finished set opens it again and makes it the current one. The rest stops. */
-export const reopenSet = (s: WorkoutSession, at: SetRef): WorkoutSession => ({ ...stopRest(withSet(s, at, { done: false })), lastSet: at });
+export const reopenSet = (s: WorkoutSession, at: SetRef): WorkoutSession => ({ ...stopRest(withSet(s, at, { done: false })), lastSet: at, upNext: null });
 
-/** The set to show as current: one just opened again, the one after the set being rested from, else the first open one. */
+/**
+ * The set to do now, for every part of the app: one just opened again, a lift the user chose to do next,
+ * the one after the set being rested from, else the first open one.
+ */
 export function currentSet(s: WorkoutSession): SetRef | null {
   if (s.lastSet && s.exercises[s.lastSet.exercise]?.sets[s.lastSet.set]?.done === false) return s.lastSet;
+  const chosen = s.upNext ? s.exercises.findIndex((e) => e.plan?.key === s.upNext) : -1;
+  if (chosen >= 0 && firstOpen(s.exercises[chosen]!) >= 0) return { exercise: chosen, set: firstOpen(s.exercises[chosen]!) };
   return nextSet(s.exercises, s.rest ? { exercise: s.rest.afterExercise, set: s.rest.afterSet } : lastDone(s));
 }
 
@@ -69,7 +89,7 @@ export function finishSession(
   const dayIndex = !program || !from ? -1 : program.days[from.dayIndex ?? -1] === from.routineId ? from.dayIndex! : program.days.indexOf(from.routineId);
   const trained = s.exercises.some((e) => e.sets.some((x) => x.done && x.kind !== 'warmup'));
   return {
-    session: { ...s, rest: null, endedAt: iso(nowMs) },
+    session: { ...s, rest: null, upNext: null, endedAt: iso(nowMs) },
     program: program && trained && from && from.dayIndex !== null && dayIndex >= 0 ? afterSession(program, routines, dayIndex, s.day) : null,
   };
 }

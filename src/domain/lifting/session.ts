@@ -25,7 +25,7 @@ export function pastFor(
   opts: { excludeId?: string; includeDeloads?: boolean } = {},
 ): PastExercise[] {
   return sessions
-    .filter((s) => s.kind === 'lift' && s.endedAt !== null && s.id !== opts.excludeId && (opts.includeDeloads || !s.program?.deload))
+    .filter((s) => s.kind === 'lift' && s.endedAt !== null && s.id !== opts.excludeId && (opts.includeDeloads || !(s.program?.deload || s.program?.lighter)))
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
     .flatMap((session) =>
       session.exercises
@@ -45,6 +45,8 @@ export interface BuildArgs {
   readonly unit: WeightUnit;
   readonly settings: LiftingSettings;
   readonly block?: BlockProgress | null;
+  /** One set less on each lift. */
+  readonly lighter?: boolean;
 }
 
 export interface BuiltExercise {
@@ -54,11 +56,11 @@ export interface BuiltExercise {
 }
 
 /** The exercises of a session: warm-ups and today's targets filled in, nothing ticked. */
-export function buildExercises({ plans, sessions, unit, settings, block = null }: BuildArgs): BuiltExercise[] {
+export function buildExercises({ plans, sessions, unit, settings, block = null, lighter = false }: BuildArgs): BuiltExercise[] {
   const counts = blockSets(
     plans.map((p) => p.sets),
     block,
-  );
+  ).map((n) => (lighter ? Math.max(1, n - 1) : n));
   const warmups = warmupCounts(plans);
   const deload = block !== null && blockPhase(block) === 'deload';
   return plans.map((plan, i) => {
@@ -76,10 +78,34 @@ export function buildExercises({ plans, sessions, unit, settings, block = null }
         name: plan.name,
         exerciseId: plan.exerciseId,
         plan: { ...plan, sets: work.length, warmups: warmups[i]! },
-        sets: [...warmupSets(warmups[i]!, topKg(work), plan, settings, unit), ...work],
+        sets: withLastSet([...warmupSets(warmups[i]!, topKg(work), plan, settings, unit), ...work], plan.lastSet, plan, settings, unit),
       },
       reason: deload && t.reason !== 'first-time' ? 'deload' : t.reason,
     };
+  });
+}
+
+/** A drop goes to this share of the set's weight, rounded down to what you can load. */
+const DROP_SHARE = 0.8;
+
+export function dropKg(weightKg: number | null, plan: Pick<ExercisePlan, 'equipment'> | undefined, settings: LiftingSettings, unit: WeightUnit): number | null {
+  return weightKg === null ? null : toKg(floorLoadable(inUnit(weightKg, unit) * DROP_SHARE, plan?.equipment ?? '', settings, unit), unit);
+}
+
+/** The sets with the last work set made a drop set, a set to failure, or (undefined) a normal one. A finished set never changes. */
+export function withLastSet(
+  sets: readonly LiftSet[],
+  style: LiftSet['style'],
+  plan: Pick<ExercisePlan, 'equipment'> | undefined,
+  settings: LiftingSettings,
+  unit: WeightUnit,
+): LiftSet[] {
+  const at = sets.length - 1;
+  return sets.map((s, i) => {
+    if (i !== at || s.done || s.kind === 'warmup') return s;
+    const { style: _style, drop: _drop, dropping: _dropping, ...plain } = s;
+    if (!style) return plain;
+    return style === 'drop' ? { ...plain, style, drop: { weightKg: dropKg(s.weightKg, plan, settings, unit), reps: s.reps } } : { ...plain, style };
   });
 }
 
@@ -122,7 +148,8 @@ export interface SetRef {
   readonly set: number;
 }
 
-const firstOpen = (e: LiftExercise) => e.sets.findIndex((s) => !s.done);
+/** The first set still to do, or -1. A skipped lift has none. */
+export const firstOpen = (e: LiftExercise) => (e.skipped ? -1 : e.sets.findIndex((s) => !s.done));
 const isWarm = (e: LiftExercise, set: number) => e.sets[set]?.kind === 'warmup';
 /** Work sets done. Warm-ups never take part in a superset's rounds. */
 const doneCount = (e: LiftExercise) => workSets(e.sets).filter((s) => s.done).length;
@@ -145,7 +172,9 @@ export function nextSet(exercises: readonly LiftExercise[], after: SetRef | null
       return { exercise: k, set: firstOpen(exercises[k]!) };
     }
   }
-  const from = after ? after.exercise : 0;
+  // A lift that was put off comes back as soon as the one done instead is finished.
+  const back = after ? exercises.findIndex((e) => e.later && firstOpen(e) >= 0) : -1;
+  const from = back >= 0 ? back : after ? after.exercise : 0;
   for (let n = 0; n < exercises.length; n++) {
     const k = (from + n) % exercises.length;
     // Start a superset from its first lift, after both have warmed up.

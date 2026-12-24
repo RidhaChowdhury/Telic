@@ -178,6 +178,52 @@ export function searchExercises(query: string, all: readonly Exercise[], opts: S
   return hits.map((h) => h.e);
 }
 
+/** Equipment that cannot stand in for a loaded lift. */
+const LIGHT = /band|ball|dome|bodyweight|suspension|trx|assisted|towel|none/;
+
+/**
+ * Lifts to do instead while a machine is taken: the same main muscles, best
+ * first. One you have done before beats one you have not, then one with real
+ * weight, then other equipment (the same machine is taken too), then the most
+ * alike by name and muscles.
+ */
+export function similarLifts(
+  lift: Pick<Exercise, 'id' | 'name' | 'primaryMuscles' | 'secondaryMuscles' | 'equipment'>,
+  all: readonly Exercise[],
+  opts: { readonly recentIds?: readonly string[]; readonly not?: readonly string[]; readonly max?: number } = {},
+): Exercise[] {
+  if (lift.primaryMuscles.length === 0) return [];
+  const skip = new Set([lift.id, ...(opts.not ?? [])]);
+  const recent = new Map((opts.recentIds ?? []).map((id, i) => [id, i]));
+  const loaded = !LIGHT.test(lift.equipment);
+  const words = new Set(split(lift.name));
+  const alike = (e: Exercise) => {
+    const own = split(e.name).filter((w) => !e.equipment.includes(w));
+    const same = own.filter((w) => words.has(w)).length;
+    return same * 2 - (own.length - same);
+  };
+  const shared = (e: Exercise) =>
+    e.primaryMuscles.filter((m) => lift.primaryMuscles.includes(m)).length * 2 + e.secondaryMuscles.filter((m) => lift.secondaryMuscles.includes(m)).length;
+  const rank = (e: Exercise) => [
+    recent.has(e.id) ? 0 : 1,
+    loaded && LIGHT.test(e.equipment) ? 1 : 0,
+    e.equipment === lift.equipment ? 1 : 0,
+    -alike(e),
+    -shared(e),
+    recent.get(e.id) ?? 0,
+  ];
+  const others = all.filter((e) => !skip.has(e.id));
+  const every = others.filter((e) => lift.primaryMuscles.every((m) => e.primaryMuscles.includes(m)));
+  return (every.length ? every : others.filter((e) => e.primaryMuscles.some((m) => lift.primaryMuscles.includes(m))))
+    .map((e) => ({ e, r: rank(e) }))
+    .sort((a, b) => {
+      const i = a.r.findIndex((x, k) => x !== b.r[k]);
+      return i < 0 ? a.e.name.localeCompare(b.e.name) : a.r[i]! - b.r[i]!;
+    })
+    .slice(0, opts.max ?? 2)
+    .map((x) => x.e);
+}
+
 export interface RecentLift {
   readonly exerciseId: string;
   /** The best set of the last time it was done. */

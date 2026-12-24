@@ -33,7 +33,7 @@ export interface Lifting {
   /** Adds the starter split the first time Lift is opened. Safe to call every time. */
   readonly seed: () => void;
   /** Starts a session from a routine with warm-ups and today's targets filled in. Does nothing if one is open. */
-  readonly startRoutine: (routine: Routine, from?: { program: Program; dayIndex: number }) => void;
+  readonly startRoutine: (routine: Routine, from?: { program: Program; dayIndex: number }, opts?: { lighter?: boolean }) => void;
   readonly startEmpty: () => void;
   /** Saves a change to the open session. Side effects of a rest (alerts, Lock Screen) follow by themselves: see WorkoutEffects. */
   readonly update: (change: (session: WorkoutSession) => WorkoutSession) => void;
@@ -104,11 +104,11 @@ export function useLifting(): Lifting {
   );
 
   const startRoutine = useCallback(
-    (routine: Routine, from?: { program: Program; dayIndex: number }) => {
+    (routine: Routine, from?: { program: Program; dayIndex: number }, { lighter = false }: { lighter?: boolean } = {}) => {
       const block = from?.program.kind === 'block' ? from.program.block : null;
-      const built = buildExercises({ plans: routine.exercises, sessions, unit, settings, block });
+      const built = buildExercises({ plans: routine.exercises, sessions, unit, settings, block, lighter });
       start(
-        routine.name,
+        lighter ? `Lighter ${routine.name}` : routine.name,
         built.map((b) => b.exercise),
         {
           programId: from?.program.id ?? null,
@@ -116,6 +116,7 @@ export function useLifting(): Lifting {
           dayIndex: from?.dayIndex ?? null,
           week: block?.week ?? null,
           deload: block !== null && blockPhase(block) === 'deload',
+          ...(lighter ? { lighter } : {}),
         },
       );
     },
@@ -155,7 +156,8 @@ export function useLifting(): Lifting {
               return kept.length ? [{ ...e, sets: kept, swappedFor: added[0]?.plan?.key }, ...added] : added;
             });
       // Positions move when a lift is swapped after some of its sets were done.
-      putSession({ ...session, exercises, rest: old ? null : session.rest, lastSet: old ? null : session.lastSet });
+      const upNext = old ? (added[0]?.plan?.key ?? null) : session.upNext;
+      putSession({ ...session, exercises, upNext, rest: old ? null : session.rest, lastSet: old ? null : session.lastSet });
     },
     [session, plansFor, sessions, unit, settings, putSession],
   );

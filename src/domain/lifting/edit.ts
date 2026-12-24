@@ -1,6 +1,7 @@
-import type { LiftExercise, LiftSet, WeightUnit, WorkoutSession } from '../log';
+import type { LiftExercise, LiftSet, SetStyle, WeightUnit, WorkoutSession } from '../log';
 import { workSets } from './progression';
-import { editSet, setWarmupCount, type SetRef } from './session';
+import { moveItem, REST_MAX_SEC, REST_STEP_SEC } from './routineEdit';
+import { dropKg, editSet, setWarmupCount, withLastSet, type SetRef } from './session';
 import type { LiftingSettings } from './types';
 
 /**
@@ -12,7 +13,7 @@ import type { LiftingSettings } from './types';
 type Pos = { readonly exercise: number; readonly set: number };
 
 /** Applies `move` to the remembered positions. Returning null drops the position (and any rest tied to it). */
-function remember(s: WorkoutSession, move: (p: Pos) => Pos | null): Pick<WorkoutSession, 'rest' | 'lastSet'> {
+export function remember(s: WorkoutSession, move: (p: Pos) => Pos | null): Pick<WorkoutSession, 'rest' | 'lastSet'> {
   const rest = s.rest ?? null;
   const at = rest ? move({ exercise: rest.afterExercise, set: rest.afterSet }) : null;
   const last = s.lastSet ? move(s.lastSet) : null;
@@ -35,6 +36,7 @@ export function addSet(s: WorkoutSession, exercise: number): WorkoutSession {
   if (!s.exercises[exercise]) return s;
   return withExercise(s, exercise, (e) => {
     const last = workSets(e.sets).at(-1);
+    // The new last set is a normal one, whatever the one before it is.
     const added: LiftSet = { weightKg: last?.weightKg ?? null, reps: last?.reps ?? null, done: false, kind: 'work', rir: null };
     return { ...e, sets: [...e.sets, added] };
   });
@@ -82,17 +84,33 @@ export function removeExercise(s: WorkoutSession, exercise: number): WorkoutSess
   };
 }
 
-/** One place up (-1) or down (1). */
-export function moveExercise(s: WorkoutSession, exercise: number, delta: -1 | 1): WorkoutSession {
-  const to = exercise + delta;
-  if (!s.exercises[exercise] || !s.exercises[to]) return s;
-  const exercises = s.exercises.slice();
-  [exercises[exercise], exercises[to]] = [exercises[to]!, exercises[exercise]!];
+/** Lifts that move together: a superset's neighbours, or one lift alone. Positions, in order. */
+export function units(exercises: readonly LiftExercise[]): number[][] {
+  const out: number[][] = [];
+  exercises.forEach((e, i) => {
+    const group = e.plan?.superset ?? null;
+    if (i > 0 && group !== null && exercises[i - 1]!.plan?.superset === group) out[out.length - 1]!.push(i);
+    else out.push([i]);
+  });
+  return out;
+}
+
+/** Moves a unit to another place among the units. The rest and the last set stay with their lift. */
+export function moveUnit(s: WorkoutSession, from: number, to: number): WorkoutSession {
+  const all = units(s.exercises);
+  if (from === to || !all[from] || !all[to]) return s;
+  const order = moveItem(all, from, to).flat();
   return {
     ...s,
-    exercises,
-    ...remember(s, (p) => (p.exercise === exercise ? { ...p, exercise: to } : p.exercise === to ? { ...p, exercise } : p)),
+    exercises: order.map((i) => s.exercises[i]!),
+    ...remember(s, (p) => ({ ...p, exercise: order.indexOf(p.exercise) })),
   };
+}
+
+/** Moves a lift, with its superset, one place earlier (-1) or later (1). */
+export function moveLift(s: WorkoutSession, exercise: number, delta: -1 | 1): WorkoutSession {
+  const from = units(s.exercises).findIndex((u) => u.includes(exercise));
+  return moveUnit(s, from, from + delta);
 }
 
 /** Links an exercise with the one under it, so they alternate. Both leave any other pair they were in. */
@@ -110,12 +128,27 @@ export function linkWithNext(s: WorkoutSession, exercise: number): WorkoutSessio
   return { ...s, exercises };
 }
 
+/** Whether the lift after a superset's last lift can join it. */
+export function canJoinNext(s: WorkoutSession, exercise: number): boolean {
+  const group = s.exercises[exercise]?.plan?.superset ?? null;
+  const next = s.exercises[exercise + 1];
+  return group !== null && !!next?.plan && next.plan.superset === null;
+}
+
+/** Adds the lift after a superset to it. */
+export function joinNext(s: WorkoutSession, exercise: number): WorkoutSession {
+  if (!canJoinNext(s, exercise)) return s;
+  const superset = s.exercises[exercise]!.plan!.superset;
+  return withExercise(s, exercise + 1, (e) => ({ ...e, plan: { ...e.plan!, superset } }));
+}
+
 const withoutGroup = (e: LiftExercise): LiftExercise => (e.plan ? { ...e, plan: { ...e.plan, superset: null } } : e);
 
-/** Takes an exercise out of its superset. The partner stays alone, which is no superset. */
+/** Splits the superset a lift is in: every lift of it rests on its own again. */
 export function unlink(s: WorkoutSession, exercise: number): WorkoutSession {
-  if (!s.exercises[exercise]) return s;
-  return { ...s, exercises: tidy(s.exercises.map((e, i) => (i === exercise ? withoutGroup(e) : e))) };
+  const group = s.exercises[exercise]?.plan?.superset ?? null;
+  if (group === null) return s;
+  return { ...s, exercises: s.exercises.map((e) => (e.plan?.superset === group ? withoutGroup(e) : e)) };
 }
 
 /**
@@ -136,7 +169,41 @@ export function changeWeight(
   const warmup = e.sets[at.set]!.kind === 'warmup';
   const follow = (x: LiftSet, j: number) =>
     !warmup && old !== null && j > at.set && !x.done && x.kind !== 'warmup' && x.weightKg !== null && Math.abs(x.weightKg - old) < 1e-6;
-  return withExercise(s, at.exercise, () => ({ ...edited, sets: edited.sets.map((x, j) => (follow(x, j) ? { ...x, weightKg } : x)) }));
+  return withExercise(s, at.exercise, () => ({ ...edited, sets: edited.sets.map((x, j) => redrop(follow(x, j) ? { ...x, weightKg } : x, e.sets[j])) }));
+
+  /** A drop follows its set's weight until the drop itself is under way. */
+  function redrop(x: LiftSet, was: LiftSet | undefined): LiftSet {
+    if (!x.drop || x.done || x.dropping || x.weightKg === was?.weightKg) return x;
+    return { ...x, drop: { ...x.drop, weightKg: dropKg(x.weightKg, e!.plan, settings, unit) } };
+  }
+}
+
+/** Weight or reps of the second part of a drop set. */
+export function changeDrop(s: WorkoutSession, at: SetRef, patch: { weightKg?: number | null; reps?: number | null }): WorkoutSession {
+  if (!s.exercises[at.exercise]?.sets[at.set]?.drop) return s;
+  return withExercise(s, at.exercise, (e) => ({ ...e, sets: e.sets.map((x, j) => (j === at.set ? { ...x, drop: { ...x.drop!, ...patch } } : x)) }));
+}
+
+/** Makes the last work set a drop set, a set to failure, or (null) a normal one. Does nothing once it is done. */
+export function setLastSet(s: WorkoutSession, exercise: number, style: SetStyle | null, settings: LiftingSettings, unit: WeightUnit): WorkoutSession {
+  const e = s.exercises[exercise];
+  if (!e || (e.sets.at(-1)?.style ?? null) === style || e.sets.at(-1)?.done) return s;
+  return withExercise(s, exercise, () => ({ ...e, sets: withLastSet(e.sets, style ?? undefined, e.plan, settings, unit) }));
+}
+
+/** Rest after this lift's sets, for this workout. A rest already running keeps its length. */
+export function changeRest(s: WorkoutSession, exercise: number, sec: number): WorkoutSession {
+  if (!s.exercises[exercise]?.plan) return s;
+  const restSec = Math.min(REST_MAX_SEC, Math.max(REST_STEP_SEC, sec));
+  return withExercise(s, exercise, (e) => ({ ...e, plan: { ...e.plan!, restSec } }));
+}
+
+/** What the user wrote about a lift today. Blank text removes it. */
+export function setNote(s: WorkoutSession, exercise: number, text: string): WorkoutSession {
+  const e = s.exercises[exercise];
+  if (!e || (e.note ?? '') === text.trim()) return s;
+  const { note: _note, ...rest } = e;
+  return withExercise(s, exercise, () => (text.trim() ? { ...rest, note: text.trim() } : rest));
 }
 
 /** Changes reps. Empty sets after a work set take the same reps (a lift done for the first time). */

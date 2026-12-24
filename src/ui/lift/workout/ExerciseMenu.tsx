@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { addSet, changeWarmups, linkWithNext, moveExercise, removeExercise, removeLastSet, unlink } from '@/domain/lifting/edit';
+import { addSet, changeWarmups, linkWithNext, moveLift, removeExercise, removeLastSet, unlink } from '@/domain/lifting/edit';
 import { MAX_WARMUPS, workSets } from '@/domain/lifting';
 import type { LiftExercise } from '@/domain/log';
 import type { Lifting } from '@/state/useLifting';
@@ -82,8 +82,8 @@ export function ExerciseMenu({
           router.push(`/lift/picker?for=workout&replace=${index}`);
         },
       })}
-      {index > 0 ? row('menu-move-up', { icon: ChevronUp, label: 'Move up', onPress: () => act((s) => moveExercise(s, index, -1), true) }) : null}
-      {index < count - 1 ? row('menu-move-down', { icon: ChevronDown, label: 'Move down', onPress: () => act((s) => moveExercise(s, index, 1), true) }) : null}
+      {index > 0 ? row('menu-move-up', { icon: ChevronUp, label: 'Move up', onPress: () => act((s) => moveLift(s, index, -1), true) }) : null}
+      {index < count - 1 ? row('menu-move-down', { icon: ChevronDown, label: 'Move down', onPress: () => act((s) => moveLift(s, index, 1), true) }) : null}
       {linked
         ? row('menu-unlink', { icon: UnlinkIcon, label: 'Unlink superset', onPress: () => act((s) => unlink(s, index), true) })
         : index < count - 1 && !nextLinked
