@@ -21,6 +21,7 @@ export const TEXT = {
   hero: role(type.hero),
   largeTitle: role(type.largeTitle),
   title: role(type.title),
+  liftName: role(type.liftName),
   call: role(type.call),
   tileValue: role(type.tileValue),
   value: role(type.value),
@@ -30,6 +31,7 @@ export const TEXT = {
   small: role(type.small),
   meta: role(type.meta),
   caption: role(type.caption),
+  tabLabel: role(type.tabLabel),
 };
 
 export type TextVariant = keyof typeof TEXT;

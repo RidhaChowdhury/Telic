@@ -29,6 +29,10 @@ export const light = {
   /** The unfilled part of bars and progress segments. Not a surface for text. */
   track: '#D5D0C6',
   bar: '#161616',
+  /** A sheet over the screen, the controls on it, and what dims the screen behind it. */
+  sheet: '#F5F3EF',
+  well: '#ECE9E3',
+  dim: 'rgba(22, 22, 22, 0.42)',
   /** Behind exercise drawings, which are black on white in both themes. */
   picture: '#FFFFFF',
   /** Solid band colour: pills and the score marker. */
@@ -50,6 +54,9 @@ export const dark: typeof light = {
   hairline: '#2C2A28',
   track: '#3A3733',
   bar: '#F2F0EC',
+  sheet: '#1B1A19',
+  well: '#2F2D2A',
+  dim: 'rgba(0, 0, 0, 0.62)',
   picture: '#FFFFFF',
   band: { push: '#5DB07C', maintain: '#D9A040', recover: '#E8766A' },
   bandFill: { push: '#1A2B20', maintain: '#2D2614', recover: '#311C19' },
@@ -62,7 +69,7 @@ export type Palette = typeof light;
 export const space = { xs: 4, s: 8, gap: 10, m: 16, l: 24, xl: 40 } as const;
 
 /** Blocks 14, primary button 12, other controls and chips 10, pills 6, progress segments 3. */
-export const radius = { segment: 3, pill: 6, s: 8, m: 10, l: 12, card: 14 } as const;
+export const radius = { segment: 3, pill: 6, s: 8, m: 10, l: 12, card: 14, sheet: 20 } as const;
 
 /** Minimum touch target is 44 points (Apple HIG). Icons sit inside it. */
 export const size = {
@@ -80,6 +87,14 @@ export const size = {
   rowKey: 44,
   pill: 24,
   segment: 6,
+  /** The bar of lifts in a workout: a lift's tab, and the button before the first one. */
+  liftTab: 62,
+  liftTabHeight: 54,
+  allLifts: 50,
+  /** The How to button beside a lift's name. */
+  howTo: 76,
+  /** A row on a sheet with a second line. */
+  sheetRow: 60,
   /** Recovery scale: line weight, cut-off tick, ring at your usual, dot at today. */
   rule: 2,
   tick: 12,
@@ -104,6 +119,8 @@ export const type = {
   hero: { ...base, fontSize: 84, lineHeight: 80, fontWeight: '700', letterSpacing: -3 },
   largeTitle: { ...base, fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.6 },
   title: { ...base, fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3 },
+  /** The lift's name at the top of its own screen. */
+  liftName: { ...base, fontSize: 26, lineHeight: 30, fontWeight: '700', letterSpacing: -0.4 },
   /** The day's sentence beside the score. */
   call: { ...base, fontSize: 24, lineHeight: 28, fontWeight: '600', letterSpacing: -0.3 },
   /** The big value in a tile. */
@@ -116,6 +133,8 @@ export const type = {
   small: { ...base, fontSize: 13, lineHeight: 18, fontWeight: '500', letterSpacing: 0 },
   /** Secondary lines, muted. */
   meta: { ...base, fontSize: 13, lineHeight: 18, fontWeight: '500', letterSpacing: 0 },
+  /** Under an icon or a tab's segments. */
+  tabLabel: { ...base, fontSize: 12, lineHeight: 14, fontWeight: '600', letterSpacing: 0 },
   /** The smallest text: scale labels, changes. */
   caption: { ...base, fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: 0 },
 } as const;

@@ -29,6 +29,7 @@ export function DragList<T>({
   renderItem,
   tightAfter,
   flush,
+  side = 'left',
   onMove,
   onRemove,
   onDragChange,
@@ -40,8 +41,11 @@ export function DragList<T>({
   tightAfter?: (index: number) => boolean;
   /** Hairline-ruled rows touch: no space between them. */
   flush?: boolean;
+  /** Where the handle is. Rows leave HANDLE_WIDTH free there. */
+  side?: 'left' | 'right';
   onMove: (from: number, to: number) => void;
-  onRemove: (index: number) => void;
+  /** Swiping a row left removes it. Without this, rows do not swipe. */
+  onRemove?: (index: number) => void;
   /** Lets the screen fold open cards away while a row is lifted. */
   onDragChange?: (dragging: boolean) => void;
 }) {
@@ -96,7 +100,8 @@ export function DragList<T>({
             onStart={() => start(i)}
             onUpdate={(dy) => update(i, dy)}
             onEnd={end}
-            onRemove={() => onRemove(i)}
+            side={side}
+            onRemove={onRemove ? () => onRemove(i) : undefined}
           >
             {renderItem(item, i)}
           </Row>
@@ -115,6 +120,7 @@ function Row({
   onStart,
   onUpdate,
   onEnd,
+  side,
   onRemove,
 }: {
   children: ReactNode;
@@ -125,7 +131,8 @@ function Row({
   onStart: () => void;
   onUpdate: (dy: number) => void;
   onEnd: (canceled: boolean) => void;
-  onRemove: () => void;
+  side: 'left' | 'right';
+  onRemove?: () => void;
 }) {
   const [dy] = useState(() => new Animated.Value(0));
   const [dx] = useState(() => new Animated.Value(0));
@@ -146,11 +153,12 @@ function Row({
 
   const swipe = usePanGesture({
     runOnJS: true,
+    enabled: !!onRemove,
     activeOffsetX: [-16, 16],
     failOffsetY: [-12, 12],
     onUpdate: (e) => dx.setValue(Math.min(0, e.translationX)),
     onDeactivate: (e) => {
-      if (!e.canceled && e.translationX < -SWIPE_TO_REMOVE) onRemove();
+      if (!e.canceled && e.translationX < -SWIPE_TO_REMOVE) onRemove?.();
     },
     onFinalize: () => dx.setValue(0),
   });
@@ -161,18 +169,20 @@ function Row({
       style={{ marginBottom: gap, zIndex: lifted ? 10 : 0, transform: [{ translateY: lifted ? dy : shift }] }}
     >
       <View>
-        <View style={styles.backdrop} pointerEvents="none">
-          <Icon icon={DeleteIcon} color="muted" small />
-          <Text variant="small" tone="muted">
-            Remove
-          </Text>
-        </View>
+        {onRemove ? (
+          <View style={styles.backdrop} pointerEvents="none">
+            <Icon icon={DeleteIcon} color="muted" small />
+            <Text variant="small" tone="muted">
+              Remove
+            </Text>
+          </View>
+        ) : null}
         <GestureDetector gesture={swipe}>
           <Animated.View style={{ transform: [{ translateX: dx }] }}>{children}</Animated.View>
         </GestureDetector>
         <GestureDetector gesture={handle}>
           <Animated.View
-            style={[styles.handle, { transform: [{ translateX: dx }] }]}
+            style={[styles.handle, side === 'right' ? styles.right : styles.left, { transform: [{ translateX: dx }] }]}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
@@ -193,5 +203,8 @@ const styles = StyleSheet.create({
     paddingRight: space.m,
     gap: space.xs,
   },
-  handle: { position: 'absolute', left: 0, top: 0, width: HANDLE_WIDTH, height: size.tap + space.s, alignItems: 'center', justifyContent: 'center' },
+  handle: { position: 'absolute', width: HANDLE_WIDTH, alignItems: 'center', justifyContent: 'center' },
+  left: { left: 0, top: 0, height: size.tap + space.s },
+  // The whole height of the row: a superset's rows drag as one.
+  right: { right: 0, top: 0, bottom: 0 },
 });

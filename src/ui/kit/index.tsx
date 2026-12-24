@@ -20,6 +20,8 @@ export { XStack as Row, YStack as Column };
 export * from './icons';
 export { Field, IconButton, Stepper, Toggle, ToggleRow } from './controls';
 export { useFontsReady } from './fonts';
+export { Sheet, SheetRow } from './sheet';
+export { TrashCan } from './trashCan';
 export { BandBlock, ProgressSegments, Reading, RecoveryScale, StatTile } from './parts';
 
 /** The default block: a flat tonal panel, no border, no shadow. */

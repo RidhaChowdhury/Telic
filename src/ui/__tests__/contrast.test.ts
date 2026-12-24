@@ -14,10 +14,11 @@ function contrast(a: string, b: string): number {
 const BANDS = ['push', 'maintain', 'recover'] as const;
 
 const pairs = (p: Palette): [string, string, string][] => [
-  ...(['page', 'card', 'tone', 'lift'] as const).flatMap((s): [string, string, string][] => [
+  ...(['page', 'card', 'tone', 'lift', 'sheet'] as const).flatMap((s): [string, string, string][] => [
     [`ink on ${s}`, p.ink, p[s]],
     [`muted on ${s}`, p.muted, p[s]],
   ]),
+  ['ink on well', p.ink, p.well],
   ['onInk on ink', p.onInk, p.ink],
   ...BANDS.flatMap((b): [string, string, string][] => [
     [`ink on the ${b} fill`, p.ink, p.bandFill[b]],

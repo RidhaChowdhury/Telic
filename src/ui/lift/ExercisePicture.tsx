@@ -1,28 +1,19 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, View } from 'react-native';
+import { View } from 'react-native';
 
 import { exerciseImages } from '@/data/exercises/images';
 import { Icon, LiftIcon } from '@/ui/kit';
 import { radius, usePalette } from '@/ui/theme';
+import { useReduceMotion } from '@/ui/useReduceMotion';
 
 const POSE_MS = 1100;
 
-function useReduceMotion(): boolean {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then(setOn);
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setOn);
-    return () => sub.remove();
-  }, []);
-  return on;
-}
-
 /**
  * An exercise's picture. With `animate`, a lift with two poses alternates
- * between them, unless Reduce Motion is on. Custom exercises show an icon.
+ * between them, unless Reduce Motion is on. `pose` picks one of them. Custom exercises show an icon.
  */
-export function ExercisePicture({ exerciseId, size, animate }: { exerciseId: string | undefined; size: number; animate?: boolean }) {
+export function ExercisePicture({ exerciseId, size, animate, pose: fixed = 0 }: { exerciseId: string | undefined; size: number; animate?: boolean; pose?: number }) {
   const p = usePalette();
   const still = useReduceMotion();
   const poses = exerciseImages(exerciseId);
@@ -33,7 +24,7 @@ export function ExercisePicture({ exerciseId, size, animate }: { exerciseId: str
     const id = setInterval(() => setPose((n) => n + 1), POSE_MS);
     return () => clearInterval(id);
   }, [moving]);
-  const source = poses.length ? poses[moving ? pose % poses.length : 0] : null;
+  const source = poses.length ? poses[moving ? pose % poses.length : Math.min(fixed, poses.length - 1)] : null;
   return (
     <View
       testID={animate ? 'exercise-picture' : undefined}

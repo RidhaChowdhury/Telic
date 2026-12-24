@@ -227,6 +227,7 @@ export function Field({
   placeholder,
   label,
   search,
+  multiline,
   autoFocus,
   onSubmit,
   testID,
@@ -237,6 +238,8 @@ export function Field({
   label: string;
   /** Adds the magnifier and a clear button. */
   search?: boolean;
+  /** Several lines, for a note. */
+  multiline?: boolean;
   autoFocus?: boolean;
   onSubmit?: () => void;
   testID?: string;
@@ -252,13 +255,16 @@ export function Field({
         placeholderTextColor={t.muted?.val as string}
         accessibilityLabel={label}
         autoFocus={autoFocus}
-        autoCorrect={false}
-        returnKeyType={search ? 'search' : 'done'}
+        autoCorrect={!!multiline}
+        multiline={multiline}
+        textAlignVertical={multiline ? 'top' : 'center'}
+        returnKeyType={multiline ? 'default' : search ? 'search' : 'done'}
         onSubmitEditing={onSubmit}
         testID={testID}
         style={{
           flex: 1,
-          minHeight: size.tap,
+          minHeight: multiline ? size.tap * 2 : size.tap,
+          paddingVertical: multiline ? space.s : 0,
           paddingHorizontal: space.s,
           color: t.ink?.val as string,
           fontFamily: type.body.fontFamily,

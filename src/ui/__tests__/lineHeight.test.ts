@@ -13,6 +13,8 @@ const expected: Record<keyof typeof TEXT, number> = {
   caption: type.caption.lineHeight,
   largeTitle: type.largeTitle.lineHeight,
   title: type.title.lineHeight,
+  liftName: type.liftName.lineHeight,
+  tabLabel: type.tabLabel.lineHeight,
   label: type.h2.lineHeight,
   body: type.body.lineHeight,
   strong: type.bodyStrong.lineHeight,
