@@ -10,8 +10,8 @@ Two parts are being redesigned and are deliberately plain here, each in one comp
   knows its height or where Done sits.
 - **The page head** (`PageHead`): the lift's name and its buttons.
 
-How a superset is drawn in the bar is also its own small component (`LiftTab`'s `SupersetMark`), because
-that mark is being redrawn.
+How a superset is drawn in the bar is decided in one place too, `LiftUnit`: it gets the lifts of the superset in
+order, how far each is, which one shows and whose turn it is, for any number of lifts. That mark is being redrawn.
 
 ## How it works
 
@@ -59,13 +59,14 @@ J = Jest, M = Maestro step (needs a Mac or GitHub), W = clicked through on the w
 20. Sorting also works without dragging: Move earlier and Move later in More, and as VoiceOver actions. (M wk2)
 21. While a lift is held, All is a trash can in the same spot and size, and changes back after. (W)
 22. Dropping a lift on the trash removes it, with no question, and shows Undo. Moving off it first removes
-    nothing. (J, W)
+    nothing, and sorting a lift into the first place never removes it. (J, W)
 23. Undo brings back its place, sets, note, effort and superset, and its rest if it is still running. (J, W)
-24. Removing the lift you are on goes to its superset partner, else the next lift with sets left. (J)
+24. Removing the lift you are on goes to the lift after it, or the one before it if it was the last. (J)
 25. Removing one lift of a superset leaves the partner a normal lift; two of three stay a superset. (J)
 26. Removing the lift being rested from ends the rest, which cancels its alert. A rest after a superset round goes on with
-    the partner, and removing any other lift leaves the rest alone. (J)
-27. Removing the only lift shows "Add your first exercise" with Undo, and does not open the picker by itself. (W)
+    the partner, and removing any other lift leaves the rest alone. (J, W)
+27. Removing the only lift shows "No lifts in this workout" with Add a lift and Undo, and does not open the picker by
+    itself. (W)
 28. Remove also works without dragging: in More, and as a VoiceOver action. (M wk2)
 
 ### Sheets
@@ -73,9 +74,9 @@ J = Jest, M = Maestro step (needs a Mac or GitHub), W = clicked through on the w
 30. Taken?: do the next lift now and come back right after; swap for one of two lifts like it, or search; skip. (J, W)
 31. A skipped lift is not counted, not offered and not removed from the routine. It can be brought back. (J, W)
 32. More: sets, warm-ups with their weights, rest, last set (normal, drop set, to failure), superset, move, remove. (J, M wk2)
-33. Note: saved with the lift, and shown the next time you do it. (J, W)
+33. Note: saved with the lift, and shown the next time you do it. Saving it empty clears it. (J, W)
 34. History: the last three times, and the full history. How to: drawings and steps from the library. (M wk4, W)
-35. Finish early lists what is left; a tap goes there. With nothing logged it offers to discard. (M wk2, W)
+35. Finish early lists what is left; a tap goes there. With nothing logged it offers to leave without saving. (M wk2, W)
 36. Closing a sheet by its X, by tapping outside, or by VoiceOver's escape changes nothing. (W)
 
 ### Around the workout
@@ -125,8 +126,12 @@ New, not in today's app: drop sets, sets to failure, notes on a lift, skip, "com
 
 - A drop's second part counts toward volume. It never counts toward records or next time's weight.
 - Remove takes only the lift you hold, even in a superset. Sorting takes the whole superset.
-- Undo shows for 8 seconds, as in the design, and longer while VoiceOver is on. Several removals undo one by one. It does
-  not survive closing the app.
+- Undo shows for 8 seconds, as in the design, and longer while VoiceOver is on. Several removals undo one by one, newest
+  first. It does not survive closing the app. A removed lift is a small record of its own (`RemovedLift`), so a workout
+  could keep a list of them later.
+- Taps on Done and Start within 0.4 seconds of the panel changing are ignored: they were meant for what was there before.
+- A rest that ends by itself waits for a finger that is down, so nothing moves under it.
+- The held lift has an outline and no shadow, because the app has no shadows.
 - Supersets are still made two at a time. A third lift joins from More on the last lift of a superset; the routine
   editor only knows pairs.
 

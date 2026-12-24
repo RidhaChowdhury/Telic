@@ -1,8 +1,9 @@
 import type { LiftExercise, WorkoutSession } from '../log';
 import { remember, removeExercise, units } from './edit';
 import { workSets } from './progression';
-import { currentSet, stopRest } from './rest';
-import { firstOpen, linkedWith, nextSet, sameExercise, type SetRef } from './session';
+import { currentSet, restFrom, stopRest } from './rest';
+import { firstOpen, linkedWith, nextSet, restAfter, sameExercise, type SetRef } from './session';
+import type { LiftingSettings } from './types';
 
 /**
  * One screen per lift: which one shows, what its bottom panel is for, and the
@@ -160,11 +161,46 @@ export function bringBack(s: WorkoutSession, exercise: number): WorkoutSession {
 
 // ----- removing and putting back -------------------------------------------
 
-/** What Undo needs. Kept on screen only, never saved. */
+/** The rest, the set done last and the lift chosen next, by lift key, so sorting in between does not matter. */
+interface Moment {
+  readonly rest: { readonly startedAt: string; readonly endsAt: string; readonly key: string; readonly set: number } | null;
+  readonly last: { readonly key: string; readonly set: number } | null;
+  readonly upNext: string | null;
+}
+
+/**
+ * A lift taken out, and all it takes to put it back later. Plain data on its
+ * own, not a copy of the workout, so a workout could keep a list of them.
+ */
 export interface RemovedLift {
-  readonly before: WorkoutSession;
-  readonly after: WorkoutSession;
-  readonly exercise: number;
+  readonly lift: LiftExercise;
+  /** Where it was, and the lifts beside it. */
+  readonly index: number;
+  readonly before: string | null;
+  readonly after: string | null;
+  /** The rest of its superset. */
+  readonly mates: readonly string[];
+  readonly was: Moment;
+  readonly left: Moment;
+}
+
+function momentOf(s: WorkoutSession): Moment {
+  const key = (i: number) => liftKey(s.exercises[i]!);
+  return {
+    rest: s.rest ? { startedAt: s.rest.startedAt, endsAt: s.rest.endsAt, key: key(s.rest.afterExercise), set: s.rest.afterSet } : null,
+    last: s.lastSet ? { key: key(s.lastSet.exercise), set: s.lastSet.set } : null,
+    upNext: s.upNext ?? null,
+  };
+}
+
+function backTo(s: WorkoutSession, m: Moment, nowMs: number): WorkoutSession {
+  const running = m.rest && Date.parse(m.rest.endsAt) > nowMs ? m.rest : null;
+  return {
+    ...s,
+    rest: running ? { startedAt: running.startedAt, endsAt: running.endsAt, afterExercise: indexOfKey(s, running.key), afterSet: running.set } : null,
+    lastSet: m.last ? { exercise: indexOfKey(s, m.last.key), set: m.last.set } : null,
+    upNext: m.upNext,
+  };
 }
 
 /** A rest after a superset round belongs to all its lifts: hand it to another one that had a set in that round. */
@@ -178,82 +214,89 @@ function handOverRest(s: WorkoutSession, exercise: number): WorkoutSession {
 /**
  * Removes one lift with everything logged on it. Its superset partner becomes a
  * normal lift. A rest that came from it alone ends; one it shared with its
- * partner goes on. If it was the lift being done, its partner is next, else the
- * lift that takes its place.
+ * partner goes on, and one its partner was still waiting for starts. If it was
+ * the lift being done, the lift after it is next, or the one before it if it
+ * was the last.
  */
-export function removeLift(s: WorkoutSession, exercise: number): { session: WorkoutSession; removed: RemovedLift | null } {
-  if (!s.exercises[exercise]) return { session: s, removed: null };
+export function removeLift(
+  s: WorkoutSession,
+  exercise: number,
+  settings: LiftingSettings,
+  nowMs: number,
+): { session: WorkoutSession; removed: RemovedLift | null } {
+  const lift = s.exercises[exercise];
+  if (!lift) return { session: s, removed: null };
   const wasCurrent = shownLift(s) === exercise;
-  const partners = linkedWith(s.exercises, exercise).filter((k) => k !== exercise);
+  const mates = linkedWith(s.exercises, exercise).filter((k) => k !== exercise);
+  const midRound = !s.rest && s.lastSet && mates.includes(s.lastSet.exercise) && s.exercises[s.lastSet.exercise]!.sets[s.lastSet.set]?.done;
+
   let session = removeExercise(handOverRest(s, exercise), exercise);
-  if (wasCurrent && !session.rest && session.exercises.length > 0) {
-    const shift = (k: number) => (k > exercise ? k - 1 : k);
-    const partner = partners.map(shift).find((k) => isOpen(session.exercises[k]!));
-    const n = session.exercises.length;
-    const next = partner ?? Array.from({ length: n }, (_, i) => (exercise + i) % n).find((k) => isOpen(session.exercises[k]!));
-    if (next !== undefined) session = choose(session, next);
+  if (midRound && session.lastSet) {
+    const sec = restAfter(session.exercises, session.lastSet, settings);
+    if (sec > 0) session = { ...session, rest: restFrom(session.lastSet, sec, nowMs) };
   }
-  return { session, removed: { before: s, after: session, exercise } };
+  const next = session.exercises[Math.min(exercise, session.exercises.length - 1)];
+  if (wasCurrent && !session.rest && next && isOpen(next)) session = choose(session, session.exercises.indexOf(next));
+
+  const key = (k: number) => (s.exercises[k] ? liftKey(s.exercises[k]!) : null);
+  return {
+    session,
+    removed: { lift, index: exercise, before: key(exercise - 1), after: key(exercise + 1), mates: mates.map((k) => key(k)!), was: momentOf(s), left: momentOf(session) },
+  };
 }
 
+/** The lift to show after the one at `exercise` was removed: the one that took its place, or the one before it. */
+export const shownAfterRemoval = (s: WorkoutSession, exercise: number): string | null => {
+  const e = s.exercises[Math.min(exercise, s.exercises.length - 1)];
+  return e ? liftKey(e) : null;
+};
+
 /**
- * Puts a removed lift back. When nothing changed since, everything is as it was.
- * When something did, the lift goes back next to its old neighbours with its
- * sets and note, and joins its superset again if the others are still free.
- * A rest that would be over by now is not started again.
+ * Puts a removed lift back beside its old neighbours, with its sets and note,
+ * and in its superset again if the others are still free. If nothing was logged
+ * or rested since, the rest and the lift being done are as they were too; a
+ * rest that would be over by now is not started again.
  */
 export function restoreLift(s: WorkoutSession, removed: RemovedLift, nowMs: number): WorkoutSession {
-  const { before, exercise } = removed;
-  const running = before.rest && Date.parse(before.rest.endsAt) > nowMs ? before.rest : null;
-  if (s === removed.after) return { ...before, rest: running };
-
-  const lift = before.exercises[exercise]!;
+  const { lift, was, left } = removed;
   if (indexOfKey(s, liftKey(lift)) >= 0) return s;
   const group = lift.plan?.superset ?? null;
-  const at = (k: number) => (before.exercises[k] ? indexOfKey(s, liftKey(before.exercises[k]!)) : -1);
-  const mates = group === null ? [] : linkedWith(before.exercises, exercise).filter((k) => k !== exercise);
   // Free, or still in this very superset: a lift that joined another one since is left alone.
-  const free = mates.filter((k) => at(k) >= 0 && [null, group].includes(s.exercises[at(k)]!.plan?.superset ?? null));
-  const mateBefore = free.filter((k) => k < exercise).at(-1);
-  const mateAfter = free.find((k) => k > exercise);
+  const free = removed.mates.map((k) => indexOfKey(s, k)).filter((k) => k >= 0 && [null, group].includes(s.exercises[k]!.plan?.superset ?? null));
+  const before = indexOfKey(s, removed.before);
+  const after = indexOfKey(s, removed.after);
 
   let place: number;
-  if (mateBefore !== undefined) place = at(mateBefore) + 1;
-  else if (mateAfter !== undefined) place = at(mateAfter);
+  if (free.includes(before)) place = before + 1;
+  else if (free.includes(after)) place = after;
+  else if (free.length) place = free[0]!;
   else {
-    const left = at(exercise - 1);
-    const right = at(exercise + 1);
-    place = left >= 0 ? left + 1 : right >= 0 ? right : Math.min(exercise, s.exercises.length);
+    place = before >= 0 ? before + 1 : after >= 0 ? after : Math.min(removed.index, s.exercises.length);
     // Never in the middle of someone else's superset.
     const unit = units(s.exercises).find((u) => u[0]! < place && place <= u.at(-1)!);
     if (unit) place = unit.at(-1)! + 1;
   }
 
-  const joins = free.length > 0;
-  const back: LiftExercise = lift.plan ? { ...lift, plan: { ...lift.plan, superset: joins ? group : null } } : lift;
-  const joined = s.exercises.map((e, i) => (e.plan && free.some((k) => at(k) === i) ? { ...e, plan: { ...e.plan, superset: group } } : e));
-  const moved = remember(s, (p) => (p.exercise >= place ? { ...p, exercise: p.exercise + 1 } : p));
-  // Its rest and last set come back only if no other set was logged in between.
-  const idle = !s.rest && !s.lastSet;
-  return {
+  const back: LiftExercise = lift.plan ? { ...lift, plan: { ...lift.plan, superset: free.length ? group : null } } : lift;
+  const joined = s.exercises.map((e, i) => (e.plan && free.includes(i) ? { ...e, plan: { ...e.plan, superset: group } } : e));
+  const out: WorkoutSession = {
     ...s,
     exercises: [...joined.slice(0, place), back, ...joined.slice(place)],
-    ...moved,
-    ...(idle && before.rest?.afterExercise === exercise && running ? { rest: { ...running, afterExercise: place } } : {}),
-    ...(idle && before.lastSet?.exercise === exercise ? { lastSet: { ...before.lastSet, exercise: place }, upNext: before.upNext ?? null } : {}),
+    ...remember(s, (p) => (p.exercise >= place ? { ...p, exercise: p.exercise + 1 } : p)),
   };
+  return JSON.stringify(momentOf(s)) === JSON.stringify(left) ? backTo(out, was, nowMs) : out;
 }
 
 // ----- notes ----------------------------------------------------------------
 
-/** The newest note on a lift from an earlier workout. */
+/** The newest note on a lift from an earlier workout. One that was cleared since says nothing. */
 export function lastNote(sessions: readonly WorkoutSession[], ref: LiftExercise, excludeId?: string): string | null {
   const newest = sessions
     .filter((s) => s.kind === 'lift' && s.endedAt !== null && s.id !== excludeId)
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   for (const s of newest) {
-    const note = s.exercises.find((e) => e.note && sameExercise(e, ref))?.note;
-    if (note) return note;
+    const note = s.exercises.find((e) => e.note !== undefined && sameExercise(e, ref))?.note;
+    if (note !== undefined) return note || null;
   }
   return null;
 }

@@ -114,7 +114,7 @@ export interface LiftExercise {
   readonly sets: readonly LiftSet[];
   /** Swapped for another lift after some sets were done: that lift's plan key. Its open sets are gone. */
   readonly swappedFor?: string;
-  /** What the user wrote about this lift today. The newest one shows the next time the lift is done. */
+  /** What the user wrote about this lift today. The newest one shows the next time the lift is done; '' clears it. */
   readonly note?: string;
   /** Skipped today: not offered, not counted, still in the routine. */
   readonly skipped?: boolean;

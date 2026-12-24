@@ -15,6 +15,14 @@ export const restTotal = (rest: RestTimer) => Math.round((Date.parse(rest.endsAt
 
 export const stopRest = (s: WorkoutSession): WorkoutSession => (s.rest ? { ...s, rest: null } : s);
 
+/** A rest that starts now, after this set. */
+export const restFrom = (after: SetRef, sec: number, nowMs: number): RestTimer => ({
+  startedAt: iso(nowMs),
+  endsAt: iso(nowMs + sec * 1000),
+  afterExercise: after.exercise,
+  afterSet: after.set,
+});
+
 /** -15 or +15. Taking away more than is left ends the rest. */
 export function shiftRest(s: WorkoutSession, deltaSec: number, nowMs: number): WorkoutSession {
   if (!s.rest) return s;
@@ -49,7 +57,7 @@ export function finishSet(s: WorkoutSession, at: SetRef, settings: LiftingSettin
   return {
     ...next,
     lastSet: at,
-    rest: sec > 0 ? { startedAt: iso(nowMs), endsAt: iso(nowMs + sec * 1000), afterExercise: at.exercise, afterSet: at.set } : null,
+    rest: sec > 0 ? restFrom(at, sec, nowMs) : null,
   };
 }
 

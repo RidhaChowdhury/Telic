@@ -9,12 +9,13 @@ import {
   doLater,
   finishSession,
   finishSet,
+  formatGoal,
   insteadOf,
   lastNote,
   liftsLeft,
   panelFor,
   planFor,
-  removeLift,
+  removeLift as remove,
   reopenSet,
   restoreLift,
   roundOf,
@@ -22,6 +23,7 @@ import {
   setStats,
   shiftRest,
   shortNames,
+  shownAfterRemoval,
   shownLift,
   skipLift,
   startLift,
@@ -276,6 +278,7 @@ describe('skip', () => {
 });
 
 describe('remove and undo', () => {
+  const removeLift = (x: WorkoutSession, at: number, now = NOW) => remove(x, at, S, now);
   const busy = () => setNote(setEffort(step(steps(four(), 1), true), { exercise: 0, set: 1 }, 2), 0, 'Feet back');
 
   it('undo gives back exactly the workout there was', () => {
@@ -299,20 +302,44 @@ describe('remove and undo', () => {
     expect(shownLift(out)).toBe(1);
   });
 
-  it('goes from the lift being done to the one that takes its place', () => {
-    expect(shownLift(removeLift(startLift(four(), 1), 1).session)).toBe(1);
-    expect(names(removeLift(startLift(four(), 1), 1).session)).toBe('acd');
-    expect(shownLift(removeLift(startLift(four(), 3), 3).session)).toBe(0);
+  it('goes from the lift being done to the next one, or the one before if it was last', () => {
+    const middle = removeLift(startLift(four(), 1), 1).session;
+    expect(names(middle)).toBe('acd');
+    expect(shownLift(middle)).toBe(1);
+    expect(shownAfterRemoval(middle, 1)).toBe('c');
+    const last = removeLift(startLift(four(), 3), 3).session;
+    expect(shownLift(last)).toBe(2);
+    expect(shownAfterRemoval(last, 3)).toBe('c');
+    expect(shownAfterRemoval(session([]), 0)).toBeNull();
   });
 
-  it('goes to the superset partner, which becomes a normal lift', () => {
+  it('leaves the superset partner a normal lift', () => {
     for (const at of [1, 2]) {
       const { session: out, removed } = removeLift(startLift(pair(), at), at);
       expect(groups(out)).toEqual([null, null, null]);
-      expect(shownLift(out)).toBe(1);
-      expect(step(out, true).rest).not.toBeNull();
+      expect(finishSet(out, { exercise: 1, set: 0 }, S, NOW).rest).not.toBeNull();
       expect(groups(restoreLift(out, removed!, NOW))).toEqual([null, 'g', 'g', null]);
     }
+  });
+
+  it('starts the rest the partner was waiting for, and undo takes it away again', () => {
+    const s = step(startLift(pair(), 1));
+    expect(currentSet(s)).toEqual({ exercise: 2, set: 0 });
+    const { session: out, removed } = removeLift(s, 2);
+    expect(out.rest).toMatchObject({ afterExercise: 1, afterSet: 0 });
+    expect(restoreLift(out, removed!, NOW)).toEqual(s);
+  });
+
+  it('keeps no copy of the workout', () => {
+    const { removed } = removeLift(busy(), 0);
+    expect(JSON.parse(JSON.stringify(removed))).toEqual(removed);
+    expect(JSON.stringify(removed)).not.toContain('"exercises"');
+  });
+
+  it('a rest changed since is left alone', () => {
+    const { session: out, removed } = removeLift(step(startLift(four(), 2), true), 0);
+    const longer = shiftRest(out, 15, NOW);
+    expect(restoreLift(longer, removed!, NOW).rest!.endsAt).toBe(longer.rest!.endsAt);
   });
 
   it('a rest after a superset round goes on with the partner', () => {
@@ -405,6 +432,20 @@ describe('drop sets and sets to failure', () => {
     expect(two.rest).not.toBeNull();
   });
 
+  it('says what each kind of set asks for', () => {
+    const goal = (x: WorkoutSession) => formatGoal(x.exercises[0]!.sets[0]!, 'lb');
+    expect(goal(s())).toBe('205 × 7, then 160 × max');
+    const one = finishSet(s(), { exercise: 0, set: 0 }, S, NOW);
+    expect(goal(one)).toBe('160 × max');
+    expect(activityFor(one, 'lb').target).toBe('160 × max');
+    expect(goal(finishSet(changeDrop(one, { exercise: 0, set: 0 }, { reps: 9 }), { exercise: 0, set: 0 }, S, NOW))).toBe('205 × 7, then 160 × 9');
+    const max = setLastSet(session([exercise('a', [work(205, 7)])]), 0, 'failure', S, 'lb');
+    expect(goal(max)).toBe('205 × max');
+    // What you got is what is logged.
+    expect(goal(finishSet(max, { exercise: 0, set: 0 }, S, NOW))).toBe('205 × 7');
+    expect(goal(setLastSet(session([exercise('a', [work(null, 7)])]), 0, 'failure', S, 'lb'))).toBe('max reps');
+  });
+
   it('counts the drop as volume only', () => {
     const e = finishSet(finishSet(s(), { exercise: 0, set: 0 }, S, NOW), { exercise: 0, set: 0 }, S, NOW).exercises[0]!;
     const stats = setStats(e.sets);
@@ -439,7 +480,10 @@ describe('rest, notes and lighter days', () => {
     expect(lastNote(log, exercise('a'))).toBe('new');
     expect(lastNote(log, exercise('a'), '2')).toBe('old');
     expect(lastNote(log, exercise('b'))).toBeNull();
-    expect(setNote(setNote(four(), 0, ' hi '), 0, '  ').exercises[0]).not.toHaveProperty('note');
+    expect(setNote(four(), 0, ' hi ').exercises[0]!.note).toBe('hi');
+    // Cleared: the old one does not come back.
+    expect(lastNote([...log, past('4', '2026-12-20', '')], exercise('a'))).toBe('new');
+    expect(lastNote([...log, { ...setNote(past('4', '2026-12-20'), 0, '  ') }], exercise('a'))).toBeNull();
   });
 
   it('a lighter day has one set less, never none, and does not count for next time', () => {

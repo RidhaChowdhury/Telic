@@ -198,12 +198,11 @@ export function changeRest(s: WorkoutSession, exercise: number, sec: number): Wo
   return withExercise(s, exercise, (e) => ({ ...e, plan: { ...e.plan!, restSec } }));
 }
 
-/** What the user wrote about a lift today. Blank text removes it. */
+/** What the user wrote about a lift. It shows every time the lift is done, until a newer one; blank clears it from now on. */
 export function setNote(s: WorkoutSession, exercise: number, text: string): WorkoutSession {
   const e = s.exercises[exercise];
-  if (!e || (e.note ?? '') === text.trim()) return s;
-  const { note: _note, ...rest } = e;
-  return withExercise(s, exercise, () => (text.trim() ? { ...rest, note: text.trim() } : rest));
+  if (!e || e.note === text.trim()) return s;
+  return withExercise(s, exercise, () => ({ ...e, note: text.trim() }));
 }
 
 /** Changes reps. Empty sets after a work set take the same reps (a lift done for the first time). */

@@ -1,5 +1,5 @@
 import type { WeightUnit, WorkoutSession } from '../log';
-import { formatSet, setLabel } from './format';
+import { formatGoal, setLabel } from './format';
 import { currentSet } from './rest';
 
 /** What the Lock Screen and Dynamic Island show. Plain data, so it can cross into the widget. */
@@ -33,5 +33,5 @@ export function activityFor(session: WorkoutSession, unit: WeightUnit): WorkoutA
     return { ...base, exercise: last?.name ?? '', setLabel: 'All sets done', target: '' };
   }
   const set = exercise.sets[at.set];
-  return { ...base, exercise: exercise.name, setLabel: setLabel(exercise, at.set), target: set ? formatSet(set, unit) : '' };
+  return { ...base, exercise: exercise.name, setLabel: setLabel(exercise, at.set), target: set ? formatGoal(set, unit) : '' };
 }

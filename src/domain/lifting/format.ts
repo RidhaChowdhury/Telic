@@ -12,6 +12,19 @@ export function formatSet(s: { weightKg: number | null; reps: number | null }, u
   return s.weightKg === null || s.weightKg === 0 ? `${s.reps} reps` : `${formatWeight(s.weightKg, unit)} × ${s.reps}`;
 }
 
+/**
+ * What one set asks for, or what was done: "225 × 8", "205 × max" to failure,
+ * "205 × 7, then 160 × max" for a drop set. In the middle of a drop set, its second part.
+ */
+export function formatGoal(s: LiftSet, unit: WeightUnit): string {
+  const most = (x: { weightKg: number | null; reps: number | null }) =>
+    x.weightKg === null || x.weightKg === 0 ? 'max reps' : `${formatWeight(x.weightKg, unit)} × max`;
+  if (s.style === 'failure' && !s.done) return most(s);
+  if (!s.drop) return formatSet(s, unit);
+  if (s.dropping) return most(s.drop);
+  return `${formatSet(s, unit)}, then ${s.done ? formatSet(s.drop, unit) : most(s.drop)}`;
+}
+
 /** "225 × 8, 8, 8, 7", grouping neighbours at the same weight: "225 × 8, 8 · 205 × 10". */
 export function formatSets(sets: readonly LiftSet[], unit: WeightUnit): string {
   const groups: { kg: number | null; reps: number[] }[] = [];
