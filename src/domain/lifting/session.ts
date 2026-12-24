@@ -85,6 +85,20 @@ export function buildExercises({ plans, sessions, unit, settings, block = null, 
   });
 }
 
+/** Whether anything was lifted on a set: done, half way through a drop set, or done before it was opened again. */
+export const wasLifted = (s: LiftSet): boolean => s.done || ((!!s.dropping || !!s.reopened) && s.reps !== null);
+
+/**
+ * A set as it is saved when nothing more will be done on it. What was lifted is
+ * a done set, without a drop that was not. A drop set cut short keeps its
+ * style, so it does not look like a change to the routine.
+ */
+export function keepLifted(s: LiftSet): LiftSet {
+  if (s.done || !wasLifted(s)) return s;
+  const { dropping: _dropping, reopened, drop, ...set } = s;
+  return { ...set, ...(reopened === 'drop' && drop && drop.reps !== null ? { drop } : {}), done: true };
+}
+
 /** A drop goes to this share of the set's weight, rounded down to what you can load. */
 const DROP_SHARE = 0.8;
 
@@ -103,7 +117,9 @@ export function withLastSet(
   const at = sets.length - 1;
   return sets.map((s, i) => {
     if (i !== at || s.done || s.kind === 'warmup') return s;
-    const { style: _style, drop: _drop, dropping: _dropping, ...plain } = s;
+    const { style: _style, drop: _drop, dropping, reopened, ...bare } = s;
+    // The set itself was lifted already. The new second part was not.
+    const plain: LiftSet = dropping || reopened ? { ...bare, reopened: 'set' } : bare;
     if (!style) return plain;
     return style === 'drop' ? { ...plain, style, drop: { weightKg: dropKg(s.weightKg, plan, settings, unit), reps: s.reps } } : { ...plain, style };
   });
@@ -130,7 +146,7 @@ export function editSet(e: LiftExercise, index: number, patch: Partial<LiftSet>,
   const changed = sets[index]!;
   if (changed.kind !== 'warmup') {
     sets = sets.map((s, i) =>
-      i > index && !s.done && s.kind !== 'warmup'
+      i > index && !wasLifted(s) && s.kind !== 'warmup'
         ? { ...s, weightKg: s.weightKg ?? changed.weightKg, reps: s.reps ?? changed.reps }
         : s,
     );

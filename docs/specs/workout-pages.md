@@ -125,6 +125,12 @@ New, not in today's app: drop sets, sets to failure, notes on a lift, skip, "com
 ## Rules chosen here
 
 - A drop's second part counts toward volume. It never counts toward records or next time's weight.
+- What was lifted is never lost. Finishing, swapping or skipping half way through a drop set saves its first part as a
+  done set, and the second part is dropped. A finished set that was opened again and left open is saved as done with the
+  values it has now. The count of sets left still includes both, because the panel is waiting for them. To take a logged
+  last set out, open it again and lower Sets in More.
+- Opening a set of a skipped lift brings the lift back.
+- Removing half of a superset starts a rest only if the other half was still waiting for it.
 - Remove takes only the lift you hold, even in a superset. Sorting takes the whole superset.
 - Undo shows for 8 seconds, as in the design, and longer while VoiceOver is on. Several removals undo one by one, newest
   first. It does not survive closing the app. A removed lift is a small record of its own (`RemovedLift`), so a workout

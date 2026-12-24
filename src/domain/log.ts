@@ -101,6 +101,8 @@ export interface LiftSet {
   readonly drop?: { readonly weightKg: number | null; readonly reps: number | null };
   /** The first part of a drop set is done and the second is under way. */
   readonly dropping?: boolean;
+  /** It was finished and then opened again to change it: which parts had been lifted. Gone once it is done again. */
+  readonly reopened?: 'set' | 'drop';
 }
 
 export type SetStyle = 'drop' | 'failure';

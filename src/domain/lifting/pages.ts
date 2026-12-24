@@ -2,7 +2,7 @@ import type { LiftExercise, WorkoutSession } from '../log';
 import { remember, removeExercise, units } from './edit';
 import { workSets } from './progression';
 import { currentSet, restFrom, stopRest } from './rest';
-import { firstOpen, linkedWith, nextSet, restAfter, sameExercise, type SetRef } from './session';
+import { firstOpen, keepLifted, linkedWith, nextSet, restAfter, sameExercise, wasLifted, type SetRef } from './session';
 import type { LiftingSettings } from './types';
 
 /**
@@ -103,6 +103,9 @@ export function setsDone(s: WorkoutSession): { done: number; total: number } {
   return { done, total };
 }
 
+/** Work sets that finishing now would save: the done ones, and one that is half way or open again. */
+export const setsKept = (s: WorkoutSession): number => s.exercises.reduce((n, e) => n + workSets(e.sets).filter(wasLifted).length, 0);
+
 /** Lifts with work left, for "Finish early?". */
 export function liftsLeft(s: WorkoutSession): { exercise: number; left: number }[] {
   return s.exercises.flatMap((e, exercise) => {
@@ -145,10 +148,10 @@ export function doLater(s: WorkoutSession, exercise: number): WorkoutSession {
   return choose(change(cleared, own, (e) => ({ ...e, later: true })), instead);
 }
 
-/** Skips a lift today and moves on. Its sets stay in the workout, undone. */
+/** Skips a lift today and moves on. What was lifted is done; its other sets stay in the workout, undone. */
 export function skipLift(s: WorkoutSession, exercise: number): WorkoutSession {
   if (!s.exercises[exercise]) return s;
-  const out = change(s, [exercise], ({ later: _later, ...e }) => ({ ...e, skipped: true }));
+  const out = change(s, [exercise], ({ later: _later, ...e }) => ({ ...e, sets: e.sets.map(keepLifted), skipped: true }));
   const next = nextSet(out.exercises, { exercise, set: 0 });
   return next ? choose(out, next.exercise) : { ...choose(out, exercise), upNext: null };
 }
@@ -228,7 +231,13 @@ export function removeLift(
   if (!lift) return { session: s, removed: null };
   const wasCurrent = shownLift(s) === exercise;
   const mates = linkedWith(s.exercises, exercise).filter((k) => k !== exercise);
-  const midRound = !s.rest && s.lastSet && mates.includes(s.lastSet.exercise) && s.exercises[s.lastSet.exercise]!.sets[s.lastSet.set]?.done;
+  // Its partner did its set and had no rest yet. After a whole round the rest has been, even if it is over by now.
+  const midRound =
+    !s.rest &&
+    s.lastSet &&
+    mates.includes(s.lastSet.exercise) &&
+    s.exercises[s.lastSet.exercise]!.sets[s.lastSet.set]?.done &&
+    restAfter(s.exercises, s.lastSet, settings) === 0;
 
   let session = removeExercise(handOverRest(s, exercise), exercise);
   if (midRound && session.lastSet) {

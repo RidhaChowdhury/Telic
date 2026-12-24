@@ -1,6 +1,6 @@
 import type { LiftSet, RestTimer, WorkoutSession } from '../log';
 import { afterSession } from './programs';
-import { firstOpen, nextSet, restAfter, type SetRef } from './session';
+import { firstOpen, keepLifted, nextSet, restAfter, type SetRef } from './session';
 import type { LiftingSettings, Program, Routine } from './types';
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -42,8 +42,8 @@ const withSet = (s: WorkoutSession, at: SetRef, patch: Partial<LiftSet>): Workou
 export function finishSet(s: WorkoutSession, at: SetRef, settings: LiftingSettings, nowMs: number): WorkoutSession {
   const set = s.exercises[at.exercise]?.sets[at.set];
   if (!set) return s;
-  if (set.style === 'drop' && !set.dropping) return { ...withSet(s, at, { dropping: true }), rest: null, lastSet: at, upNext: null };
-  const { dropping: _dropping, ...finished } = { ...set, done: true };
+  if (set.style === 'drop' && set.drop && !set.dropping) return { ...withSet(s, at, { dropping: true }), rest: null, lastSet: at, upNext: null };
+  const { dropping: _dropping, reopened: _reopened, ...finished } = { ...set, done: true };
   const next: WorkoutSession = {
     ...s,
     exercises: s.exercises.map((e, i) => {
@@ -61,8 +61,34 @@ export function finishSet(s: WorkoutSession, at: SetRef, settings: LiftingSettin
   };
 }
 
-/** Tapping a finished set opens it again and makes it the current one. The rest stops. */
-export const reopenSet = (s: WorkoutSession, at: SetRef): WorkoutSession => ({ ...stopRest(withSet(s, at, { done: false })), lastSet: at, upNext: null });
+/**
+ * Done was tapped while the panel showed this part of a set: the second part of
+ * a drop set, or the set itself. Null when it has no reps yet. A second quick
+ * tap meant for the first part never logs the drop.
+ */
+export function tapDone(s: WorkoutSession, at: SetRef, part: 'set' | 'drop', settings: LiftingSettings, nowMs: number): WorkoutSession | null {
+  const set = s.exercises[at.exercise]?.sets[at.set];
+  if (!set || set.done || part !== (set.dropping && set.drop ? 'drop' : 'set')) return s;
+  if ((part === 'drop' ? set.drop! : set).reps === null) return null;
+  return finishSet(s, at, settings, nowMs);
+}
+
+/**
+ * Tapping a finished set opens it again and makes it the current one. The rest
+ * stops. A skipped lift is wanted after all. The set remembers that it was
+ * lifted, so leaving it open does not lose it.
+ */
+export function reopenSet(s: WorkoutSession, at: SetRef): WorkoutSession {
+  const set = s.exercises[at.exercise]?.sets[at.set];
+  if (!set) return s;
+  const open = stopRest(withSet(s, at, { done: false, reopened: set.drop ? 'drop' : 'set' }));
+  const exercises = open.exercises.map((e, i) => {
+    if (i !== at.exercise) return e;
+    const { skipped: _skipped, ...wanted } = e;
+    return wanted;
+  });
+  return { ...open, exercises, lastSet: at, upNext: null };
+}
 
 /**
  * The set to do now, for every part of the app: one just opened again, a lift the user chose to do next,
@@ -84,7 +110,7 @@ function lastDone(s: WorkoutSession): SetRef | null {
   return null;
 }
 
-/** Ends the session and moves its program on. Sets left undone stay, so a cut-short workout never earns a jump. */
+/** Ends the session and moves its program on. Sets left undone stay, so a cut-short workout never earns a jump. A set left half way is saved as far as it was lifted. */
 export function finishSession(
   s: WorkoutSession,
   programs: readonly Program[],
@@ -95,9 +121,10 @@ export function finishSession(
   const program = (from && programs.find((p) => p.id === from.programId)) ?? null;
   // Days move when a routine is deleted while its workout is open, so check the day still is this routine.
   const dayIndex = !program || !from ? -1 : program.days[from.dayIndex ?? -1] === from.routineId ? from.dayIndex! : program.days.indexOf(from.routineId);
-  const trained = s.exercises.some((e) => e.sets.some((x) => x.done && x.kind !== 'warmup'));
+  const exercises = s.exercises.map((e) => ({ ...e, sets: e.sets.map(keepLifted) }));
+  const trained = exercises.some((e) => e.sets.some((x) => x.done && x.kind !== 'warmup'));
   return {
-    session: { ...s, rest: null, upNext: null, endedAt: iso(nowMs) },
+    session: { ...s, exercises, rest: null, upNext: null, endedAt: iso(nowMs) },
     program: program && trained && from && from.dayIndex !== null && dayIndex >= 0 ? afterSession(program, routines, dayIndex, s.day) : null,
   };
 }

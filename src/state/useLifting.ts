@@ -15,6 +15,7 @@ import {
   type Program,
   type Routine,
 } from '@/domain/lifting';
+import { swapLift } from '@/domain/lifting/edit';
 import { normalize } from '@/domain/lifting/routineEdit';
 import type { LiftExercise, WeightUnit, WorkoutSession } from '@/domain/log';
 
@@ -146,18 +147,7 @@ export function useLifting(): Lifting {
         sets: i === 0 && old?.plan ? old.plan.sets : p.sets,
       }));
       const added = buildExercises({ plans, sessions, unit, settings }).map((b) => b.exercise);
-      const exercises =
-        old === undefined
-          ? [...session.exercises, ...added]
-          : session.exercises.flatMap((e) => {
-              // A second swap: the lift that started here now leads to the newest one.
-              if (e !== old) return [old.plan && e.swappedFor === old.plan.key ? { ...e, swappedFor: added[0]?.plan?.key } : e];
-              const kept = e.sets.filter((s) => s.done);
-              return kept.length ? [{ ...e, sets: kept, swappedFor: added[0]?.plan?.key }, ...added] : added;
-            });
-      // Positions move when a lift is swapped after some of its sets were done.
-      const upNext = old ? (added[0]?.plan?.key ?? null) : session.upNext;
-      putSession({ ...session, exercises, upNext, rest: old ? null : session.rest, lastSet: old ? null : session.lastSet });
+      putSession(old && replace !== undefined ? swapLift(session, replace, added) : { ...session, exercises: [...session.exercises, ...added] });
     },
     [session, plansFor, sessions, unit, settings, putSession],
   );

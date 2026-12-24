@@ -1,7 +1,7 @@
 import type { LiftExercise, LiftSet, SetStyle, WeightUnit, WorkoutSession } from '../log';
 import { workSets } from './progression';
 import { moveItem, REST_MAX_SEC, REST_STEP_SEC } from './routineEdit';
-import { dropKg, editSet, setWarmupCount, withLastSet, type SetRef } from './session';
+import { dropKg, editSet, keepLifted, setWarmupCount, wasLifted, withLastSet, type SetRef } from './session';
 import type { LiftingSettings } from './types';
 
 /**
@@ -75,6 +75,25 @@ function tidy(exercises: readonly LiftExercise[]): LiftExercise[] {
   });
 }
 
+/**
+ * Puts another lift in the place of one. What was already lifted on the old one
+ * stays in the workout, and the old one remembers which lift took over. The new
+ * one is next.
+ */
+export function swapLift(s: WorkoutSession, exercise: number, added: readonly LiftExercise[]): WorkoutSession {
+  const old = s.exercises[exercise];
+  if (!old) return s;
+  const key = added[0]?.plan?.key;
+  const exercises = s.exercises.flatMap((e) => {
+    // A second swap: the lift that started here now leads to the newest one.
+    if (e !== old) return [old.plan && e.swappedFor === old.plan.key ? { ...e, swappedFor: key } : e];
+    const kept = e.sets.filter(wasLifted).map(keepLifted);
+    return kept.length ? [{ ...e, sets: kept, swappedFor: key }, ...added] : added;
+  });
+  // Positions move when a lift is swapped after some of its sets were done.
+  return { ...s, exercises, upNext: key ?? null, rest: null, lastSet: null };
+}
+
 export function removeExercise(s: WorkoutSession, exercise: number): WorkoutSession {
   if (!s.exercises[exercise]) return s;
   const out = { ...s, exercises: tidy(s.exercises.filter((_, i) => i !== exercise)) };
@@ -118,7 +137,8 @@ export function linkWithNext(s: WorkoutSession, exercise: number): WorkoutSessio
   const a = s.exercises[exercise];
   const b = s.exercises[exercise + 1];
   if (!a?.plan || !b?.plan) return s;
-  const group = `ss-${a.plan.key}`;
+  // Named after both: a removed lift that comes back must not mistake a newer superset for its own.
+  const group = `ss-${a.plan.key}+${b.plan.key}`;
   const left = [a.plan.superset, b.plan.superset].filter((g) => g !== null);
   const exercises = s.exercises.map((e, i) => {
     if (!e.plan) return e;
@@ -153,7 +173,7 @@ export function unlink(s: WorkoutSession, exercise: number): WorkoutSession {
 
 /**
  * Sets a weight. Later sets that are not done and had the old weight follow,
- * because you rarely change just one. Done sets never change.
+ * because you rarely change just one. What was lifted never changes.
  */
 export function changeWeight(
   s: WorkoutSession,
@@ -168,7 +188,7 @@ export function changeWeight(
   const edited = editSet(e, at.set, { weightKg }, settings, unit);
   const warmup = e.sets[at.set]!.kind === 'warmup';
   const follow = (x: LiftSet, j: number) =>
-    !warmup && old !== null && j > at.set && !x.done && x.kind !== 'warmup' && x.weightKg !== null && Math.abs(x.weightKg - old) < 1e-6;
+    !warmup && old !== null && j > at.set && !wasLifted(x) && x.kind !== 'warmup' && x.weightKg !== null && Math.abs(x.weightKg - old) < 1e-6;
   return withExercise(s, at.exercise, () => ({ ...edited, sets: edited.sets.map((x, j) => redrop(follow(x, j) ? { ...x, weightKg } : x, e.sets[j])) }));
 
   /** A drop follows its set's weight until the drop itself is under way. */

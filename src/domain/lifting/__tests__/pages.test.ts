@@ -20,6 +20,7 @@ import {
   restoreLift,
   roundOf,
   setsDone,
+  setsKept,
   setStats,
   shiftRest,
   shortNames,
@@ -29,10 +30,11 @@ import {
   startLift,
   staysAfterRest,
   stopRest,
+  tapDone,
   type Exercise,
 } from '..';
 import { activityFor } from '../activity';
-import { addSet, canJoinNext, changeDrop, changeRest, changeWeight, joinNext, linkWithNext, moveLift, moveUnit, setEffort, setLastSet, setNote, units, unlink } from '../edit';
+import { addSet, canJoinNext, changeDrop, changeRest, changeWeight, joinNext, linkWithNext, moveLift, moveUnit, setEffort, setLastSet, setNote, swapLift, units, unlink } from '../edit';
 
 const lb = (n: number) => toKg(n, 'lb');
 const lift = (id: string): Exercise => ({ id, name: id, liftType: 'compound', equipment: 'barbell', lowerBody: false, primaryMuscles: [], secondaryMuscles: [] });
@@ -354,6 +356,16 @@ describe('remove and undo', () => {
     }
   });
 
+  it('a round that already had its rest does not get a second one', () => {
+    // Both did set 1 and the rest is over; the partner's turn is next.
+    const over = step(step(startLift(pair(), 1)));
+    expect(removeLift(over, 1).session.rest).toBeNull();
+    expect(removeLift(over, 2).session.rest).toBeNull();
+    expect(removeLift(step(step(step(startLift(trio(), 1)))), 2).session.rest).toBeNull();
+    // Mid round it was still waiting for the lift that went, so the rest starts now.
+    expect(removeLift(step(startLift(pair(), 1)), 2).session.rest).toMatchObject({ afterExercise: 1 });
+  });
+
   it('two of three stay a superset', () => {
     expect(groups(removeLift(trio(), 2).session)).toEqual([null, 'g', 'g', null]);
   });
@@ -404,6 +416,16 @@ describe('remove and undo', () => {
     const back = restoreLift(linkWithNext(out, 1), removed!, NOW);
     expect(back.exercises.find((e) => e.name === 'x')!.plan!.superset).toBeNull();
     expect(units(back.exercises).map((u) => u.length).sort()).toEqual([1, 1, 2]);
+  });
+
+  it('never makes three of a pair whose other half was linked again since', () => {
+    // x and y were linked here, y went, then x was linked with b.
+    const linked = linkWithNext(session([exercise('a'), exercise('x'), exercise('y'), exercise('b')]), 1);
+    const { session: out, removed } = removeLift(linked, 2);
+    const back = restoreLift(linkWithNext(out, 1), removed!, NOW);
+    expect(units(back.exercises).map((u) => u.map((i) => back.exercises[i]!.name).join(''))).toEqual(['a', 'xb', 'y']);
+    // Untouched, the pair comes back.
+    expect(restoreLift(out, removed!, NOW).exercises).toEqual(linked.exercises);
   });
 
   it('never lands inside a superset', () => {
@@ -460,9 +482,129 @@ describe('drop sets and sets to failure', () => {
     expect(setLastSet(done, 0, 'failure', S, 'lb')).toBe(done);
   });
 
+  it('two quick taps on Done never log the drop', () => {
+    const at = { exercise: 0, set: 0 };
+    const one = tapDone(s(), at, 'set', S, NOW)!;
+    expect(one.exercises[0]!.sets[0]!.dropping).toBe(true);
+    // The second tap was meant for the first part too.
+    expect(tapDone(one, at, 'set', S, NOW)).toBe(one);
+    expect(tapDone(one, at, 'drop', S, NOW)!.exercises[0]!.sets[0]!.done).toBe(true);
+    expect(tapDone(changeDrop(one, at, { reps: null }), at, 'drop', S, NOW)).toBeNull();
+  });
+
   it('comes from the plan when the routine has it', () => {
     const [built] = buildExercises({ plans: [{ ...planFor(lift('a'), 'a', 3), lastSet: 'failure' }], sessions: [], unit: 'lb', settings: S });
     expect(built!.exercise.sets.map((x) => x.style ?? null).filter(Boolean)).toEqual(['failure']);
+  });
+});
+
+describe('what was lifted is never lost', () => {
+  const at = { exercise: 0, set: 1 };
+  /** a: set 1 done, set 2 a drop set. */
+  const drop = () => step(setLastSet(four(), 0, 'drop', S, 'lb'));
+  /** The first part of the drop set is done, the second is under way. */
+  const midDrop = () => finishSet(changeWeight(drop(), at, lb(110), S, 'lb'), at, S, NOW);
+  const ended = (s: WorkoutSession) => finishSession(s, [], [], NOW).session;
+  const own = (s: WorkoutSession) => s.exercises[0]!.sets;
+  /** What the first part of a drop set is saved as: a done set, with no second part. */
+  const firstPart = (s: LiftSet) => {
+    expect(s).toMatchObject({ weightKg: lb(110), reps: 8, done: true });
+    expect(s).not.toHaveProperty('drop');
+    expect(s).not.toHaveProperty('dropping');
+  };
+
+  it('finishing in the middle of a drop set keeps the part that was lifted', () => {
+    const s = ended(midDrop());
+    firstPart(own(s)[1]!);
+    expect(setStats(own(s)).volumeKg).toBeCloseTo(lb(100) * 8 + lb(110) * 8);
+    // A drop set that was not started stays undone.
+    expect(own(ended(drop()))[1]).toMatchObject({ done: false });
+  });
+
+  it('counts it as something to save, and still as a set left to do', () => {
+    const only = finishSet(setLastSet(session([exercise('a', [work()])]), 0, 'drop', S, 'lb'), { exercise: 0, set: 0 }, S, NOW);
+    expect(setsKept(only)).toBe(1);
+    expect(setsDone(only)).toEqual({ done: 0, total: 1 });
+    expect(liftsLeft(only)).toEqual([{ exercise: 0, left: 1 }]);
+    expect(setsKept(four())).toBe(0);
+  });
+
+  it('swapping in the middle of a drop set keeps it', () => {
+    const s = swapLift(midDrop(), 0, [exercise('n')]);
+    expect(names(s)).toBe('anbcd');
+    expect(s.exercises[0]).toMatchObject({ swappedFor: 'n' });
+    expect(own(s)).toHaveLength(2);
+    firstPart(own(s)[1]!);
+    expect(currentSet(s)).toEqual({ exercise: 1, set: 0 });
+    // Open sets go, and a lift with nothing done leaves no trace.
+    expect(own(swapLift(step(four()), 0, [exercise('n')]))).toHaveLength(1);
+    expect(names(swapLift(four(), 0, [exercise('n')]))).toBe('nbcd');
+  });
+
+  it('skipping in the middle of a drop set keeps it', () => {
+    const s = skipLift(midDrop(), 0);
+    firstPart(own(s)[1]!);
+    expect(setsDone(s)).toEqual({ done: 2, total: 8 });
+    expect(currentSet(s)!.exercise).toBe(1);
+  });
+
+  it('a drop set cut short can be opened and done again as one set', () => {
+    const s = finishSet(reopenSet(skipLift(midDrop(), 0), at), at, S, NOW);
+    expect(own(s)[1]).toMatchObject({ done: true });
+    expect(own(s)[1]).not.toHaveProperty('dropping');
+  });
+
+  it('removing it and undoing brings the second part back', () => {
+    const { session: out, removed } = remove(midDrop(), 0, S, NOW);
+    const back = restoreLift(out, removed!, NOW);
+    expect(own(back)[1]).toMatchObject({ dropping: true });
+    expect(currentSet(back)).toEqual(at);
+  });
+
+  it('making it a normal set half way keeps what was lifted', () => {
+    const s = setLastSet(midDrop(), 0, null, S, 'lb');
+    expect(currentSet(s)).toEqual(at);
+    firstPart(own(ended(s))[1]!);
+    // Made a drop set again: that drop was never lifted.
+    firstPart(own(ended(setLastSet(s, 0, 'drop', S, 'lb')))[1]!);
+  });
+
+  it('a new weight on an earlier set does not change the part already lifted', () => {
+    const s = changeWeight(reopenSet(finishSet(drop(), at, S, NOW), { exercise: 0, set: 0 }), { exercise: 0, set: 0 }, lb(90), S, 'lb');
+    expect(own(s).map((x) => x.weightKg)).toEqual([lb(90), lb(100)]);
+  });
+
+  it('a set opened again and left that way is saved with its values', () => {
+    const first = { exercise: 0, set: 0 };
+    const open = changeWeight(reopenSet(step(four()), first), first, lb(105), S, 'lb');
+    expect(own(open)[0]!.done).toBe(false);
+    expect(setsKept(open)).toBe(1);
+    expect(own(ended(open))[0]).toEqual({ ...work(105), done: true });
+    expect(own(ended(open))[1]).toMatchObject({ done: false });
+    // Also after going on with another lift, and on a swap or a skip.
+    expect(own(ended(startLift(open, 2)))[0]).toMatchObject({ done: true });
+    expect(own(swapLift(open, 0, [exercise('n')]))).toEqual([{ ...work(105), done: true }]);
+    expect(own(skipLift(open, 0))[0]).toEqual({ ...work(105), done: true });
+    // Done again leaves nothing behind; without reps there is nothing to save.
+    expect(own(finishSet(open, first, S, NOW))[0]).toEqual({ ...work(105), done: true });
+    expect(own(ended({ ...open, exercises: [exercise('a', [{ ...own(open)[0]!, reps: null }])] }))[0]).toMatchObject({ done: false });
+  });
+
+  it('a finished drop set opened again keeps both parts', () => {
+    const both = finishSet(changeDrop(midDrop(), at, { reps: 9 }), at, S, NOW);
+    const open = reopenSet(both, at);
+    expect(own(ended(open))).toEqual(own(both));
+    // Also when only its first part was done again.
+    expect(own(ended(finishSet(open, at, S, NOW)))).toEqual(own(both));
+  });
+
+  it('opening a set of a skipped lift brings the lift back', () => {
+    const skipped = skipLift(step(four()), 0);
+    const s = reopenSet(skipped, { exercise: 0, set: 0 });
+    expect(s.exercises[0]).not.toHaveProperty('skipped');
+    expect(shownLift(s)).toBe(0);
+    expect(panelFor(s, 0)).toEqual({ kind: 'set', at: { exercise: 0, set: 0 } });
+    expect(setsDone(s)).toEqual({ done: 0, total: 8 });
   });
 });
 
