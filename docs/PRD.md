@@ -154,6 +154,7 @@ Price: **$9.99 a month or $59.99 a year.** Founding offer: **$39.99 for the firs
 ## 7. Out of v1
 
 - **Social.** Deferred until the core app is built. When it comes it is competition-led (challenges, streaks, levels) with opt-in sharing per metric, not a feed.
+- **Buddy sessions (backlog, owner's idea, Dec 24, 2026).** Two people sync up and get joint features, in the style of a Spotify Jam: one starts, the other joins, and both phones share one live session. Not designed yet. Open questions: which features are joint (a shared workout and rest timer is the obvious first one), whether it works apart as well as side by side, and what each person can see of the other. It needs accounts and a live connection the server does not have.
 - AI photo and voice food logging (next, high priority).
 - Coach chat beyond a stub (Pro, next).
 - GPS run tracking, Apple Watch app, writing workouts back to Apple Health.
