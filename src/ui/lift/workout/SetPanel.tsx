@@ -1,13 +1,15 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, type TextInputInstance } from 'react-native';
 
-import { formatGoal, formatPlates, formatRest, inUnit, isBarbell, setLabel, stepperStep, type LiftingSettings, type PanelState, type SetRef } from '@/domain/lifting';
+import { formatGoal, formatPlates, formatRest, formatSet, inUnit, isBarbell, setLabel, stepperStep, type LiftingSettings, type PanelState, type SetRef } from '@/domain/lifting';
 import { toKg, type LiftSet, type WeightUnit, type WorkoutSession } from '@/domain/log';
 import type { Band } from '@/domain/types';
 import { BandBlock, BandPill, Button, Card, Column, Icon, RestIcon, Row, Stepper, Text } from '@/ui/kit';
 import { BAND_LABEL, size, space, type } from '@/ui/theme';
 
 import { EffortPicker } from './EffortPicker';
+import { loggedLine, setName } from './lines';
+import { LoggedLine } from './LoggedLine';
 import { REST_STEP, RestButton, RestProgress } from './RestControls';
 import type { RestClock } from './useRest';
 
@@ -16,6 +18,8 @@ export interface SetPanelActions {
   readonly reps: (at: SetRef, reps: number | null) => void;
   /** Logs the set. The screen first saves a number still being typed, and asks for missing reps. */
   readonly done: () => void;
+  /** Takes the last Done on this set back. */
+  readonly undoDone: (at: SetRef) => void;
   readonly effort: (at: SetRef, rir: number) => void;
   /** Seconds more or less rest. */
   readonly shiftRest: (sec: number) => void;
@@ -91,9 +95,10 @@ export function SetPanel({
         />
       );
     case 'rest': {
-      const { next } = state;
+      const { next, after } = state;
       const here = next?.exercise === shown;
-      const title = !next ? 'End the rest' : here ? `Start ${setWord(session, next)}` : `Go to ${name(next.exercise)}`;
+      const logged = loggedLine(session, after, unit, after.exercise !== shown || state.logged.length > 1);
+      const title = !next ? 'End the rest' : here ? `Start ${setName(session.exercises[next.exercise]!, next.set).toLowerCase()}` : `Go to ${name(next.exercise)}`;
       return (
         <Frame
           band={null}
@@ -106,6 +111,7 @@ export function SetPanel({
             />
           }
         >
+          <LoggedLine text={logged.text} action="Undo" label={logged.undo} onPress={() => actions.undoDone(after)} testID="set-undo" />
           <Row alignItems="center" gap="s" flexWrap="wrap">
             <Pressable
               onPress={actions.openRest}
@@ -174,9 +180,6 @@ export function SetPanel({
       );
   }
 }
-
-/** "set 3", "warm-up 2" */
-const setWord = (s: WorkoutSession, at: SetRef) => setLabel(s.exercises[at.exercise]!, at.set).replace(/ of .*/, '').toLowerCase();
 
 function Head({ title, pill }: { title: string; pill: ReactNode }) {
   return (
@@ -270,8 +273,22 @@ function DoSet({
   const barbell = isBarbell(exercise.plan ?? { equipment: '' });
   const plates = formatPlates(exercise, now.weightKg, settings, unit);
   const note = set.dropping ? 'Drop: go on without rest' : set.style === 'failure' ? 'To failure' : set.style === 'drop' ? 'Drop set' : null;
+  const firstPart = formatSet(set, unit);
+  const spoken = `${setName(exercise, at.set).toLowerCase()} of ${exercise.name}`;
   return (
     <Frame band={band} foot={<Button title="Done" onPress={actions.done} testID="set-done" />}>
+      {/* Above the rest, so Done stays where it was. */}
+      {set.dropping ? (
+        <LoggedLine
+          text={`${firstPart} logged`}
+          action="Undo"
+          label={`Undo the first part of ${spoken}, ${firstPart}. It goes back to not done`}
+          onPress={() => actions.undoDone(at)}
+          testID="set-undo"
+        />
+      ) : set.reopened ? (
+        <LoggedLine text="This set was logged" action="Not done" label={`Not done. Takes ${spoken} out of the log`} onPress={() => actions.undoDone(at)} testID="set-not-done" />
+      ) : null}
       <Head title={[setLabel(exercise, at.set), note].filter(Boolean).join(' · ')} pill={pill} />
       <Text variant="label">Weight, {unit}</Text>
       <Stepper

@@ -1,6 +1,6 @@
-import { toKg, type LiftExercise, type LiftSet } from '@/domain/log';
+import { toKg, type LiftExercise, type LiftSet, type WorkoutSession } from '@/domain/log';
 
-import { lastTime, numbering, repRangeText, setsLeft } from './lines';
+import { lastTime, loggedLine, numbering, repRangeText, setsLeft } from './lines';
 
 const lb = (n: number) => toKg(n, 'lb');
 const set = (w: number | null, reps: number | null, over: Partial<LiftSet> = {}): LiftSet => ({
@@ -26,6 +26,19 @@ describe('small helpers', () => {
   it('numbers warm-ups and work sets apart', () => {
     const e: LiftExercise = { name: 'a', sets: [set(1, 1, { kind: 'warmup' }), set(1, 1, { kind: 'warmup' }), set(1, 1), set(1, 1)] };
     expect(numbering(e).map((x) => `${x.kind}${x.n}`)).toEqual(['warmup1', 'warmup2', 'work1', 'work2']);
+  });
+  it('says which set was logged, and which one Undo takes back', () => {
+    const lifts = [
+      { name: 'Barbell Bench Press', sets: [set(95, 8, { kind: 'warmup', done: true }), set(205, 7, { done: true, style: 'drop', drop: { weightKg: lb(160), reps: 9 } })] },
+      { name: 'Cable Tricep Pushdown', sets: [set(70, 16, { done: true })] },
+    ];
+    const s = { exercises: lifts } as unknown as WorkoutSession;
+    expect(loggedLine(s, { exercise: 0, set: 0 }, 'lb', false).text).toBe('Warm-up 1 logged, 95 × 8');
+    expect(loggedLine(s, { exercise: 0, set: 1 }, 'lb', false).text).toBe('Set 1 logged, 205 × 7, then 160 × 9');
+    expect(loggedLine(s, { exercise: 1, set: 0 }, 'lb', true)).toEqual({
+      text: 'Pushdown: set 1 logged, 70 × 16',
+      undo: 'Undo set 1 of Cable Tricep Pushdown, 70 × 16. It goes back to not done',
+    });
   });
   it('words the sets left', () => {
     expect(setsLeft(1)).toBe('1 set left');

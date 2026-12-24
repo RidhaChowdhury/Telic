@@ -62,6 +62,17 @@ name: WK-2, active workout
 - assertVisible: 'Effort, 2 to spare.*'
 - takeScreenshot: screens/wk2-3-effort-and-rest
 
+# Undo takes a Done tapped by mistake back: no rest, the same set again. Then log it for real.
+- tapOn:
+    id: 'set-undo'
+- assertNotVisible:
+    id: 'rest-bar'
+- assertVisible: 'Set 1 of 4'
+- tapOn:
+    id: 'set-done'
+- assertVisible:
+    id: 'rest-bar'
+
 # Start the next set. Steppers: weight moves by 5 and reps by 1.
 - tapOn:
     id: 'rest-skip'

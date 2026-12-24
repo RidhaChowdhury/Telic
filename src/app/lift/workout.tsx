@@ -29,6 +29,7 @@ import {
   staysAfterRest,
   stopRest,
   tapDone,
+  undoDone,
   workSets,
   type RemovedLift,
 } from '@/domain/lifting';
@@ -275,6 +276,12 @@ function Workout({
         if (!missing) setBrowsed(null);
       });
     },
+    undoDone: (to) =>
+      settle(() => {
+        update((s) => undoDone(s, to));
+        setAsking(null);
+        setBrowsed(null);
+      }),
     effort: (to, rir) => update((s) => setEffort(s, to, rir)),
     shiftRest: (sec) => {
       const now = clockMs();

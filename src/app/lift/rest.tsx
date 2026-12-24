@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 
-import { currentSet, formatGoal, formatPlates, formatRest, setLabel, shiftRest, stopRest } from '@/domain/lifting';
+import { currentSet, formatGoal, formatPlates, formatRest, setLabel, shiftRest, stopRest, undoDone } from '@/domain/lifting';
 import { useLog } from '@/state/LogContext';
 import { useLifting } from '@/state/useLifting';
 import { Button, Card, Column, Label, Row, Text } from '@/ui/kit';
+import { loggedLine } from '@/ui/lift/workout/lines';
+import { LoggedLine } from '@/ui/lift/workout/LoggedLine';
 import { REST_STEP, RestButton, RestProgress } from '@/ui/lift/workout/RestControls';
 import { useRest } from '@/ui/lift/workout/useRest';
 import { Screen } from '@/ui/components';
@@ -25,7 +27,9 @@ export default function RestScreen() {
   }, [over]);
   if (!session?.rest || !clock) return null;
 
-  const after = session.exercises[session.rest.afterExercise];
+  const done = { exercise: session.rest.afterExercise, set: session.rest.afterSet };
+  const after = session.exercises[done.exercise];
+  const logged = after?.sets[done.set] ? loggedLine(session, done, unit, false) : null;
   const at = currentSet(session);
   const next = at ? session.exercises[at.exercise] : undefined;
   const nextSet = at && next ? next.sets[at.set] : undefined;
@@ -55,6 +59,7 @@ export default function RestScreen() {
         <RestButton wide title="+15" label="Add 15 seconds to the rest" testID="rest-full-plus" onPress={() => update((s) => shiftRest(s, REST_STEP, Date.now()))} />
       </Row>
       <Button title="Skip rest" onPress={() => update(stopRest)} testID="rest-full-skip" />
+      {logged ? <LoggedLine text={logged.text} action="Undo" label={logged.undo} onPress={() => update((s) => undoDone(s, done))} testID="rest-full-undo" /> : null}
       {next && nextSet ? (
         <Card gap="xs">
           <Label>Next</Label>
