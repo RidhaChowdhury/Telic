@@ -106,6 +106,14 @@ name: Slice 1, WK-5 workout summary
           end: '50%,98%'
           duration: 300
       - waitForAnimationToEnd
+# That drag misses when the sheet sits lower than usual: a tap above it closes it too.
+- runFlow:
+    when:
+      visible: 'Save Image|Copy|AirDrop'
+    commands:
+      - tapOn:
+          point: '50%,17%'
+      - waitForAnimationToEnd
 - assertVisible:
     id: 'summary-done'
 
