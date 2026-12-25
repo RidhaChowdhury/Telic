@@ -160,9 +160,8 @@ name: WK-8, lifting settings and About
     timeout: 30000
 - tapOn: 'You, tab.*'
 - scrollUntilVisible:
-    element: 'About\. Version.*'
+    element: 'About\. Version.*' # the last row: it cannot come to the middle
     direction: DOWN
-    centerElement: true
 - tapOn: 'About\. Version.*'
 - assertVisible:
     id: 'about-credit'

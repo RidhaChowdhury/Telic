@@ -9,6 +9,7 @@ import { size, space } from '@/ui/theme';
 import { useReduceMotion } from '@/ui/useReduceMotion';
 
 import { EffortPicker } from './EffortPicker';
+import { scrollFor } from './inView';
 import { lastTime, numbering } from './lines';
 import { PageHead, type HeadAction } from './PageHead';
 import { rowNumber, SetRow, WarmupsFold } from './SetRows';
@@ -98,26 +99,28 @@ export function LiftPage({
 
   // The set to do stays in view, whatever the panel leaves of the page.
   const scroller = useRef<ScrollViewInstance>(null);
-  const view = useRef({ y: 0, height: 0, rows: 0 });
+  const view = useRef({ y: 0, rows: 0, moved: false });
+  const [height, setHeight] = useState(0);
   const places = useRef(new Map<number, { y: number; height: number }>());
   const target = now?.set ?? null;
   useEffect(() => {
     scroller.current?.scrollTo({ y: 0, animated: false });
-    places.current.clear();
+    view.current.y = 0;
+    view.current.moved = false;
   }, [id]);
   useEffect(() => {
-    if (target === null) return;
+    // While a number is typed the page stays put. The keyboard going away gives it its room back.
+    if (target === null || typing) return;
     const t = setTimeout(() => {
       const place = places.current.get(target);
       if (!place) return;
-      const { y, height, rows } = view.current;
+      const { y, rows, moved } = view.current;
       const top = rows + place.y;
-      const bottom = top + place.height;
-      if (bottom > y + height) scroller.current?.scrollTo({ y: bottom - height, animated: !still });
-      else if (top < y) scroller.current?.scrollTo({ y: top, animated: !still });
+      const to = scrollFor({ y, height, top, bottom: top + place.height, moved });
+      if (to !== null) scroller.current?.scrollTo({ y: to, animated: !still });
     }, 60);
     return () => clearTimeout(t);
-  }, [id, target, still]);
+  }, [id, target, height, typing, still]);
 
   const nums = numbering(exercise);
   const warm = exercise.sets.filter((s) => s.kind === 'warmup');
@@ -169,9 +172,10 @@ export function LiftPage({
           onScroll={(e) => {
             view.current.y = e.nativeEvent.contentOffset.y;
           }}
-          onLayout={(e) => {
-            view.current.height = e.nativeEvent.layout.height;
+          onScrollBeginDrag={() => {
+            view.current.moved = true;
           }}
+          onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
           contentContainerStyle={{ paddingHorizontal: space.m, paddingTop: space.xs, paddingBottom: space.s }}
         >
           <PageHead index={index} exercise={exercise} restSec={restSec} partners={partners} note={note} onAction={onHead} />

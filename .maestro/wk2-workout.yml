@@ -238,8 +238,8 @@ name: WK-2, active workout
     direction: DOWN
 - tapOn:
     id: 'menu-remove'
+- takeScreenshot: screens/wk2-5-removed # before the check: Undo is gone after 8 s, so a failure shows too little
 - assertVisible: 'Barbell Bench Press removed'
-- takeScreenshot: screens/wk2-5-removed
 - tapOn:
     id: 'lift-undo'
 - assertVisible: 'Barbell Bench Press\. Open.*'

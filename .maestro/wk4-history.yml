@@ -116,6 +116,8 @@ name: WK-4, exercise history
     visible:
       id: 'exercise-name-0'
     timeout: 10000
+- waitForAnimationToEnd # the search keyboard is still closing
+- takeScreenshot: screens/wk4-name-in-view
 - tapOn:
     id: 'exercise-name-0'
 - extendedWaitUntil:

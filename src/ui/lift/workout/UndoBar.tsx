@@ -23,7 +23,8 @@ export function UndoBar({ name, count, onUndo, onGone }: { name: string; /** Rem
     return () => clearTimeout(id);
   }, [name, count, reader, onGone]);
   return (
-    <View style={{ height: 0, zIndex: 5 }}>
+    // Takes no room, but has a size of its own: iOS did not find Undo inside a view without one.
+    <View pointerEvents="box-none" style={{ height: size.button, marginTop: -size.button, zIndex: 5 }}>
       <Row
         testID="lift-removed"
         position="absolute"

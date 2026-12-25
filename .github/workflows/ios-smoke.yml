@@ -173,7 +173,7 @@ jobs:
     needs: [js, shell]
     if: ${{ !cancelled() && needs.js.result == 'success' && (needs.shell.result == 'success' || needs.shell.result == 'skipped') }}
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90 # up to 15 of them go to waiting for Apple Health
     strategy:
       fail-fast: false # one run shows everything that needs fixing
       matrix:
