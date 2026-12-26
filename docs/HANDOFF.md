@@ -23,8 +23,8 @@ Written December 26, 2026, when work moved from the owner's PC to Claude cloud s
 
 | Branch | What it is |
 |---|---|
-| `workout-pages` | Newest. Google Health plus the Pages workout. Same commits as `slice1/pages-ci` |
-| `google-health` | Slice 1 lifting, the Almanac look, Google Health sign-in. Same as `slice1/ci` before this handoff |
+| `workout-pages` | Newest. `google-health` plus the Pages workout. `slice1/pages-ci` is an older copy |
+| `google-health` | Slice 1 lifting, the Almanac look, Google Health sign-in. `slice1/ci` is an older copy |
 | `v1-slice-0` | Foundations. Base of pull request 2 |
 | `slice1/all` | Pull request 2 (Slice 1: lifting, open). Behind `google-health` |
 | `telic-v1` | Pull request 1 (draft, old) |
