@@ -51,3 +51,6 @@ maestro-debug/
 
 # CI: the JavaScript half of the simulator app
 /js-half/
+
+# Claude Code worktrees
+.claude/worktrees/
