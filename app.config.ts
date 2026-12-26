@@ -11,6 +11,11 @@ const EAS_PROJECT_ID: string | undefined = 'a44ae927-b016-4612-a9fb-815e2acf85fb
 // Lock Screen countdown and the Focus break-through; everything else is the same. See eas.json.
 const NO_NEW_SIGNING = process.env.TELIC_NO_NEW_SIGNING === '1';
 
+// Only for registering with Apple, never for a build. Turns on every Apple capability the plan
+// needs in one sign-in, so later cloud builds need no Apple ID. Builds without a terminal never
+// switch off a capability they do not use. See docs/HANDOFF.md, "Apple setup".
+const APPLE_SETUP = process.env.TELIC_APPLE_SETUP === '1';
+
 const config: ExpoConfig = {
   name: 'Telic',
   slug: 'telic',
@@ -27,7 +32,15 @@ const config: ExpoConfig = {
     // Sign in with Apple (onboarding and You). EAS adds the capability to the App ID on the next build.
     usesAppleSignIn: true,
     // Lets the rest alert break through a Focus. Local notifications only: no push.
-    entitlements: NO_NEW_SIGNING ? {} : { 'com.apple.developer.usernotifications.time-sensitive': true },
+    entitlements: NO_NEW_SIGNING
+      ? {}
+      : {
+          'com.apple.developer.usernotifications.time-sensitive': true,
+          // Planned: coach and crew alerts from the server.
+          ...(APPLE_SETUP && { 'aps-environment': 'development' }),
+        },
+    // Planned: invite links that open the app.
+    ...(APPLE_SETUP && { associatedDomains: ['applinks:telic-api.ridha-pulse.workers.dev'] }),
     infoPlist: {
       // No encryption beyond HTTPS: skips the export-compliance prompt on every TestFlight upload.
       ITSAppUsesNonExemptEncryption: false,
@@ -81,7 +94,28 @@ const config: ExpoConfig = {
   ],
   experiments: { typedRoutes: true },
   extra: {
-    eas: { projectId: EAS_PROJECT_ID },
+    eas: {
+      projectId: EAS_PROJECT_ID,
+      // Planned: the Apple Watch app. Reserves its ID and shared storage.
+      ...(APPLE_SETUP && {
+        build: {
+          experimental: {
+            ios: {
+              appExtensions: [
+                {
+                  targetName: 'TelicWatch',
+                  bundleIdentifier: `${IOS_BUNDLE_ID}.watchkitapp`,
+                  entitlements: {
+                    'com.apple.developer.healthkit': true,
+                    'com.apple.security.application-groups': [`group.${IOS_BUNDLE_ID}`],
+                  },
+                },
+              ],
+            },
+          },
+        },
+      }),
+    },
   },
 };
 

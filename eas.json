@@ -37,6 +37,18 @@
         "TELIC_NO_NEW_SIGNING": "1"
       }
     },
+    "apple-setup": {
+      "extends": "preview",
+      "env": {
+        "TELIC_APPLE_SETUP": "1"
+      }
+    },
+    "apple-setup-store": {
+      "extends": "production",
+      "env": {
+        "TELIC_APPLE_SETUP": "1"
+      }
+    },
     "e2e-test": {
       "withoutCredentials": true,
       "ios": {

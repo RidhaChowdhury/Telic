@@ -22,6 +22,11 @@ on:
         description: Build for the phone after the walk (Expo's free plan has 15 a month)
         type: boolean
         default: false
+      phone_profile:
+        description: preview has the Lock Screen timer and needs the Apple setup in docs/HANDOFF.md
+        type: choice
+        options: [preview-no-new-signing, preview]
+        default: preview-no-new-signing
 
 permissions:
   contents: read
@@ -357,6 +362,7 @@ jobs:
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EXPO_NO_TELEMETRY: 1
+      PHONE_PROFILE: ${{ inputs.phone_profile || 'preview-no-new-signing' }}
     steps:
       - name: Check for the Expo token
         id: token
@@ -407,7 +413,7 @@ jobs:
 
       - name: Build the iPhone preview on Expo
         if: steps.token.outputs.ready == 'true'
-        run: npx -y eas-cli@latest build --platform ios --profile preview --non-interactive --wait --json > build.json
+        run: npx -y eas-cli@latest build --platform ios --profile "$PHONE_PROFILE" --non-interactive --wait --json > build.json
 
       # An artifact, so every branch can see that this app already has a phone build.
       - name: Mark this app as built
