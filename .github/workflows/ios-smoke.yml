@@ -23,10 +23,10 @@ on:
         type: boolean
         default: false
       phone_profile:
-        description: preview has the Lock Screen timer and needs the Apple setup in docs/HANDOFF.md
+        description: preview is the full app. The other leaves out the Lock Screen timer, if signing ever breaks
         type: choice
-        options: [preview-no-new-signing, preview]
-        default: preview-no-new-signing
+        options: [preview, preview-no-new-signing]
+        default: preview
 
 permissions:
   contents: read
@@ -362,7 +362,7 @@ jobs:
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EXPO_NO_TELEMETRY: 1
-      PHONE_PROFILE: ${{ inputs.phone_profile || 'preview-no-new-signing' }}
+      PHONE_PROFILE: ${{ inputs.phone_profile || 'preview' }}
     steps:
       - name: Check for the Expo token
         id: token

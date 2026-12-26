@@ -39,24 +39,49 @@ Written December 26, 2026, when work moved from the owner's PC to Claude cloud s
 
 ```bash
 gh workflow run ios-smoke.yml -R RidhaChowdhury/Telic --ref <branch> -f phone=false
+# If gh refuses in a cloud session, the same thing over REST:
+gh api -X POST repos/RidhaChowdhury/Telic/actions/workflows/ios-smoke.yml/dispatches -f ref=<branch>
 ```
+
+If neither works there, the owner can start it from GitHub's website: Actions, iOS smoke test, Run workflow.
 
 It takes about 45 minutes. GitHub often has no Mac free: a part shows "cancelled" with no steps. Run `gh run rerun <id> --failed`. Look at every screenshot in the `screens-*` artifacts, not just the green tick.
 
 **Phone build** (uses 1 of Expo's 15 free iOS builds a month; ask first). It runs the walk, then builds only if everything passed:
 
 ```bash
-gh workflow run ios-smoke.yml -R RidhaChowdhury/Telic --ref <branch> -f phone=true -f phone_profile=preview-no-new-signing
+gh workflow run ios-smoke.yml -R RidhaChowdhury/Telic --ref <branch> -f phone=true
 ```
 
 The owner installs it from the build page on expo.dev, on the phone already registered.
 
 | Profile | What it has | Needs |
 |---|---|---|
-| `preview-no-new-signing` | Everything except the Lock Screen countdown, Dynamic Island and rest alerts that break through Focus | Nothing. Works today |
-| `preview` | Everything | The Apple setup below |
+| `preview` (default) | Everything | Nothing: signing is stored on Expo. Not built since the Apple setup, so the first one is the proof |
+| `preview-no-new-signing` | Everything except the Lock Screen countdown, Dynamic Island and rest alerts that break through Focus | Nothing. Fallback: add `-f phone_profile=preview-no-new-signing` |
 
-<!-- apple-setup -->
+### Apple setup
+
+Done by the owner on December 26, 2026, with one sign-in, so that later cloud builds need no Apple ID. Signing is stored on Expo and lasts until December 17, 2027.
+
+| Apple ID registered | Switched on |
+|---|---|
+| `com.telic.ios` | HealthKit with background delivery, Sign in with Apple, time-sensitive alerts, app group, push, invite links (associated domains) |
+| `com.telic.ios.ExpoWidgetsTarget` | App group. Serves the Lock Screen countdown, Dynamic Island, and later Home and Lock Screen widgets |
+| `com.telic.ios.watchkitapp` | HealthKit, app group. Reserved for a Watch app; nothing is built |
+
+- **Using a feature later:** add its entitlement to `app.config.ts` and build. Push, invite links and background HealthKit are registered but the app does not use them yet.
+- **Never run a normal profile through `eas credentials` or an interactive `eas build` with an Apple sign-in.** Expo then switches off every capability that profile does not list. Use `apple-setup` or `apple-setup-store`. Builds from GitHub never do this.
+- **No Apple setup needed:** Bluetooth, camera, location, App Intents and background modes. They are plain app settings.
+- **Still needs the owner's Apple ID:** another extension that uses the app group. More widgets do not.
+
+**Not done yet:** App Store signing (`apple-setup-store`), a push key, and an App Store Connect API key kept on Expo. Phone builds do not need them. TestFlight, server push, and adding a phone or renewing signing from the cloud do.
+
+### Cloud environment
+
+Opening the repo in a cloud session runs `scripts/cloud-setup.sh` (from `.claude/settings.json`): packages, the exercise set and the owner's commit name. It has not run in a real cloud session yet, so read its first lines of output.
+
+Allowed domains to add in the environment's network settings, on top of the default package managers: `expo.dev`, `*.expo.dev`, `telic-api.ridha-pulse.workers.dev`, `*.blob.core.windows.net` (GitHub's screenshot downloads). No tokens are needed.
 
 **Server** (`server/`, Cloudflare Worker `telic-api`): `server-deploy.yml` deploys with the `CLOUDFLARE_API_TOKEN` secret, by hand or on a push to `main` or `v1-slice-*`.
 
