@@ -1,0 +1,19 @@
+# On When were you born?: empties the three boxes and types MONTH, DAY and YEAR.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'onboarding-birth-year'
+- eraseText: 4
+- tapOn:
+    id: 'onboarding-birth-day'
+- eraseText: 2
+- tapOn:
+    id: 'onboarding-birth-month'
+- eraseText: 2
+- inputText: ${MONTH}
+- tapOn:
+    id: 'onboarding-birth-day'
+- inputText: ${DAY}
+- tapOn:
+    id: 'onboarding-birth-year'
+- inputText: ${YEAR}

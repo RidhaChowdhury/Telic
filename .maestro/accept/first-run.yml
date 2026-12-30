@@ -1,0 +1,234 @@
+# The first run on a new phone, from Welcome to Today, for somebody who types what Apple Health does not have.
+# first-run.before.sh empties the app. Continue is `onboarding-continue` on every step, also where it says Looks right or
+# Continue with nothing picked. What Health finds, and each answer of Apple's sheet, is in tests/acceptance/onboarding.
+# It ends on Today as somebody who lifts and climbs, which is what the flows after it on this Mac need.
+appId: com.telic.ios
+name: ONB, the first run
+---
+- runFlow: sub/welcome.yml
+
+# [ONB-001] Welcome has one button, Continue, and no tab bar.
+- assertVisible:
+    id: 'onboarding-continue'
+    text: 'Continue'
+- assertVisible: '(?is).*Nothing leaves this iPhone until you say yes.*'
+- assertNotVisible: '.*, tab, [0-9] of [0-9].*'
+- assertNotVisible:
+    id: 'daily-call'
+- assertNotVisible:
+    id: 'onboarding-back'
+- takeScreenshot: screens/first-run-01-welcome
+
+# When were you born? Continue is off until there is a date.
+- tapOn:
+    id: 'onboarding-continue'
+- extendedWaitUntil:
+    visible: 'When were you born\?'
+    timeout: 10000
+- waitForAnimationToEnd
+- assertVisible:
+    id: 'onboarding-continue'
+    enabled: false
+
+# [ONB-018] February 30 keeps Continue off, and one line says to check the date.
+- runFlow: { file: sub/birth-date.yml, env: { MONTH: '02', DAY: '30', YEAR: '1990' } }
+- extendedWaitUntil:
+    visible: '(?i).*\bcheck\b.*'
+    timeout: 5000
+- assertVisible:
+    id: 'onboarding-continue'
+    enabled: false
+- takeScreenshot: screens/first-run-02-bad-date
+
+# [ONB-015] Apple Health comes only after a date of 18 or over.
+- assertNotVisible: 'Health Access'
+- runFlow: { file: sub/birth-date.yml, env: { MONTH: '05', DAY: '05', YEAR: '1990' } }
+- assertVisible:
+    id: 'onboarding-continue'
+    enabled: true
+- tapOn:
+    id: 'onboarding-continue'
+- extendedWaitUntil:
+    visible: 'Apple Health'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: screens/first-run-03-health
+
+# [ONB-003] Any answer to Apple's sheet moves on. The sheet stays away when this simulator has answered it before.
+- tapOn:
+    id: 'onboarding-continue'
+- extendedWaitUntil:
+    visible: "Health Access|From Apple Health|Telic can.t read Health yet"
+    timeout: 60000
+- runFlow: ../sub/health-sheet.yml
+- extendedWaitUntil:
+    visible: "From Apple Health|Telic can.t read Health yet"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: screens/first-run-04-after-the-sheet
+
+# [ONB-005] A simulator without any Health data: Open Health settings and Type it in are both there.
+- runFlow:
+    when:
+      visible: "Telic can.t read Health yet"
+    commands:
+      - assertVisible: 'Open Health settings'
+      - tapOn: 'Type it in'
+      - extendedWaitUntil:
+          visible: 'About you'
+          timeout: 10000
+      - waitForAnimationToEnd
+      - assertNotVisible: 'When were you born\?'
+      - tapOn:
+          id: 'onboarding-height-ft'
+      - inputText: '5'
+      - tapOn:
+          id: 'onboarding-height-in'
+      - inputText: '10'
+      - tapOn:
+          id: 'onboarding-weight'
+      - inputText: '171'
+      - tapOn:
+          id: 'onboarding-sex-female'
+      - takeScreenshot: screens/first-run-05-about-you
+# A simulator on which an earlier flow left a workout in Health, and no weight.
+- runFlow:
+    when:
+      visible: 'From Apple Health'
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: 'onboarding-weight'
+          commands:
+            - tapOn:
+                id: 'onboarding-weight'
+            - inputText: '171'
+- tapOn:
+    id: 'onboarding-continue'
+
+# [SPORT-005] Nothing is picked: Continue with nothing picked goes on to the goal. A workout that an earlier flow left in
+# Health has put Lifting in the list already, so it is taken off first.
+- extendedWaitUntil:
+    visible: 'What do you do\?'
+    timeout: 15000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: 'sport-order-1'
+    commands:
+      - tapOn:
+          id: 'sport-remove-lift'
+- assertVisible:
+    id: 'onboarding-continue'
+    text: 'Continue with nothing picked'
+    enabled: true
+- takeScreenshot: screens/first-run-06-nothing-picked
+- tapOn:
+    id: 'onboarding-continue'
+- extendedWaitUntil:
+    visible: 'What are you after\?'
+    timeout: 15000
+- waitForAnimationToEnd
+- tapOn:
+    id: 'goal-back'
+- extendedWaitUntil:
+    visible: 'What do you do\?'
+    timeout: 10000
+- waitForAnimationToEnd
+
+# [SPORT-001] Two activities are picked. The first is the main thing, and Continue is on.
+- tapOn:
+    id: 'sport-pick-lift'
+- tapOn:
+    id: 'sport-pick-climb'
+- scrollUntilVisible:
+    element:
+      id: 'sport-order-2'
+    direction: DOWN
+- assertVisible:
+    id: 'sport-order-1'
+    text: '(?is).*Lifting.*Your main thing.*'
+- assertVisible:
+    id: 'sport-order-2'
+    text: '(?is).*Climbing.*'
+- assertNotVisible:
+    id: 'sport-order-2'
+    text: '(?is).*Your main thing.*'
+- assertVisible:
+    id: 'onboarding-continue'
+    text: 'Continue'
+    enabled: true
+- takeScreenshot: screens/first-run-07-sports
+- tapOn:
+    id: 'onboarding-continue'
+- extendedWaitUntil:
+    visible: 'What are you after\?'
+    timeout: 15000
+- waitForAnimationToEnd
+
+# [ONB-010] Closed half way: it opens at the goal, and behind it the two sports are still in their order.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: 'What are you after\?'
+    timeout: 60000
+- waitForAnimationToEnd
+- tapOn:
+    id: 'goal-back'
+- extendedWaitUntil:
+    visible: 'What do you do\?'
+    timeout: 10000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: 'sport-order-2'
+    direction: DOWN
+- assertVisible:
+    id: 'sport-order-1'
+    text: '(?is).*Lifting.*'
+- assertVisible:
+    id: 'sport-order-2'
+    text: '(?is).*Climbing.*'
+- tapOn:
+    id: 'onboarding-continue'
+- extendedWaitUntil:
+    visible: 'What are you after\?'
+    timeout: 15000
+- waitForAnimationToEnd
+
+# The goal, with the usual settings.
+- runFlow: { file: sub/goal-usual.yml, env: { DIRECTION: 'maintain' } }
+- runFlow: sub/goal-tap.yml
+- tapOn:
+    id: 'goal-done'
+
+# [ONB-011] One question asks for crash reports. After it Today opens on its first day.
+- extendedWaitUntil:
+    visible: '(?is).*crash reports.*'
+    timeout: 15000
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: 'daily-call'
+- takeScreenshot: screens/first-run-08-crash-reports
+- tapOn:
+    id: 'onboarding-crash-no'
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- waitForAnimationToEnd
+- assertVisible: '.*, tab, [0-9] of [0-9].*'
+- takeScreenshot: screens/first-run-09-today
+
+# [ONB-011] Neither the question nor setup comes back.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 60000
+- assertNotVisible: '(?is).*crash reports.*'
+- assertNotVisible:
+    id: 'onboarding-continue'

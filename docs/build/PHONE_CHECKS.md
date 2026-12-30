@@ -24,3 +24,16 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## The first run
+
+Delete Telic, install it again and open it. Use a phone without your own logs, or back up first.
+
+- [ONB-002] Look at Welcome in light, in dark, and in the largest text (Settings, Accessibility, Display & Text Size, Larger Text, with Larger Accessibility Sizes on). It looks like the drawing, the line about your data under Continue can be read to its last word, and it does not say that anything is uploaded before you say yes.
+- [ONB-014] On a phone of somebody under 18, in a place where the law asks apps to check the age, such as Texas with an Apple Account made after June 4, 2026: tap Continue on Welcome and share the age range. The screen for people under 18 comes up, and the birth date was never asked. Do it again and tap Don't Share: Telic asks for the birth date.
+- [ONB-015] The part a script cannot hear. Turn on App Privacy Report (Settings, Privacy & Security) before the first open, stop at When were you born?, and wait a minute. Telic has no network activity in the report, and no question from iOS came up.
+- [SPORT-004] Pick three activities. Drag the third by its handle to the top: it says Your main thing. Then turn on VoiceOver, go to the third, swipe up or down until it offers to move it up, and double tap until it is the first. Close Telic, open it and go back to this step: the order is the same.
+
+The flow `first-run-under` proves the next one for a swipe and a link. This is the part it cannot do.
+
+- [ONB-017] The part with a notification. On a phone where Telic had sent one that is still in Notification Center: delete everything in Telic, start setup again, type a birth date under 18, and tap the old notification. The screen for people under 18 stays.

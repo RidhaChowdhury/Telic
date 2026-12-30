@@ -1,0 +1,9 @@
+# The first open of a new app, up to When were you born?
+appId: com.telic.ios
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-continue'
+    timeout: 60000
+- waitForAnimationToEnd

@@ -1,0 +1,64 @@
+# Somebody under 18 on a new phone. first-run-under.before.sh empties the app, and first-run-under.after.sh looks at what is
+# left on the phone and in its logs. The birth year is 17 years ago, so on November 27 the person is 16 or 17 at any date.
+appId: com.telic.ios
+name: ONB-013, somebody under 18
+---
+- runFlow: sub/welcome.yml
+- tapOn:
+    id: 'onboarding-continue'
+- extendedWaitUntil:
+    visible: 'When were you born\?'
+    timeout: 10000
+- waitForAnimationToEnd
+- evalScript: ${output.year = String(new Date().getFullYear() - 17)}
+- runFlow: { file: sub/birth-date.yml, env: { MONTH: '11', DAY: '27', YEAR: '${output.year}' } }
+
+# [ONB-013] The stop screen shows and setup ends: no button, no way back.
+- tapOn:
+    id: 'onboarding-continue'
+- extendedWaitUntil:
+    visible: 'Telic is for people 18 and over'
+    timeout: 10000
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: 'onboarding-continue'
+- assertNotVisible:
+    id: 'onboarding-back'
+- assertNotVisible: 'Health Access'
+- takeScreenshot: screens/first-run-under-1-stopped
+
+# [ONB-017] Swiping back changes nothing.
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 400
+- waitForAnimationToEnd
+- assertVisible: 'Telic is for people 18 and over'
+- assertNotVisible: 'When were you born\?'
+
+# [ONB-017] Nor does a link, to a page of the app or to a step of setup.
+- openLink: telic://goal
+- runFlow: sub/say-open.yml
+- assertVisible: 'Telic is for people 18 and over'
+- assertNotVisible: 'What are you after\?'
+- openLink: telic://onboarding/health
+- runFlow: sub/say-open.yml
+- assertVisible: 'Telic is for people 18 and over'
+- assertNotVisible: 'Open Health settings'
+- takeScreenshot: screens/first-run-under-2-after-links
+
+# [ONB-017] Leaving the app for a moment does not close it, so the screen is still there.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'Telic is for people 18 and over'
+    timeout: 15000
+
+# [ONB-017] Closed and opened again it knows nothing about anybody: Welcome, as on a new phone.
+- stopApp
+- runFlow: sub/welcome.yml
+- assertVisible:
+    id: 'onboarding-continue'
+    text: 'Continue'
+- assertNotVisible: 'Telic is for people 18 and over'

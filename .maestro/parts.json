@@ -1,6 +1,9 @@
 {
   "parts": [
-    { "part": "start", "flows": ["wk1-start", "wk1-program", "wk1-import", "wk7-routines"] },
+    {
+      "part": "start",
+      "flows": ["accept/first-run-under", "accept/first-run", "wk1-start", "wk1-program", "wk1-import", "wk7-routines"]
+    },
     { "part": "workout", "flows": ["wk2-workout", "wk6-rest", "wk2-lockscreen"] },
     {
       "part": "history",
