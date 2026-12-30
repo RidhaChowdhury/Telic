@@ -926,7 +926,7 @@ One row per person: Apple id if signed in, first name, adult or not. **Kept:** u
 
 #### `devices`
 
-Phones and the hash of their token. **Kept:** until the account is deleted or 18 months unused. Signing out keeps the row, because what was sent before release 1 hangs on it, and puts `ended:` and the id in place of the hash. `left:` and `parked:` mark rows no phone can call as either (section 7).
+Phones and the hash of their token. **Kept:** until the account is deleted or 18 months unused. Signing out keeps the row, because what was sent before release 1 hangs on it, and puts `ended:` and its id in place of the hash.
 
 | Column | Type | Rules |
 |---|---|---|
