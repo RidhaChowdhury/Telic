@@ -48,6 +48,9 @@ Worked out from `docs/tasks.json` on December 30: a task starts only when everyt
 - Dec 30, limits: the contract promises at most 60 requests a minute, and `DELETE /v1/entries`. Neither is built. The lead gave both to S2-07.
 - Dec 30, SAFE-007: a clinician reads the emergency words in `src/contracts/safety.ts` before S6-04 uses them. On sentences nobody had tried, the list caught about 6 to 7 of 10 cries for help, so the check on the server has to catch the rest. Holds up turning on the coach.
 
+- Dec 30, S4-03, LIFT-005, for S4-08, not for the owner: a lift that is added or swapped in during a lighter workout is still built as on a full day, so it can come with more weight. `useLifting.ts` belongs to S4-08: pass `hold: isLighter(session)` to `buildExercises` there.
+- Dec 30, S4-03, TODAY-003, for S4-04, not for the owner: until the new Today is built, a low day shows the planned session, and the line beside the score still says "Rest day." That line comes from `src/domain/coach.ts`, which is in no open task. S4-04 can use `theCall` in its place.
+
 ## Questions of the tests written on December 30, afternoon
 
 For the owner. Each has what will be built if no answer comes. Say only where you want it otherwise.
