@@ -30,6 +30,11 @@ import { NOW, stopTheClock, type Answer } from './server';
  */
 const ROBIN = '000101.robin';
 const KIM = '000202.kim';
+const LEE = '000303.lee';
+
+const LOG_METHODS = ['log', 'info', 'warn', 'error', 'debug', 'trace', 'dir'] as const;
+/** What the server wrote in its log during this test. */
+let log: string[];
 
 let db: TestD1;
 let outside: Outside;
@@ -65,6 +70,8 @@ const expectNothingDeleted = async () => {
 
 beforeEach(async () => {
   stopTheClock();
+  log = [];
+  for (const m of LOG_METHODS) jest.spyOn(console, m).mockImplementation((...said: unknown[]) => void log.push(format(...said)));
   outside = pretendOutside();
   db = wholeD1();
   robin = await signedInPhone(db, outside, ROBIN, 'Robin');
@@ -84,8 +91,11 @@ beforeEach(async () => {
 afterEach(() => {
   outside.close();
   jest.useRealTimers();
+  jest.restoreAllMocks();
   // Only Apple and RevenueCat are asked, and only where their documents say.
   expect(outside.strangers).toEqual([]);
+  // docs/GUARDRAILS.md, section 6: nothing personal in logs. In every test here, also when something goes wrong.
+  expect(log.filter((line) => outside.secrets.some((s) => line.includes(s)))).toEqual([]);
 });
 
 describe('somebody signed in, on two phones', () => {
@@ -177,7 +187,7 @@ describe('somebody signed in, on two phones', () => {
 
   it('[DATA-006] a phone the first server signed in to their account goes too', async () => {
     const old = await namelessPhone(db, outside);
-    // Not its nameless person: that row says nothing of anybody.
+    // Its nameless person has the next test.
     const [, ...itsMarks] = marksOf(db, old.person);
     signInAtTheFirstServer(db, old, robin.person);
     const marks = [...marksOf(db, robin.person, ROBIN, 'Robin'), ...itsMarks];
@@ -185,6 +195,17 @@ describe('somebody signed in, on two phones', () => {
     expect(answer.status).toBe(204);
     expect(rowsHolding(db, marks)).toEqual([]);
     expectError(await old.send('GET', '/v1/me'), 401, 'unauthorized');
+  });
+
+  // Afterwards no token is left that could delete it. An empty row in `people` names nobody, so it may stay.
+  it('[DATA-006] what such a phone had sent before it was signed in goes with it', async () => {
+    const old = await namelessPhone(db, outside);
+    await old.send('PUT', '/v1/consents', { consents: [{ kind: 'coach', granted: true, at: NOW, wording: '2026-12-30' }] });
+    addCoachAndPlan(db, old.person, 'Robin');
+    signInAtTheFirstServer(db, old, robin.person);
+    const answer = await robin.deleteAccount(outside.freshCode(ROBIN));
+    expect(answer.status).toBe(204);
+    expect(rowsHolding(db, [old.person, 'Robin']).filter((r) => r.table !== 'people')).toEqual([]);
   });
 
   // Coach, plan and food tables come with later tasks. Deleting may not wait for them.
@@ -236,6 +257,23 @@ describe('everybody else', () => {
     expect((await readBack(passedOn))[DRINK]).toEqual(drink('Kim'));
   });
 
+  it('[DATA-006] somebody whose only phone the first server passed on keeps everything when its new person deletes', async () => {
+    const passedOn = await signedInPhone(db, outside, LEE, 'Lee');
+    await backUpADrink(passedOn, 'Lee');
+    addCoachAndPlan(db, passedOn.person, 'Lee');
+    outside.customers.add(passedOn.person);
+    // The phone itself is Kim's now, and so is the first server's log of it, which cannot be there without the phone.
+    const ofThePhone = ['devices', 'entries'];
+    const leesRows = () => rowsHolding(db, [passedOn.person, LEE, 'Lee']).filter((r) => !ofThePhone.includes(r.table));
+    const before = leesRows();
+    signInAtTheFirstServer(db, passedOn, kim.person);
+    const answer = await kim.deleteAccount(outside.freshCode(KIM));
+    expect(answer.status).toBe(204);
+    expect(leesRows()).toEqual(before);
+    expect(outside.customers).toContain(passedOn.person);
+    expect(outside.ended).not.toContain(LEE);
+  });
+
   // Refused, or deleted without Apple: that is for the owner (docs/build/BLOCKED.md). Either way Kim is left alone.
   it("[DATA-006] an Apple code that is somebody else's does not end Sign in with Apple for them", async () => {
     const before = everythingOf(kim, KIM, 'Kim');
@@ -243,6 +281,14 @@ describe('everybody else', () => {
     expect([204, 400, 502]).toContain(answer.status);
     expect(outside.ended).not.toContain(KIM);
     expect(everythingOf(kim, KIM, 'Kim')).toEqual(before);
+  });
+
+  it("[DATA-006] with somebody else's Apple code nobody is told that all is deleted while it is not", async () => {
+    const marks = marksOf(db, robin.person, ROBIN, 'Robin');
+    const { status } = await robin.deleteAccount(outside.freshCode(KIM));
+    expect([204, 400, 502]).toContain(status);
+    const left = [...rowsHolding(db, marks), ...[...outside.customers].filter((c) => c === robin.person)];
+    expect(status === 204 ? left : []).toEqual([]);
   });
 
   it('[DATA-006] the totals of the day, which name nobody, stay', async () => {
@@ -400,31 +446,5 @@ describe('when Apple or RevenueCat does not answer well', () => {
     const answer = await robin.deleteAccount(code);
     expect(answer.status).toBe(502);
     expect(rowsHolding(db, [code, 'apple-access-', 'apple-refresh-'])).toEqual([]);
-  });
-});
-
-// docs/GUARDRAILS.md, section 6: nothing personal in logs.
-describe('what the server writes in its log', () => {
-  const METHODS = ['log', 'info', 'warn', 'error', 'debug', 'trace', 'dir'] as const;
-  let log: string[];
-
-  beforeEach(() => {
-    log = [];
-    for (const m of METHODS) jest.spyOn(console, m).mockImplementation((...said: unknown[]) => void log.push(format(...said)));
-  });
-  afterEach(() => jest.restoreAllMocks());
-
-  it.each<[string, number, Partial<Record<'appleTokens' | 'appleEnds' | 'purchases', Trouble>>]>([
-    ['all is deleted', 204, {}],
-    ['Apple does not take the code', 502, { appleTokens: 'busy' }],
-    ['Apple takes the code and is then busy', 502, { appleEnds: 'busy' }],
-    ['RevenueCat cannot be reached', 502, { purchases: 'silent' }],
-  ])('[DATA-006] %s: no person, phone, name, Apple ID, code or token is in it', async (_, status, trouble) => {
-    const code = outside.freshCode(ROBIN);
-    const secrets = [...marksOf(db, robin.person, ROBIN, 'Robin'), robin.token, code, 'apple-access-', 'apple-refresh-'];
-    Object.assign(outside.trouble, trouble);
-    const answer = await robin.deleteAccount(code);
-    expect(answer.status).toBe(status);
-    expect(log.filter((line) => secrets.some((s) => line.includes(s)))).toEqual([]);
   });
 });

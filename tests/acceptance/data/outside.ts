@@ -28,7 +28,7 @@ const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const dec = (s: string) => JSON.parse(Buffer.from(s, 'base64url').toString()) as Record<string, unknown>;
 const seconds = () => Math.floor(Date.now() / 1000);
 
-/** What Apple's sheet hands to the app. */
+/** Apple's word for who somebody is. */
 function identityToken(sub: string) {
   const said = `${enc({ alg: 'RS256', kid: 'k' })}.${enc({ iss: APPLE, aud: APP, iat: seconds(), exp: seconds() + 600, sub })}`;
   return `${said}.${sign('RSA-SHA256', Buffer.from(said), appleSigns.privateKey).toString('base64url')}`;
@@ -80,6 +80,14 @@ export function pretendOutside() {
   const askedApple: string[] = [];
   const customers = new Set<string>();
   const strangers: string[] = [];
+  /** What may never be in a log: every person, phone, name, Apple ID, code and token of this test. */
+  const secrets: string[] = ['apple-code-', 'apple-access-', 'apple-refresh-'];
+  /** What Apple's sheet hands to the app. */
+  const signedByApple = (sub: string) => {
+    const token = identityToken(sub);
+    secrets.push(sub, token);
+    return token;
+  };
   let made = 0;
 
   const orTrouble = (kind: Trouble, answer: () => Response) => {
@@ -109,7 +117,7 @@ export function pretendOutside() {
           token_type: 'Bearer',
           expires_in: 3600,
           refresh_token: refresh,
-          id_token: identityToken(sub),
+          id_token: signedByApple(sub),
         });
       });
     return orTrouble(trouble.appleEnds, () => {
@@ -165,12 +173,14 @@ export function pretendOutside() {
     askedApple,
     customers,
     strangers,
-    identityToken,
+    secrets,
+    identityToken: signedByApple,
     /** The one-time code of a person who has just signed in with Apple once more. */
     freshCode(sub: string) {
       made += 1;
       const code = `apple-code-${made}`;
       codes.set(code, sub);
+      secrets.push(sub);
       return code;
     },
     close() {

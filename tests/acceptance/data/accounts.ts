@@ -92,9 +92,11 @@ const personOf = (db: TestD1, token: string) =>
 
 function phoneWith(db: TestD1, outside: Outside, token: string): Phone {
   const send = (method: string, path: string, body?: unknown) => call(db, outside.settings, method, path, body, token);
+  const person = personOf(db, token);
+  outside.secrets.push(token, ...marksOf(db, person));
   return {
     token,
-    person: personOf(db, token),
+    person,
     send,
     deleteAccount: (appleCode) => send('DELETE', '/v1/me', { appleCode }),
   };
@@ -109,6 +111,7 @@ export async function namelessPhone(db: TestD1, outside: Outside): Promise<Phone
 /** A phone whose person signed in with Apple. A second one with the same `sub` joins the same person. */
 export async function signedInPhone(db: TestD1, outside: Outside, sub: string, name: string): Promise<Phone> {
   const { token } = await namelessPhone(db, outside);
+  outside.secrets.push(name);
   const body = { identityToken: outside.identityToken(sub), name };
   const answer = await call(db, outside.settings, 'POST', '/v1/auth/apple', body, token);
   if (answer.status !== 200) throw new Error(`POST /v1/auth/apple answered ${answer.status}: ${JSON.stringify(answer.body)}`);
