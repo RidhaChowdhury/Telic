@@ -446,7 +446,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-01",
       "model": "opus",
       "notes": "Tests go in tests/acceptance/safety and are written first. The server may share only src/contracts with the app (rule B8). Keep the body part ids and the red flag list in src/contracts/safety.ts and read them from src/domain/safety, so the coach on the server uses the same ones. plan.ts takes up to 200 kcal off after a day over, also in pregnancy and past the 1% limit. The two data files hold error texts with a banned word that reach the screen: reword them, change nothing else.",
-      "status": "doing",
+      "status": "done",
       "reads": [
         "docs/GUARDRAILS.md"
       ]

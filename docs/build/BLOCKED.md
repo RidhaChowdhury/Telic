@@ -4,7 +4,6 @@ One line each: date, task, what is needed, what it holds up. Remove a line when 
 
 ## First, in this order
 
-- Dec 30, S2-01, landing: `build/cand-5` holds the calorie, weight and pace limits. Three parts of walk 52743729215 are green, and `start` and `coach` run again since 7:15. When all five are green, check that branch out and run `npm run release:merge -- build/cand-5`. A part that got no Mac is started again alone. Before it lands, push nothing to `build/r1`, not even a document, or the whole walk starts over, and push no `build/*` branch with other server code, or the test server changes under the walk. Holds up S2-02 and every later task.
 - Dec 30, S2-02, DATA-004, a decision about privacy, built and open to change: somebody deletes a drink, turns backup off, turns it on again, and their second phone would bring the drink back. So after a no the server keeps the empty row of what was already deleted, until the account is deleted: its id, its kind, when it was removed and which phone said so. Nothing of what was in it. The id of a morning check shows its date, `check:2026-12-29`. DATA-004 says that what was sent is removed. Agree, and let Privacy and data say so (S2-06)? If not, it is one condition in `TO_FORGET` in `server/src/consents.ts`. Holds up the words of S2-06.
 - Dec 30, S2-02, a yes for one rule file: the new server takes a backup only from somebody who signed in, and Apple's sign-in cannot be finished on a simulator. The test server now has `POST /walk/person`, which makes the calling phone somebody made up. No key, no secret, and the live server does not have it. The walk has to call it: `scripts/ci/say-yes.sh` is a rule file, so the change waits in `docs/build/patches/S2-02-walk.patch`. A walk from `main` or `v1-slice-*` runs against the live server, so its last part, the backup, will fail there: leave that part to walks of `build/*`? Holds up the walk of S2-02, and landing it.
 - Dec 30, S2-02, three documents outside the task: `docs/build/patches/S2-02-docs.patch` has the text for ARCHITECTURE, API_SPEC and ENV_SETUP about both lines above. The lead can apply it. Holds up nothing.
@@ -17,12 +16,11 @@ One line each: date, task, what is needed, what it holds up. Remove a line when 
 
 ## Release 1 tasks that cannot start yet
 
-Worked out from `docs/tasks.json` on December 30: a task starts only when everything under it has been walked and landed. "Lands" is the first line above, "decision" and "test sign-in" the two after it.
+Worked out from `docs/tasks.json` on December 30: a task starts only when everything under it has been walked and landed.
 
-- S2-01: built and reviewed. Waits until it lands.
-- S2-02: built, blocked. Waits for the change to the walk's script.
+- S2-02: built, in review. Its walk waits for the change to the walk's script.
 - S2-07, S3-02 and S8-06: wait for S2-02. The tests of S2-07 and S3-02 are written.
-- S2-03, S2-04, S2-05, S2-06, S2-08, S3-01, S3-03 to S3-06, S4-01 to S4-14, S5-01 to S5-06, S6-01 to S6-07, S7-01 to S7-03 and S8-01 to S8-05: wait for S2-01 and S2-02. The tests of S2-03, S2-05, S2-06, S3-01, S4-01, S5-01, S5-03 and S7-01 are written.
+- S2-03, S2-04, S2-05, S2-06, S2-08, S3-01, S3-03 to S3-06, S4-01 to S4-14, S5-01 to S5-06, S6-01 to S6-07, S7-01 to S7-03 and S8-01 to S8-05: wait for S2-02. The tests of S2-03, S2-05, S2-06, S3-01, S4-01, S5-01, S5-03 and S7-01 are written.
 
 ## Holds up part of a later task
 

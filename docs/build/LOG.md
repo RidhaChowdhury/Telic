@@ -129,3 +129,16 @@ The lead adds a few lines after every round, newest last.
 6. The safety questions of S2-01, and a yes or no to the Phosphor icons.
 
 **Next three tasks:** S2-01 landing, S2-02 with its test sign-in, then S2-03.
+
+## December 30, 2026, 12:50 PM Houston: S2-01 is on `build/r1`
+
+- `start` and `coach` passed when they ran again, so walk 52743729215 is green in all five parts on 4ecb4ad. All 14 checks passed again before it landed. All 108 pictures looked at: nothing cut off or out of place.
+- Fixed on the next branch: the goal screen shows a pace before it knows the year of birth.
+- Not walked on iOS: the calorie target of somebody under 18 or very light. Tests cover them.
+- The owner wants the work to go on until the app is built, without a stop at a set hour. S2-02 goes on with the two answers proposed in BLOCKED.md.
+
+## December 30, 2026, 1:30 PM Houston: S2-02 in review, and a mistake of the lead
+
+- S2-02: things deleted before a no stay deleted, and the test server has a sign-in for walks. Built, and with a new reviewer. Not walked.
+- The lead asked three builders to start S3-01, S4-01 and S5-03 before the tasks they wait for had landed. `tasks.mjs start` refused, as it should. S3-01 and S5-03 stopped and have no code. S4-01 was written anyway, passed its review, and is parked on a local branch, not pushed. It is not joined before its turn. The order of the plan was not changed.
+- Meanwhile only acceptance tests are written ahead: S2-08, S3-03, S3-04, S4-02, S4-03, S4-05, S4-06, S5-04, S6-01.
