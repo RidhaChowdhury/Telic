@@ -18,8 +18,13 @@ import { dice, HEAVY, KG_PER_LB, people, person, PREGNANT, type Person } from '.
  * - The early date is `high` all the way. The late date is `low` all the way, or 73% of the middle of the pace when that is
  *   slower, because people lose 73% of what the simple sum says.
  * - With holds on, a hold of 2 weeks follows every 8 weeks of losing while more than 3 weeks of losing are left. That goes for
- *   the plan and for the late date. The holds of the early date may be 1 or 2 weeks, until the owner has said which.
- * - A pace or landing weight past the limits of `@/domain/safety` is moved to the limit first.
+ *   the plan and for both dates, each by its own weeks of losing. Only on the early date a hold may be 1 or 2 weeks long, the
+ *   same for all of them, until the owner has said which.
+ * - A pace or landing weight past the limits of `@/domain/safety` is moved to the limit first, once, by today's numbers. The
+ *   path does not slow down on the way. Near the landing weight the calorie floor may allow less than the pace asks for. Food
+ *   then stays at the floor (GOAL-003), so for a few small people the dates come too early. The owner is asked about that in
+ *   docs/build/BLOCKED.md.
+ * - At a slow end of 0 the late date would never come. Then there is no path, or one with dates that end.
  */
 type Path = NonNullable<ReturnType<typeof cutPath>>;
 const tenth = (weeks: number) => Math.round(weeks * 10) / 10;
@@ -72,6 +77,7 @@ describe('the two dates', () => {
     ['the landing weight is today’s', { landKg: 90, pace: { low: 0.4, high: 0.6 } }],
     ['the landing weight is above today’s', { landKg: 95, pace: { low: 0.4, high: 0.6 } }],
     ['the pace is zero', { landKg: 85, pace: { low: 0, high: 0 } }],
+    ['only the slow end of the pace is zero', { landKg: 85, pace: { low: 0, high: 0.6 } }],
     ['the landing weight is not a number', { landKg: Number.NaN, pace: { low: 0.4, high: 0.6 } }],
   ])('[GOAL-011] there is never a date in the past or without an end: %s', (_, cut) => {
     const path = cutPath(HEAVY, { ...cut, holds: true });
@@ -112,6 +118,25 @@ describe('the holds', () => {
     const { weeks, holds } = cutOf(losing);
     expect(holds.map(({ from, to }) => [tenth(from), tenth(to)])).toEqual(expected);
     expect(weeks).toBeCloseTo(losing + 2 * expected.length, 1);
+  });
+
+  /** The early date of a cut that takes exactly this many weeks of losing at its fast end, 0.6% a week. */
+  const earlyOf = (losingWeeks: number, holds: boolean) =>
+    cutPath(HEAVY, { landKg: 90 * 0.994 ** losingWeeks, pace: { low: 0.3, high: 0.6 }, holds })!.earlyWeeks;
+
+  it.each([
+    [10.5, 0],
+    [14, 1],
+    [22, 2],
+    [30, 3],
+  ])('[GOAL-010] the early date after %s weeks of losing has %s holds of 1 or 2 weeks in it', (losing, holds) => {
+    const early = earlyOf(losing, true);
+    const off = [losing + holds, losing + 2 * holds].map((weeks) => Math.abs(early - weeks));
+    expect(Math.min(...off)).toBeLessThan(0.05);
+  });
+
+  it.each([14, 22, 30])('[GOAL-010] with holds off the early date is just the %s weeks of losing', (losing) => {
+    expect(earlyOf(losing, false)).toBeCloseTo(losing, 1);
   });
 
   it('[GOAL-010] weight stays level in a hold, and falls before and after it', () => {

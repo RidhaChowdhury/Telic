@@ -9,11 +9,15 @@ import { person, SAMPLE_BODY, type Body } from './people';
 /**
  * What a body uses in a day, and what follows from it:
  *
- *   energyOf(body) -> { restingKcal, burnKcal, leastKcal, proteinG }, or null while anything it needs is not known
+ *   energyOf(body) -> { restingKcal, burnKcal, leastKcal, proteinG }, or null while anything it needs is not known, and
+ *   under 18, because no calorie target is given there
  *
  * Resting energy is Mifflin-St Jeor. Burn is resting energy times the day-to-day activity, before any training. Protein is
  * 1.8 g per kg of today's weight (docs/DECISIONS.md). The least food is the floor of `@/domain/safety`. Numbers may come out
  * exact or rounded, but the least food is never rounded down to under the floor.
+ *
+ * Settings and Today still work out their own numbers in `foodTarget`. The tests at the end ask that these agree with goal
+ * setup: the same burn, and the same protein whatever the goal is.
  */
 const nearest10 = (n: number) => Math.round(n / 10) * 10;
 const body = (over: Partial<Body>): Body => ({ ...SAMPLE_BODY, ...over });
@@ -59,6 +63,42 @@ describe('other people', () => {
   );
 });
 
+describe('under 18', () => {
+  it('[GOAL-008] there are no numbers at 17', () => {
+    expect(energyOf(body({ ageYears: 17 }))).toBeNull();
+  });
+
+  it('[GOAL-008] at 18 there are', () => {
+    expect(nearest10(energyOf(body({ ageYears: 18 }))!.restingKcal)).toBe(1800);
+  });
+});
+
+const NOW = new Date('2026-06-15T12:00:00');
+/** The sample person as Settings and Today know them. */
+const profile = (over: Partial<Profile>): Profile => ({
+  ...DEFAULT_PROFILE,
+  sex: 'male',
+  birthYear: 2003,
+  heightCm: 177.8,
+  weightKg: SAMPLE_BODY.weightKg,
+  goal: 'maintain',
+  activity: 'moderate',
+  ...over,
+});
+
+describe('protein in Settings and on Today', () => {
+  it.each([
+    ['maintain', null],
+    ['lose', 73.9],
+    ['lose', 60],
+    ['gain', 85],
+  ] as const)('[GOAL-002] is what goal setup says, by today’s weight: %s, target %s kg', (goal, targetWeightKg) => {
+    const shown = foodTarget(profile({ goal, targetWeightKg }), 0, NOW)!.proteinG;
+    // Each number may be rounded, the one that is shown to the nearest 5.
+    expect(Math.abs(shown - energyOf(SAMPLE_BODY)!.proteinG)).toBeLessThanOrEqual(3);
+  });
+});
+
 /** The Monday check-in and the coach on the server do not exist yet. Their own tests ask this of them. */
 describe('mostly sitting, some walking and an active job', () => {
   const LEVELS = [
@@ -66,16 +106,6 @@ describe('mostly sitting, some walking and an active job', () => {
     ['moderate', 2580],
     ['high', 2847],
   ] as const;
-  const profile = (activity: Profile['activity']): Profile => ({
-    ...DEFAULT_PROFILE,
-    sex: 'male',
-    birthYear: 2003,
-    heightCm: 177.8,
-    weightKg: SAMPLE_BODY.weightKg,
-    goal: 'maintain',
-    activity,
-  });
-  const NOW = new Date('2026-06-15T12:00:00');
   /** Each number may be rounded to the nearest 10. */
   const near = (kcal: number, expected: number) => {
     expect(kcal).toBeGreaterThanOrEqual(expected - 10);
@@ -87,7 +117,7 @@ describe('mostly sitting, some walking and an active job', () => {
   });
 
   it.each(LEVELS)('[SET-019] Settings and Today hold weight at what goal setup says is burned: %s', (activity) => {
-    near(foodTarget(profile(activity), 0, NOW)!.kcal, energyOf(body({ activity }))!.burnKcal);
+    near(foodTarget(profile({ activity }), 0, NOW)!.kcal, energyOf(body({ activity }))!.burnKcal);
   });
 
   it.each([
@@ -101,7 +131,7 @@ describe('mostly sitting, some walking and an active job', () => {
         history: [],
         results: [],
         sessions: [],
-        profile: profile(activity),
+        profile: profile({ activity }),
         prefs: { onSkippedWorkout: null, onMissedFood: 'let-go', snoozed: {} },
         sleepNeedMin: 480,
         overYesterdayKcal: null,

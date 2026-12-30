@@ -59,6 +59,9 @@ export const PREGNANT = person({
   noLossTargets: true,
 });
 
+/** At or under a body mass index of 18.5, the lowest target of GOAL-006, so there is nothing to lose. */
+export const nothingToLose = (p: Person) => p.weightKg! <= 18.5 * (p.heightCm! / 100) ** 2;
+
 /** Random numbers that are the same on every run, so a failure can be found again. */
 export function dice(seed: number) {
   let state = seed;

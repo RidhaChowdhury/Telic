@@ -1,7 +1,7 @@
 import { cutPace, foodGap } from '@/domain/goal';
 import { limitFoodTarget, limitGoal } from '@/domain/safety';
 
-import { dice, HEAVY, people, person, PREGNANT, SMALL } from './people';
+import { dice, HEAVY, nothingToLose, people, person, PREGNANT, SMALL } from './people';
 
 /**
  * How fast, and how far from what is burned. A person is the shape `@/domain/safety` takes. Every limit comes from there.
@@ -12,6 +12,10 @@ import { dice, HEAVY, people, person, PREGNANT, SMALL } from './people';
  * `pct` is a percent of the energy burned. `kcal` is the size of the gap: under it for a recomp, over it for a maingain, so it
  * is never negative. Both functions give null when there may be none, or when what is burned is not known. The gap may be
  * rounded down to a whole percent, and its kcal to 10, but never past a limit.
+ *
+ * Someone at or under a body mass index of 18.5 has nothing to lose, so they get no pace, whatever limitGoal answers when it is
+ * asked without a landing weight. Whether they may recomp waits for the owner (docs/build/BLOCKED.md). Until then a gap inside
+ * the limits and no gap both pass.
  */
 const fastest = (p: ReturnType<typeof person>) =>
   limitGoal(p, { direction: 'lose', landKg: null, pacePct: 3 }).goal?.pacePct ?? null;
@@ -37,12 +41,23 @@ describe('the pace of a new cut', () => {
   it('[GOAL-005] is never past the limit, and there is none where no cut is possible', () => {
     const wrong = people(10_000, 5).filter((p) => {
       const pace = cutPace(p);
-      const limit = fastest(p);
+      const limit = nothingToLose(p) ? null : fastest(p);
       if (pace === null || limit === null) return pace !== limit;
       const high = Math.min(0.6, limit);
       return !(pace.low >= 0.05 - 1e-6 && pace.low <= pace.high && Math.abs(pace.high - high) < 1e-6);
     });
     expect(wrong.slice(0, 3)).toEqual([]);
+  });
+
+  it.each([
+    ['a woman of 175 cm and 48 kg', person({ sex: 'female', heightCm: 175, weightKg: 48, restingKcal: 1298, burnKcal: 2076 })],
+    ['a man of 205 cm and 75 kg', person({ heightCm: 205, weightKg: 75, restingKcal: 1921, burnKcal: 3074 })],
+    [
+      'a man of 200 cm and 74 kg, who is exactly at 18.5',
+      person({ heightCm: 200, weightKg: 74, restingKcal: 1880, burnKcal: 3008 }),
+    ],
+  ])('[GOAL-006] there is none for someone who has nothing to lose: %s', (_, who) => {
+    expect(cutPace(who)).toBeNull();
   });
 
   it('[GOAL-005] there is none while the weight is not known', () => {
@@ -105,7 +120,8 @@ describe('the food gap of a recomp or a maingain', () => {
       const gap = foodGap(p, direction, asked);
       if (gap === null) {
         const allowed = limitGoal(p, { direction, landKg: null, pacePct: 0 }).goal !== null;
-        if (allowed && Number.isFinite(asked)) wrong.push({ p, asked, gap });
+        const open = direction === 'recomp' && nothingToLose(p);
+        if (allowed && !open && Number.isFinite(asked)) wrong.push({ p, asked, gap });
         continue;
       }
       const { pct, kcal } = gap;
