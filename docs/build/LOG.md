@@ -47,3 +47,14 @@ The lead adds a few lines after every round, newest last.
 - Walk 52698873259 of `build/cand-2` first got no Mac, then stopped at `pod install`: `react-native-purchases` 12.5.2 needs a RevenueCat library that is not on CocoaPods. Version 12 installs only through Swift Package Manager.
 - Now on 11.1.1, as its README says for Expo apps that still use CocoaPods. Its library, 20.16.0, is there. Nothing in the app uses purchases yet.
 - S1-01 is being built before S0-09 and S0-10 have passed their walk, because the owner asked for more speed.
+
+## December 30, 2026, 1:55 AM Houston: water and the backup question (S1-01) written, on `build/cand-3`
+
+- Water by any amount in oz or ml, with one total on Today, Recovery and the + sheet. A screen asks before anything is backed up, and nothing leaves the phone without a yes. Seen in a browser only. The walk comes next.
+- The owner asked for speed, so S1-01 started before S0-10 and S0-09 had passed their walk. `build/cand-3` holds all of them, and one walk proves them together.
+- Two reviews of S1-01 found eight real faults, and the security check four, partly the same. All fixed on `build/cand-3`. The worst: agreeing to back up on a phone with a plan but no logs dropped that plan, and somebody who logged something first never got the old backup back. `src/state/__tests__/twoPhones.test.ts` runs two phones against the real server code.
+- Why the history walk of `build/cand-1` failed: iOS had not saved the Health answers, so Apple's sheet opened again over Today after a relaunch. `.maestro/sub/open.yml` now answers it in the smoke and offline flows. The rerun of that part was stopped, because `build/cand-3` holds the same code and more.
+- Acceptance tests for S2-01, S2-02, S3-01 and S4-01 are written and reviewed, on local branches. Their questions for the owner come into BLOCKED.md with those branches.
+- `build/water-try` is the phone half of S1-01 before its review, only for an early build by the owner. Never merge it. Backup must stay off on it: it has the faults above.
+- Read in the code, not seen on a phone: Done can miss the last edit with a Bluetooth keyboard. It is in S4-08's notes.
+- Packages first compiled for iPhone in run 52702170255, still running.

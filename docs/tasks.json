@@ -421,7 +421,10 @@
         "src/domain/nutrition.ts",
         "src/domain/coach.ts",
         "src/domain/__tests__/**",
-        "src/contracts/safety.ts"
+        "src/contracts/safety.ts",
+        "src/domain/plan.ts",
+        "src/data/googleAuth.ts",
+        "src/data/api.ts"
       ],
       "accept": [
         "SAFE-001",
@@ -437,7 +440,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-01",
       "model": "opus",
-      "notes": "Tests go in tests/acceptance/safety and are written first. The server may share only src/contracts with the app (rule B8). Keep the body part ids and the red flag list in src/contracts/safety.ts and read them from src/domain/safety, so the coach on the server uses the same ones.",
+      "notes": "Tests go in tests/acceptance/safety and are written first. The server may share only src/contracts with the app (rule B8). Keep the body part ids and the red flag list in src/contracts/safety.ts and read them from src/domain/safety, so the coach on the server uses the same ones. plan.ts takes up to 200 kcal off after a day over, also in pregnancy and past the 1% limit. The two data files hold error texts with a banned word that reach the screen: reword them, change nothing else.",
       "status": "todo",
       "reads": [
         "docs/GUARDRAILS.md"
@@ -469,7 +472,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-02",
       "model": "opus",
       "status": "todo",
-      "notes": "Migrations 0001 and 0002 and the consent check came with S1-01, still on the old entries table and with a phone token enough. Move to records, and to signed in, as the contract says."
+      "notes": "Migrations 0001 and 0002 and the consent check came with S1-01, still on the old entries table and with a phone token enough. Move to records, and to signed in, as the contract says. `entries` is the truth until this task: the copy in `records` from migration 0002 is not kept up to date. Copy once more in the migration that switches the reads, and never over a record edited later."
     },
     {
       "id": "S2-03",
@@ -501,7 +504,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-03",
       "model": "opus",
       "status": "todo",
-      "notes": "Water entries, and the consents, are in kv after S1-01: move them too."
+      "notes": "Water entries, and the consents, are in kv after S1-01: move them too. A phone must also apply what it reads: two phone databases end up equal after both sync, also when one is answered `stale` (the phone half of SET-017 and DATA-009)."
     },
     {
       "id": "S2-04",
@@ -758,7 +761,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-04",
       "model": "sonnet",
-      "status": "todo"
+      "status": "todo",
+      "notes": "Also prove the screen half of FOOD-037: over the target, the headline and the bars never use the `recover` colour, light and dark."
     },
     {
       "id": "S3-05",
@@ -940,7 +944,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-04",
       "model": "sonnet",
-      "status": "todo"
+      "status": "todo",
+      "notes": "Also prove the screen half of FOOD-039: on a training day one saved target gives the same numbers on Today, Food, Settings and to the coach."
     },
     {
       "id": "S4-05",
