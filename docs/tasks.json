@@ -371,7 +371,14 @@
         "src/ui/water/**",
         "src/ui/consent/**",
         "server/**",
-        ".maestro/**"
+        ".maestro/**",
+        "src/app/_layout.tsx",
+        "src/app/(tabs)/index.tsx",
+        "src/app/recovery.tsx",
+        "src/ui/settings/**",
+        "src/ui/kit/**",
+        "src/domain/log.ts",
+        "scripts/looks/**"
       ],
       "accept": [
         "WATER-001",
@@ -382,7 +389,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S1-01",
       "model": "opus",
-      "notes": "The lead builds this alone. No lane starts until it has passed a walk.",
+      "notes": "The lead builds this alone. No lane starts until it has passed a walk. Today, Recovery and the + sheet must show the same total, the backup row lives in Account settings, and a new route needs a picture, so those files are in the list. Water is kept in the kv table until S2-03 makes the records table. The server gets migrations 0001 and 0002 and refuses a kind without a yes. S2-02 does the rest of the server.",
       "status": "todo"
     },
     {
@@ -444,7 +451,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-02",
       "model": "opus",
-      "status": "todo"
+      "status": "todo",
+      "notes": "Migrations 0001 and 0002 and the consent check came with S1-01, still on the old entries table and with a phone token enough. Move to records, and to signed in, as the contract says."
     },
     {
       "id": "S2-03",
@@ -475,7 +483,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-03",
       "model": "opus",
-      "status": "todo"
+      "status": "todo",
+      "notes": "Water entries, and the consents, are in kv after S1-01: move them too."
     },
     {
       "id": "S2-04",
