@@ -134,7 +134,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S2-01**  | Safety rules in one place: floors, loss limits, age, pregnancy, red flags and banned words. Remove the injury claim | S1-01 | 10 | opus |
+| **S2-01** done | Safety rules in one place: floors, loss limits, age, pregnancy, red flags and banned words. Remove the injury claim | S1-01 | 10 | opus |
 | **S2-02**  | Server base: migrations, routes from contracts, owner of each row, versions, stale writes refused, consent checked, safety limits | S1-01 | 3 | opus |
 | **S2-03**  | Phone base: migration 2, each set its own record, a changed mark on each record in place of the outbox, upgrade from version 1 | S2-01, S2-02 | 2 | opus |
 | **S2-04**  | One store with selectors. Fix every file on the boundary list and empty it | S2-01, S2-03 |  | opus |
