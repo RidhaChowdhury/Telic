@@ -1,6 +1,7 @@
-import { readSyncId, RECORDS } from '../../../src/contracts/records';
+import { isKind, readSyncId, RECORDS } from '../../../src/contracts/records';
 import { json, refuse } from '../http';
 import type { Routes } from '../router';
+import { deleteKind } from '../services/deletion/kind';
 import { everything, pageSince } from '../services/sync/pull';
 import { push } from '../services/sync/push';
 
@@ -24,4 +25,10 @@ export const getEntries: Handler<'GET /v1/entries'> = async ({ env, who, query }
   if (query.since === undefined && query.limit === undefined) return json(await everything(env.DB, who.person));
   if (!/^\d{1,15}$/.test(since)) return refuse('bad_request', 'Not a cursor', { field: 'since' });
   return json(await pageSince(env.DB, who.person, Number(since), limit));
+};
+
+export const deleteEntries: Handler<'DELETE /v1/entries'> = async ({ env, who, query, now }) => {
+  if (!isKind(query.kind)) return refuse('bad_request', 'Not a kind of record', { field: 'kind' });
+  await deleteKind(env.DB, who, query.kind, now);
+  return new Response(null, { status: 204 });
 };
