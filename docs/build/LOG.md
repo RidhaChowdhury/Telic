@@ -69,7 +69,7 @@ The lead adds a few lines after every round, newest last.
 
 ## December 30, 2026, 2:50 AM Houston: `build/cand-4` replaces `build/cand-3`
 
-- `build/cand-3` (6f14338) was pushed after the owner's go. Walk 52708098915: water with the backup question, and the lifting start, passed on iOS. The other parts were still running when this was written.
+- `build/cand-3` (6f14338) was pushed after the owner's go. Walk 52708098915 passed whole, all five parts, at 3:01 AM.
 - It is not merged, whatever its walk says. A fresh check found two ways to lose a backup: a no given on a phone that never signed in erased the person's whole copy at sign in, and a second phone's yes made the first one send its old log over newer entries. Fixed on `build/cand-4`, with tests that run several phones against the real server code.
 - A second check found that the first repair could itself overwrite newer work after backup was stopped and started on two phones. Repaired too, in both orders. The cases that need an edit time on each record are written in S2-03, with what they cost: old values in the backup, not on the phone that made the newer ones.
 - Also fixed there: deleting the copy asks a second time, a restore no longer puts old values back, an undone drink stays undone.

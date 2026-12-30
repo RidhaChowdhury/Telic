@@ -485,7 +485,8 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S2-01", "S2-02"
+        "S2-01",
+        "S2-02"
       ],
       "reads": [
         "docs/SCHEMA.md"
