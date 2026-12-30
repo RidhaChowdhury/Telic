@@ -121,14 +121,14 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S0-06** done | Move the contracts into src/contracts and the boundary rules into scripts/lint. _with the owner_ | S0-02 |  | opus |
 | **S0-07** done | Make the test server: its own Worker and database, deployed from build/r1. _with the owner_ | S0-06 |  | sonnet |
 | **S0-08** done | npm run looks: pictures of every screen from the web preview, light, dark and large text, with checks for cut-off text, small targets and missing labels. _with the owner_ | S0-06 |  | sonnet |
-| **S0-09**  | Put acceptance ids on the 44 workout checks that already exist, so they count and cannot be lost | S0-05 | 44 | sonnet |
-| **S0-10**  | Add every Release 1 package and permission text in one go, and compile once. _with the owner_ | S0-08, S0-05 |  | opus |
+| **S0-09** done | Put acceptance ids on the 44 workout checks that already exist, so they count and cannot be lost | S0-05 | 44 | sonnet |
+| **S0-10** done | Add every Release 1 package and permission text in one go, and compile once. _with the owner_ | S0-08, S0-05 |  | opus |
 
 ### Step 1. Walking skeleton, alone
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S1-01**  | Water, all the way: + sheet, amount, yes to backup, phone database, sync, test server, tests, walk | S0-03, S0-04, S0-09, S0-10 | 5 | opus |
+| **S1-01** done | Water, all the way: + sheet, amount, yes to backup, phone database, sync, test server, tests, walk | S0-03, S0-04, S0-09, S0-10 | 5 | opus |
 
 ### Step 2. Trust: safety, data and one store
 
@@ -177,7 +177,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S5-01**  | Settings rules: every key once, defaults, search, what changed, later edit wins | S2-04, S2-02 | 5 | fable |
+| **S5-01**  | Settings rules: every key once, defaults, search, what changed, later edit wins | S2-04, S2-02, S2-06 | 5 | fable |
 | **S5-02**  | Settings hub and pages | S5-01, S2-06 | 12 | fable |
 | **S5-03**  | Goal rules: energy, pace, floors, holds | S2-04 | 7 | opus |
 | **S5-04**  | Goal setup | S5-03, S2-05 | 10 | fable |
@@ -200,7 +200,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S7-01**  | Who has paid, on the server. _needs a RevenueCat account_ | S2-02, S3-02 | 4 | opus |
+| **S7-01**  | Who has paid, on the server. _needs a RevenueCat account_ | S2-02, S3-02, S2-03 | 5 | opus |
 | **S7-02**  | Subscribe, restore, and the locks on paid features. _needs the Paid Apps agreement, subscriptions in App Store Connect_ | S7-01, S2-05 | 13 | opus |
 | **S7-03**  | Photo food logging. _needs an Anthropic key in Cloudflare, weighed meals (card 3 in DECISIONS). cut 4_ | S6-03, S7-02, S3-05 | 12 | opus |
 
