@@ -2,6 +2,7 @@ import { coach } from '../coach';
 import { secondCard, usualWorkoutMin } from '../context';
 import { addDays } from '../dates';
 import { buildExercises, DEFAULT_LIFTING, isLighter, lighterMinutes, lighterName, planFor, workSets } from '../lifting';
+import { sessionLoad } from '../load';
 import {
   DEFAULT_PREFS,
   DEFAULT_PROFILE,
@@ -163,6 +164,23 @@ describe('daily plan', () => {
     expect(asks(on('push'), [], { planned: [], choices: [] })).toBe(false);
     const run = { day: y, kind: 'run', endedAt: 'x' } as WorkoutSession;
     expect(asks([], [run], { planned, choices: [] })).toBe(false);
+  });
+
+  it('after a day without training, does what the person chose: moves it, or keeps today moderate', () => {
+    const { days, results } = setup();
+    const on = (onSkippedWorkout: 'push' | 'adjust') =>
+      dailyPlan({
+        today: DAY,
+        history: days.map((d) => ({ ...d, workouts: [] })),
+        results: results.map((r) => ({ ...r, band: r.day === DAY ? 'push' : 'recover' })),
+        sessions: [],
+        profile: lifter,
+        prefs: { ...DEFAULT_PREFS, onSkippedWorkout },
+        sleepNeedMin: 480,
+        now: NOW,
+      });
+    expect(on('push')).toMatchObject({ session: { title: 'Heavy lift' }, note: expect.stringMatching(/moves to today/) });
+    expect(on('adjust')).toMatchObject({ session: { title: 'Moderate lift' }, note: expect.stringMatching(/stays moderate/) });
   });
 
   it('alternates lift and run for a hybrid athlete', () => {
@@ -460,6 +478,33 @@ describe('coach questions', () => {
       }
     }
     expect(strings.flatMap(shamingWords)).toEqual([]);
+  });
+});
+
+describe('the load of a session', () => {
+  const swim = {
+    id: 's',
+    kind: 'sport',
+    title: 'Swim',
+    day: DAY,
+    startedAt: at(DAY, 7).toISOString(),
+    endedAt: at(DAY, 8).toISOString(),
+    exercises: [],
+    run: null,
+    mobility: null,
+    notes: '',
+    sportId: 'swim',
+  } as const;
+
+  it('is minutes times effort, and says when the effort is a guess', () => {
+    const effort = { value: 7, guessed: false };
+    expect(sessionLoad({ ...swim, effort }, null)).toEqual({ load: 420, effort });
+    expect(sessionLoad({ ...swim, sport: { minutes: 45, style: null } }, { effort: 'hard' })).toEqual({
+      load: 360,
+      effort: { value: 8, guessed: true },
+    });
+    expect(sessionLoad({ ...swim, run: { distanceKm: 5, durationSec: 1800 } }, { effort: null })?.load).toBe(150);
+    expect(sessionLoad({ ...swim, endedAt: null }, null)).toBeNull();
   });
 });
 
