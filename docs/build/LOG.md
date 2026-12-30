@@ -11,3 +11,10 @@ The lead adds a few lines after every round, newest last.
 - `npm run looks` found 49 faults in today's app. They are listed in `scripts/looks/known.json` and do not fail the gate: chart bars 7 points wide and faint chart labels (Progress), cut-off names (Food), and at large text a word broken in two (Today) and cut-off words (goal setup, workout). No task fixes them yet. Nothing but review stops that list from growing.
 - S0-02 formatted 112 files in a commit of its own.
 - Out of date: `docs/ARCHITECTURE.md` still says the boundary rules move in S0-06. They have.
+
+## December 30, 2026, icons: Phosphor is the pick, not installed
+
+- The owner asked for a tastefully picked icon library. Lucide, Phosphor, Tabler and Iconoir were drawn side by side with Telic's ideas, font and colours.
+- Pick: Phosphor, regular, filled for the selected tab. It has a runner, swimmer, racket, glove and mountains, and a thinner line that suits Figtree. Free (MIT), no native code.
+- Against it: its weight icon is a pair of justice scales, so that one is drawn by hand. The canvas uses the present line style.
+- It needs a package that is not on the S0-10 list, so it waits for a yes (BLOCKED.md).
