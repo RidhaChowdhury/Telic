@@ -1,0 +1,85 @@
+# SET-005 and SET-015: the goal, seen from Settings. A woman loses weight on 1,800 kcal (sub/settings/cutting.sh), looks at her
+# targets, and turns on Pregnant or breastfeeding. Goal setup and its testIDs are those of the flows goal-*.yml (S5-04).
+appId: com.telic.ios
+name: SET-005 and SET-015, targets open goal setup, and pregnancy ends a loss
+---
+# [SET-005] Given food settings with the targets, when they are tapped, goal setup opens.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/settings/open.yml, env: { PAGE: 'food', TITLE: 'Food' } }
+- scrollUntilVisible:
+    element: '.*\b1,800 kcal\b.*\b140 g protein.*'
+    direction: DOWN
+- takeScreenshot: screens/settings-goal-1-food
+- tapOn:
+    id: 'settings-food-targets'
+- extendedWaitUntil:
+    visible: 'Your goal'
+    timeout: 10000
+- assertNotVisible:
+    id: 'settings-title'
+- takeScreenshot: screens/settings-goal-2-setup
+
+# [SET-015] When Pregnant or breastfeeding is turned on in About you, Food loses nothing any more, without a restart.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/settings/open.yml, env: { PAGE: 'profile', TITLE: 'About you' } }
+- scrollUntilVisible:
+    element:
+      id: 'settings-me-pregnant'
+    direction: DOWN
+    centerElement: true
+- assertVisible:
+    id: 'settings-me-pregnant'
+    checked: false
+- tapOn:
+    id: 'settings-me-pregnant'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-me-pregnant'
+      checked: true
+    timeout: 5000
+- takeScreenshot: screens/settings-goal-3-pregnant
+- runFlow: { file: sub/settings/open.yml, env: { PAGE: 'food', TITLE: 'Food' } }
+- scrollUntilVisible:
+    element:
+      id: 'settings-food-goal'
+    direction: DOWN
+- assertNotVisible: '.*\b1,[0-9]{3} kcal\b.*'
+- assertNotVisible:
+    id: 'settings-food-goal'
+    text: '(?i).*\b(lose|losing|loss|cut)\b.*'
+- takeScreenshot: screens/settings-goal-4-no-loss
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+
+# [SET-015] After a restart no new loss can be set: Pregnant is on in goal setup, and Cut is off.
+- runFlow: ../sub/open.yml
+- openLink: telic://goal
+- runFlow: sub/say-open.yml
+- extendedWaitUntil:
+    visible: 'What are you after\?|Your goal'
+    timeout: 15000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: 'Your goal'
+    commands:
+      - tapOn:
+          id: 'goal-part-direction'
+      - extendedWaitUntil:
+          visible: 'What are you after\?'
+          timeout: 5000
+- assertVisible:
+    id: 'goal-direction-cut'
+    enabled: false
+- tapOn:
+    id: 'goal-direction-cut'
+- scrollUntilVisible:
+    element:
+      id: 'goal-pregnant'
+    direction: DOWN
+- assertVisible:
+    id: 'goal-pregnant'
+    checked: true
+- takeScreenshot: screens/settings-goal-5-cut-is-off

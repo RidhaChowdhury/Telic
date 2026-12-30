@@ -1,0 +1,35 @@
+# Looks at weights in four places: About you, a finished workout, the history of a lift, and a set about to be done.
+# Needs UNIT, OTHER, and the made-up lifter's numbers in that unit: BODY 171.6 lb, SETS 200 lb, VOLUME 11,920 lb, LAST 205 lb.
+# Leaves no workout open.
+appId: com.telic.ios
+---
+- runFlow: ../../../sub/open.yml
+- runFlow: { file: open.yml, env: { PAGE: 'profile', TITLE: 'About you' } }
+- scrollUntilVisible:
+    element: '(.*[^0-9.])?${BODY} ${UNIT}.*'
+    direction: DOWN
+- assertNotVisible: '.*[0-9] ${OTHER}([^A-Za-z].*)?'
+- takeScreenshot: screens/settings-units-${UNIT}-1-about-you
+
+- openLink: telic://lift/summary/walk-14
+- runFlow: ../say-open.yml
+- extendedWaitUntil:
+    visible: '.*Bench Press.*[^0-9.]${SETS} × 8, 8, 7, 6.*'
+    timeout: 15000
+- assertVisible: 'Volume, ${UNIT}, ${VOLUME}'
+- assertNotVisible: '(.*[0-9] |Volume, )${OTHER}([^A-Za-z].*)?'
+- takeScreenshot: screens/settings-units-${UNIT}-2-workout
+
+- openLink: telic://lift/exercise/bench-press
+- runFlow: ../say-open.yml
+- extendedWaitUntil:
+    visible: '(.*[^0-9.])?${LAST} ${UNIT}([^A-Za-z].*)?'
+    timeout: 15000
+- assertNotVisible: '.*[0-9] ${OTHER}([^A-Za-z].*)?'
+- takeScreenshot: screens/settings-units-${UNIT}-3-lift
+
+- runFlow: ../lift-start-upper.yml
+- assertVisible: 'Weight, ${UNIT}'
+- assertNotVisible: '(.*[0-9] |Weight, )${OTHER}([^A-Za-z].*)?'
+- takeScreenshot: screens/settings-units-${UNIT}-4-set
+- runFlow: ../../../sub/discard.yml

@@ -1,0 +1,55 @@
+# SET-007: last night was 6h 02m, against a target of 8h (sub/nights/state.js, the state low). The target goes down to 6h, so the
+# same night is long enough. What changes for the mornings before today is not looked at: that is a question for the owner.
+appId: com.telic.ios
+name: SET-007, a new sleep target
+---
+# Given Recovery holds last night against 8 hours: sleep takes points off.
+- runFlow: { file: sub/nights.yml, env: { STATE: 'low' } }
+- runFlow: sub/recovery-link.yml
+- extendedWaitUntil:
+    visible:
+      id: 'recovery-sleep'
+    timeout: 30000
+- runFlow: sub/read-recovery.yml
+- takeScreenshot: screens/settings-sleep-1-eight-hours
+- assertTrue: ${output.sleep == 362 && output.sleepPoints < 0}
+- evalScript: ${output.oldScore = output.score}
+
+# When the target is set to 6 hours: 8 steps of 15 minutes.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/settings/open.yml, env: { PAGE: 'recovery', TITLE: 'Recovery' } }
+- scrollUntilVisible:
+    element:
+      id: 'settings-sleep-target-minus'
+    direction: DOWN
+    centerElement: true
+- assertVisible:
+    id: 'settings-sleep-target'
+    text: '8h 00m'
+- repeat:
+    times: 8
+    commands:
+      - tapOn:
+          id: 'settings-sleep-target-minus'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-sleep-target'
+      text: '6h 00m'
+    timeout: 5000
+- takeScreenshot: screens/settings-sleep-2-changed
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+
+# [SET-007] Recovery scores the same night against 6 hours: sleep takes nothing off, and today's score is higher.
+- runFlow: ../sub/open.yml
+- runFlow: sub/recovery-link.yml
+- extendedWaitUntil:
+    visible:
+      id: 'recovery-sleep'
+    timeout: 30000
+- runFlow: sub/read-recovery.yml
+- takeScreenshot: screens/settings-sleep-3-six-hours
+- assertTrue: ${output.sleep == 362 && output.sleepPoints >= 0}
+- assertTrue: ${output.score > output.oldScore}

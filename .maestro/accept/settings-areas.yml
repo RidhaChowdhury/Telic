@@ -1,0 +1,108 @@
+# SET-001, SET-002 and SET-008: around Settings, for somebody who lifts and has changed nothing. sub/settings/open.yml names
+# the testIDs. Coach, Your plan and Places you train are not visited: other tasks build them, and until then they are not there.
+# Which areas there are, and their addresses, is proven in tests/acceptance/settings/pages.test.ts.
+appId: com.telic.ios
+name: SET-001, SET-002 and SET-008, around Settings
+---
+# Given You is open.
+- runFlow: ../sub/open.yml
+- tapOn: 'You, tab.*'
+- extendedWaitUntil:
+    notVisible:
+      id: 'daily-call'
+    timeout: 5000
+
+# [SET-001] When Settings is opened, a tap reaches each area, and Back returns to the hub.
+- openLink: telic://settings
+- runFlow: sub/say-open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'settings-title'
+      text: 'Settings'
+    timeout: 15000
+- takeScreenshot: screens/settings-hub
+- runFlow: { file: sub/settings/area.yml, env: { AREA: 'profile', TITLE: 'About you' } }
+- runFlow: { file: sub/settings/area.yml, env: { AREA: 'display', TITLE: 'Units and display' } }
+- runFlow: { file: sub/settings/area.yml, env: { AREA: 'training', TITLE: 'Training' } }
+- runFlow: { file: sub/settings/area.yml, env: { AREA: 'lifting', TITLE: 'Lifting' } }
+- runFlow: { file: sub/settings/area.yml, env: { AREA: 'today', TITLE: 'Today' } }
+- runFlow: { file: sub/settings/area.yml, env: { AREA: 'food', TITLE: 'Food' } }
+- runFlow: { file: sub/settings/area.yml, env: { AREA: 'recovery', TITLE: 'Recovery' } }
+- runFlow: { file: sub/settings/area.yml, env: { AREA: 'notifications', TITLE: 'Notifications' } }
+- runFlow: { file: sub/settings/area.yml, env: { AREA: 'privacy', TITLE: 'Privacy and data' } }
+- runFlow: { file: sub/settings/area.yml, env: { AREA: 'account', TITLE: 'Account' } }
+- runFlow: { file: sub/settings/area.yml, env: { AREA: 'about', TITLE: 'About' } }
+
+# [SET-002] When rest is typed in the search, the rest timer rows show.
+- scrollUntilVisible:
+    element:
+      id: 'settings-search'
+    direction: UP
+- tapOn:
+    id: 'settings-search'
+- inputText: 'rest'
+- scrollUntilVisible:
+    element:
+      id: 'settings-found-lift-rest-big'
+    direction: DOWN
+- takeScreenshot: screens/settings-search-rest
+- scrollUntilVisible:
+    element:
+      id: 'settings-found-lift-rest-two'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'settings-found-lift-rest-iso'
+    direction: DOWN
+
+# [SET-002] Tapping one opens the page at that row, also when the row is behind More. This one is rest after a warm-up.
+- scrollUntilVisible:
+    element:
+      id: 'settings-found-lift-rest-warm'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'settings-found-lift-rest-warm'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-lift-rest-warm'
+      text: '1:00'
+    timeout: 5000
+- takeScreenshot: screens/settings-search-opened
+
+# [SET-001] Back from the hub returns to You, where it was opened.
+- runFlow: ../sub/open.yml
+- tapOn: 'You, tab.*'
+- extendedWaitUntil:
+    notVisible:
+      id: 'daily-call'
+    timeout: 5000
+- openLink: telic://settings
+- runFlow: sub/say-open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'settings-title'
+    timeout: 15000
+- tapOn:
+    id: 'settings-back'
+- extendedWaitUntil:
+    notVisible:
+      id: 'settings-title'
+    timeout: 5000
+- assertVisible: 'You, tab.*'
+- assertNotVisible:
+    id: 'daily-call'
+
+# [SET-001] An area opened from Today by its link opens at the section in the link, and Back returns to Today, not to the hub.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/settings/open.yml, env: { PAGE: 'lifting?at=rest', TITLE: 'Lifting' } }
+- assertVisible:
+    id: 'settings-lift-rest-big'
+- tapOn:
+    id: 'settings-back'
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 5000
+- assertNotVisible:
+    id: 'settings-title'

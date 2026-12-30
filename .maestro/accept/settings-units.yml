@@ -1,0 +1,25 @@
+# SET-004: pounds to kilograms and back, for somebody who weighs 77.84 kg and benched 200 and 205 lb. The same places are read in
+# both units. settings-units.after.sh compares the stored weights. That back in pounds the numbers are the old ones shows that
+# nothing was rounded on the way.
+appId: com.telic.ios
+name: SET-004, pounds and kilograms
+---
+# Given pounds are shown.
+- runFlow:
+    file: sub/settings/see-weights.yml
+    env: { UNIT: 'lb', OTHER: 'kg', BODY: '171.6', SETS: '200', VOLUME: '11,920', LAST: '205' }
+
+# [SET-004] When kilograms are picked, every weight changes.
+- runFlow: { file: sub/settings/unit.yml, env: { UNIT: 'kg' } }
+- runFlow:
+    file: sub/settings/see-weights.yml
+    env: { UNIT: 'kg', OTHER: 'lb', BODY: '77.8', SETS: '90.7[0-9]?', VOLUME: '5,407', LAST: '9(3|2.99)' }
+
+# [SET-004] Back in pounds, a workout has the numbers it was logged with.
+- runFlow: { file: sub/settings/unit.yml, env: { UNIT: 'lb' } }
+- openLink: telic://lift/summary/walk-14
+- runFlow: sub/say-open.yml
+- extendedWaitUntil:
+    visible: '.*Bench Press.*[^0-9.]200 × 8, 8, 7, 6.*'
+    timeout: 15000
+- assertVisible: 'Volume, lb, 11,920'

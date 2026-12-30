@@ -1,0 +1,46 @@
+# SET-013: a setting changed without a connection. settings-offline.before.sh makes the Mac stop answering for the Telic server,
+# because Maestro cannot switch on airplane mode, and settings-offline.after.sh sees the change go up later. A simulator cannot
+# sign in, so signing in is the row that needs signal here. The rows for somebody who is signed in are in
+# tests/acceptance/settings/pages.test.ts, and airplane mode itself is in docs/build/PHONE_CHECKS.md.
+# It may not run on the Mac of the workflow's own offline step: each would switch the server on for the other.
+appId: com.telic.ios
+name: SET-013, settings without a connection
+---
+# [SET-013] When a switch is tapped, it changes at once.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/settings/open.yml, env: { PAGE: 'lifting', TITLE: 'Lifting' } }
+- assertVisible:
+    id: 'settings-lift-effort-ask'
+    checked: true
+- tapOn:
+    id: 'settings-lift-effort-ask'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-lift-effort-ask'
+      checked: false
+    timeout: 2000
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+
+# [SET-013] On Account, signing in is dimmed and says why. The app only learns that there is no signal when it has tried,
+# so this has time for a request to fail.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/settings/open.yml, env: { PAGE: 'account', TITLE: 'Account' } }
+- extendedWaitUntil:
+    visible: '(.*\W)?Needs signal(\W.*)?'
+    timeout: 40000
+- assertVisible:
+    id: 'settings-acct-signin'
+    enabled: false
+- takeScreenshot: screens/settings-offline-1-account
+
+# [SET-013] On Lifting nothing needs signal. The switch is as it was left, and still works.
+- runFlow: { file: sub/settings/open.yml, env: { PAGE: 'lifting', TITLE: 'Lifting' } }
+- assertNotVisible: '(.*\W)?Needs signal(\W.*)?'
+- assertVisible:
+    id: 'settings-lift-effort-ask'
+    checked: false
+    enabled: true
+- takeScreenshot: screens/settings-offline-2-lifting

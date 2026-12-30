@@ -1,0 +1,26 @@
+# Opens Units and display, More of the units, and picks UNIT, lb or kg, for weight. Then waits until it is saved.
+appId: com.telic.ios
+---
+- runFlow: ../../../sub/open.yml
+- runFlow: { file: open.yml, env: { PAGE: 'display', TITLE: 'Units and display' } }
+- scrollUntilVisible:
+    element:
+      id: 'settings-more-units'
+    direction: DOWN
+- tapOn:
+    id: 'settings-more-units'
+- scrollUntilVisible:
+    element:
+      id: 'settings-units-weight-${UNIT}'
+    direction: DOWN
+- tapOn:
+    id: 'settings-units-weight-${UNIT}'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-units-weight-${UNIT}'
+      selected: true
+    timeout: 5000
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true

@@ -24,3 +24,10 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## Settings
+
+The flows `settings-*` in `.maestro/accept/` prove the tapping. This is the part they cannot do.
+
+- [SET-008] The reading part, in the TestFlight build. Open every page of Settings, every More and every sport, and read down to the end. Nothing offers demo data or a preview of a plan, nothing says that it is not built yet, and every row does something when you tap it.
+- [SET-013] Turn on airplane mode, open Settings, Lifting and turn off Ask effort after a set: it changes at once. In Account the rows that need a connection are dimmed and say "Needs signal", and nothing else is. Turn airplane mode off: a minute later the change is on a second phone with the same account.

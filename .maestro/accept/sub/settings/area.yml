@@ -1,0 +1,29 @@
+# From the hub: opens an area with a tap, reads it, and goes back to the hub. Needs AREA and TITLE.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element:
+      id: 'settings-${AREA}'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'settings-${AREA}'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-title'
+      text: ${TITLE}
+    timeout: 5000
+- waitForAnimationToEnd
+- takeScreenshot: screens/settings-area-${AREA}
+# [SET-008] Nothing here is only for the people who build the app, at the top or further down.
+- assertNotVisible: '(?is).*(demo data|not built|not in this build|plan preview|coming soon).*'
+- scroll
+- assertNotVisible: '(?is).*(demo data|not built|not in this build|plan preview|coming soon).*'
+- tapOn:
+    id: 'settings-back'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-title'
+      text: 'Settings'
+    timeout: 5000
+- waitForAnimationToEnd

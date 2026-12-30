@@ -1,0 +1,12 @@
+# Opens the app and starts today's Upper from Lift. Ends on its first lift, bench press, with its first set to do.
+appId: com.telic.ios
+---
+- runFlow: lift-open.yml
+- tapOn:
+    id: 'lift-start'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-name-0'
+      text: 'Barbell Bench Press.*'
+    timeout: 15000
+- assertVisible: 'Set 1 of 4.*'

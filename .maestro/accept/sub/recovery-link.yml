@@ -1,0 +1,13 @@
+# Opens Recovery with its own link, telic://recovery (docs/USER_FLOWS.md). iOS may ask first whether to open Telic.
+appId: com.telic.ios
+---
+- openLink: telic://recovery
+- extendedWaitUntil:
+    visible: 'Open'
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: 'Open'
+    commands:
+      - tapOn: 'Open'
