@@ -1,8 +1,13 @@
+import { useRef } from 'react';
+
 import { dayKey } from '@/domain/dates';
 import { formatDrink, formatWater, ofTarget, type WaterUnit } from '@/domain/water';
 
 import { useLog } from './LogContext';
-import { waterOn } from './logStore';
+import { lastDrinkOn, waterOn } from './logStore';
+
+/** The next drink takes the place of the one that went, under the same finger. A double tap means one undo. */
+const DOUBLE_TAP_MS = 500;
 
 /** Today's water, the same for every screen that shows it. */
 export function useWater(): {
@@ -27,7 +32,8 @@ export function useWater(): {
   const unit: WaterUnit = state.profile.weightUnit === 'lb' ? 'oz' : 'ml';
   const totalMl = waterOn(state, today);
   const targetMl = state.profile.waterTargetMl;
-  const newest = state.water.filter((w) => w.day === today).at(-1);
+  const newest = lastDrinkOn(state, today);
+  const undone = useRef(0);
   return {
     ready,
     unit,
@@ -39,7 +45,9 @@ export function useWater(): {
     last: newest ? { id: newest.id, amount: formatDrink(newest.ml, unit) } : null,
     add: addWater,
     undo: () => {
-      if (newest) removeWater(newest.id);
+      if (!newest || Date.now() - undone.current < DOUBLE_TAP_MS) return;
+      undone.current = Date.now();
+      removeWater(newest.id);
     },
   };
 }

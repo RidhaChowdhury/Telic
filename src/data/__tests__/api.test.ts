@@ -58,3 +58,14 @@ it('a coach message without a yes is not sent, even from a known phone', async (
   expect(await api.sendCoachMessage('hi', false)).toEqual({ unavailable: true });
   expect(calls).toEqual([]);
 });
+
+it('knows the ids of deleted records too, and takes a server that does not name them', async () => {
+  const api = await load();
+  store.set('telic.device-token.v1', 't');
+  const before = answer['/v1/entries'];
+  answer['/v1/entries'] = { entries: [{ id: 'water:a', body: {} }], deleted: ['water:b'] };
+  expect(await api.knownIds()).toEqual(['water:a', 'water:b']);
+  answer['/v1/entries'] = { entries: [{ id: 'water:a', body: {} }] };
+  expect(await api.knownIds()).toEqual(['water:a']);
+  answer['/v1/entries'] = before;
+});

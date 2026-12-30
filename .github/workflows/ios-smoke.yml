@@ -39,8 +39,9 @@ concurrency:
 env:
   CI: 1
   EXPO_NO_TELEMETRY: 1
-  # The walk signs up made-up people and backs up their logs, so a build branch talks to the test server.
-  EXPO_PUBLIC_API_URL: ${{ startsWith(github.head_ref || github.ref_name, 'build/') && 'https://telic-api-staging.ridha-pulse.workers.dev' || 'https://telic-api.ridha-pulse.workers.dev' }}
+  # The walk signs up made-up people and backs up their logs, so every branch talks to the test server. Only the
+  # branches the live server is deployed from talk to that one.
+  EXPO_PUBLIC_API_URL: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/v1-slice-')) && 'https://telic-api.ridha-pulse.workers.dev' || 'https://telic-api-staging.ridha-pulse.workers.dev' }}
 
 jobs:
   js:

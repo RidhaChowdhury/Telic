@@ -288,7 +288,7 @@ Values to change in `src/ui/tokens.ts`.
 | size `grabberHeight` | none | 5 |
 | space `row` | none | 12 |
 | type `score` | none | 56/56 |
-| type `hero` | 84/80 | 64/64 |
+| type `hero` | 84/88 | 64/64 |
 | type `readout` | none | 60/64 |
 | type `call` | 24/28 | 22/26 |
 | type `rowTitle` | none | 17/22 |

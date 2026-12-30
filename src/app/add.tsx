@@ -97,7 +97,7 @@ export default function AddSheet() {
       paddingTop="l"
       paddingBottom={insets.bottom + space.m}
       gap="gap"
-      backgroundColor="card"
+      backgroundColor="sheet"
       testID="log-sheet"
     >
       <Column>

@@ -20,8 +20,11 @@ export interface Caller {
   readonly person: string;
 }
 
-/** Every phone of a person, ?1. The first server knows only `account_id`, which is the same id once signed in. */
-export const PHONES = 'SELECT id FROM devices WHERE person_id = ?1 OR account_id = ?1';
+/**
+ * Every phone of a person, ?1. The first server knows only `account_id`, which is the same id once signed in. Where the
+ * two differ it moved the phone to somebody else, so `account_id` counts alone, or one log would show for two people.
+ */
+export const PHONES = 'SELECT id FROM devices WHERE account_id = ?1 OR (account_id IS NULL AND person_id = ?1)';
 
 /** Ends an insert into `consents`. The later answer counts, whatever order they arrive in, and on a tie the no does. */
 export const LATER_ANSWER = `ON CONFLICT (person_id, kind) DO UPDATE SET granted = excluded.granted, at = excluded.at, wording = excluded.wording
