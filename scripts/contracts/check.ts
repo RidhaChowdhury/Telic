@@ -11,8 +11,8 @@ import { z } from 'zod';
 
 import { LATER, MIGRATIONS } from '../../docs/contracts/db/phone/migrations';
 import { schema as phoneSchema } from '../../docs/contracts/db/phone/schema';
-import { schema as serverSchema } from '../../docs/contracts/db/server/schema';
-import { PHONE_TABLES, SERVER_TABLES } from './tables';
+import { schema as serverSchema } from '../../server/src/db/schema';
+import { PHONE_TABLES, readSql, SERVER_TABLES, sqlFiles } from './tables';
 import * as C from '../../src/contracts';
 
 const HERE = path.resolve('docs/contracts');
@@ -41,12 +41,10 @@ const phoneDb = (steps = MIGRATIONS.length) => {
   for (const step of MIGRATIONS.slice(0, steps)) db.transaction(() => step.forEach((s) => db.exec(s)))();
   return db;
 };
-const serverFiles = () => fs.readdirSync(path.join(HERE, 'db/server/migrations')).sort();
-const readSql = (dir: string, f: string) => fs.readFileSync(path.join(HERE, 'db/server', dir, f), 'utf8');
-const serverDb = (count = serverFiles().length) => {
+const serverDb = (count = sqlFiles('migrations').length) => {
   const db = new Database(':memory:');
   db.pragma('foreign_keys = ON');
-  for (const f of serverFiles().slice(0, count)) db.transaction(() => db.exec(readSql('migrations', f)))();
+  for (const f of sqlFiles('migrations').slice(0, count)) db.transaction(() => db.exec(readSql('migrations', f)))();
   return db;
 };
 
@@ -85,12 +83,11 @@ test('phone: step 1 is the shipped one', () => {
 test('server: every file runs with foreign keys on, and Drizzle matches', () => compare(serverDb(), serverSchema));
 test('server: later drafts run on top', () => {
   const db = serverDb();
-  for (const f of fs.readdirSync(path.join(HERE, 'db/server/later'))) db.exec(readSql('later', f));
+  for (const f of sqlFiles('later')) db.exec(readSql('later', f));
   same(tablesOf(db).filter((t) => !SERVER_TABLES[t]), [], 'tables without a note:');
   same(Object.keys(SERVER_TABLES).filter((t) => !tablesOf(db).includes(t)), [], 'notes without a table:');
 });
-test('server: 0001 is the live schema, and running it on the live database changes nothing', () => {
-  same(readSql('migrations', '0001_baseline.sql'), fs.readFileSync(path.join(HERE, 'db/server/migrations/0001_baseline.sql'), 'utf8'));
+test('server: 0001 is the live schema, and it runs on a database that has the tables already', () => {
   const db = serverDb(1);
   db.exec(readSql('migrations', '0001_baseline.sql'));
 });
@@ -122,7 +119,7 @@ test('server: food search finds a word start and a misspelt accent', () => {
 });
 test('server: Open Food Facts stays in a database of its own', () => {
   const db = new Database(':memory:');
-  for (const f of fs.readdirSync(path.join(HERE, 'db/server/off'))) db.exec(readSql('off', f));
+  for (const f of sqlFiles('off')) db.exec(readSql('off', f));
   same(tablesOf(db), ['products']);
   ok(!/off'/.test(readSql('migrations', '0005_foods.sql')), 'off is a source in our own table');
 });

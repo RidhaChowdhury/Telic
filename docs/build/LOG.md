@@ -136,3 +136,67 @@ The lead adds a few lines after every round, newest last.
 - Fixed on the next branch: the goal screen shows a pace before it knows the year of birth.
 - Not walked on iOS: the calorie target of somebody under 18 or very light. Tests cover them.
 - The owner wants the work to go on until the app is built, without a stop at a set hour. S2-02 goes on with the two answers proposed in BLOCKED.md.
+
+## December 30, 2026, 1:30 PM Houston: S2-02 in review, and a mistake of the lead
+
+- S2-02: things deleted before a no stay deleted, and the test server has a sign-in for walks. Built, and with a new reviewer. Not walked.
+- The lead asked three builders to start S3-01, S4-01 and S5-03 before the tasks they wait for had landed. `tasks.mjs start` refused, as it should. S3-01 and S5-03 stopped and have no code. S4-01 was written anyway, passed its review, and is parked on a local branch, not pushed. It is not joined before its turn. The order of the plan was not changed.
+- Meanwhile only acceptance tests are written ahead: S2-08, S3-03, S3-04, S4-02, S4-03, S4-05, S4-06, S5-04, S6-01.
+
+## December 30, 2026, 2:15 PM Houston: S2-02 is ready to walk
+
+- S2-02 passed a new, independent review. Its follow-ups are in, and all 14 checks pass on 15a7452 (`build/cand-6`, local). Not walked, not deployed.
+- It waits for one yes: the walk's script has to sign the simulator in on the test server (`docs/build/patches/S2-02-walk.patch`).
+- Acceptance tests for nine more tasks are written and pushed: S2-08, S3-03, S3-04, S4-02, S4-03, S4-05, S4-06, S5-04, S6-01. Their questions are in BLOCKED.md, each with what will be built if nobody answers.
+- The disk was full for a while. Packages in finished working copies were removed, nothing else.
+
+## December 30, 2026, 2:45 PM Houston: six more test sets, and a better plan
+
+- Acceptance tests for S3-05, S3-06, S4-04, S4-07, S4-08 and S4-12 are written and pushed. None of their flows has run on a Mac.
+- Reading all questions together showed gaps in the plan: 12 tasks lacked files, 3 ids stood in the wrong task, and some screens waited for others without saying so. Settled in `docs/tasks.json`. All 439 ids are still there, no dependency was removed, and the longest chain is still 14 tasks.
+- Nothing has landed since S2-01. The reason is one thing: S2-02 needs the owner's yes for the walk's script.
+
+## December 30, 2026, 3:25 PM Houston: tests for four more tasks
+
+- Written and pushed: S4-09, S4-10, S4-11, S5-02. With these, every task up to S5-04 except S4-13 and S4-14 has its acceptance tests.
+- The plan got the files and the order they showed to be missing. The longest chain is now 15 tasks.
+- S2-02 still waits for the yes for the walk's script.
+
+## December 30, 2026, 3:35 PM Houston: the owner said go, S2-02 is walked
+
+- The owner approved the change to `scripts/ci/say-yes.sh`. It is S0-11, a set-up task with only that file and `.maestro/offline/2-backup.before.sh`.
+- Next: the walk of `build/cand-6`, landing, then S2-03 and S2-07 side by side.
+
+## December 30, 2026, 4:05 PM Houston: the walk stopped, and all tests up to S6-02 are written
+
+- Walk 52844082457 on b6908c9 stopped before any Mac started: the test server still ran the old server code. Not a fault in the app. See the first line of BLOCKED.md.
+- Written and pushed: the acceptance tests of S4-13, S4-14, S5-05, S5-06 and S6-02. No more are written ahead: the later ones would build on too many guesses.
+- The plan got their files and order. The longest chain is now 16 tasks.
+
+## December 30, 2026, 4:18 PM Houston: signing out on the server, and the second try of the walk
+
+- S2-02 got `DELETE /v1/devices/current`, which its contract promised and nobody had built. It ends the phone's token and keeps the backup. 159 server tests pass.
+- It is server code, so the push of `build/cand-6` also puts the candidate on the test server, as ENV_SETUP describes. The guard had refused to start that workflow by hand. The guard was not changed.
+- The independent review of S2-02 was of the code before this route. The route gets its own review during the walk.
+- The lead gave the limits and `DELETE /v1/entries` to S2-07.
+
+## December 30, 2026, 4:34 PM Houston: a fault in signing out, found and fixed
+
+- The independent review failed the route: a phone that changed its Apple ID at the same moment as it signed out could get its ended token back. The walk of d69e4f2 (52851403933) was cancelled for it, 13 minutes in.
+- Fixed: the new row gets the token only when the same step has just taken it from the old one. Tests now run each call at every moment of the other, and all five wrong versions of the code fail them. 161 server tests pass.
+
+## December 30, 2026, 4:55 PM Houston: the second review of S2-02 passed
+
+- Walk 52854714352 runs on 6f73d40, with the fixed sign-out. The review of the fix passed: 600 timed tries and all 28 forced combinations, and no ended token came back.
+- Left for S2-07, none of it loses or shows data: two sign-ins of one phone at once can answer 401 though its token still works, and a refused sign-in still writes the person.
+
+## December 30, 2026, 5:20 PM Houston: a faster way to land
+
+- The owner asked for a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. Three set-up tasks: S0-12, S0-13 and S0-14, by two builders and one reviewer.
+- Measured on today's walks: each of the five Macs spends 25 to 30 minutes on waiting for a Mac, unpacking, installing and the smoke flow, before its own flows start.
+
+## December 30, 2026, 5:20 PM Houston: less process, as the owner approved
+
+- S0-15: a task starts behind work that has passed and not landed, the lead deploys the test server alone, a builder may add a file nobody else has, a separate review only where people can be hurt or lose data, one line per landing in this log.
+- Measured over 58 test writers, 9 builders and 26 reviewers: 14, 15 and 24 minutes each in the middle. The last two walks took 2 hours 26 and 2 hours 28 minutes with their reruns.
+- Kept: every automatic check, health safety, shipped migrations, the yes before data leaves the phone, the dated yes for landing, and the owner alone for the live server, accounts, spending and phone builds.
