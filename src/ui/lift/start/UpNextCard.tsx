@@ -1,6 +1,6 @@
 import { blockPhase, type BlockProgress, type Program, type UpNext } from '@/domain/lifting';
 import { weekTotals, type SessionPreview } from '@/domain/lifting/programEdit';
-import { space } from '@/ui/tokens';
+import { space, weight } from '@/ui/tokens';
 import { Button, Card, Column, Hairline, Label, Row, Text } from '@/ui/kit';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -40,7 +40,7 @@ function BlockBars({ block, preview }: { block: BlockProgress; preview: SessionP
               borderRadius="s"
               backgroundColor={now ? 'ink' : i < block.week - 1 ? 'muted' : 'track'}
             />
-            <Text variant="small" tone={now ? 'ink' : 'muted'} fontWeight={now ? '700' : '400'}>
+            <Text variant="small" tone={now ? 'ink' : 'muted'} fontWeight={now ? weight.bold : weight.regular}>
               {n}
             </Text>
           </Column>

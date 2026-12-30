@@ -22,7 +22,7 @@ const dateLabel = (day: string) =>
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
-    <Column flexGrow={1} flexBasis={size.tap * 2} gap={2} aria-label={`${label} ${value}`}>
+    <Column flexGrow={1} flexBasis={size.tap * 2} gap="hair" aria-label={`${label} ${value}`}>
       <Text variant="small" tone="muted">
         {label}
       </Text>

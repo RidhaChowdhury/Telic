@@ -1,6 +1,6 @@
 import type { WeekDay } from '@/domain/lifting';
 import { Column, DoneIcon, Icon, Label, Row, Text } from '@/ui/kit';
-import { size } from '@/ui/tokens';
+import { size, weight } from '@/ui/tokens';
 
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
@@ -32,13 +32,13 @@ export function WeekStrip({ days, today }: { days: readonly WeekDay[]; today: st
               accessible
               aria-label={`${FULL[i]}, ${d.label}${word ? `, ${word}` : ''}`}
             >
-              <Text variant="caption" tone={isToday ? 'ink' : 'muted'} fontWeight={isToday ? '700' : '500'}>
+              <Text variant="caption" tone={isToday ? 'ink' : 'muted'} fontWeight={isToday ? weight.bold : weight.medium}>
                 {DAY[i]}
               </Text>
               <Text
                 variant="caption"
                 tone={tone}
-                fontWeight={isToday ? '700' : '500'}
+                fontWeight={isToday ? weight.bold : weight.medium}
                 textAlign="center"
                 numberOfLines={d.label.includes(' ') ? 2 : 1}
                 adjustsFontSizeToFit
@@ -48,7 +48,7 @@ export function WeekStrip({ days, today }: { days: readonly WeekDay[]; today: st
               </Text>
               {d.state === 'done' ? <Icon icon={DoneIcon} small /> : null}
               {isToday ? (
-                <Text variant="caption" fontWeight="700">
+                <Text variant="caption" fontWeight={weight.bold}>
                   Today
                 </Text>
               ) : null}

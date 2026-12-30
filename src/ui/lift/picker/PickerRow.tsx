@@ -49,7 +49,7 @@ export const PickerRow = memo(function PickerRow({ exercise, detail, order, onPr
         />
       ) : null}
       <ExercisePicture exerciseId={exercise.id} size={PICTURE_SIZE} />
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: space.hair }}>
         <Text variant="strong" textAlign="left">
           {exercise.name}
         </Text>

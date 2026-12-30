@@ -148,7 +148,7 @@ export function ProgressSegments({
   current?: number;
 }) {
   return (
-    <XStack gap={3} role="img" aria-label={`${done} of ${total} done`}>
+    <XStack gap="mark" role="img" aria-label={`${done} of ${total} done`}>
       {Array.from({ length: total }, (_, i) => (
         <View
           key={i}

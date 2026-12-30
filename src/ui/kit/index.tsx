@@ -13,7 +13,7 @@ import type { Band } from '@/domain/types';
 import { radius, size, space } from '../tokens';
 import { ChevronRight } from './icons';
 import { OnBandBlock } from './onBandBlock';
-import { TEXT, type TextVariant } from './text';
+import { FAMILY, TEXT, type TextVariant } from './text';
 
 export { TamaguiProvider } from 'tamagui';
 export { XStack as Row, YStack as Column };
@@ -48,7 +48,7 @@ export function Text({
   const onBandBlock = useContext(OnBandBlock);
   const wanted = tone ?? (variant === 'meta' ? 'muted' : 'ink');
   const color = onBandBlock && wanted === 'muted' ? 'ink' : wanted;
-  return <TText fontFamily="body" color={color} {...TEXT[variant]} {...rest} />;
+  return <TText fontFamily={FAMILY} color={color} {...TEXT[variant]} {...rest} />;
 }
 
 export const Hairline = styled(View, { height: 1, backgroundColor: 'hairline' });
@@ -132,7 +132,7 @@ export function ListRow({
           {lead}
         </Text>
       ) : null}
-      <YStack flex={1} gap={2}>
+      <YStack flex={1} gap="hair">
         <Text textAlign="left">{label}</Text>
         {detail ? (
           <Text variant="small" tone="muted" textAlign="left">
@@ -166,7 +166,7 @@ export function ListRow({
 /** A tab's title block: optional small line (the date) above a large title. */
 export function PageTitle({ title, eyebrow }: { title: string; eyebrow?: string }) {
   return (
-    <YStack gap={2}>
+    <YStack gap="hair">
       {eyebrow ? (
         <Text variant="small" tone="muted">
           {eyebrow}

@@ -273,10 +273,10 @@ export function Chip({ label, tone = 'neutral' }: { label: string; tone?: 'good'
         borderColor: p.hairline,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
+        gap: space.bar,
       }}
     >
-      {tone !== 'neutral' && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />}
+      {tone !== 'neutral' && <View style={{ width: 6, height: 6, borderRadius: radius.segment, backgroundColor: color }} />}
       <Text style={[type.small, { color: p.ink }]}>{label}</Text>
     </View>
   );

@@ -90,7 +90,7 @@ export function ToggleRow({
 }) {
   return (
     <XStack minHeight={size.row} alignItems="center" gap="m">
-      <YStack flex={1} gap={2}>
+      <YStack flex={1} gap="hair">
         <Text>{label}</Text>
         {detail ? (
           <Text variant="small" tone="muted">

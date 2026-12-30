@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { useHealth } from '@/state/HealthContext';
 import { AddIcon, Icon } from '@/ui/kit';
-import { radius, size, space, type, usePalette } from '@/ui/theme';
+import { radius, size, space, type, usePalette, weight } from '@/ui/theme';
 
 /** Tabs are words only. Without this the navigator draws its missing-icon mark. */
 const noIcon = () => null;
@@ -51,7 +51,7 @@ export default function TabsLayout() {
         tabBarIcon: noIcon,
         tabBarIconStyle: { display: 'none' },
         // The navigator top-aligns an item, so the margin centres the word.
-        tabBarLabelStyle: { ...type.caption, fontWeight: '600', marginTop: space.gap },
+        tabBarLabelStyle: { ...type.caption, fontWeight: weight.strong, marginTop: space.gap },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Today' }} />

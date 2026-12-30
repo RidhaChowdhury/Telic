@@ -3,7 +3,7 @@ import { media } from '@tamagui/config/v6-base';
 // and zIndex reuse size's key names, and these tokens use their own names on purpose.
 import { createFont, createTamagui, createTokens } from '@tamagui/core';
 
-import { dark, fontFamily, light, radius, size, space, type, type Palette } from './tokens';
+import { dark, fontFamily, light, radius, size, space, type, weight, type Palette } from './tokens';
 
 /**
  * Tamagui config built only from tokens.ts. Screens never import Tamagui
@@ -39,7 +39,7 @@ const body = createFont({
     hero: type.hero.fontSize,
   },
   lineHeight: { small: type.small.lineHeight, body: type.body.lineHeight },
-  weight: { regular: '400', medium: '500', strong: '600', bold: '700' },
+  weight,
   letterSpacing: { title: type.title.letterSpacing, none: 0 },
 });
 

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 
 import type { WeightUnit } from '@/domain/log';
-import { fontFamily, size, space, type } from '@/ui/tokens';
+import { fontFamily, size, space, type, weight } from '@/ui/tokens';
 import { usePalette } from '@/ui/theme';
 
 import { axisNumber, chartSummary, layoutLine, type Metric, type Point } from './chartMath';
@@ -83,7 +83,7 @@ export function LineChart({ series, metric, unit }: { series: readonly Point[]; 
             y={last.y - space.s - 2}
             fontFamily={fontFamily}
             fontSize={type.small.fontSize}
-            fontWeight="600"
+            fontWeight={weight.strong}
             fill={p.ink}
             textAnchor={last.x > width * 0.7 ? 'end' : 'middle'}
           >

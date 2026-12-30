@@ -1,10 +1,12 @@
+import { join } from 'node:path';
+
 import { TEXT } from '../kit/text';
 import { type } from '../tokens';
 
 // Tamagui's own native text-metrics step, the one that turned lineHeight 38 into 1,216 pt.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { resolveTextMetrics } = require(
-  require('path').join(__dirname, '../../../node_modules/@tamagui/web/dist/cjs/helpers/nativeTextMetrics.native.js'),
+  join(__dirname, '../../../node_modules/@tamagui/web/dist/cjs/helpers/nativeTextMetrics.native.js'),
 );
 
 const expected: Record<keyof typeof TEXT, number> = {

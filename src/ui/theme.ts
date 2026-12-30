@@ -8,7 +8,7 @@ import { dark, light, type Palette } from './tokens';
  * Palette helpers for screens that still use plain React Native styles.
  * Values live in tokens.ts; new UI should use the kit (src/ui/kit) instead.
  */
-export { fontFamily, space, type, radius, size } from './tokens';
+export { fontFamily, space, type, radius, size, weight } from './tokens';
 export type { Palette } from './tokens';
 
 export function usePalette(): Palette {

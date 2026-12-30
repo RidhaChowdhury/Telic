@@ -111,6 +111,9 @@ export const size = {
  */
 export const fontFamily = 'TelicFigtree';
 
+/** The four weights. A type role carries its own: these are for one word that stands out in a line, such as today. */
+export const weight = { regular: '400', medium: '500', strong: '600', bold: '700' } as const;
+
 /** On every role: the family, and figures of equal width so numbers line up. */
 const base = { fontFamily, fontVariant: ['tabular-nums'] } as const;
 

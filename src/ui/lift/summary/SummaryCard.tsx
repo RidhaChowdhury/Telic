@@ -77,7 +77,7 @@ export function SummaryCard({
       testID="summary-card"
     >
       <Column gap="m">
-        <Column gap={2}>
+        <Column gap="hair">
           <Text variant="largeTitle" role="heading">
             {session.title}
           </Text>

@@ -7,7 +7,10 @@ import { type } from '../tokens';
  */
 export const px = (points: number) => `${points}px` as const;
 
-/** A type role as Tamagui style props. The family comes from `fontFamily="body"`. */
+/** The name tamagui.config.ts gives our one font family. */
+export const FAMILY = 'body' as const;
+
+/** A type role as Tamagui style props. The family is FAMILY, set once in Text. */
 const role = <T extends (typeof type)[keyof typeof type]>(t: T) => ({
   fontSize: t.fontSize as T['fontSize'],
   lineHeight: px(t.lineHeight),
