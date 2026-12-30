@@ -68,7 +68,23 @@ Tested in a desktop browser at 402 wide only: not on a phone, not with VoiceOver
 ### Activity
 - Day-to-day activity multiplies resting energy by **1.3 / 1.45 / 1.6** (mostly sitting, some walking, active job), in goal setup and in Settings. Changing it in Settings changes the target shown there.
 
+### The first day stays the first day
+- Setup hands on four things that every screen reads: the food target (kcal, protein; fat 27% of kcal, carbs the rest), the goal's name, the sports in order, and the week. The first Today shows the same target the last setup screen promised.
+- One record for this morning's recovery: score, or why there is none (`nights`: fewer than 7; `off`: no Health). Today writes it, Coach reads it. Coach never says a number Today does not show, and gives the same HRV, sleep and resting heart rate as Recovery.
+- The first day keeps its score, week 1 and an empty food log through the workout and after it. Adding from any tab opens the first-day sheet; "First meal" becomes "Next meal" once something is logged. Food search on that day lists only what was logged that day.
+- The third row under "Always here", and the fifth tile in the add sheet, are the person's own second sport (climb or bike when they do not run).
+- Coach on the first day: "I'm on. Recovery was 74 this morning. Upper is done, so what is left today is food and sleep." Asked for a lighter session after training: it says there is nothing left to lighten.
+- The plan sheet quotes the person's own numbers only when they exist. On the first day that card is headed "An example".
+- Daily totals add the unrounded foods and round once, everywhere. Before, two screens differed by 1 kcal.
+
+### Back
+- A session's Back returns to the screen it was opened from (week, day, Today, Coach, Progress, You), in the same theme. Opened from the add sheet it returns to Today. With no history: the week.
+
 ## 2. Not done
 - A second mobility routine ("Shoulders and forearms") has no pictures yet.
 - `Lock-Screen` and `Dynamic-Island` are pictures taken from an old build, with blue buttons that are not in the design. Spec for the build: buttons in ink on card; for a session with no sets show name, running time and the sport's one number (sends, yards, round, score).
-- The walk through every joined screen was still going when this was copied.
+- Sample data that a true first day must not show, still drawn on the canvas: "Last 205 x 8" and the suggested weights in the first workout, "+2 reps" on its finish screen, and the Progress and You tabs (they show the sample person). In the build: no "Last" and no comparison without a past set; the first weight is chosen by the person; Progress starts from `Progress-New`.
+- Coach's week cards (move, swap, something hurts) always use the sample week, not the week from setup. They also still offer to move or swap today's session after it is done. In the build they read the real plan and skip finished sessions.
+- The week setup proposes one lifting day, and Today then opens "Upper". With one lifting day a week the build should give a whole-body session.
+- Walked in one tab, light: setup, a whole workout, food by search and photo, Coach, the paid sheet, Settings, back to Today. Dark was walked in part. Large text was only looked at. All screens open with no script error.
+- `Coach` and `Food-Find`: a copy taken on December 29 between 21:18 and 22:24 is broken. Read the live file.
