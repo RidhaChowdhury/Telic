@@ -24,3 +24,7 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## Food
+
+- [FOOD-023] The part with real foods. The tests use made-up numbers and barcodes. Once USDA's list is loaded on the test server, search the 36 typed names in `tests/acceptance/food/everyday-foods.ts`, and scan 14 packages from a US supermarket. At least 40 of the 50 are found, and calories and protein match the package.
