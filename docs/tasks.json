@@ -446,7 +446,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-01",
       "model": "opus",
       "notes": "Tests go in tests/acceptance/safety and are written first. The server may share only src/contracts with the app (rule B8). Keep the body part ids and the red flag list in src/contracts/safety.ts and read them from src/domain/safety, so the coach on the server uses the same ones. plan.ts takes up to 200 kcal off after a day over, also in pregnancy and past the 1% limit. The two data files hold error texts with a banned word that reach the screen: reword them, change nothing else.",
-      "status": "todo",
+      "status": "doing",
       "reads": [
         "docs/GUARDRAILS.md"
       ]
@@ -478,7 +478,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-02",
       "model": "opus",
-      "status": "todo",
+      "status": "blocked",
       "notes": "Migrations 0001 and 0002 and the consent check came with S1-01, still on the old entries table and with a phone token enough. Move to records, and to signed in, as the contract says. `entries` is the truth until this task: the copy in `records` from migration 0002 is not kept up to date. Copy once more in the migration that switches the reads, and never over a record edited later. A set keeps its id for good: work out from the whole workout an old build sends which set is which, never by position alone. The same for lifts typed in by name (x0, x1). `order` is only the place and may change: it follows the workout as it was sent last. own_food has to be taken too, S3-02 needs it. scripts/contracts/check.ts must find the tables of the packaged list in docs/contracts/db/server/off or in server/migrations-off, because S3-02 moves them. An edit from a phone that has not read the newest place of a set brings its old place back: accepted, because edits inside one record are not merged. The unit tests in server/src/__tests__ use phones that never signed in and have to be rewritten."
     },
     {

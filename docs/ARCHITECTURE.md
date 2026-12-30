@@ -273,7 +273,7 @@ flowchart TB
 
 - **A lost answer is harmless.** The same change sent twice is recognised by its edit time and accepted once.
 - **A wrong clock** cannot win forever: an edit time in the future is cut to the server's time.
-- **Deletes** are tombstones with the same rules. Deleting beats an older edit and loses to a newer one.
+- **Deletes** are tombstones with the same rules. Deleting beats an older edit and loses to a newer one. A removed workout takes its sets with it, whatever their edit time, unless the workout itself comes back by a later edit.
 - **Old app builds** send no version. The server stamps those with the time they arrive, as today.
 - **What this does not do:** merge two edits inside one record. If both phones rename the same routine, one name wins.
 
