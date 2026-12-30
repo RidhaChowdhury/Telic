@@ -172,3 +172,10 @@ The lead adds a few lines after every round, newest last.
 - Walk 52844082457 on b6908c9 stopped before any Mac started: the test server still ran the old server code. Not a fault in the app. See the first line of BLOCKED.md.
 - Written and pushed: the acceptance tests of S4-13, S4-14, S5-05, S5-06 and S6-02. No more are written ahead: the later ones would build on too many guesses.
 - The plan got their files and order. The longest chain is now 16 tasks.
+
+## December 30, 2026, 4:30 PM Houston: signing out on the server, and the second try of the walk
+
+- S2-02 got `DELETE /v1/devices/current`, which its contract promised and nobody had built. It ends the phone's token and keeps the backup. 159 server tests pass.
+- It is server code, so the push of `build/cand-6` also puts the candidate on the test server, as ENV_SETUP describes. The guard had refused to start that workflow by hand. The guard was not changed.
+- The independent review of S2-02 was of the code before this route. The route gets its own review during the walk.
+- The lead gave the limits and `DELETE /v1/entries` to S2-07.

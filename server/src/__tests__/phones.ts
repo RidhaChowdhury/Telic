@@ -57,7 +57,8 @@ export async function call(
     VERSION: 'abc',
     ...vars,
   });
-  return { status: res.status, body: (await res.json()) as Answer['body'] };
+  const text = await res.text();
+  return { status: res.status, body: (text ? JSON.parse(text) : {}) as Answer['body'] };
 }
 
 /** `old` is a build from before release 1: it does not say which app it is. */

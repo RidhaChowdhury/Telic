@@ -670,7 +670,7 @@
       "needs": [
         "the Sign in with Apple key"
       ],
-      "notes": "Build against a recorded Apple answer until the key is there. There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account. The limit per minute in src/contracts/api/endpoints.ts is not part of this task. The keys of Apple and RevenueCat do not go into server/wrangler.toml as required before they exist, or the deploy stops. A phone that changed Apple ID on the old server can have parked rows (docs/SCHEMA.md, section 7) that belong to neither person. Deleting the account of either of the two people, or the phone's row, must delete them too.",
+      "notes": "Build against a recorded Apple answer until the key is there. There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account. The limit per minute in src/contracts/api/endpoints.ts is not part of this task. The keys of Apple and RevenueCat do not go into server/wrangler.toml as required before they exist, or the deploy stops. A phone that changed Apple ID on the old server can have parked rows (docs/SCHEMA.md, section 7) that belong to neither person. Deleting the account of either of the two people, or the phone's row, must delete them too. Also builds what the contract promises and nobody owned: DELETE /v1/entries and the limits of requests a minute.",
       "status": "todo"
     },
     {

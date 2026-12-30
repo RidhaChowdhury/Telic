@@ -1,10 +1,10 @@
 import { verifyAppleToken } from './apple';
 import { getMe, putConsents } from './consents';
 import { json, refuse } from './http';
-import { register, signIn } from './people';
+import { endToken, register, signIn } from './people';
 import { answer, endpointOf, type Env, type Routes } from './router';
 import { getEntries, postEntries } from './routes/entries';
-import { hashOf, newToken } from './tokens';
+import { hashOf, newToken, tokenOf } from './tokens';
 import { walkPerson } from './walk';
 
 /** What each endpoint of the contract does. The router has checked the request before it gets here. */
@@ -16,6 +16,11 @@ const ROUTES: Routes = {
     const token = newToken();
     await register(env.DB, await hashOf(token), body?.adult === true, now);
     return json({ token }, 201);
+  },
+
+  'DELETE /v1/devices/current': async ({ env, request }) => {
+    await endToken(env.DB, await hashOf(tokenOf(request) ?? ''));
+    return new Response(null, { status: 204 });
   },
 
   'POST /v1/auth/apple': async ({ env, who, body, now }) => {

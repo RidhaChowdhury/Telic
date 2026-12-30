@@ -325,3 +325,47 @@ describe('sign in with Apple', () => {
     expect((await a.send('GET', '/v1/me')).status).toBe(200);
   });
 });
+
+describe('sign out', () => {
+  const out = 'DELETE';
+  const PATH = '/v1/devices/current';
+
+  it('ends the token of this phone for every call, and keeps the backup and the other phones', async () => {
+    const [a, b] = [await signedInPhone(db), await signedInPhone(db)];
+    await a.answer('food', true, NINE);
+    await a.push({ 'food:1': food('1') });
+    expect(await a.send(out, PATH)).toEqual({ status: 204, body: {} });
+    for (const [method, path] of [
+      ['GET', '/v1/entries'],
+      ['GET', '/v1/me'],
+      [out, PATH],
+    ] as const)
+      expect(await a.send(method, path)).toMatchObject({ status: 401, body: { error: 'unauthorized' } });
+    expect(await a.push({ 'food:2': food('2') })).toMatchObject({ status: 401 });
+    expect(await b.held()).toEqual({ 'food:1': food('1') });
+  });
+
+  it('gives the backup back to who signs in again, and nothing of it to somebody else on the same phone', async () => {
+    const a = await signedInPhone(db);
+    await a.answer('food', true, NINE);
+    await a.push({ 'food:1': food('1') });
+    await a.send(out, PATH);
+    expect(await (await signedInPhone(db, 'sub-b')).held()).toEqual({});
+    expect(await (await signedInPhone(db)).held()).toEqual({ 'food:1': food('1') });
+  });
+
+  it('works for a phone nobody signed in on, and never without a token', async () => {
+    const nameless = await newPhone(db);
+    expect((await nameless.send(out, PATH)).status).toBe(204);
+    expect((await nameless.send('GET', '/v1/me')).status).toBe(401);
+    expect((await call(db, out, PATH)).status).toBe(401);
+  });
+
+  it('holds when a sign-in with another Apple ID runs at the same moment', async () => {
+    const a = await signedInPhone(db);
+    await Promise.allSettled([a.signIn('sub-b'), a.send(out, PATH)]);
+    // Whichever came last. After one more sign-out, if there still is a token, no row answers to it.
+    await a.send(out, PATH);
+    expect((await a.send('GET', '/v1/me')).status).toBe(401);
+  });
+});

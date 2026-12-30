@@ -13,6 +13,14 @@ export async function register(db: D1Database, tokenHash: string, adult: boolean
   ]);
 }
 
+/**
+ * Signs a phone out: nobody can call with this token again. The phone's row stays, because what was sent before release 1
+ * hangs on it, and so does everything the person has backed up. It goes by the token and not by the phone, because a
+ * sign-in at the same moment can give the token a row of its own.
+ */
+export const endToken = (db: D1Database, tokenHash: string) =>
+  db.prepare("UPDATE devices SET token_hash = 'ended:' || id WHERE token_hash = ?").bind(tokenHash).run();
+
 /** Who is asking. A phone the old server registered or signed in after migration 0002 gets its person here. */
 export async function callerOf(db: D1Database, tokenHash: string, now: string): Promise<Caller | null> {
   const phone = await db
