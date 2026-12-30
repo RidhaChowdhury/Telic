@@ -176,7 +176,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-05",
       "model": "opus",
       "owner": true,
-      "status": "doing",
+      "status": "done",
       "notes": "Apply docs/build/patches/S0-05.patch first. The rest is written out in IMPLEMENTATION_PLAN.md, section 4. Submitting for review is never part of it."
     },
     {
