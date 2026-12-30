@@ -41,3 +41,9 @@ The lead adds a few lines after every round, newest last.
 - Walk 52689991928 of `build/cand-1`: workout passed. History failed because iOS asked for Health access a second time after a relaunch, and it gets its one rerun.
 - The owner is awake and asked for something to try. The guard refused a hosted page, so the owner got the web build as one file. It is not in the repository.
 - The guard now and then takes a scratch file for a project file while a task is started. Stopping the task first is enough.
+
+## December 30, 1:21 AM. The new packages did not compile
+
+- Walk 52698873259 of `build/cand-2` first got no Mac, then stopped at `pod install`: `react-native-purchases` 12.5.2 needs a RevenueCat library that is not on CocoaPods. Version 12 installs only through Swift Package Manager.
+- Now on 11.1.1, as its README says for Expo apps that still use CocoaPods. Its library, 20.16.0, is there. Nothing in the app uses purchases yet.
+- S1-01 is being built before S0-09 and S0-10 have passed their walk, because the owner asked for more speed.

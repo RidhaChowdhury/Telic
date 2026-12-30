@@ -842,7 +842,7 @@ Each new package needs a new phone build.
 
 | Package | For | Release |
 |---|---|---|
-| `react-native-purchases` | subscription | 1 |
+| `react-native-purchases` 11, not 12: 12 has no CocoaPods | subscription | 1 |
 | `expo-image-picker`, `expo-image-manipulator` | food photo | 1 |
 | `expo-background-task` | overnight refresh | 1 |
 | `expo-updates` | fixes without review | 1 |
