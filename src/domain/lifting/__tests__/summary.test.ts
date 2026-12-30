@@ -323,6 +323,19 @@ describe('changes to the last set and the rest', () => {
     );
   });
 
+  it('sees a changed last set also when sets were added after it', () => {
+    const kept = applyChanges(r(), [{ kind: 'lastSet', key: 'bench', name: 'bench', style: 'failure' }]);
+    const e = benchEx();
+    const plus = (style: 'failure' | 'drop' | null) =>
+      lift([{ ...e, sets: [...e.sets.map((x, i) => (style && i === e.sets.length - 1 ? { ...x, style } : x)), done(80, 6)] }]);
+    const kinds = (style: 'failure' | 'drop' | null) => routineChanges(plus(style), kept).filter((c) => c.kind === 'lastSet');
+    expect(kinds('failure')).toEqual([]);
+    expect(kinds('drop')).toMatchObject([{ style: 'drop' }]);
+    expect(kinds(null)).toMatchObject([{ style: null }]);
+    // A plan without a mark: one marked in the middle is not the last set.
+    expect(routineChanges(plus('drop'), r()).filter((c) => c.kind === 'lastSet')).toEqual([]);
+  });
+
   it('asks about a new rest', () => {
     const e = benchEx();
     const s = lift([{ ...e, plan: { ...e.plan!, restSec: 210 } }]);

@@ -194,9 +194,12 @@ export function routineChanges(session: WorkoutSession, routine: Routine | null)
     if (delta !== 0) changes.push({ kind: 'sets', key: p.key, name: p.name, delta });
     if (e.plan.restSec !== null && e.plan.restSec !== p.restSec)
       changes.push({ kind: 'rest', key: p.key, name: p.name, restSec: e.plan.restSec });
-    const style = e.sets.at(-1)?.style ?? null;
-    // With another number of sets, a plain last set says nothing about the plan's. A marked one was chosen.
-    if ((delta === 0 || style !== null) && style !== (p.lastSet ?? null))
+    const work = workSets(e.sets);
+    // Sets added after the plan's marked set are plain, so its mark is looked for further back.
+    const marked = delta > 0 && p.lastSet ? work.findLast((x) => x.style) : work.at(-1);
+    const style = marked?.style ?? null;
+    // With fewer sets, a plain last set says nothing about the plan's. A marked one was chosen.
+    if ((delta >= 0 || style !== null) && style !== (p.lastSet ?? null))
       changes.push({ kind: 'lastSet', key: p.key, name: p.name, style });
   }
   return changes;
