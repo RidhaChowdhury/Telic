@@ -52,6 +52,23 @@ describe('migrations', () => {
 });
 
 describe('logRepo', () => {
+  it('saves every field there is, so a new one is not forgotten on the next start', () => {
+    const db = open();
+    migrate(db);
+    const marked = {
+      ...EMPTY_LOG,
+      outbox: { prefs: 3 },
+      received: { profile: true },
+      rev: 7,
+      lastSyncAt: '2026-12-16T12:00:00.000Z',
+      consents: { food: { granted: true, at: '2026-12-16T12:00:00.000Z', wording: 'x' } },
+      consentOutbox: { food: 2 },
+      entitlement: 'pro',
+    } as const satisfies LogState;
+    writeChanges(db, EMPTY_LOG, marked);
+    expect(loadLog(db)).toEqual(marked);
+  });
+
   it('round-trips a full log', () => {
     const db = open();
     migrate(db);

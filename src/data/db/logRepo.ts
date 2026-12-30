@@ -16,6 +16,7 @@ const KV_KEYS = [
   'lifting',
   'entitlement',
   'outbox',
+  'received',
   'rev',
   'lastSyncAt',
   'water',

@@ -58,7 +58,11 @@ jobs:
       - name: Check that this is the test server
         run: |
           python3 - <<'PY'
-          import sys, tomllib
+          import glob, sys, tomllib
+          # Wrangler reads these before wrangler.toml, so the check below would look at the wrong file.
+          other = [f for d in ('.', '..') for g in ('wrangler.json*', '.wrangler/deploy/config.json') for f in glob.glob(f'{d}/{g}')]
+          if other:
+              sys.exit(f"::error::Only server/wrangler.toml may say where the server goes. Also found: {', '.join(other)}")
           all = tomllib.load(open('wrangler.toml', 'rb'))
           test = all.get('env', {}).get('staging', {})
           live = {'telic-api', 'telic', 'fbc632a7-dbfd-4730-b965-1e98111b1c95'}
@@ -72,6 +76,8 @@ jobs:
           live |= set(named({k: v for k, v in all.items() if k != 'env'}))
           main = [d['database_id'] for d in test.get('d1_databases', []) if d.get('database_name') == 'telic-staging']
           bad = [str(v) for v in named(test) if v in live]
+          # The test server gets the addresses of the live one unless it says it has none: routes = []
+          bad += [f'{k} = {v}' for k in ('route', 'routes') if (v := test.get(k, all.get(k)))]
           if test.get('name') != 'telic-api-staging' or main != ['b43a2209-a547-4b2d-b975-82777939f207'] or bad:
               sys.exit(f"::error::[env.staging] in server/wrangler.toml does not name the test server and its database only. {', '.join(bad)}")
           PY
