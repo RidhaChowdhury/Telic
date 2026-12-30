@@ -118,8 +118,8 @@ export const weight = { regular: '400', medium: '500', strong: '600', bold: '700
 const base = { fontFamily, fontVariant: ['tabular-nums'] } as const;
 
 export const type = {
-  /** The recovery score, the weight and reps readouts. */
-  hero: { ...base, fontSize: 84, lineHeight: 80, fontWeight: '700', letterSpacing: -3 },
+  /** The recovery score, the weight and reps readouts. iOS cuts off what stands above the line, so a lower one loses the tops of the figures. */
+  hero: { ...base, fontSize: 84, lineHeight: 88, fontWeight: '700', letterSpacing: -3 },
   largeTitle: { ...base, fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.6 },
   title: { ...base, fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3 },
   /** The lift's name at the top of its own screen. */

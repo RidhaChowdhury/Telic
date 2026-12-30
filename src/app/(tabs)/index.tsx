@@ -14,8 +14,9 @@ import { useHealth } from '@/state/HealthContext';
 import { useLog } from '@/state/LogContext';
 import { foodOn } from '@/state/logStore';
 import { useToday, type TodayView } from '@/state/useToday';
+import { useWater } from '@/state/useWater';
 import { Meter, ScoreBlock, Screen } from '@/ui/components';
-import { Button, Card, Column, Hairline, PageTitle, Row, Text } from '@/ui/kit';
+import { Button, Card, Column, Hairline, ListRow, PageTitle, Row, Text, WaterIcon } from '@/ui/kit';
 import { radius, size } from '@/ui/tokens';
 
 const kcal = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -288,6 +289,25 @@ function QuestionCard({ view }: { view: TodayView }) {
   );
 }
 
+/** Not drawn until the log is read: "0 oz" on a day with water in it would be false. */
+function Water() {
+  const water = useWater();
+  if (!water.ready) return null;
+  return (
+    <Column>
+      <Hairline />
+      <ListRow
+        icon={WaterIcon}
+        label="Water"
+        detail={water.progress}
+        chevron
+        onPress={() => router.push('/add/water')}
+        testID="today-water"
+      />
+    </Column>
+  );
+}
+
 function Timeline({ view }: { view: TodayView }) {
   const { state } = useLog();
   const items = [
@@ -359,6 +379,7 @@ export default function Today() {
         <DailyCall view={view} reading={reading} />
         <SecondCard view={view} now={now} />
         <QuestionCard view={view} />
+        <Water />
       </Column>
       <Timeline view={view} />
     </Screen>

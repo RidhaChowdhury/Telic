@@ -10,6 +10,7 @@ import type { LiftType } from '@/domain/lifting/types';
 import { toKg } from '@/domain/log';
 import type { FoodEntry, FoodItem, LiftExercise, Meal, Profile, WorkoutSession } from '@/domain/log';
 import { DEFAULT_SETTINGS } from '@/domain/types';
+import { ML_PER_OZ } from '@/domain/water';
 import { EMPTY_LOG, logReducer, type LogState } from '@/state/logStore';
 
 import { NOW } from './screens.mjs';
@@ -68,6 +69,12 @@ const EATEN: readonly [Meal, string, number, FoodItem][] = [
   ],
 ];
 
+/** A glass and a small bottle, in ounces. */
+const DRUNK: readonly [string, number][] = [
+  ['08:10', 8 * ML_PER_OZ],
+  ['11:00', 16 * ML_PER_OZ],
+];
+
 /** What the person started with, in pounds that can be loaded. */
 const START_LB: Record<LiftType, number> = { compound: 95, 'two-muscle': 45, isolation: 20 };
 
@@ -112,7 +119,10 @@ function person(): LogState {
     const entry: FoodEntry = { id: id(), day: TODAY, at: at(TODAY, time), meal, item, quantity, source: 'quick' };
     s = logReducer(s, { type: 'food/add', entry });
   }
-  return logReducer(s, { type: 'check/put', check: { day: TODAY, viewedAt: NOW, feel: 4, waterMl: 750 } });
+  for (const [time, ml] of DRUNK) {
+    s = logReducer(s, { type: 'water/add', entry: { id: id(), day: TODAY, at: at(TODAY, time), ml, vessel: null } });
+  }
+  return logReducer(s, { type: 'check/put', check: { day: TODAY, viewedAt: NOW, feel: 4, waterMl: 0 } });
 }
 
 function session(s: LogState, routineId: string, dayIndex: number | null, id: string, startedAt: string): WorkoutSession {

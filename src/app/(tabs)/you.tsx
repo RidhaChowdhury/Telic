@@ -1,11 +1,10 @@
-import * as AppleAuthentication from 'expo-apple-authentication';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform } from 'react-native';
 
-import { loadAccount, rememberAppleSignIn, type Account } from '@/data/account';
-
+import { loadAccount, type Account } from '@/data/account';
 import { useLog } from '@/state/LogContext';
+import { useBackup } from '@/state/useBackup';
+import { BACKUP_TEXT } from '@/ui/consent/backupText';
 import { Button, Card, Column, Hairline, Label, ListRow, PageTitle, Section, Text } from '@/ui/kit';
 import { Screen } from '@/ui/components';
 import { AREAS } from '@/ui/settings/areas';
@@ -22,24 +21,13 @@ const FOCUS: Record<string, string> = {
 export default function YouScreen() {
   const { state } = useLog();
   const { goal, focus } = state.profile;
+  const backup = useBackup();
   const [account, setAccount] = useState<Account | null>(null);
   useFocusEffect(
     useCallback(() => {
       loadAccount().then(setAccount);
     }, []),
   );
-
-  const signIn = async () => {
-    try {
-      const c = await AppleAuthentication.signInAsync({
-        requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME],
-      });
-      const name = [c.fullName?.givenName, c.fullName?.familyName].filter(Boolean).join(' ') || null;
-      setAccount(await rememberAppleSignIn({ appleUserId: c.user, identityToken: c.identityToken, name }));
-    } catch {
-      // Cancelled or failed: the row stays as it was.
-    }
-  };
 
   return (
     <Screen>
@@ -55,20 +43,17 @@ export default function YouScreen() {
       <Section>
         <Label>Account</Label>
         <Card testID="account-card">
-          {account ? (
-            <>
-              <Text variant="strong">{account.name ?? 'Signed in with Apple'}</Text>
-              <Text variant="small" tone="muted">
-                {account.linked
-                  ? 'Backed up. A new phone signed in to this Apple ID gets your data back.'
-                  : 'Signed in on this phone. Backup starts once the server is connected.'}
-              </Text>
-            </>
-          ) : (
-            <>
-              <Text tone="muted">Sign in to back up your logs and to join a Crew later.</Text>
-              {Platform.OS === 'ios' ? <Button title="Sign in with Apple" onPress={signIn} testID="you-signin" /> : null}
-            </>
+          {account ? <Text variant="strong">{account.name ?? 'Signed in with Apple'}</Text> : null}
+          <Text variant={account ? 'small' : 'body'} tone="muted">
+            {backup.line}
+            {backup.agreed && account?.linked ? ' A new iPhone signed in to this Apple ID gets your logs back.' : ''}
+          </Text>
+          {backup.agreed ? null : (
+            <Button
+              title={BACKUP_TEXT.title}
+              onPress={() => router.push({ pathname: '/consent/[kind]', params: { kind: 'backup' } })}
+              testID="you-backup"
+            />
           )}
         </Card>
       </Section>

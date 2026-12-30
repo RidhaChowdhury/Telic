@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { backendConfigured, pullEntries, pushChanges } from '@/data/api';
+import { backendConfigured, getConsents, knownIds, pullEntries, pushChanges, putConsents } from '@/data/api';
 import { createLogPersistence } from '@/data/logPersistence';
 import { dayKey } from '@/domain/dates';
 import {
@@ -18,17 +18,9 @@ import {
 
 import type { Exercise, LiftingSettings, Program, Routine } from '@/domain/lifting';
 
-import {
-  EMPTY_LOG,
-  isEmptyLog,
-  logReducer,
-  newId,
-  pendingChanges,
-  stateFromEntries,
-  type Entitlement,
-  type LogAction,
-  type LogState,
-} from './logStore';
+import { answersTold, BACKUP_WORDING } from './backup';
+import { BACKUP_KINDS, drinkAt, EMPTY_LOG, logReducer, newId, type Entitlement, type LogAction, type LogState } from './logStore';
+import { runRestore, runSync } from './syncRun';
 
 const SAVE_DELAY_MS = 400;
 
@@ -39,6 +31,8 @@ interface LogApi {
   setPrefs: (prefs: CoachPrefs) => void;
   logFood: (item: FoodItem, quantity: number, source: FoodSource, meal?: Meal) => void;
   removeFood: (id: string) => void;
+  addWater: (ml: number) => void;
+  removeWater: (id: string) => void;
   startSession: (kind: WorkoutKind, title: string, routineId?: string | null) => WorkoutSession;
   putSession: (s: WorkoutSession) => void;
   putRoutine: (r: Routine) => void;
@@ -50,28 +44,34 @@ interface LogApi {
   /** Several records in one step: the starter split, or an import. */
   addBulk: (add: Extract<LogAction, { type: 'bulk' }>['add'], lifting?: Partial<LiftingSettings>) => void;
   removeSession: (id: string) => void;
-  putCheck: (patch: Partial<Omit<RecoveryCheck, 'day'>>, day?: string) => void;
+  /** Water is not part of it: that is `addWater`. */
+  putCheck: (patch: Partial<Omit<RecoveryCheck, 'day' | 'waterMl'>>, day?: string) => void;
+  /** Yes or no to "Back up to Telic". A no stops sending at once and takes nothing off this phone. */
+  answerBackup: (granted: boolean) => void;
+  /** Sends the answers that wait. False when the server did not get them. */
+  tellAnswers: () => Promise<boolean>;
   setEntitlement: (e: Entitlement) => void;
   sync: () => Promise<void>;
-  /** After sign-in on a fresh install: pull this person's data back. Never overwrites local logs. */
-  restoreFromServer: () => Promise<boolean>;
+  /** After sign-in: bring back what this person backed up. Added to this phone's log, never in place of it. */
+  restoreFromServer: () => Promise<'restored' | 'nothing' | 'failed'>;
   syncError: string | null;
 }
 
-const SYNC_BATCH = 200;
 const SYNC_DELAY_MS = 8000;
 const SYNC_RETRY_MS = 60_000;
 
 const Ctx = createContext<LogApi | null>(null);
 
 export function LogProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(logReducer, EMPTY_LOG);
+  const [state, setState] = useState(EMPTY_LOG);
   const [ready, setReady] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const latest = useRef(state);
-  useEffect(() => {
-    latest.current = state;
-  }, [state]);
+  // `latest` moves with the action, not with the next render: a sync reads it between two calls, and a no counts at once.
+  const dispatch = useCallback((a: LogAction) => {
+    latest.current = logReducer(latest.current, a);
+    setState(latest.current);
+  }, []);
 
   const store = useRef<ReturnType<typeof createLogPersistence> | null>(null);
   useEffect(() => {
@@ -84,7 +84,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
         store.current = null;
       })
       .finally(() => setReady(true));
-  }, []);
+  }, [dispatch]);
 
   // Persist after changes settle. Never before the first load, or an empty
   // state would overwrite what is on disk.
@@ -105,30 +105,24 @@ export function LogProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [ready]);
 
-  const syncing = useRef(false);
+  const syncing = useRef<Promise<void> | null>(null);
   const [retries, setRetries] = useState(0);
-  const sync = useCallback(async () => {
-    if (!backendConfigured() || syncing.current) return;
-    const s = latest.current;
-    const changes = pendingChanges(s);
-    if (changes.length === 0) return;
-    syncing.current = true;
-    const sent = { ...s.outbox };
-    try {
-      // An import can add thousands of records; the server takes 500 at a time.
-      for (let i = 0; i < changes.length; i += SYNC_BATCH) {
-        const accepted = new Set(await pushChanges(changes.slice(i, i + SYNC_BATCH)));
-        const ok = Object.fromEntries(Object.entries(sent).filter(([id]) => accepted.has(id)));
-        dispatch({ type: 'synced', sent: ok, at: new Date().toISOString() });
-      }
-      setSyncError(null);
-    } catch (e) {
-      setSyncError(e instanceof Error ? e.message : String(e));
-      setRetries((n) => n + 1);
-    } finally {
-      syncing.current = false;
-    }
-  }, []);
+  /** One at a time. Asked for while one runs, it is that one. */
+  const sync = useCallback((): Promise<void> => {
+    if (!backendConfigured()) return Promise.resolve();
+    syncing.current ??= runSync(() => latest.current, dispatch, { putConsents, getConsents, knownIds, pushChanges })
+      .then(
+        () => setSyncError(null),
+        (e: unknown) => {
+          setSyncError(e instanceof Error ? e.message : String(e));
+          setRetries((n) => n + 1);
+        },
+      )
+      .finally(() => {
+        syncing.current = null;
+      });
+    return syncing.current;
+  }, [dispatch]);
 
   // Back up a moment after the last change, and keep trying while there is no connection.
   useEffect(() => {
@@ -138,16 +132,21 @@ export function LogProvider({ children }: { children: ReactNode }) {
   }, [ready, state.rev, retries, syncError, sync]);
 
   const restoreFromServer = useCallback(async () => {
-    if (!backendConfigured() || !isEmptyLog(latest.current)) return false;
-    try {
-      const entries = await pullEntries();
-      if (entries.length === 0 || !isEmptyLog(latest.current)) return false;
-      dispatch({ type: 'load', state: stateFromEntries(entries, latest.current) });
-      return true;
-    } catch {
-      return false;
-    }
-  }, []);
+    return backendConfigured() ? runRestore(pullEntries, dispatch) : 'nothing';
+  }, [dispatch]);
+
+  const tellAnswers = useCallback(() => answersTold(() => Object.keys(latest.current.consentOutbox).length > 0, sync), [sync]);
+
+  const answerBackup = useCallback(
+    (granted: boolean) => {
+      // The later answer counts on the server, so an answer must never look older than the one before it.
+      const before = BACKUP_KINDS.map((k) => Date.parse(latest.current.consents[k]?.at ?? '') || 0);
+      const at = new Date(Math.max(Date.now(), ...before.map((t) => t + 1))).toISOString();
+      dispatch({ type: 'consent', kinds: BACKUP_KINDS, granted, at, wording: BACKUP_WORDING });
+      void sync();
+    },
+    [dispatch, sync],
+  );
 
   // Sync when the app comes back to the foreground.
   useEffect(() => {
@@ -164,6 +163,8 @@ export function LogProvider({ children }: { children: ReactNode }) {
       syncError,
       sync,
       restoreFromServer,
+      tellAnswers,
+      answerBackup,
       updateProfile: (patch) => dispatch({ type: 'profile', patch }),
       setPrefs: (prefs) => dispatch({ type: 'prefs', prefs }),
       logFood: (item, quantity, source, meal) => {
@@ -174,6 +175,8 @@ export function LogProvider({ children }: { children: ReactNode }) {
         });
       },
       removeFood: (id) => dispatch({ type: 'food/remove', id }),
+      addWater: (ml) => dispatch({ type: 'water/add', entry: drinkAt(new Date(), ml, newId()) }),
+      removeWater: (id) => dispatch({ type: 'water/remove', id }),
       startSession: (kind, title, routineId = null) => {
         const now = new Date();
         const session: WorkoutSession = {
@@ -205,12 +208,12 @@ export function LogProvider({ children }: { children: ReactNode }) {
         const prev = latest.current.checks.find((c) => c.day === d);
         dispatch({
           type: 'check/put',
-          check: { day: d, viewedAt: prev?.viewedAt ?? null, feel: prev?.feel ?? null, waterMl: prev?.waterMl ?? 0, ...patch },
+          check: { day: d, viewedAt: prev?.viewedAt ?? null, feel: prev?.feel ?? null, ...patch, waterMl: 0 },
         });
       },
       setEntitlement: (value) => dispatch({ type: 'entitlement', value }),
     }),
-    [ready, state, syncError, sync, restoreFromServer],
+    [ready, state, syncError, sync, restoreFromServer, tellAnswers, answerBackup, dispatch],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

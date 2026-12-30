@@ -138,7 +138,7 @@ name: Slice 0, onboarding and every main screen
     id: 'account-card'
 - takeScreenshot: screens/07-you
 
-# TD-3: the + sheet; water logs in one tap and can be undone.
+# TD-3: the + sheet. The water row opens the water sheet and adds nothing by itself.
 - tapOn: 'Today, tab.*'
 - tapOn:
     id: 'log-button'
@@ -146,29 +146,56 @@ name: Slice 0, onboarding and every main screen
     id: 'log-sheet'
 - tapOn:
     id: 'log-water'
+- extendedWaitUntil:
+    visible:
+      id: 'water-sheet'
+    timeout: 10000
+- assertVisible:
+    id: 'water-add'
+    text: 'Add 16 oz'
+# A second tap in the same place must land on the same button: 2 oz, twice.
+- tapOn:
+    id: 'water-plus'
+- tapOn:
+    id: 'water-plus'
+- assertVisible:
+    id: 'water-add'
+    text: 'Add 20 oz'
+- tapOn:
+    id: 'water-add'
+- extendedWaitUntil:
+    notVisible:
+      id: 'water-sheet'
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 10000
+# The drink is in the + sheet with an Undo, and Undo takes all of it away.
+- tapOn:
+    id: 'log-button'
+- assertVisible:
+    id: 'log-water'
+    text: '(.*[^0-9])?20 oz.*'
 - assertVisible:
     id: 'water-undo'
-# A second glass, tapped in the same place, must not land on another row.
-- tapOn:
-    id: 'log-water'
-- assertVisible:
-    id: 'log-sheet'
 - takeScreenshot: screens/08-log-sheet
 - tapOn:
     id: 'water-undo'
 - assertNotVisible:
     id: 'water-undo'
+- assertVisible:
+    id: 'log-sheet'
+- assertVisible:
+    id: 'log-water'
+    text: '(.*[^0-9])?0 oz.*'
 - tapOn:
     id: 'log-food'
 - assertVisible: 'Search'
 - takeScreenshot: screens/09-food
 
 # Ask why opens the coach.
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
+- runFlow: sub/open.yml
 - scrollUntilVisible:
     element:
       id: 'ask-why'
@@ -179,19 +206,21 @@ name: Slice 0, onboarding and every main screen
 - takeScreenshot: screens/10-coach
 
 # Onboarding is remembered: a relaunch goes straight to Today.
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
+- runFlow: sub/open.yml
 - assertNotVisible:
     id: 'onboarding-skip-signin'
 
-# Backup: leaving the app and coming back sends the log to the Telic server
-# (EXPO_PUBLIC_API_URL). "Last backup" shows only after the server accepted it.
+# Backup: nobody has been asked, so leaving the app and coming back sends nothing, and Account says so.
+# What is sent is tried on return and 8 seconds after a change, so wait longer than that.
+# smoke.after.sh then looks inside the app: it must never have called the server.
 - pressKey: Home
 - launchApp:
     stopApp: false
+- extendedWaitUntil:
+    visible: 'Never shown, only a wait'
+    timeout: 12000
+    optional: true
+- runFlow: sub/health-sheet.yml
 - tapOn: 'You, tab.*'
 - scrollUntilVisible:
     element: 'Account\. Data sources.*'
@@ -199,9 +228,11 @@ name: Slice 0, onboarding and every main screen
     centerElement: true
 - tapOn: 'Account\. Data sources.*'
 - scrollUntilVisible:
-    element: '(?i)telic server.*'
+    element:
+      id: 'account-backup'
     direction: DOWN
-- extendedWaitUntil:
-    visible: '(?i).*last backup.*'
-    timeout: 30000
+- assertVisible:
+    id: 'account-backup'
+    text: '(.*\W)?Not backed up\. Everything is on this iPhone\.'
+- assertNotVisible: '(?i).*last backup.*'
 - takeScreenshot: screens/11-backup

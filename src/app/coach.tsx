@@ -49,7 +49,7 @@ export default function Coach() {
     setThread((x) => [...x, { from: 'you', text: t }]);
     setText('');
     setBusy(true);
-    const res = await sendCoachMessage(t).catch(() => ({ unavailable: true as const }));
+    const res = await sendCoachMessage(t, state.consents.coach?.granted === true).catch(() => ({ unavailable: true as const }));
     setThread((x) => [
       ...x,
       {
