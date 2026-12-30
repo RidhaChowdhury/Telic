@@ -141,7 +141,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S2-05**  | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04 | 4 | fable |
 | **S2-06**  | Your data on the phone: nothing leaves before a yes, a switch for each kind, delete, export, restore | S2-05 | 6 | opus |
 | **S2-07**  | Delete an account on the server, and end Sign in with Apple. _needs the Sign in with Apple key_ | S2-02 | 1 | opus |
-| **S2-08**  | Crash and error reports that hold no health data | S2-05 | 2 | sonnet |
+| **S2-08**  | Crash and error reports that hold no health data | S2-05, S3-02, S7-01 | 2 | sonnet |
 
 ### Step 3. Food
 
@@ -149,10 +149,10 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 |---|---|---|---|---|
 | **S3-01**  | Food rules: amounts, totals, targets, rounding, days | S2-04 | 6 | sonnet |
 | **S3-02**  | Food search and barcode on the server, with sources kept apart | S2-02, S2-07 | 4 | sonnet |
-| **S3-03**  | Foods on the phone: own, recent, offline, and food from Apple Health | S3-01, S3-02 | 3 | sonnet |
-| **S3-04**  | Food day, search, amount panel, by hand, groups | S3-03, S2-05 | 16 | sonnet |
+| **S3-03**  | Foods on the phone: own, recent, offline, and food from Apple Health | S3-01, S3-02, S2-06 | 2 | sonnet |
+| **S3-04**  | Food day, search, amount panel, by hand, groups | S3-03, S2-05 | 17 | sonnet |
 | **S3-05**  | Barcode camera and its refusals | S3-04 | 4 | sonnet |
-| **S3-06**  | The + sheet with usuals | S3-04 | 10 | sonnet |
+| **S3-06**  | The + sheet with usuals | S3-04, S3-05, S4-06, S4-07 | 10 | sonnet |
 
 ### Step 4. Every day: Today, recovery, training, progress
 
@@ -161,15 +161,15 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S4-01**  | Recovery rules: score, partial, first nights, bands | S2-04 | 6 | sonnet |
 | **S4-02**  | Apple Health: read what was allowed, show the rest as missing, write what is logged | S2-04 | 4 | opus |
 | **S4-03**  | Today rules: which session, the lighter offer, which card, load for every sport | S4-01 | 14 | opus |
-| **S4-04**  | Today screen | S4-03, S4-02, S2-05, S3-01 | 13 | sonnet |
-| **S4-05**  | Recovery screen | S4-02, S4-01, S2-05 | 6 | sonnet |
-| **S4-06**  | Water, weight and creatine | S2-05 | 8 | sonnet |
-| **S4-07**  | Any sport as a session, and mobility | S4-03, S2-05 | 7 | sonnet |
-| **S4-08**  | Lifting: start, history, records, picker, own lifts, RIR | S4-03, S2-05 | 18 | opus |
-| **S4-09**  | Plan builder and plan pages | S4-08 | 14 | opus |
+| **S4-04**  | Today screen | S4-03, S4-02, S2-05, S3-01, S4-08, S3-04 | 13 | sonnet |
+| **S4-05**  | Recovery screen | S4-02, S4-01, S2-05, S4-04 | 6 | sonnet |
+| **S4-06**  | Water, weight and creatine | S2-05, S3-04, S5-01 | 8 | sonnet |
+| **S4-07**  | Any sport as a session, and mobility | S4-03, S2-05, S4-04, S4-06, S7-01 | 7 | sonnet |
+| **S4-08**  | Lifting: start, history, records, picker, own lifts, RIR | S4-03, S2-05 | 17 | opus |
+| **S4-09**  | Plan builder and plan pages | S4-08, S5-04 | 15 | opus |
 | **S4-10**  | Bring in workouts from other apps, and fix the known mismatches | S4-08 | 8 | sonnet |
 | **S4-11**  | Progress | S4-01, S4-06, S2-05 | 7 | sonnet |
-| **S4-12**  | Notifications: three a day at most, quiet hours, asked at the right moment | S4-03 | 6 | sonnet |
+| **S4-12**  | Notifications: three a day at most, quiet hours, asked at the right moment | S4-03, S4-04, S2-08 | 6 | sonnet |
 | **S4-13**  | Places and their equipment, added by hand | S4-08 | 11 | sonnet |
 | **S4-14**  | Our own exercise pictures for the lifts that were approved, their equipment for the rest. RepDB's pictures leave the app. _needs a person who lifts to look at the pictures_ | S4-08 | 3 | sonnet |
 
@@ -180,7 +180,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S5-01**  | Settings rules: every key once, defaults, search, what changed, later edit wins | S2-04, S2-02, S2-06 | 5 | fable |
 | **S5-02**  | Settings hub and pages | S5-01, S2-06 | 12 | fable |
 | **S5-03**  | Goal rules: energy, pace, floors, holds | S2-04 | 7 | opus |
-| **S5-04**  | Goal setup | S5-03, S2-05 | 10 | fable |
+| **S5-04**  | Goal setup | S5-03, S2-05 | 9 | fable |
 | **S5-05**  | First run: adults only, Health, what was found, sports | S2-06, S4-02, S5-04 | 23 | opus |
 | **S5-06**  | You tab: goal, sports, sign-in, settings | S5-02 | 1 | sonnet |
 
@@ -188,7 +188,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S6-01**  | Coach rules without AI: something hurts, sick, back, travelling, short on time | S4-08, S2-01 | 4 | opus |
+| **S6-01**  | Coach rules without AI: something hurts, sick, back, travelling, short on time | S4-08, S2-01 | 5 | opus |
 | **S6-02**  | The 100 fixed coach questions, the rubric and npm run eval:coach, before the coach exists | S2-02, S2-01 | 2 | opus |
 | **S6-03**  | Coach on the server: answers from your numbers, proposals, refusals, router, lighter model after heavy use, a daily guard against abuse. _needs an Anthropic key in Cloudflare_ | S6-02, S6-01, S7-01 | 13 | opus |
 | **S6-04**  | Coach tab: chat, quick changes, proposals you accept, help that works offline | S6-03, S2-05 | 12 | fable |
@@ -213,7 +213,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S8-03**  | Start-up speed and smooth lists | S8-02 | 1 | opus |
 | **S8-04**  | Store page, privacy answers, policies and notes for the reviewer, as drafts. _needs the owner to read every text, telicapp.com_ | S2-06, S7-02 |  | opus |
 | **S8-05**  | The owner uses it on his iPhone and goes through the phone checks. _with the owner. needs an iPhone, the people who check the safety texts (card 2 in DECISIONS)_ | S8-03, S8-06 | 3 | sonnet |
-| **S8-06**  | Move the app and the server to api.telicapp.com. The old address stays for installed apps. _with the owner. needs telicapp.com on the owner's Cloudflare account_ | S2-02, S3-02, S0-10 |  | sonnet |
+| **S8-06**  | Move the app and the server to api.telicapp.com. The old address stays for installed apps. _with the owner. needs telicapp.com on the owner's Cloudflare account_ | S2-02, S3-02, S0-10, S2-08 |  | sonnet |
 
 ### Release 1.1, mid February
 

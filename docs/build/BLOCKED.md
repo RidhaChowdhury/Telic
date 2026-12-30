@@ -20,7 +20,7 @@ Worked out from `docs/tasks.json` on December 30: a task starts only when everyt
 
 - S2-02: built, in review. Its walk waits for the change to the walk's script.
 - S2-07, S3-02 and S8-06: wait for S2-02. The tests of S2-07 and S3-02 are written.
-- S2-03, S2-04, S2-05, S2-06, S2-08, S3-01, S3-03 to S3-06, S4-01 to S4-14, S5-01 to S5-06, S6-01 to S6-07, S7-01 to S7-03 and S8-01 to S8-05: wait for S2-02. The tests of S2-03, S2-05, S2-06, S2-08, S3-01, S3-03, S3-04, S4-01, S4-02, S4-03, S4-05, S4-06, S5-01, S5-03, S5-04, S6-01 and S7-01 are written.
+- S2-03, S2-04, S2-05, S2-06, S2-08, S3-01, S3-03 to S3-06, S4-01 to S4-14, S5-01 to S5-06, S6-01 to S6-07, S7-01 to S7-03 and S8-01 to S8-05: wait for S2-02. The tests of S2-03, S2-05, S2-06, S2-08, S3-01, S3-03, S3-04, S3-05, S3-06, S4-01 to S4-08, S4-12, S5-01, S5-03, S5-04, S6-01 and S7-01 are written.
 
 ## Holds up part of a later task
 
@@ -73,19 +73,25 @@ For the owner. Each has what will be built if no answer comes. Say only where yo
 - S5-04, GOAL-001: "Use the usual settings" shows from the start and works once a direction is chosen, as drawn. GOAL-009: with no weight known, it asks for one first.
 - S5-04, GOAL-017 and GOAL-018: somebody who cannot hold the button taps it, and gets no slow reveal.
 - S2-08, QUAL-010: "the last log is there" means the last thing the person logged. A crash report leaves the screen out.
+- S3-06, the + sheet: usual foods take the three rows first, and Water and Weight fill what is left. A usual food stays on offer after it was logged today. Old logs count less, with no hard limit. Lately ends after 14 days and also opens with a tap. The third icon is the person's sport.
+- S3-05, FOOD-016: a barcode scanned without signal gives the line about the connection, Type the label and Search instead, and keeps the code with what is typed.
+- S4-04, TODAY-019: the + sheet stays as drawn, without protein, so only its water is compared with Today. The PRD says calories and protein.
+- S4-04, TODAY-009: after a No to a place, the question never comes back.
+- S4-07: Release 1 opens straight on one mobility routine, Hips and back. Today's app has three. The past sessions of a sport stand on that sport's own page. The screen stays awake during a routine.
+- S4-08, LIFT-146: a finished set that was opened again still counts as done, in the header and at Finish. The test of LIFT-112 says otherwise today, so the acceptance-writer has to change one line.
+- S4-08, LIFT-009: a single is its own weight, not 103 for 100 x 1 as the PRD's formula gives. For a weighted pull-up only the added weight counts.
+- S4-12, NOTIF-002: iOS asks about notifications only after Turn on notifications. So the first workout has no rest alert outside the app, only the countdown. Today it asks at the first rest.
+- S4-12, NOTIF-005: while somebody is sick, no training reminder, no morning call and nothing else from the coach. Winding down, water and food stay as set.
+- S4-12, NOTIF-001 and NOTIF-003: a reminder the person asked for comes first and also when the cap is Off. The morning notification never has a health number.
+- S4-12, times: the morning call at the usual wake time, never in quiet hours. The session reminder 45 minutes before the usual training time, and none without one.
 
-For the lead, before the task starts. The files are too few, or an id sits in the wrong task:
+For the lead. The missing files, the order and the ids in the wrong task were settled in `docs/tasks.json` on December 30: nothing was taken out, and the longest chain is still 14 tasks. Left:
 
-- S2-08: needs `server/src/index.ts`, `server/wrangler.toml` (logs on, and `invocation_logs = false`, or the words of a food search are kept) and a place in `src/state` that runs when the app opens. React Native puts the text of an error into Apple's crash report too, so that one has to be cleaned as well.
-- S3-03: needs `src/data/foods.ts`, `src/data/api.ts`, `src/data/appleHealth.ios.ts` and `src/state/useToday.ts`. No task makes the list of plain foods that ships with the app. FOOD-011 needs the search screen, so it belongs to S3-04.
-- S3-04: `src/app/add.tsx` has to open the search. It belongs to S3-06.
-- S4-02: needs `src/domain` for "one session" and the sports table. No id proves that food, water and weight are written to Apple Health, or removed there.
-- S4-03: LIFT-005 fails today: `buildExercises` in `src/domain/lifting/session.ts` raises the weight on a lighter day. Add that file. No task stores the phone-only tables `opens`, `pins` and `place_cards`: S4-04.
-- S4-05: REC-002 needs `src/app/(tabs)/index.tsx`, which belongs to S4-04. Let S4-05 wait for it.
-- S4-06: needs `src/state` and a row in `src/app/add.tsx`. The weight on Progress belongs to S4-11, with its flow `accept/weight-progress`.
-- S5-04: no task stores a goal record. Add `src/state` and `src/data`. GOAL-020 opens the plan builder, so it belongs to S4-09.
-- S6-01: LIFT-006 is proven in S4-08 but needs COACH-004 from S6-01. Move LIFT-006.
-- The new flows add by a guess 30 minutes to `daily` and 20 to `history`. Each has 90 minutes. Watch the first walk, and move some if it is tight. The Swift helper of S4-05 has never been compiled.
+- Drawings that are not in the picture folder: Food-Scan, Food-Scan-Denied, Food-Scan-Live, Food-Scan-Found, Food-Scan-Miss, Food-Day-Health, Sheet-1-Logged, Sheet-1-All, Sheet-1-Workout, Sheet-1-Large, Recovery-Scrub, Recovery-NoHealth, Recovery-NoSleep and Recovery-NoStages. Export them from the canvas before S3-03, S3-05, S3-06 and S4-05 start.
+- S4-04: `today-forget` and `today-target` need pages of S5-02. S3-04 changed `src/app/food/**`, so S3-05 has to look at `hand.tsx` as it is then.
+- S4-08: the switch for RPE or RIR is a setting. The page belongs to S5-02, so S4-08 only reads it.
+- The new flows are many: by a guess 40 minutes more on `daily`, 20 on `history`, 30 on `workout`, 40 on `coach`, where each Mac has 90. The parts have to be split before the first walk that has them all. `.github/workflows/ios-smoke.yml` is a rule file, so more parts need the owner's yes.
+- None of the new flows has run on a Mac yet. Expect the first walk of each to find mistakes in the flow itself. The Swift helper of S4-05 has never been compiled.
 
 ## Holds up nothing
 

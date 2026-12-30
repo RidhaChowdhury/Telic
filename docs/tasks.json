@@ -658,7 +658,9 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S2-05"
+        "S2-05",
+        "S3-02",
+        "S7-01"
       ],
       "files": [
         "src/native/errors.ts",
@@ -666,7 +668,10 @@
         "src/state/errors.ts",
         "server/src/services/log/**",
         "src/native/updates.ts",
-        "src/native/updates.ios.ts"
+        "src/native/updates.ios.ts",
+        "server/src/index.ts",
+        "server/wrangler.toml",
+        "src/app/_layout.tsx"
       ],
       "accept": [
         "QUAL-010",
@@ -675,7 +680,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-08",
       "model": "sonnet",
       "status": "todo",
-      "notes": "expo-observe counts as agreed unless told otherwise. app.config.ts sets consent to not-granted, so nothing goes from the first launch, also before our code runs. Call Observe.setConsent('granted') only after the yes, and 'not-granted' when it is taken back. Test both by listening. app.config.ts replaces the crash text that expo-updates puts in its update request (Expo-Fatal-Error) with a fixed word. Keep it that way, and listen for it too. The app also asks for an update itself, once the first run is over and it is opened again: nothing else does since checkAutomatically is NEVER."
+      "notes": "expo-observe counts as agreed unless told otherwise. app.config.ts sets consent to not-granted, so nothing goes from the first launch, also before our code runs. Call Observe.setConsent('granted') only after the yes, and 'not-granted' when it is taken back. Test both by listening. app.config.ts replaces the crash text that expo-updates puts in its update request (Expo-Fatal-Error) with a fixed word. Keep it that way, and listen for it too. The app also asks for an update itself, once the first run is over and it is opened again: nothing else does since checkAutomatically is NEVER. The server's log line for each request is written in server/src/index.ts. If Cloudflare's logs are switched on, set invocation_logs = false, or the words of a food search are kept. React Native puts the text of an error into Apple's crash report, and expo-observe sends it as native.exception: clean that too. An error while a screen is drawn may not pass the global handler."
     },
     {
       "id": "S3-01",
@@ -742,23 +747,27 @@
       "lane": "food",
       "deps": [
         "S3-01",
-        "S3-02"
+        "S3-02",
+        "S2-06"
       ],
       "reads": [
         "docs/specs/food.md"
       ],
       "files": [
         "src/data/foods/**",
-        "src/state/food.ts"
+        "src/state/food.ts",
+        "src/data/foods.ts",
+        "src/data/api.ts",
+        "src/data/appleHealth.ios.ts",
+        "src/state/useToday.ts"
       ],
       "accept": [
-        "FOOD-011",
         "FOOD-038",
         "FOOD-042"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-03",
       "model": "sonnet",
-      "notes": "The phone half of FOOD-017 and FOOD-044, with tests: what was found and typed stays when the brands cannot be reached, one line says so, and own foods come first.",
+      "notes": "The phone half of FOOD-017 and FOOD-044, with tests: what was found and typed stays when the brands cannot be reached, one line says so, and own foods come first. searchFoods and lookupBarcode in src/data/foods.ts keep their names: tests use them. The list of plain foods that ships with the app is made here, with its licence checked. Food from another app and from Telic on one day are added up, the same meal once.",
       "status": "todo"
     },
     {
@@ -777,7 +786,10 @@
       "files": [
         "src/app/food/**",
         "src/app/food.tsx",
-        "src/ui/food/**"
+        "src/ui/food/**",
+        "src/app/add.tsx",
+        "src/domain/usuals.ts",
+        "src/domain/__tests__/usuals.test.ts"
       ],
       "accept": [
         "FOOD-001",
@@ -795,12 +807,13 @@
         "FOOD-035",
         "FOOD-036",
         "FOOD-041",
-        "FOOD-043"
+        "FOOD-043",
+        "FOOD-011"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-04",
       "model": "sonnet",
       "status": "todo",
-      "notes": "Also prove the screen half of FOOD-037: over the target, the headline and the bars never use the `recover` colour, light and dark. Also the link that names Open Food Facts on the food panel (FOOD-044)."
+      "notes": "Also prove the screen half of FOOD-037: over the target, the headline and the bars never use the `recover` colour, light and dark. Also the link that names Open Food Facts on the food panel (FOOD-044). Food in the add sheet opens the search. The rule for usual foods is written here once, and S3-06 uses it. Take a photo is left out until S7-03."
     },
     {
       "id": "S3-05",
@@ -813,7 +826,9 @@
       "files": [
         "src/app/food/scan.tsx",
         "src/app/scan.tsx",
-        "src/ui/food/scan/**"
+        "src/ui/food/scan/**",
+        "src/app/food/hand.tsx",
+        "src/state/food.ts"
       ],
       "accept": [
         "FOOD-012",
@@ -823,7 +838,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-05",
       "model": "sonnet",
-      "status": "todo"
+      "status": "todo",
+      "notes": "A simulator has no camera: the scan screen also takes a code from its address, looks it up as if scanned, and logs nothing by itself. Photograph the label is left out until S7-03."
     },
     {
       "id": "S3-06",
@@ -831,14 +847,19 @@
       "release": "R1",
       "lane": "food",
       "deps": [
-        "S3-04"
+        "S3-04",
+        "S3-05",
+        "S4-06",
+        "S4-07"
       ],
       "files": [
         "src/app/add/index.tsx",
         "src/app/add.tsx",
         "src/ui/add/**",
         "src/domain/usuals.ts",
-        "src/domain/__tests__/usuals.test.ts"
+        "src/domain/__tests__/usuals.test.ts",
+        "src/state/usuals.ts",
+        "scripts/looks/screens.mjs"
       ],
       "accept": [
         "LOG-001",
@@ -854,7 +875,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-06",
       "model": "sonnet",
-      "status": "todo"
+      "status": "todo",
+      "notes": "Its icons open Scan, Weight, Run and Mobility, so those come first. TODAY-019 compares Today with this sheet and is proven again here."
     },
     {
       "id": "S4-01",
@@ -895,7 +917,10 @@
         "src/data/health/**",
         "src/native/healthWorkout.ts",
         "src/native/healthWorkout.ios.ts",
-        "src/state/health.ts"
+        "src/state/health.ts",
+        "src/domain/health/**",
+        "src/domain/sports.ts",
+        "src/domain/sports/**"
       ],
       "accept": [
         "ONB-004",
@@ -905,7 +930,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-02",
       "model": "opus",
-      "notes": "Account settings says of Apple Health \"Read only\", but finished workouts are saved there. Make the text true.",
+      "notes": "Account settings says of Apple Health \"Read only\", but finished workouts are saved there. Make the text true. No acceptance id proves that food, water and weight are written to Apple Health, or taken out again. Write unit tests for them.",
       "status": "todo"
     },
     {
@@ -924,7 +949,9 @@
         "src/domain/plan.ts",
         "src/domain/context.ts",
         "src/domain/load.ts",
-        "src/domain/lifting/lighter.ts"
+        "src/domain/lifting/lighter.ts",
+        "src/domain/lifting/session.ts",
+        "src/domain/__tests__/telic.test.ts"
       ],
       "accept": [
         "TODAY-003",
@@ -944,7 +971,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-03",
       "model": "opus",
-      "status": "todo"
+      "status": "todo",
+      "notes": "LIFT-005 fails today: buildExercises raises the weight on a lighter day. The old tests in telic.test.ts that want mobility or rest on a Recover day change with it."
     },
     {
       "id": "S4-04",
@@ -955,7 +983,9 @@
         "S4-03",
         "S4-02",
         "S2-05",
-        "S3-01"
+        "S3-01",
+        "S4-08",
+        "S3-04"
       ],
       "reads": [
         "docs/USER_FLOWS.md",
@@ -964,7 +994,10 @@
       "files": [
         "src/app/(tabs)/index.tsx",
         "src/ui/today/**",
-        "src/state/useToday.ts"
+        "src/state/useToday.ts",
+        "src/data/today.ts",
+        "src/native/place.ts",
+        "src/native/place.ios.ts"
       ],
       "accept": [
         "TODAY-001",
@@ -984,7 +1017,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-04",
       "model": "sonnet",
       "status": "todo",
-      "notes": "Also prove the screen half of FOOD-039: on a training day one saved target gives the same numbers on Today, Food, Settings and to the coach. Seen on iOS, walk 52708098915 against the drawings: cards scroll under the status bar and the clock stands on blurred text, the design system wants no blur; Today shows a start as 08:34 where the summary says 8:41 AM."
+      "notes": "Also prove the screen half of FOOD-039: on a training day one saved target gives the same numbers on Today, Food, Settings and to the coach. Seen on iOS, walk 52708098915 against the drawings: cards scroll under the status bar and the clock stands on blurred text, the design system wants no blur; Today shows a start as 08:34 where the summary says 8:41 AM. Stores the phone-only tables opens, pins and place_cards, and proves that none of them leaves. Reads one place only if location is already allowed and a place is saved. It never asks. Today's flows use the new Lift and Food day."
     },
     {
       "id": "S4-05",
@@ -994,7 +1027,8 @@
       "deps": [
         "S4-02",
         "S4-01",
-        "S2-05"
+        "S2-05",
+        "S4-04"
       ],
       "files": [
         "src/app/recovery.tsx",
@@ -1018,7 +1052,9 @@
       "release": "R1",
       "lane": "today",
       "deps": [
-        "S2-05"
+        "S2-05",
+        "S3-04",
+        "S5-01"
       ],
       "files": [
         "src/domain/water.ts",
@@ -1026,7 +1062,11 @@
         "src/app/add/water.tsx",
         "src/app/add/weight.tsx",
         "src/ui/water/**",
-        "src/ui/weight/**"
+        "src/ui/weight/**",
+        "src/app/add.tsx",
+        "src/state/logStore.ts",
+        "src/state/LogContext.tsx",
+        "src/state/weight.ts"
       ],
       "accept": [
         "WATER-002",
@@ -1040,7 +1080,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-06",
       "model": "sonnet",
-      "notes": "Left from S1-01: the water sheet does not scroll, so at the largest text size Done on the keypad may fall below the screen; Undo on the + sheet does not show the amount it takes away; a sheet left open over midnight shows yesterday's total until something redraws it. Seen on iOS, walk 52708098915 against the drawings: the water sheet lacks the bottle with its scale, 'A small bottle / Holds 16.9 oz', the third size, Change and the Creatine row; minus and plus stand under the bar; the words are '50 of 96 oz today', the unit once. No picture yet of the sheet in dark, at the largest text, while reading the log, or when saving fails.",
+      "notes": "Left from S1-01: the water sheet does not scroll, so at the largest text size Done on the keypad may fall below the screen; Undo on the + sheet does not show the amount it takes away; a sheet left open over midnight shows yesterday's total until something redraws it. Seen on iOS, walk 52708098915 against the drawings: the water sheet lacks the bottle with its scale, 'A small bottle / Holds 16.9 oz', the third size, Change and the Creatine row; minus and plus stand under the bar; the words are '50 of 96 oz today', the unit once. No picture yet of the sheet in dark, at the largest text, while reading the log, or when saving fails. The weight on Progress, with the flow accept/weight-progress, is proven with S4-11. Keep that flow out of .maestro/parts.json until then: the acceptance-writer changes that file.",
       "status": "todo"
     },
     {
@@ -1050,7 +1090,10 @@
       "lane": "today",
       "deps": [
         "S4-03",
-        "S2-05"
+        "S2-05",
+        "S4-04",
+        "S4-06",
+        "S7-01"
       ],
       "reads": [
         "docs/USER_FLOWS.md",
@@ -1061,7 +1104,16 @@
         "src/ui/session/**",
         "src/app/mobility/**",
         "src/ui/mobility/**",
-        "src/domain/mobility.ts"
+        "src/domain/mobility.ts",
+        "src/domain/sports/**",
+        "src/state/session.ts",
+        "src/app/add.tsx",
+        "src/app/workout.tsx",
+        "src/native/healthWorkout.ts",
+        "src/native/healthWorkout.ios.ts",
+        "src/contracts/entities/training.ts",
+        "docs/SCHEMA.md",
+        "scripts/looks/screens.mjs"
       ],
       "accept": [
         "SPORT-008",
@@ -1074,7 +1126,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-07",
       "model": "sonnet",
-      "notes": "Keep the testID session-finish, and give a ready page session-start: the flow of S2-05 uses both.",
+      "notes": "Keep the testID session-finish, and give a ready page session-start: the flow of S2-05 uses both. The contract needs optional fields for a paused session of any sport and for the second a hold was paused at.",
       "status": "todo"
     },
     {
@@ -1098,7 +1150,6 @@
         "LIFT-002",
         "LIFT-003",
         "LIFT-004",
-        "LIFT-006",
         "LIFT-007",
         "LIFT-008",
         "LIFT-009",
@@ -1116,7 +1167,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-08",
       "model": "opus",
       "status": "todo",
-      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID. Read in the code, not seen on a phone: settle() in useSettled.ts acts at once when Keyboard.isVisible() is false. That is so with a Bluetooth keyboard, and while the keyboard is still sliding up, and a field saves only when its blur arrives, so Done or Finish can miss the last edit. Wait for the field's own blur instead, with a test for both. Seen on iOS, walk 52708098915 against the drawings: in a workout Finish and the set panel stand 8 points from the edge, the rest 16; the Lock Screen activity loses its top line and the bottoms of its three buttons, perhaps because Apple's own question stood over it."
+      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID. Read in the code, not seen on a phone: settle() in useSettled.ts acts at once when Keyboard.isVisible() is false. That is so with a Bluetooth keyboard, and while the keyboard is still sliding up, and a field saves only when its blur arrives, so Done or Finish can miss the last edit. Wait for the field's own blur instead, with a test for both. Seen on iOS, walk 52708098915 against the drawings: in a workout Finish and the set panel stand 8 points from the edge, the rest 16; the Lock Screen activity loses its top line and the bottoms of its three buttons, perhaps because Apple's own question stood over it. LIFT-006 is proven in S6-01, which has the rules for something that hurts. Keep accept/lift-hurting out of .maestro/parts.json until then: the acceptance-writer changes that file."
     },
     {
       "id": "S4-09",
@@ -1124,7 +1175,8 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S4-08"
+        "S4-08",
+        "S5-04"
       ],
       "files": [
         "src/app/plan-builder/**",
@@ -1146,11 +1198,13 @@
         "PLAN-011",
         "PLAN-012",
         "GOAL-015",
-        "SPORT-016"
+        "SPORT-016",
+        "GOAL-020"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-09",
       "model": "opus",
-      "status": "todo"
+      "status": "todo",
+      "notes": "GOAL-020: the goal opens this builder. Keep accept/goal-to-plan out of .maestro/parts.json until then: the acceptance-writer changes that file."
     },
     {
       "id": "S4-10",
@@ -1211,7 +1265,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-11",
       "model": "sonnet",
-      "status": "todo"
+      "status": "todo",
+      "notes": "Proves the weight on Progress for WATER-011, with accept/weight-progress."
     },
     {
       "id": "S4-12",
@@ -1219,14 +1274,23 @@
       "release": "R1",
       "lane": "today",
       "deps": [
-        "S4-03"
+        "S4-03",
+        "S4-04",
+        "S2-08"
       ],
       "files": [
         "src/domain/notifications.ts",
         "src/native/notices.ts",
         "src/native/notices.ios.ts",
         "src/native/background.ts",
-        "src/state/notices.ts"
+        "src/state/notices.ts",
+        "src/app/(tabs)/index.tsx",
+        "src/ui/today/**",
+        "src/app/_layout.tsx",
+        "src/state/WorkoutEffects.tsx",
+        "src/data/notices.ts",
+        ".maestro/wk2-lockscreen.yml",
+        "src/domain/__tests__/telic.test.ts"
       ],
       "accept": [
         "NOTIF-001",
@@ -1238,7 +1302,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-12",
       "model": "sonnet",
-      "status": "todo"
+      "status": "todo",
+      "notes": "Stores the table notices. iOS asks only after Turn on notifications, so the first workout has no rest alert outside the app. Reads the skip that S4-04 stores."
     },
     {
       "id": "S4-13",
@@ -1412,7 +1477,9 @@
       "files": [
         "src/app/goal/**",
         "src/app/goal.tsx",
-        "src/ui/goal/**"
+        "src/ui/goal/**",
+        "src/state/goal.ts",
+        "src/data/goal.ts"
       ],
       "accept": [
         "GOAL-001",
@@ -1423,12 +1490,11 @@
         "GOAL-016",
         "GOAL-017",
         "GOAL-018",
-        "GOAL-019",
-        "GOAL-020"
+        "GOAL-019"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S5-04",
       "model": "fable",
-      "notes": "Connect limitGoal: today the onboarding stepper and the Settings field accept a target weight far below a healthy one, and a birth year such as 90. Food stays safe, the goal does not. paceLabel does not know the calorie floor, so it can promise more than the food target gives.",
+      "notes": "Connect limitGoal: today the onboarding stepper and the Settings field accept a target weight far below a healthy one, and a birth year such as 90. Food stays safe, the goal does not. paceLabel does not know the calorie floor, so it can promise more than the food target gives. Stores the goal record, which no other task does.",
       "status": "todo"
     },
     {
@@ -1520,7 +1586,8 @@
         "COACH-004",
         "COACH-007",
         "COACH-008",
-        "COACH-009"
+        "COACH-009",
+        "LIFT-006"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-01",
       "model": "opus",
@@ -1974,7 +2041,8 @@
       "deps": [
         "S2-02",
         "S3-02",
-        "S0-10"
+        "S0-10",
+        "S2-08"
       ],
       "reads": [
         "docs/ENV_SETUP.md"
