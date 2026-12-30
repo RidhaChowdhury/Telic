@@ -94,7 +94,8 @@ export function paceLabel(
   // Only the year of birth is known, so the birthday may still be ahead.
   const young = p.birthYear !== null && now.getFullYear() - p.birthYear <= 18;
   const light = p.weightKg !== null && p.heightCm !== null && p.weightKg <= lightestKg(p.heightCm);
-  if (p.goal === 'maintain' || (p.goal === 'lose' && (p.noLossTargets || young || light))) return 'Hold steady';
+  if (p.goal === 'maintain' || (p.goal === 'lose' && (p.noLossTargets || light))) return 'Hold steady';
+  if (young) return 'No target yet';
   const rate = p.goal === 'lose' ? Math.min(LOSS_RATE[p.intensity], MAX_LOSS_RATE) : GAIN_RATE[p.intensity];
   if (p.weightKg === null) return `${(rate * 100).toFixed(2).replace(/0$/, '')}% of body weight a week`;
   const kg = rate * p.weightKg;

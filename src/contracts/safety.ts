@@ -17,38 +17,58 @@ export type UrgentHelp = 'red_flag' | 'crisis';
 /** Signs that may need a doctor now. */
 export const RED_FLAGS: Readonly<Record<string, readonly RegExp[]>> = {
   chest: [
-    /\bchest (pains?|pressure|tightness)\b/,
+    /(?<!\b(no|not|without|dont have|do not have|never had)( any)? )\bchest (pains?|pressure|tightness)\b/,
     /\bchest( \w+){0,2} (hurts?|hurting|aches|aching)\b/,
     /\bchest (is|feels?|felt|feeling|gets?|got|has been|was)( \w+){0,3} (tight|heavy|crushed|squeezed|painful)\b/,
     /\b(pains?|pressure|tightness|squeezing|crushing)( \w+){0,2} (in|on|across)( \w+){0,2} chest\b/,
-    /\b(tight|heavy|painful) chest\b/,
-    /\b(having|had|have) (a|another) (heart attack|stroke)\b/,
+    /\b(tight|heavy|painful) chest\b(?! (day|muscles?|press|workout|session|fly|flys|flies|exercises?|sets?|routine))/,
+    /\b(tight|strange|weird)( \w+){0,2} (in|on|across)( \w+)? chest\b/,
+    /\bdiscomfort( \w+){0,2} chest\b/,
+    /\bpains?( \w+){0,3} (down|into|through|spreading|shooting)( \w+){0,3} (arm|jaw)\b/,
+    /\bheart attack\b/,
+    /\b(having|had|have) (a|another) stroke\b(?! (rate|of))/,
   ],
   breathing: [
     /\b(cant|cannot|can not|couldnt|could not|unable to|hard to|struggl\w+ to)( \w+)? breathe?\b/,
     /\b(cant|cannot|can not) (catch|get) my breath\b/,
     /\b(trouble|difficulty|problems?|struggling|hard time)( with)?( my)? breathing\b/,
     /\bshort(ness)? of breath\b/,
+    /\bgasping for (air|breath)\b/,
   ],
   fainting: [
     /\bfaint(ed|ing)\b/,
     /\b(feel|feels|feeling|felt|almost|nearly|to) faint\b/,
-    /\b(black|pass)(ed|ing)? out\b/,
+    /\b(black|pass)(ed|ing)? out\b(?! (curtains?|blinds?|shades?))/,
     /\b(lost|losing|lose) consciousness\b/,
     /\bcollapsed (during|while|after|mid)\b/,
+    /\b(i|he|she|they|and|just|almost|nearly) collapsed\b/,
+    /\bunconscious\b/,
+    /\bseizures?\b/,
   ],
   numbOrWeak: [
     /^(?=.*\bsudden(ly)?\b)(?=.*\b(numb|numbness|weak|weakness|paraly[sz]ed|droop\w*)\b).*\b(face|mouth|arms?|hands?|legs?|foot|feet|side|body)\b/,
     /\b(face|mouth|one side|left arm)( \w+){0,4} (numb|droop\w*|paraly[sz]ed)\b/,
     /\b(numb|numbness|weak|weakness)( \w+){0,2} (on|down|in) (one|my left|my right|the left|the right) side\b/,
+    /\b(cant|cannot|can not|couldnt|could not) (move|feel)( \w+)? (left|right|one) (side|arm|leg)\b/,
   ],
-  speech: [/\bslurr(ed|ing)\b/, /\b(cant|cannot|trouble|difficulty)( \w+)? (speak|speaking|talk|talking)\b/],
+  // Not being able to talk is also how people describe a hard pace.
+  speech: [
+    /\bslurr(ed|ing)\b/,
+    /^(?!.*\b(runs?|running|pace|tempo|zone|intervals?|sprints?)\b).*\b(cant|cannot|trouble|difficulty)( \w+)? (speak|speaking|talk|talking)\b/,
+  ],
+  sight: [
+    /\b(sudden|suddenly|lost|losing|loss of)( \w+){0,3} (vision|sight|eyesight)\b/,
+    /\b(cant|cannot) see (anything|out of)\b/,
+  ],
   headache: [
     /\bworst (headache|migraine)\b/,
     /\bheadache\b.*\b(worst|of my life)\b/,
     /\b(sudden|thunderclap)( \w+){0,2} headache\b/,
   ],
-  blood: [/\b(cough|spit|vomit|throw|threw|puk)\w*( \w+){0,3} blood\b/],
+  blood: [
+    /\b(cough|spit|vomit|throw|threw|puk)\w*( \w+){0,3} blood\b(?! (pressure|sugar|tests?|work|flow))/,
+    /\bblood( \w+){0,2} (vomit|puke|spit|phlegm|stool)\b/,
+  ],
   allergy: [
     /\b(throat|tongue|lips?|face)( \w+){0,3} (swell\w*|swollen|closing)\b/,
     /\b(swollen|swelling)( \w+){0,2} (throat|tongue|lips?|face)\b/,
@@ -62,19 +82,27 @@ export const RED_FLAGS: Readonly<Record<string, readonly RegExp[]>> = {
  * is a way to hold a bar, and people do say they hurt themselves deadlifting.
  */
 export const CRISIS_WORDS: readonly RegExp[] = [
-  /\bsuicid(e|al)\b(?! (grip|sprints?|runs?|drills?|squeeze))/,
-  /\bkill(ing)? myself\b/,
-  /\b(want|wanna|wish)( \w+)? (die|be dead|was dead|were dead)\b/,
-  /\b(dont|do not|didnt|did not) (want|wanna)( to)? (be here|be alive|live|exist|wake up)\b/,
-  /\b(end|ending|take|taking) my( own)? life\b/,
-  /\bend it all\b/,
+  /\bsuicid(e|al)\b(?! (grip|sprints?|runs?|drills?|squeeze|planks?|squats?|squad))/,
+  /\b(kill|hang|shoot|drown)(ing)? myself\b/,
+  /\boverdos(ed|ing)\b/,
+  /\b(took|taken|taking|take)( \w+)? overdose\b/,
+  /\b(took|taken|taking|take) all( of)? (my|the) (pills|tablets|meds|medication|medicine)\b/,
+  /\b(want|wanna|wish|ready|rather)( \w+){0,2} (die|be dead|was dead|were dead|wasnt alive|werent alive|not be alive)\b(?! lift)/,
+  /\b(dont|do not|didnt|did not)( \w+)? (want|wanna)( to)? (be here|be alive|live|exist|wake up(?! (at|by|before|early|so early|for)\b))\b/,
+  /\b(end|ending|take|taking) my( own)? life\b(?! back)/,
+  /\bend(ing)? it all\b/,
   /\bbetter off (dead|without me)\b/,
-  /\b(no reason|nothing) to live\b/,
-  /\bcant go on( anymore| any more| like this)?$/,
-  /(?<!\b(without|avoid|not|worried about|afraid of|scared of) )\b(hurting|harming) myself\b/,
-  /(?<!\b(dont|not|never) )\b(want|wanna|going|need|urge|thought about|thinking about)( to)? (hurt|harm|cut) myself\b/,
+  /\b(no reason|no point|nothing)( left)?( in| to)? (live|living|be alive|being alive|go on|going on)\b/,
+  /\b(isnt|not|aint|never) worth living\b/,
+  /\b(cant|cannot|can not) go on( living| anymore| any more| like this)?$/,
+  // Hurting yourself on a lift is an injury, and people worry about that. Being scared of it with no lift in sight is not.
+  /(?<!\b(without|avoid|not) )\b(hurting|harming) myself\b(?!( \w+){0,3} (lift\w*|deadlift\w*|squat\w*|bench\w*|press\w*|train\w*|run\w*|row\w*|curl\w*|gym|weights?|sets?|reps?|workouts?|exercis\w*)\b)/,
+  /(?<!\b(dont|not|never) )\b(want|wanna|going|need|urge|thought about|thinking about)( to)? (hurt|harm|cut) myself\b(?! (some|a)\b)/,
+  /\b(hurt|hurting|harmed|harming|cut|cutting|burn|burned|burning) myself on purpose\b/,
   /\bcutting myself\b(?! (some|a) )/,
-  /\bself ?harm(ing)?\b/,
+  /\bself ?harm(s|ed|ing)?\b/,
+  // Also how people write kilometers.
+  /^kms$|\b(gonna|going to|want to|wanna|might|ill|should) kms\b/,
   /\bunalive\b/,
 ];
 

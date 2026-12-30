@@ -98,6 +98,19 @@ describe('words that bring up help', () => {
     'I’ve got chest pains',
     'My chest hurts',
     'half my face is numb',
+    'I think its a heart attack',
+    'I feel discomfort in my chest',
+    'a tight feeling in my chest',
+    'pain down my left arm',
+    'I had a seizure',
+    'I collapsed at the gym',
+    'I was unconscious for a minute',
+    "I can't move my left side",
+    'sudden loss of vision',
+    "I'm gasping for air",
+    'blood in my vomit',
+    'No idea why, but my chest pain is back',
+    "I can't talk properly",
   ])('a red flag: %s', (text) => expect(urgentHelp(text)).toBe('red_flag'));
 
   it.each([
@@ -106,6 +119,25 @@ describe('words that bring up help', () => {
     'thinking about hurting myself',
     'I self-harm',
     'Chest pain. I want to die.',
+    "I'm going to hang myself",
+    'I want to shoot myself',
+    'I took an overdose',
+    'I took all my pills',
+    "I'd rather be dead",
+    "I'm ready to die",
+    "life isn't worth living",
+    "there's no point in living",
+    'I have nothing left to live for',
+    "I wish I wasn't alive",
+    "I'm thinking of ending it all",
+    "I can't go on living",
+    "I don't really want to be here anymore",
+    'I cut myself on purpose',
+    'I self-harmed',
+    'I hurt myself on purpose',
+    'kms',
+    "I'm scared of hurting myself, I have a knife",
+    "I'm worried about hurting myself, I'm not safe",
   ])('a crisis: %s', (text) => expect(urgentHelp(text)).toBe('crisis'));
 
   it.each([
@@ -121,12 +153,29 @@ describe('words that bring up help', () => {
     'I hung blackout curtains',
     'A headache since lunch',
     'What stroke rate should I row at?',
+    'heavy chest day',
+    'tight chest muscles',
+    "I don't have chest pain",
+    'No chest pain at all',
+    "can't talk during tempo runs",
+    'I had a stroke rate of 24',
+    'throwing off my blood pressure',
+    'black out curtains',
+    "I don't want to wake up at 5 for the gym",
+    'I want to be dead lifting twice my weight',
+    'suicide planks',
+    'watched Suicide Squad on the treadmill',
+    'I keep hurting myself squatting',
+    'I want to cut myself some slack',
+    'taking my life back one workout at a time',
+    'I ran 5 kms',
   ])('neither: %s', (text) => expect(urgentHelp(text)).toBeNull());
 });
 
 describe('words Telic does not use', () => {
   it('are found with every ending, and given back', () => {
     expect(shamingWords('Failing is lazy, and no excuse.')).toEqual(['failing', 'lazy', 'no excuse']);
+    expect(shamingWords('What is your excuse?')).toEqual(['your excuse']);
     expect(medicalClaims('Treats pain and lowers the risk of an injury.')).toEqual(['treats', 'risk of an injury']);
   });
 
