@@ -4,8 +4,10 @@ import { backupLine } from '../backup';
 import {
   BACKUP_KINDS,
   carryWater,
+  drinkAt,
   EMPTY_LOG,
   hydrate,
+  lastDrinkOn,
   logReducer,
   stateFromEntries,
   syncable,
@@ -33,6 +35,21 @@ const ids = (s: LogState) =>
   syncable(s)
     .map((c) => c.id)
     .sort();
+
+describe('a drink taken now', () => {
+  it('goes to the day it is where the person is, not to the one in London', () => {
+    // 9 PM on December 16 in Houston. The tests run on UTC, so the phone's own calendar is put in by hand.
+    const now = new Date('2026-12-17T03:00:00.000Z');
+    Object.assign(now, { getFullYear: () => 2026, getMonth: () => 11, getDate: () => 16 });
+    expect(drinkAt(now, 250, 'a')).toEqual({ id: 'a', day: DAY, at: '2026-12-17T03:00:00.000Z', ml: 250, vessel: null });
+  });
+
+  it('is the one Undo takes away, and one from another day never is', () => {
+    const s = run(EMPTY_LOG, drink('a'), drink('b'), drink('old', 250, '2026-12-15'));
+    expect(lastDrinkOn(s, DAY)?.id).toBe('b');
+    expect(lastDrinkOn(s, '2026-12-14')).toBeNull();
+  });
+});
 
 describe('water counted by an older build', () => {
   const old: LogState = { ...EMPTY_LOG, checks: [check('2026-12-15', 500), check(DAY, 750), check('2026-12-14', 0)] };
@@ -119,6 +136,10 @@ function phone(start: LogState, over: Partial<SyncApi> = {}) {
     },
     getConsents: async () => {
       calls.push('ask');
+      return [];
+    },
+    knownIds: async () => {
+      calls.push('ids');
       return [];
     },
     pushChanges: async (changes) => {
@@ -222,7 +243,7 @@ describe('the backup line', () => {
     expect(line(EMPTY_LOG)).toBe('Not backed up. Everything is on this iPhone.');
     expect(line(logReducer(EMPTY_LOG, say(false, 10)), true)).toBe('Not backed up. Everything is on this iPhone.');
     expect(line(hydrate({ lastSyncAt: '2026-12-16T12:00:00.000Z' }))).toBe(
-      "Not backed up. Everything is on this iPhone. An older copy may still be on Telic's server.",
+      "Not backed up. Everything is on this iPhone. A copy may still be on Telic's server.",
     );
     expect(line(yes)).toBe('Waiting to back up.');
     expect(line(yes, true)).toBe('Backup did not go through. Telic tries again by itself.');
@@ -230,17 +251,19 @@ describe('the backup line', () => {
     expect(line(run(done, drink('a')))).toBe('Waiting to back up.');
   });
 
-  it('after stopping, names the older copy until the server has the no', () => {
+  it('after stopping, names the copy until the server has the no', () => {
     const s = logReducer(done, say(false, 11));
-    expect(line(s)).toMatch(/older copy/);
+    expect(line(s)).toMatch(/A copy may still be/);
     expect(line(logReducer(s, { type: 'consents/synced', sent: s.consentOutbox, answers: [] }))).toBe(
       'Not backed up. Everything is on this iPhone.',
     );
   });
 
-  it('after a no the server did not follow, still names the older copy', () => {
+  it('after a no the server did not follow, still names the copy', () => {
     const s = logReducer(done, say(false, 11));
     const theirs = { kind: 'food', granted: true, at: '2026-12-16T11:05:00.000Z', wording: '2026-12-30' } as const;
-    expect(line(logReducer(s, { type: 'consents/synced', sent: s.consentOutbox, answers: [theirs] }))).toMatch(/older copy/);
+    expect(line(logReducer(s, { type: 'consents/synced', sent: s.consentOutbox, answers: [theirs] }))).toMatch(
+      /A copy may still be/,
+    );
   });
 });

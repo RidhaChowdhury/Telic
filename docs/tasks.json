@@ -231,7 +231,9 @@
         "server/src/index.ts",
         ".claude/hooks/policy.mjs",
         "scripts/__tests__/policy.test.mjs",
-        "docs/GUARDRAILS.md"
+        "docs/GUARDRAILS.md",
+        ".github/workflows/ios-smoke.yml",
+        "eas.json"
       ],
       "accept": [],
       "why": "Walks must not touch the live server",
@@ -507,7 +509,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-03",
       "model": "opus",
       "status": "todo",
-      "notes": "Water entries, and the consents, are in kv after S1-01: move them too. A phone must also apply what it reads: two phone databases end up equal after both sync, also when one is answered `stale` (the phone half of SET-017 and DATA-009)."
+      "notes": "Water entries, and the consents, are in kv after S1-01: move them too. A phone must also apply what it reads: two phone databases end up equal after both sync, also when one is answered `stale` (the phone half of SET-017 and DATA-009). Also: a record over the size limit waits for good and the backup line only says 'Waiting to back up.'; say what it is. If the saved log cannot be read at start, the app must not go on as if it were empty. A yes still sends every record here, also those the server has as they are."
     },
     {
       "id": "S2-04",
@@ -1004,6 +1006,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-06",
       "model": "sonnet",
+      "notes": "Left from S1-01: the water sheet does not scroll, so at the largest text size Done on the keypad may fall below the screen; Undo on the + sheet does not show the amount it takes away; a sheet left open over midnight shows yesterday's total until something redraws it.",
       "status": "todo"
     },
     {
@@ -1235,7 +1238,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-13",
       "model": "sonnet",
       "status": "todo",
-      "notes": "The pin stays on the phone in its own table. expo-location gives one fix while the app is open."
+      "notes": "The pin stays on the phone in its own table. expo-location gives one fix while the app is open. expo-location adds a text nobody wrote, 'Allow $(PRODUCT_NAME) to access your precise location'. Set locationFullAccuracyPermission to false in app.config.ts. It needs a new compile."
     },
     {
       "id": "S4-14",
@@ -1935,6 +1938,7 @@
       "needs": [
         "telicapp.com on the owner's Cloudflare account"
       ],
+      "notes": "[env.staging] in server/wrangler.toml must say routes = [], or the test server takes the live address. The deploy job refuses it otherwise.",
       "status": "todo"
     },
     {

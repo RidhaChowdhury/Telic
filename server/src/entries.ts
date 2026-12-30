@@ -131,5 +131,7 @@ export async function getEntries(db: D1Database, who: Caller): Promise<Response>
   const entries = [...latest.values()]
     .filter((r) => !r.deleted && r.body)
     .map((r) => ({ id: r.id, body: JSON.parse(r.body!) as unknown, updatedAt: r.updated_at }));
-  return json({ entries });
+  // Ids alone. A phone that fills up a backup must not bring back what another phone deleted.
+  const deleted = [...latest.values()].filter((r) => r.deleted).map((r) => r.id);
+  return json({ entries, deleted });
 }

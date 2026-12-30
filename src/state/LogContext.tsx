@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { backendConfigured, getConsents, pullEntries, pushChanges, putConsents } from '@/data/api';
+import { backendConfigured, getConsents, knownIds, pullEntries, pushChanges, putConsents } from '@/data/api';
 import { createLogPersistence } from '@/data/logPersistence';
 import { dayKey } from '@/domain/dates';
 import {
@@ -19,8 +19,8 @@ import {
 import type { Exercise, LiftingSettings, Program, Routine } from '@/domain/lifting';
 
 import { BACKUP_WORDING } from './backup';
-import { BACKUP_KINDS, EMPTY_LOG, logReducer, newId, type Entitlement, type LogAction, type LogState } from './logStore';
-import { runSync } from './syncRun';
+import { BACKUP_KINDS, drinkAt, EMPTY_LOG, logReducer, newId, type Entitlement, type LogAction, type LogState } from './logStore';
+import { runRestore, runSync } from './syncRun';
 
 const SAVE_DELAY_MS = 400;
 
@@ -109,7 +109,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
     if (!backendConfigured() || syncing.current) return;
     syncing.current = true;
     try {
-      await runSync(() => latest.current, dispatch, { putConsents, getConsents, pushChanges });
+      await runSync(() => latest.current, dispatch, { putConsents, getConsents, knownIds, pushChanges });
       setSyncError(null);
     } catch (e) {
       setSyncError(e instanceof Error ? e.message : String(e));
@@ -127,15 +127,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
   }, [ready, state.rev, retries, syncError, sync]);
 
   const restoreFromServer = useCallback(async () => {
-    if (!backendConfigured()) return 'nothing';
-    try {
-      const entries = await pullEntries();
-      if (entries.length === 0) return 'nothing';
-      dispatch({ type: 'restore', entries, at: new Date().toISOString() });
-      return 'restored';
-    } catch {
-      return 'failed';
-    }
+    return backendConfigured() ? runRestore(pullEntries, dispatch) : 'nothing';
   }, [dispatch]);
 
   const answerBackup = useCallback(
@@ -175,10 +167,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
         });
       },
       removeFood: (id) => dispatch({ type: 'food/remove', id }),
-      addWater: (ml) => {
-        const now = new Date();
-        dispatch({ type: 'water/add', entry: { id: newId(), day: dayKey(now), at: now.toISOString(), ml, vessel: null } });
-      },
+      addWater: (ml) => dispatch({ type: 'water/add', entry: drinkAt(new Date(), ml, newId()) }),
       removeWater: (id) => dispatch({ type: 'water/remove', id }),
       startSession: (kind, title, routineId = null) => {
         const now = new Date();

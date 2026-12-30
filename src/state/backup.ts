@@ -5,11 +5,30 @@ export const BACKUP_WORDING = '2026-12-30';
 
 const NOT_BACKED_UP = 'Not backed up. Everything is on this iPhone.';
 
+/**
+ * A yes to backup, in the one order that is safe: signed in, then what is on the server comes back, then the yes. The
+ * yes sends everything on this phone, so given earlier it would write over the good copy.
+ */
+export async function askForYes<A extends { readonly linked: boolean }>(steps: {
+  saved: () => Promise<A | null>;
+  signIn: () => Promise<A | null>;
+  restore: () => Promise<'restored' | 'nothing' | 'failed'>;
+  storeYes: () => void;
+}): Promise<'agreed' | 'cancelled' | 'not_linked' | 'not_restored'> {
+  const saved = await steps.saved();
+  const account = saved?.linked ? saved : await steps.signIn();
+  if (!account) return 'cancelled';
+  if (!account.linked) return 'not_linked';
+  if ((await steps.restore()) === 'failed') return 'not_restored';
+  steps.storeYes();
+  return 'agreed';
+}
+
 export const backupAgreed = (s: LogState) => BACKUP_KINDS.some((k) => hasYes(s, k));
 
 /** The backup line in Account and on You. It may say "Backed up" only when nothing is left to send. */
 export function backupLine(s: LogState, failed: boolean, time: (iso: string) => string): string {
-  if (!backupAgreed(s)) return s.lastSyncAt ? `${NOT_BACKED_UP} An older copy may still be on Telic's server.` : NOT_BACKED_UP;
+  if (!backupAgreed(s)) return s.lastSyncAt ? `${NOT_BACKED_UP} A copy may still be on Telic's server.` : NOT_BACKED_UP;
   if (failed) return 'Backup did not go through. Telic tries again by itself.';
   const waiting = Object.keys(s.consentOutbox).length > 0 || syncableIds(s).length > 0;
   return waiting || !s.lastSyncAt ? 'Waiting to back up.' : `Backed up. Last backup ${time(s.lastSyncAt)}.`;

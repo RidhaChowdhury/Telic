@@ -2,7 +2,8 @@ import type { z } from 'zod';
 
 import type { Consent, ConsentKind } from '@/contracts/consent';
 import type { WaterEntry as WaterRecord } from '@/contracts/entities/food';
-import { readSyncId, RECORDS } from '@/contracts/records';
+import { readSyncId, RECORDS, type Kind } from '@/contracts/records';
+import { dayKey } from '@/domain/dates';
 import {
   DEFAULT_PREFS,
   DEFAULT_PROFILE,
@@ -102,7 +103,13 @@ export type LogAction =
   | { type: 'synced'; sent: Readonly<Record<string, number>>; at: string }
   | { type: 'consent'; kinds: readonly ConsentKind[]; granted: boolean; at: string; wording: string }
   /** The server has these answers. `answers` is what it holds now, which a newer no from another phone may have changed. */
-  | { type: 'consents/synced'; sent: Readonly<Record<string, number>>; answers: readonly z.infer<typeof Consent>[] }
+  | {
+      type: 'consents/synced';
+      sent: Readonly<Record<string, number>>;
+      answers: readonly z.infer<typeof Consent>[];
+      /** Every id the server knows, deleted ones too. Needed when `yesAgain` names a kind. */
+      known?: readonly string[];
+    }
   /** What the server keeps of this person, before a yes. Added to what is here, never in place of it. */
   | { type: 'restore'; entries: readonly { id: string; body: unknown }[]; at: string }
   /** The server says it has no yes for these kinds, so tell it again. */
@@ -155,31 +162,52 @@ function answered(s: LogState, a: Extract<LogAction, { type: 'consent' }>): LogS
 }
 
 /**
+ * The kinds another phone gave a later yes for. Most often that is only a second phone. But there may have been a no
+ * before it, and that deleted what this phone had sent. Only what the server holds tells the two apart.
+ */
+export function yesAgain(
+  s: LogState,
+  a: Pick<Extract<LogAction, { type: 'consents/synced' }>, 'sent' | 'answers'>,
+): ReadonlySet<ConsentKind> {
+  const waiting = without(s.consentOutbox, a.sent);
+  return new Set(
+    a.answers
+      .filter(({ kind, granted, at }) => {
+        const mine = s.consents[kind];
+        return granted && mine?.granted && !(kind in waiting) && Date.parse(at) > Date.parse(mine.at);
+      })
+      .map((x) => x.kind),
+  );
+}
+
+/**
  * The server's answers, after telling it ours or only asking. What is not waiting to be sent has been delivered, so
  * there the server is right: a no, from any phone, counts here too. A yes from another phone was not given on this one.
  */
 function consentsSynced(s: LogState, a: Extract<LogAction, { type: 'consents/synced' }>): LogState {
   const consentOutbox = without(s.consentOutbox, a.sent);
   const consents: Partial<Record<ConsentKind, Answer>> = { ...s.consents };
-  const again = new Set<ConsentKind>();
+  const again = yesAgain(s, a);
   for (const { kind, ...theirs } of a.answers) {
     const mine = consents[kind];
-    if (!mine || kind in consentOutbox) continue;
+    // Without the ids nothing can be filled up, so this answer stays unread until the next sync asks for them.
+    if (!mine || kind in consentOutbox || (again.has(kind) && !a.known)) continue;
     if (!theirs.granted) consents[kind] = theirs;
     // The server's time and not ours. With a clock that runs ahead, a yes told twice would beat a no given in between,
     // and with one that is behind, the next no would look too old.
     else consents[kind] = { ...mine, at: theirs.at };
-    // Another phone gave a later yes. There may have been a no before it, which deleted what this phone had sent.
-    if (mine.granted && theirs.granted && Date.parse(theirs.at) > Date.parse(mine.at)) again.add(kind);
   }
   // A no to everything, delivered: the server deleted its copy, so no backup is left to speak of. Not if it still
   // holds a yes: another phone's, or one that looks later because this phone's clock is behind.
   const kept = new Set(a.answers.filter((x) => x.granted).map((x) => x.kind));
   const gone = BACKUP_KINDS.every((k) => consents[k]?.granted === false && !(k in consentOutbox) && !kept.has(k));
   const next = { ...s, consents, consentOutbox, lastSyncAt: gone ? null : s.lastSyncAt };
-  if (again.size === 0) return next;
+  if (again.size === 0 || !a.known) return next;
+  // Only what the server never heard of. The rest may have been changed or deleted on the other phone since.
+  const known = new Set(a.known);
   const rev = s.rev + 1;
-  return { ...next, rev, outbox: { ...s.outbox, ...allOf(s, again, rev) } };
+  const missing = Object.entries(allOf(s, again, rev)).filter(([id]) => !known.has(id));
+  return { ...next, rev, outbox: { ...s.outbox, ...Object.fromEntries(missing) } };
 }
 
 /** Every record of these kinds, waiting to be sent. */
@@ -307,6 +335,16 @@ export function hydrate(raw: unknown): LogState {
 export const foodOn = (s: LogState, day: DayKey) => s.food.filter((f) => f.day === day);
 /** Everything drunk on a day, in milliliters. Every screen reads this one. */
 export const waterOn = (s: LogState, day: DayKey) => s.water.reduce((sum, w) => (w.day === day ? sum + w.ml : sum), 0);
+/** The drink added last on a day. Undo takes this one away. */
+export const lastDrinkOn = (s: LogState, day: DayKey) => s.water.filter((w) => w.day === day).at(-1) ?? null;
+/** A drink taken now, on the day it is where the person is. */
+export const drinkAt = (now: Date, ml: number, id: string): WaterEntry => ({
+  id,
+  day: dayKey(now),
+  at: now.toISOString(),
+  ml,
+  vessel: null,
+});
 export const checkOn = (s: LogState, day: DayKey) => s.checks.find((c) => c.day === day) ?? null;
 export const activeProgram = (s: LogState): Program | null =>
   s.programs.find((p) => p.id === s.lifting.activeProgramId) ?? s.programs[0] ?? null;
@@ -451,40 +489,54 @@ const setHere = <T extends object>(mine: T, theirs: T, start: T): T =>
   ) as T;
 
 /**
- * A phone that is about to back up gets back what the server keeps. Whatever was logged or built here stays, also when
- * the server has a record with the same id. What was removed here, and not told yet, stays removed.
+ * A phone that is about to back up gets back what the server keeps. Whatever was logged or built here stays. For a record
+ * both have, the one here wins only if it was changed here since the server last had it, which is what the outbox says:
+ * otherwise a phone that was restored a while ago would send old values over the newer ones of another phone.
+ * What was removed here, and not told yet, stays removed.
  */
 function restored(s: LogState, entries: readonly { id: string; body: unknown }[], at: string): LogState {
   if (entries.length === 0) return s;
   const here = new Set(allIds(s));
-  const theirs = stateFromEntries(entries.filter((e) => here.has(e.id) || !(e.id in s.outbox)));
-  const add = <T>(mine: readonly T[], more: readonly T[], id: (x: T) => string) => {
-    const known = new Set(mine.map(id));
-    return [...mine, ...more.filter((x) => !known.has(id(x)))];
+  const removed = (id: string) => id in s.outbox && !here.has(id);
+  const theirs = stateFromEntries(entries.filter((e) => !removed(e.id)));
+  const join = <T>(kind: Kind, mine: readonly T[], more: readonly T[], key: (x: T) => string) => {
+    const sent = new Map(more.map((x) => [key(x), x]));
+    const kept = mine.map((x) => (`${kind}:${key(x)}` in s.outbox ? x : (sent.get(key(x)) ?? x)));
+    const known = new Set(mine.map(key));
+    return [...kept, ...more.filter((x) => !known.has(key(x)))];
   };
+  const one = <T extends object>(kind: Kind, mine: T, more: T, start: T) =>
+    kind in s.outbox ? setHere(mine, more, start) : entries.some((e) => e.id === kind) ? more : mine;
   const byId = (x: { readonly id: string }) => x.id;
   return {
     ...s,
     rev: s.rev + 1,
     // The server holds a copy, so the backup line must not say that everything is only on this iPhone.
     lastSyncAt: at,
-    profile: setHere(s.profile, theirs.profile, DEFAULT_PROFILE),
-    prefs: setHere(s.prefs, theirs.prefs, DEFAULT_PREFS),
-    lifting: setHere(s.lifting, theirs.lifting, DEFAULT_LIFTING),
-    food: add(s.food, theirs.food, byId).sort((a, b) => a.at.localeCompare(b.at)),
-    water: add(s.water, theirs.water, byId).sort((a, b) => a.at.localeCompare(b.at)),
-    sessions: add(s.sessions, theirs.sessions, byId),
+    profile: one('profile', s.profile, theirs.profile, DEFAULT_PROFILE),
+    prefs: one('prefs', s.prefs, theirs.prefs, DEFAULT_PREFS),
+    lifting: one('lifting', s.lifting, theirs.lifting, DEFAULT_LIFTING),
+    food: join('food', s.food, theirs.food, byId).sort((a, b) => a.at.localeCompare(b.at)),
+    // A day's water from an old check has the same id every time, so a drink that was undone here stays undone.
+    water: join(
+      'water',
+      s.water,
+      theirs.water.filter((w) => !removed(`water:${w.id}`)),
+      byId,
+    ).sort((a, b) => a.at.localeCompare(b.at)),
+    sessions: join('session', s.sessions, theirs.sessions, byId),
     // Opening Recovery makes an empty check, which must not hide how the person felt that day.
-    checks: add(
+    checks: join(
+      'check',
       s.checks.map((c) => {
         const t = theirs.checks.find((x) => x.day === c.day);
-        return t ? { ...t, viewedAt: c.viewedAt ?? t.viewedAt, feel: c.feel ?? t.feel } : c;
+        return t && `check:${c.day}` in s.outbox ? { ...t, viewedAt: c.viewedAt ?? t.viewedAt, feel: c.feel ?? t.feel } : c;
       }),
       theirs.checks,
       (c) => c.day,
     ),
-    routines: add(s.routines, theirs.routines, byId),
-    programs: add(s.programs, theirs.programs, byId),
-    customExercises: add(s.customExercises, theirs.customExercises, byId),
+    routines: join('routine', s.routines, theirs.routines, byId),
+    programs: join('program', s.programs, theirs.programs, byId),
+    customExercises: join('exercise', s.customExercises, theirs.customExercises, byId),
   };
 }

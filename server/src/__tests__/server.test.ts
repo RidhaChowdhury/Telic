@@ -224,7 +224,7 @@ describe('a phone build from before release 1', () => {
 });
 
 describe('sign in with Apple', () => {
-  it('names the nameless person, and a second phone joins with its answers', async () => {
+  it('names the nameless person, and a second phone joins with its yes, not with its no', async () => {
     const [a, b] = [await newPhone(db), await newPhone(db)];
     await a.answer('food', true, NINE);
     await a.push({ 'food:1': { k: 1 } });
@@ -236,13 +236,12 @@ describe('sign in with Apple', () => {
     expect(Me.parse((await a.send('GET', '/v1/me')).body)).toMatchObject({
       signedIn: true,
       consents: [
-        { kind: 'food', granted: false },
+        { kind: 'food', granted: true },
         { kind: 'training', granted: true },
       ],
     });
-    expect(count('entries')).toBe(0);
     await b.push({ 'routine:1': { k: 1 } });
-    expect(await a.held()).toEqual({ 'routine:1': { k: 1 } });
+    expect(await a.held()).toEqual({ 'food:1': { k: 1 }, 'routine:1': { k: 1 } });
   });
 
   it('with another Apple ID makes another person, who has not said yes', async () => {
@@ -289,6 +288,30 @@ describe('sign in with Apple', () => {
     expect(await a.held()).toEqual({ 'food:b': {} });
     await again.signIn('sub-a');
     expect(await again.held()).toEqual({});
+  });
+
+  it('a phone the old server gave to somebody else shows nothing to the first person, even before it calls', async () => {
+    const [a, b, c] = [await newPhone(db), await newPhone(db), await newPhone(db)];
+    await a.signIn('sub-a');
+    await c.signIn('sub-a');
+    const second = (await b.signIn('sub-b')).body.account;
+    db.rows('UPDATE devices SET account_id = ? WHERE id = (SELECT id FROM devices ORDER BY rowid LIMIT 1)', second);
+    db.rows(
+      "INSERT INTO entries (device_id, id, kind, body, updated_at) SELECT id, 'food:b', 'food', '{}', ? FROM devices WHERE account_id <> person_id",
+      TEN,
+    );
+    expect(count('entries')).toBe(1);
+    expect(await c.held()).toEqual({});
+  });
+
+  it('names what was deleted by id alone', async () => {
+    const a = await newPhone(db);
+    await a.answer('food', true, NINE);
+    await a.push({ 'food:1': { k: 1 }, 'food:2': { k: 2 } });
+    await a.push({ 'food:1': null });
+    const { body } = await a.send('GET', '/v1/entries');
+    expect(body.entries?.map((e) => e.id)).toEqual(['food:2']);
+    expect(body.deleted).toEqual(['food:1']);
   });
 
   it('with a bad token is a bad request, not a reason to throw the phone token away', async () => {

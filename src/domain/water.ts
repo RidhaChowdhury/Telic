@@ -57,6 +57,9 @@ export function typeAmount(text: string, unit: WaterUnit): WaterAmount {
   return { text: kept, unit, ml: toMl(n, unit), message: null };
 }
 
+/** What stays on the sheet after Done: the same amount, without a decimal point that nothing followed. */
+export const typed = (a: WaterAmount): WaterAmount => ({ ...a, text: a.text.replace(/[.,]$/, '') });
+
 /** A stored amount, written in a unit. It was allowed once, so it is not judged again. */
 export function amountOf(ml: number, unit: WaterUnit): WaterAmount {
   return { text: String(Math.min(shown(ml, unit), LIMIT[unit])), unit, ml, message: null };

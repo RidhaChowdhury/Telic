@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { loadAccount, signInWithApple } from '@/data/account';
 import { backendConfigured } from '@/data/api';
 
-import { backupAgreed, backupLine } from './backup';
+import { askForYes, backupAgreed, backupLine } from './backup';
 import { useLog } from './LogContext';
 
 export { BACKUP_WORDING, backupLine } from './backup';
@@ -18,8 +18,8 @@ const time = (iso: string) => new Date(iso).toLocaleString('en-US', { dateStyle:
 export function useBackup(): {
   line: string;
   agreed: boolean;
-  /** An earlier version backed up without asking, and that copy may still be on the server. `stop` deletes it. */
-  older: boolean;
+  /** No yes on this phone, but the server may hold a copy: from an earlier version, or from another phone. `stop` deletes it. */
+  copy: boolean;
   busy: boolean;
   error: string | null;
   /** True once the yes is stored. False when it was cancelled or did not work; then nothing is stored. */
@@ -38,20 +38,16 @@ export function useBackup(): {
     }
     setBusy(true);
     try {
-      const saved = await loadAccount();
-      const account = saved?.linked ? saved : await signInWithApple();
-      if (!account) return false; // Cancelled, which is an answer and not an error.
-      if (!account.linked) {
-        setError(NOT_LINKED);
-        return false;
-      }
-      // Before the yes: this phone sends everything it has after it, and would write over the good copy.
-      if ((await restoreFromServer()) === 'failed') {
-        setError(NOT_RESTORED);
-        return false;
-      }
-      answerBackup(true);
-      return true;
+      const end = await askForYes({
+        saved: loadAccount,
+        signIn: signInWithApple,
+        restore: restoreFromServer,
+        storeYes: () => answerBackup(true),
+      });
+      // Cancelled is an answer and not an error.
+      if (end === 'not_linked') setError(NOT_LINKED);
+      if (end === 'not_restored') setError(NOT_RESTORED);
+      return end === 'agreed';
     } catch {
       setError(NOT_LINKED);
       return false;
@@ -66,6 +62,6 @@ export function useBackup(): {
   }, [answerBackup]);
 
   const agreed = backupAgreed(state);
-  const older = !agreed && state.lastSyncAt !== null;
-  return { line: backupLine(state, syncError !== null, time), agreed, older, busy, error, agree, stop };
+  const copy = !agreed && state.lastSyncAt !== null;
+  return { line: backupLine(state, syncError !== null, time), agreed, copy, busy, error, agree, stop };
 }

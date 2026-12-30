@@ -34,6 +34,7 @@ export interface Answer {
     accepted?: string[];
     invalid?: { id: string; reason: string; field: string | null }[];
     entries?: { id: string; body: unknown }[];
+    deleted?: string[];
     consents?: { kind: string; granted: boolean; at: string }[];
   };
 }
