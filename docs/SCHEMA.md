@@ -1237,8 +1237,9 @@ npx wrangler d1 execute telic --remote --file=migrations/0006_records.sql   # in
 | What | Kept |
 |---|---|
 | A person's records | until they delete them |
-| Deleted records on the server | as empty rows until the account is deleted, so a phone that was away learns about them. A row has the id, the kind, when it was removed, which phone said so, and its version and place in the history. Nothing of what was in it |
-| After a no | everything of that kind goes at once. What the person had deleted before that no stays as those empty rows, or the next yes would bring it back from another phone. Beside them stays one number for each kind, in `version_floors` |
+| Deleted records on the server | as empty rows until the account is deleted, so a phone that was away learns about them. A row has the id, the kind, when it was removed, when the server heard of it, which phone said so, and its version and place in the history. Nothing of what was in it, but the id can say something: that of a morning check shows its date, that of a set the key of its lift |
+| After a no | everything of that kind goes at once. What the server had been told to delete while there was a yes stays as those empty rows, or the next yes would bring it back from another phone. Beside them stays one number for each kind, in `version_floors` |
+| A deletion that arrives during a no | accepted, not noted. So after the next yes an older copy on another phone can bring that record back |
 | Coach messages | as set in Settings: forever, 1 year or 90 days |
 | Coach text on the server while answering | until the turn ends, at most 10 minutes |
 | Food photos | not kept |
