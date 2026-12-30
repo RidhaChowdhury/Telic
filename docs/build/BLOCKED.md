@@ -14,6 +14,15 @@ One line each: date, task, what is needed, what it holds up. Remove a line when 
 - Dec 30, live server: app builds older than Release 1 will show "Sync failed: 403" once the live server gets this code, because it asks for a stored yes that they never send. Update those phones first, or accept it. Holds up the first live deploy.
 - Dec 30, icons: a yes to add the package `phosphor-react-native` (MIT, no native code) in place of `lucide-react-native`. Pick and reasons in LOG.md. It changes `src/ui/kit/icons.ts`, how the kit draws an icon, and DESIGN_SYSTEM section 5. Holds up nothing: every icon is named by meaning, so the swap is one small task at any time.
 
+## Release 1 tasks that cannot start yet
+
+Worked out from `docs/tasks.json` on December 30: a task starts only when everything under it has been walked and landed. "Lands" is the first line above, "decision" and "test sign-in" the two after it.
+
+- S2-01: built and reviewed. Waits until it lands.
+- S2-02: built, blocked. Waits for the decision and the test sign-in.
+- S2-07, S3-02 and S8-06: wait for S2-02. The tests of S2-07 and S3-02 are written.
+- S2-03, S2-04, S2-05, S2-06, S2-08, S3-01, S3-03 to S3-06, S4-01 to S4-14, S5-01 to S5-06, S6-01 to S6-07, S7-01 to S7-03 and S8-01 to S8-05: wait for S2-01 and S2-02. The tests of S2-03, S2-05, S2-06, S3-01, S4-01, S5-01, S5-03 and S7-01 are written.
+
 ## Holds up part of a later task
 
 - Dec 30, S2-02, DATA-008: `GET /v1/entries` without `since` and `limit` gives everything at once, says `endpoints.ts`, but `PullResponse` allows 500 records at most. The last build asks once and does not know about pages, so with more than 500 it would restore only a part. May that one form of the answer be longer than 500? No test asks. Holds up restore on the last build for people with a long log.
