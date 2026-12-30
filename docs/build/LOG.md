@@ -142,3 +142,10 @@ The lead adds a few lines after every round, newest last.
 - S2-02: things deleted before a no stay deleted, and the test server has a sign-in for walks. Built, and with a new reviewer. Not walked.
 - The lead asked three builders to start S3-01, S4-01 and S5-03 before the tasks they wait for had landed. `tasks.mjs start` refused, as it should. S3-01 and S5-03 stopped and have no code. S4-01 was written anyway, passed its review, and is parked on a local branch, not pushed. It is not joined before its turn. The order of the plan was not changed.
 - Meanwhile only acceptance tests are written ahead: S2-08, S3-03, S3-04, S4-02, S4-03, S4-05, S4-06, S5-04, S6-01.
+
+## December 30, 2026, 2:15 PM Houston: S2-02 is ready to walk
+
+- S2-02 passed a new, independent review. Its follow-ups are in, and all 14 checks pass on 15a7452 (`build/cand-6`, local). Not walked, not deployed.
+- It waits for one yes: the walk's script has to sign the simulator in on the test server (`docs/build/patches/S2-02-walk.patch`).
+- Acceptance tests for nine more tasks are written and pushed: S2-08, S3-03, S3-04, S4-02, S4-03, S4-05, S4-06, S5-04, S6-01. Their questions are in BLOCKED.md, each with what will be built if nobody answers.
+- The disk was full for a while. Packages in finished working copies were removed, nothing else.

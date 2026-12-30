@@ -20,7 +20,7 @@ Worked out from `docs/tasks.json` on December 30: a task starts only when everyt
 
 - S2-02: built, in review. Its walk waits for the change to the walk's script.
 - S2-07, S3-02 and S8-06: wait for S2-02. The tests of S2-07 and S3-02 are written.
-- S2-03, S2-04, S2-05, S2-06, S2-08, S3-01, S3-03 to S3-06, S4-01 to S4-14, S5-01 to S5-06, S6-01 to S6-07, S7-01 to S7-03 and S8-01 to S8-05: wait for S2-02. The tests of S2-03, S2-05, S2-06, S3-01, S4-01, S5-01, S5-03 and S7-01 are written.
+- S2-03, S2-04, S2-05, S2-06, S2-08, S3-01, S3-03 to S3-06, S4-01 to S4-14, S5-01 to S5-06, S6-01 to S6-07, S7-01 to S7-03 and S8-01 to S8-05: wait for S2-02. The tests of S2-03, S2-05, S2-06, S2-08, S3-01, S3-03, S3-04, S4-01, S4-02, S4-03, S4-05, S4-06, S5-01, S5-03, S5-04, S6-01 and S7-01 are written.
 
 ## Holds up part of a later task
 
@@ -48,6 +48,44 @@ Worked out from `docs/tasks.json` on December 30: a task starts only when everyt
 - Dec 30, S2-02, the live server: right after its first deploy with this code, `0006` must run a second time by hand (`docs/SCHEMA.md`, section 7). Has any phone ever changed its Apple ID on the live server? If so, its older entries stay parked and belong to nobody. Holds up the first live deploy.
 - Dec 30, S2-02, limits: the contract promises at most 60 requests a minute, `DELETE /v1/entries` and `DELETE /v1/devices/current`. None of them is built, and no task names them. Give them to S2-07, or take them out of the contract. Holds up nothing before the live deploy.
 - Dec 30, SAFE-007: a clinician reads the emergency words in `src/contracts/safety.ts` before S6-04 uses them. On sentences nobody had tried, the list caught about 6 to 7 of 10 cries for help, so the check on the server has to catch the rest. Holds up turning on the coach.
+
+## Questions of the tests written on December 30, afternoon
+
+For the owner. Each has what will be built if no answer comes. Say only where you want it otherwise.
+
+- S6-01, COACH-004, safety: the drawing names 25 lifts to leave out when something hurts, the library has 601, and people add their own. Built: every lift that loads the sore part goes out, by muscle and movement, and an own lift whose muscles are not known goes out too.
+- S6-01, COACH-004: Fingers is on the canvas but not among the 8 body parts of the contract. Built: the 8. Also built: a class on a fixed day is taken out when it loads the sore part, and a ride that does not load it stays.
+- S6-01, COACH-007: the easier week after being sick is 7 days from the day the person is back. Sick and back on one day still gives it.
+- S6-01, COACH-008, travelling: hotel kit is dumbbells and a bench, no cables. A lift that cannot be done there is replaced by one for the same muscles. A climb or a swim is offered as not possible there, and nothing is moved without a yes.
+- S3-03, FOOD-038: food from another app and food logged in Telic on the same day are added up, and the same meal is counted once. Today's app ignores the other app once something is logged. A meal typed in both by hand counts twice.
+- S3-03, FOOD-011: the offline line shows after typing, because the app has no way to know about the signal before it tries.
+- S3-04, FOOD-030: the food day shows all four targets, though the setting starts at "calories and protein". Built: as the PRD and the drawing say, four.
+- S3-04, FOOD-032: Search and Scan show on an empty day, also when yesterday has food. The drawing leaves them out then.
+- S3-04, FOOD-009: "Take a photo" has nothing to open until S7-03. A dead control is not allowed, so it is left out until then, and that test waits for S7-03. The acceptance-writer has to change it.
+- S4-06, WATER-009 and WATER-010, creatine: no screen, setting or record says that somebody takes creatine, so its row can never show. Give it a place, or move it to an update? Built: only the rule.
+- S4-06, WATER-007: Release 1 has a flat picture of the bottle, so the test for a drawn bottle that fails waits for the 3D bottle (U2-03).
+- S4-06, WATER-011: in kilograms the weight steps are 0.5 and 0.1 kg. Of two weigh-ins on one day the later one counts.
+- S4-02, REC-011: Telic's HRV is another kind of average than the one Apple Health shows, so the two numbers will often differ. Built: Telic's stays, and the phone check compares single readings.
+- S4-02, SPORT-014: a strength workout from a watch that covers more than half of a lifting session counts as the same one, as today. Other sports need a start within 2 minutes.
+- S4-03: an easier version is half the minutes and at least 20, never longer than the planned session, rounded to 5 minutes. It is offered when somebody says 1 or 2 of 5. With no effort given, a session counts as moderate, marked as a guess.
+- S4-05, REC-007: the day picked on the chart stays when the finger lifts.
+- S4-05, REC-002: the points of a reason say how far it moved the score from the usual one, with a sign.
+- S5-04, GOAL-001: "Use the usual settings" shows from the start and works once a direction is chosen, as drawn. GOAL-009: with no weight known, it asks for one first.
+- S5-04, GOAL-017 and GOAL-018: somebody who cannot hold the button taps it, and gets no slow reveal.
+- S2-08, QUAL-010: "the last log is there" means the last thing the person logged. A crash report leaves the screen out.
+
+For the lead, before the task starts. The files are too few, or an id sits in the wrong task:
+
+- S2-08: needs `server/src/index.ts`, `server/wrangler.toml` (logs on, and `invocation_logs = false`, or the words of a food search are kept) and a place in `src/state` that runs when the app opens. React Native puts the text of an error into Apple's crash report too, so that one has to be cleaned as well.
+- S3-03: needs `src/data/foods.ts`, `src/data/api.ts`, `src/data/appleHealth.ios.ts` and `src/state/useToday.ts`. No task makes the list of plain foods that ships with the app. FOOD-011 needs the search screen, so it belongs to S3-04.
+- S3-04: `src/app/add.tsx` has to open the search. It belongs to S3-06.
+- S4-02: needs `src/domain` for "one session" and the sports table. No id proves that food, water and weight are written to Apple Health, or removed there.
+- S4-03: LIFT-005 fails today: `buildExercises` in `src/domain/lifting/session.ts` raises the weight on a lighter day. Add that file. No task stores the phone-only tables `opens`, `pins` and `place_cards`: S4-04.
+- S4-05: REC-002 needs `src/app/(tabs)/index.tsx`, which belongs to S4-04. Let S4-05 wait for it.
+- S4-06: needs `src/state` and a row in `src/app/add.tsx`. The weight on Progress belongs to S4-11, with its flow `accept/weight-progress`.
+- S5-04: no task stores a goal record. Add `src/state` and `src/data`. GOAL-020 opens the plan builder, so it belongs to S4-09.
+- S6-01: LIFT-006 is proven in S4-08 but needs COACH-004 from S6-01. Move LIFT-006.
+- The new flows add by a guess 30 minutes to `daily` and 20 to `history`. Each has 90 minutes. Watch the first walk, and move some if it is tight. The Swift helper of S4-05 has never been compiled.
 
 ## Holds up nothing
 
