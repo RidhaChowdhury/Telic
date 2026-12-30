@@ -469,7 +469,10 @@
         "scripts/contracts/**",
         "docs/SCHEMA.md",
         "docs/contracts/README.md",
-        "src/contracts/api/payloads.ts"
+        "src/contracts/api/payloads.ts",
+        "docs/ARCHITECTURE.md",
+        "docs/API_SPEC.md",
+        "docs/ENV_SETUP.md"
       ],
       "accept": [
         "DATA-009",

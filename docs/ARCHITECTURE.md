@@ -319,6 +319,7 @@ flowchart TB
 | First progress photo, LATER | backup of those photos |
 
 - Each has its own switch in Settings, off until you say yes. Off stops new uploads at once and asks whether to delete what is already stored.
+- **After a no the server keeps no content of that kind.** What the server knew as deleted before that no stays as an empty row until the account is deleted: its id, its kind, when it was removed and which phone said so. Without that row the next yes would bring it back from another phone. A deletion that arrives during a no is not noted. `docs/SCHEMA.md`, section 8.
 - **Where a place is never leaves the phone,** not even with a yes. Pins sit in their own table, and a test fails if any record can hold coordinates.
 - Stored is not the same as sent to the model. A coach message carries only what the question needs.
 - Nothing is used for ads, sold, used for training, or put in iCloud.
