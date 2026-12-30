@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- One of each fault inspect.mjs must find, and next to it one that is fine. looks.mjs opens this first. -->
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; background: #fff; color: #161616; font: 16px/22px sans-serif; }
+  div { box-sizing: border-box; }
+</style>
+<div data-expect="cut-off:Too long for its line" style="width: 60px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">Too long for its line</div>
+<div style="width: 100px; height: 12px; overflow: hidden"><div data-expect="cut-off:Too tall for its box">Too tall for its box</div></div>
+<div style="width: 390px; overflow-x: auto; white-space: nowrap"><span style="display: inline-block; width: 900px">Fine: this row slides sideways and may run on past the edge</span></div>
+<div style="position: relative; height: 30px"><div data-expect="overlap:Under / Over" style="position: absolute">Under</div><div style="position: absolute; left: 10px">Over</div></div>
+<div style="position: relative; height: 30px"><div style="position: absolute">Fine, covered</div><div style="position: absolute; background: #fff; width: 200px">Fine, on top</div></div>
+<div style="position: relative; height: 30px; pointer-events: none"><div style="position: absolute">Fine, hidden</div><div style="position: absolute; background: #fff; width: 200px">Fine, over it</div></div>
+<div data-expect="broken:Unbreakable" style="width: 60px; overflow-wrap: anywhere">Unbreakable</div>
+<div style="width: 60px">Fine: long-running</div>
+<div data-expect="faint:Pale on white" style="color: #aaa">Pale on white</div>
+<div style="background: #161616; color: #fff">Fine: white on ink</div>
+<div role="button" tabindex="0" data-testid="nameless" data-expect="no-label:nameless" style="width: 44px; height: 44px"></div>
+<div role="button" tabindex="0" data-expect="small:Tiny" style="width: 60px; height: 20px">Tiny</div>
+<div role="button" tabindex="0" aria-label="Fine button" style="width: 44px; height: 44px"></div>

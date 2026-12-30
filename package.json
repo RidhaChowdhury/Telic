@@ -59,6 +59,7 @@
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
+    "playwright": "1.63.0",
     "prettier": "^3.10.3",
     "ts-jest": "^29.4.15",
     "tsx": "4.21.0",
@@ -77,7 +78,8 @@
     "release:merge": "node scripts/release/merge.mjs",
     "release:build": "node scripts/release/build.mjs",
     "contracts:check": "tsx scripts/contracts/check.ts && tsx scripts/contracts/docs.ts && redocly lint docs/openapi.yaml --config docs/contracts/redocly.yaml",
-    "contracts:write": "tsx scripts/contracts/docs.ts --write"
+    "contracts:write": "tsx scripts/contracts/docs.ts --write",
+    "looks": "node scripts/looks/looks.mjs"
   },
   "private": true
 }
