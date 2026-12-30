@@ -148,7 +148,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-04",
       "model": "sonnet",
       "owner": true,
-      "status": "todo",
+      "status": "done",
       "notes": "Apply docs/build/patches/S0-04.patch."
     },
     {
