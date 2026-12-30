@@ -426,13 +426,43 @@
       "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. The full walk stays as it is and can still be started."
     },
     {
+      "id": "S0-15",
+      "title": "Cut the process: start behind passed work, deploy the test server, widen a task, review by risk",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-05"
+      ],
+      "files": [
+        ".claude/**",
+        "scripts/tasks/**",
+        "scripts/checks/diff.mjs",
+        "docs/tasks.schema.json",
+        "docs/GUARDRAILS.md",
+        "docs/TEST_PLAN.md",
+        "AGENTS.md",
+        "scripts/__tests__/policy.test.mjs",
+        "scripts/__tests__/hooks.test.mjs",
+        "scripts/__tests__/tasks.test.mjs",
+        "scripts/__tests__/diff.test.mjs"
+      ],
+      "accept": [],
+      "why": "The owner asked on December 30, 2026 to cut what holds the work up",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-15",
+      "model": "opus",
+      "owner": true,
+      "status": "todo",
+      "notes": "The owner said yes in the session on December 30, 2026, 5:12 PM Houston, to a list of nine cuts that named the guard, the landing and task scripts, GUARDRAILS and the skills. Not changed: the live server, Apple, Expo and RevenueCat, phone builds, keys, packages, shipped migrations, acceptance tests, health safety, and the yes before data leaves the phone."
+    },
+    {
       "id": "S0-14",
       "title": "Land on the browser flows, and walk only what changed on the iPhone side",
       "release": "R1",
       "lane": "setup",
       "deps": [
         "S0-12",
-        "S0-13"
+        "S0-13",
+        "S0-15"
       ],
       "files": [
         "scripts/release/**",
