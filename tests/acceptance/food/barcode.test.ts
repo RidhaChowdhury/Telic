@@ -53,9 +53,15 @@ describe('a barcode in the packaged list', () => {
       key: 'fdc:900001',
       barcode: GRANOLA.barcode,
       gramsPerServing: 55,
+      kind: 'brand',
       source: 'usda',
       mark: 'confirmed',
     });
+  });
+
+  it('[FOOD-015] with numbers from the maker says so, and not that they are from USDA', async () => {
+    food.listHolds({ ...GRANOLA, source: 'maker' });
+    expect(found(await food.lookUp(GRANOLA.barcode!)).source).toBe('maker');
   });
 
   it.each(['protein', 'carbs', 'fat'] as const)('[FOOD-015] with no %s on record says unknown, not 0', async (missing) => {

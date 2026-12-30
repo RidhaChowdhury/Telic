@@ -1,5 +1,5 @@
 import { emptyD1 } from '../data/d1';
-import { newSignedInPhone } from '../data/server';
+import { newPhone } from '../data/server';
 
 import {
   barcode,
@@ -65,17 +65,21 @@ describe('where a barcode is looked up', () => {
     '[FOOD-044] %s wins over what another person typed for the code',
     async (where) => {
       const db = emptyD1();
-      const somebody = await newSignedInPhone(db);
-      const mine = await foodServer({ db });
+      const somebody = await newPhone(db);
       await somebody.answer('food', true, MORNING);
+      const person = db.rows('SELECT person_id AS id FROM devices')[0]!.id;
+      const mine = await foodServer({ db });
       const typed = {
         id: 'soup',
         kind: 'food',
         item: { ...nutritionOf(IN_LIST), key: 'own:soup', name: 'Soup I typed', barcode: CODE },
       };
-      const change = { id: 'own_food:soup', deleted: false, editedAt: MORNING, baseVersion: 0, body: typed };
-      const sent = await somebody.send('POST', '/v1/entries', { changes: [change] });
-      expect(sent.body).toMatchObject({ accepted: ['own_food:soup'] });
+      // As the backup keeps it. Sending own foods to the backup is the work of another task.
+      db.rows(
+        `INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, received_at)
+         VALUES (?, 'own_food:soup', 'own_food', 1, ?, 1, ?, ?)`,
+        ...[person, MORNING, JSON.stringify(typed), MORNING],
+      );
       if (where === 'Open Food Facts') mine.openFoodFactsHolds(AT_OFF);
       else mine.listHolds(IN_LIST);
       expect(found(await mine.lookUp(CODE)).name).toBe(where === 'Open Food Facts' ? AT_OFF.name : IN_LIST.name);
@@ -94,6 +98,13 @@ describe('a food from Open Food Facts', () => {
   it('[FOOD-044] says where it is from, with the code its link needs', async () => {
     food.openFoodFactsHolds(AT_OFF);
     expect(found(await food.lookUp(CODE))).toMatchObject({ source: 'off', key: `off:${CODE}`, barcode: CODE });
+  });
+
+  // The filled check is for the maker's, a chain's or USDA's numbers (docs/specs/food.md, Marks). Its row here says
+  // confirmed = 1, which only means that its calories and macros agree.
+  it('[FOOD-044] has no check mark, also when its calories and macros agree', async () => {
+    food.openFoodFactsHolds(AT_OFF);
+    expect(found(await food.lookUp(CODE)).mark).not.toBe('confirmed');
   });
 
   it('[FOOD-044] is kept nowhere in the main database, also when it is looked up twice', async () => {

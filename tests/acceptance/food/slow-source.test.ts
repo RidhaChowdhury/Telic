@@ -93,6 +93,14 @@ describe('a source that never answers', () => {
     expect(ms).toBeLessThanOrEqual(ANSWERED_BY);
   });
 
+  it('[FOOD-017] a lookup has 8 seconds for all sources together, also when the first one took 7 of them', async () => {
+    food.packagedList.answersAfter(7_000);
+    food.openFoodFacts.neverAnswers();
+    const { answer, ms } = await timed(food.lookUp(BISCUITS.barcode!));
+    expect(refusal(answer)).toBe('502 upstream');
+    expect(ms).toBeLessThanOrEqual(ANSWERED_BY);
+  });
+
   it('[FOOD-017] a silent Open Food Facts does not hold up a food in the packaged list', async () => {
     food.openFoodFacts.neverAnswers();
     const { answer, ms } = await timed(food.lookUp(SOUP.barcode!));
@@ -119,6 +127,18 @@ describe('a source that answers after 7 seconds', () => {
     food.openFoodFacts.answersAfter(7_000);
     const { answer } = await timed(food.lookUp(BISCUITS.barcode!));
     expect(found(answer).name).toBe('Spiced biscuits');
+  });
+});
+
+describe('the packaged list is down', () => {
+  it('[FOOD-017] a search says the source could not be reached, not that there are no foods', async () => {
+    food.packagedList.isDown();
+    expect(refusal(await food.search('tomato soup'))).toBe('502 upstream');
+  });
+
+  it('[FOOD-017] a lookup says so too, not that nobody knows the code', async () => {
+    food.packagedList.isDown();
+    expect(refusal(await food.lookUp(SOUP.barcode!))).toBe('502 upstream');
   });
 });
 

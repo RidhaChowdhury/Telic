@@ -66,11 +66,18 @@ const SCANNED: readonly Omit<Packaged, 'id' | 'barcode' | 'carbs' | 'fat' | 'gra
 
 const blank = { grams: null, carbs: null, fat: null };
 
+/** A restaurant's food is a dish with the chain's own numbers, not a package from USDA. */
+const CHAINS = new Set(["McDonald's", 'Burger King', 'Starbucks', 'Chick-fil-A']);
+const listed = (brand: string, i: number) =>
+  CHAINS.has(brand)
+    ? ({ id: `menu:91${String(i).padStart(4, '0')}`, source: 'chain', kind: 'dish' } as const)
+    : { id: `fdc:91${String(i).padStart(4, '0')}` };
+
 /** What somebody types or scans, and the food they mean. */
 export const EVERYDAY: readonly { readonly typed?: string; readonly food: Packaged }[] = [
   ...TYPED.map(([typed, name, brand, serving, kcal, protein], i) => ({
     typed,
-    food: { ...blank, id: `fdc:91${String(i).padStart(4, '0')}`, barcode: null, name, brand, serving, kcal, protein },
+    food: { ...blank, ...listed(brand, i), barcode: null, name, brand, serving, kcal, protein },
   })),
   ...SCANNED.map((food, i) => ({
     food: {

@@ -48,6 +48,18 @@ describe('a search', () => {
     ]);
   });
 
+  it("[FOOD-023] says that a restaurant's food is a dish with the chain's own numbers", async () => {
+    const { food: bigMac } = EVERYDAY.find((e) => e.typed === 'big mac')!;
+    const shown = hits(await food.search('big mac', 5)).find((i) => i.name === 'Big Mac');
+    expect(shown).toMatchObject({ key: bigMac.id, source: 'chain', kind: 'dish' });
+  });
+
+  it('[FOOD-023] says that a packaged food is from USDA', async () => {
+    const { food: cereal } = EVERYDAY.find((e) => e.typed === 'cheerios')!;
+    const shown = hits(await food.search('cheerios', 5)).find((i) => i.name === 'Cheerios');
+    expect(shown).toMatchObject({ key: cereal.id, source: 'usda', kind: 'brand' });
+  });
+
   it('[FOOD-023] with a word no food has finds nothing, and that is not an error', async () => {
     expect(await names('cheerios')).toContain('Cheerios');
     expect(await names('kvass')).toEqual([]);
@@ -57,6 +69,11 @@ describe('a search', () => {
     expect(await names('homestyle', 3)).toHaveLength(3);
     expect(await names('homestyle', 50)).toHaveLength(50);
     expect((await names('homestyle')).length).toBeGreaterThan(0);
+  });
+
+  it('[FOOD-023] finds a food by another word people use for it', async () => {
+    food.listHolds({ ...EVERYDAY[0]!.food, id: 'fdc:940001', name: 'Harbor Cola', aka: 'fizzy' });
+    expect(await names('fizzy', 1)).toEqual(['Harbor Cola']);
   });
 
   it.each([
@@ -90,4 +107,38 @@ describe('a search', () => {
     expect(await names('cheerios')).toContain('Cheerios');
     expect(refusal(await food.get('/v1/foods/search?q=cheerios', null))).toBe('401 unauthorized');
   });
+});
+
+/** The order is in docs/specs/food.md, section C. With 1 food asked for, the best has to be that one. */
+describe('several foods that fit the words', () => {
+  const soup = (id: string, name: string): Packaged => ({
+    ...EVERYDAY[0]!.food,
+    id: `fdc:9410${id}`,
+    name,
+    brand: 'Harbor Mill',
+    barcode: null,
+  });
+
+  it.each(['plum chowder', 'chowder plum'])('[FOOD-023] %s: the food with just those words is first', async (typed) => {
+    food.listHolds(
+      soup('01', 'Creamy Plum Basil Chowder'),
+      soup('02', 'Roasted Plum and Pepper Chowder'),
+      soup('03', 'Plum Chowder'),
+      soup('04', 'Chowder Mix with Dried Plum'),
+      soup('05', 'Vegetable Chowder with Plum Broth'),
+    );
+    expect(await names(typed, 1)).toEqual(['Plum Chowder']);
+    expect(await names(typed, 50)).toHaveLength(5);
+  });
+
+  it.each(['before', 'after'])(
+    '[FOOD-023] one whose calories and macros do not agree comes after one that is right, also when the list has it %s',
+    async (place) => {
+      const right = soup('11', 'Lentil Chowder');
+      const wrong = { ...soup(place === 'before' ? '10' : '12', 'Lentil Chowder'), kcal: 900, confirmed: false };
+      food.listHolds(...(place === 'before' ? [wrong, right] : [right, wrong]));
+      const shown = hits(await food.search('lentil chowder'));
+      expect(shown.map((i) => i.key)).toEqual([right.id, wrong.id]);
+    },
+  );
 });
