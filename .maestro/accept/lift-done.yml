@@ -1,0 +1,20 @@
+# LIFT-004: Lift after today's workout. lift-done.before.sh finished Upper earlier today: 10 sets in 52 minutes.
+appId: com.telic.ios
+name: LIFT-004, Lift when today is done
+---
+# Given today's workout is finished.
+- runFlow: sub/lift-open.yml
+- takeScreenshot: screens/lift-done-1
+
+# [LIFT-004] It says that today is done, with the minutes and the sets.
+- assertVisible: '(.*[^A-Za-z])?Done([^A-Za-z].*)?'
+- assertVisible: '(.*[^0-9])?52 min.*'
+- assertVisible: '(.*[^0-9])?10 sets.*'
+
+# [LIFT-004] The finished workout opens from there.
+- tapOn:
+    id: 'lift-see-done'
+- extendedWaitUntil:
+    visible: '.*Bench Press.*205 × 8, 8, 7, 6.*'
+    timeout: 10000
+- takeScreenshot: screens/lift-done-2-opened

@@ -1,0 +1,37 @@
+# LIFT-001: Lift on a training day. lift-day.before.sh makes Upper today's workout. Leaves no workout open.
+appId: com.telic.ios
+name: LIFT-001, Lift on a training day
+---
+# Given Upper is today: three lifts, 10 sets.
+- runFlow: sub/lift-open.yml
+- takeScreenshot: screens/lift-day-1
+
+# [LIFT-001] Every lift of the day is there, with its sets and reps.
+- assertVisible: '.*Bench Press.*4 sets of 6 to 8 reps.*'
+- assertVisible: '.*Cable Row.*3 sets of 8 to 12 reps.*'
+- assertVisible: '.*Pushdown.*3 sets of 10 to 15 reps.*'
+- assertNotVisible: '.*Squat.*'
+
+# [LIFT-001] The week bar is there, and says what today is.
+- assertVisible:
+    id: 'week-strip'
+- assertVisible: '.*Upper.*today.*'
+
+# [LIFT-001] There is one Start button.
+- assertVisible:
+    id: 'lift-start'
+    text: 'Start.*Upper.*'
+- assertNotVisible:
+    text: 'Start .*'
+    index: 1
+
+# [LIFT-001] It starts that workout: the same lifts, with the first one on screen.
+- tapOn:
+    id: 'lift-start'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-name-0'
+      text: 'Barbell Bench Press.*'
+    timeout: 15000
+- assertVisible: '0 of 10 sets'
+- runFlow: ../sub/discard.yml

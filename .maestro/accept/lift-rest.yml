@@ -1,0 +1,25 @@
+# LIFT-002: Lift on a rest day. lift-rest.before.sh makes today one, with Upper tomorrow. Leaves no workout open.
+appId: com.telic.ios
+name: LIFT-002, Lift on a rest day
+---
+# Given today is a rest day.
+- runScript: sub/lifter/dates.js
+- runFlow: sub/lift-open.yml
+- takeScreenshot: screens/lift-rest-1
+
+# [LIFT-002] It says that today is rest, what is next, and when.
+- assertVisible: 'Rest( day)?'
+- assertVisible: '.*Next.*Upper.*${output.tomorrow}.*'
+
+# [LIFT-002] Start anyway is still there, and starts the workout that is next.
+- assertVisible:
+    id: 'lift-start'
+    text: 'Start.*anyway.*'
+- tapOn:
+    id: 'lift-start'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-name-0'
+      text: 'Barbell Bench Press.*'
+    timeout: 15000
+- runFlow: ../sub/discard.yml

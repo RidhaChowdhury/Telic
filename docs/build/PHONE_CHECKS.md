@@ -21,6 +21,15 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 - [LIFT-136] The VoiceOver part. With VoiceOver on, open More, Taken?, Note, History, How to, All and Finish, and draw a Z with two fingers in each. Each sheet closes and nothing in the workout has changed.
 - [LIFT-143] The listening part. With VoiceOver on, swipe through a set, a rest and each sheet. Everything you can tap says what it does, and nothing on the screen behind an open sheet is read.
 
+## Lift, history and weights
+
+The flows in `.maestro/accept/` prove the rest of these. This is the part they cannot do.
+
+- [LIFT-010] With Apple Health connected, finish a workout, then look in Health, Browse, Activity, Workouts: it is there once. In Telic open Lift, History, that workout, change the weight of one set and save. In Health there is still one workout, with the same start and end, and Today shows it once.
+- [LIFT-016] In a set, drag the weight slowly along its dial. You feel one light tap for each weight it passes, it stops on a weight you can load, and a fast flick does not run off to a number you did not mean. With VoiceOver on, go to the dial and swipe up and down: it says each new weight.
+- [LIFT-107] With a Bluetooth keyboard connected, type a weight and tap Done at once, without leaving the field. The typed weight is in the row. Do it again with the last set and Finish. Then without that keyboard: tap the weight, type fast and tap Done while the keyboard is still sliding up. The typed weight is in the row each time.
+- [LIFT-143] Save a note on a lift, turn VoiceOver on and swipe down its page. It reads the name, the note, and how many reps the lift asks for, each by itself.
+
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.

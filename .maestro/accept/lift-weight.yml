@@ -1,0 +1,96 @@
+# LIFT-016, and LIFT-014 and 015 on the screen: every way to change a weight. lift-weight.before.sh makes Upper today, bench
+# press first, with a 45 lb bar and plates down to 2.5 lb. So it goes in steps of 5 lb. Leaves no workout open.
+appId: com.telic.ios
+name: LIFT-016, the weight of a set
+---
+- runFlow: sub/lift-start-upper.yml
+- runFlow: { file: sub/type-set.yml, env: { W: '205', R: '8' } }
+
+# [LIFT-016] Tapped at plus and at minus: one step of 5 lb each.
+- tapOn:
+    id: 'set-weight-plus'
+- assertVisible: { id: 'set-weight', text: '210' }
+- tapOn:
+    id: 'set-weight-minus'
+- tapOn:
+    id: 'set-weight-minus'
+- assertVisible: { id: 'set-weight', text: '200' }
+
+# [LIFT-016] The dial is dragged to the left: heavier, and a weight that loads.
+- swipe:
+    from:
+      id: 'weight-dial'
+    direction: LEFT
+    duration: 1000
+- runFlow: sub/read-weight.yml
+- takeScreenshot: screens/lift-weight-1-dragged
+- assertTrue: ${output.weight > 200}
+- assertTrue: ${output.weight % 5 == 0}
+- assertNotVisible: 'Nearest you can load.*'
+
+# [LIFT-016] Dragged to the right again: lighter, and it loads too.
+- evalScript: ${output.before = output.weight}
+- swipe:
+    from:
+      id: 'weight-dial'
+    direction: RIGHT
+    duration: 1000
+- runFlow: sub/read-weight.yml
+- assertTrue: ${output.weight < output.before}
+- assertTrue: ${output.weight >= 45}
+- assertTrue: ${output.weight % 5 == 0}
+
+# [LIFT-016] Typed: 207.5 lies between two weights that load, so the nearest one is named, the lighter on a tie.
+- tapOn:
+    id: 'set-weight'
+- eraseText
+- inputText: '207.5'
+- tapOn: 'Weight, .*'
+- extendedWaitUntil:
+    visible: 'Nearest you can load: 205([^0-9].*)?'
+    timeout: 5000
+- takeScreenshot: screens/lift-weight-2-nearest
+# [LIFT-016] Typed as one that loads: nothing is said.
+- tapOn:
+    id: 'set-weight'
+- eraseText
+- inputText: '205'
+- tapOn: 'Weight, .*'
+- assertVisible: { id: 'set-weight', text: '205' }
+- assertNotVisible: 'Nearest you can load.*'
+
+# Given that set was done at the top of its range, with 4 or more reps left.
+- tapOn:
+    id: 'set-done'
+- tapOn:
+    id: 'effort-4'
+- tapOn:
+    id: 'rest-skip'
+- assertVisible: 'Set 2 of 4.*'
+# [LIFT-015] There is a suggestion for the next set, and the weight in the field did not change by itself.
+- extendedWaitUntil:
+    visible: 'Plenty left\. Room for more\.?'
+    timeout: 5000
+- assertVisible: { id: 'set-weight', text: '205' }
+- takeScreenshot: screens/lift-weight-3-suggested
+# [LIFT-014] Its key goes 10 lb up in one tap.
+- tapOn:
+    id: 'set-weight-plus'
+- assertVisible: { id: 'set-weight', text: '215' }
+
+# [LIFT-016] A stack goes in steps of 10 lb, and 163 lb is named as 160.
+- tapOn:
+    id: 'lift-tab-1'
+- runFlow: { file: sub/type-set.yml, env: { W: '160', R: '12' } }
+- tapOn:
+    id: 'set-weight-plus'
+- assertVisible: { id: 'set-weight', text: '170' }
+- tapOn:
+    id: 'set-weight'
+- eraseText
+- inputText: '163'
+- tapOn: 'Weight, .*'
+- extendedWaitUntil:
+    visible: 'Nearest you can load: 160([^0-9].*)?'
+    timeout: 5000
+- runFlow: ../sub/discard.yml

@@ -1,0 +1,85 @@
+# LIFT-010: a workout of 14 days ago is corrected. lift-past.before.sh gave Upper 28, 21, 14 and 7 days ago, with 190, 195, 200
+# and 205 lb for 8, 8, 7 and 6 on the bench. The rest of each is 6,120 lb. That Apple Health keeps one copy is for a person.
+appId: com.telic.ios
+name: LIFT-010, a workout from an earlier day is corrected
+---
+# Given the four workouts, each with a new record.
+- runFlow: ../sub/open.yml
+- openLink: telic://lift/exercise/bench-press
+- runFlow: sub/say-open.yml
+- scrollUntilVisible:
+    element:
+      id: 'history-row-walk-7'
+      text: '(.*[^A-Za-z])?(record|PR)([^A-Za-z].*)?'
+    direction: DOWN
+- takeScreenshot: screens/lift-past-1-before
+
+# When the first bench set of 14 days ago is changed from 200 to 230 lb, and saved.
+# LIFT-007 proves the way there through History.
+- runFlow: ../sub/open.yml
+- openLink: telic://lift/summary/walk-14
+- runFlow: sub/say-open.yml
+- extendedWaitUntil:
+    visible: '.*Bench Press.*200 × 8, 8, 7, 6.*'
+    timeout: 10000
+- assertVisible: 'Volume, lb, 11,920'
+- tapOn:
+    id: 'summary-edit'
+- assertVisible:
+    id: 'summary-edit-sets'
+- tapOn:
+    id: 'edit-weight-0-0'
+- eraseText
+- inputText: '230'
+- tapOn:
+    id: 'summary-edit'
+- assertNotVisible:
+    id: 'summary-edit-sets'
+
+# [LIFT-010] The totals change: 8 reps with 30 lb more are 240 lb more.
+- extendedWaitUntil:
+    visible: 'Volume, lb, 12,160'
+    timeout: 5000
+- assertVisible: 'Work sets, 10'
+- takeScreenshot: screens/lift-past-2-changed
+
+# The log is saved a moment after a change: wait before the app is closed.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+
+# [LIFT-010] The history of the lift changes, and still does after a restart: 230 for 8 is a best estimate of 291.
+- runFlow: ../sub/open.yml
+- openLink: telic://lift/exercise/bench-press
+- runFlow: sub/say-open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'history-e1rm'
+    timeout: 15000
+- assertVisible: '291 lb'
+- assertVisible: '230 lb'
+
+# [LIFT-010] The records change: 14 days ago is one now, and 205 lb a week later no longer is.
+- scrollUntilVisible:
+    element:
+      id: 'history-row-walk-14'
+    direction: DOWN
+- assertVisible:
+    id: 'history-row-walk-14'
+    text: '(.*[^A-Za-z])?(record|PR)([^A-Za-z].*)?'
+- assertVisible:
+    id: 'history-row-walk-7'
+- assertNotVisible:
+    id: 'history-row-walk-7'
+    text: '(.*[^A-Za-z])?(record|PR)([^A-Za-z].*)?'
+- takeScreenshot: screens/lift-past-3-lift
+
+# [LIFT-010] It was changed and not added: the lift still has four times.
+- scrollUntilVisible:
+    element:
+      id: 'history-row-walk-28'
+    direction: DOWN
+- assertNotVisible:
+    id: 'history-row-.*'
+    index: 4

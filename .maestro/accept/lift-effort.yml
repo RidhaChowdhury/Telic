@@ -1,0 +1,79 @@
+# LIFT-017: effort as RPE, then as RIR. lift-effort.after.sh reads in the log that the stored value stayed 2 reps left.
+# Leaves one finished workout, and effort shown as RPE again.
+appId: com.telic.ios
+name: LIFT-017, effort as RPE and as RIR
+---
+# Given effort is shown as RPE, which it is until somebody changes it, and a set was done with 2 reps left.
+- runFlow: sub/lift-start-upper.yml
+- runFlow: { file: sub/type-set.yml, env: { W: '205', R: '8' } }
+- tapOn:
+    id: 'set-done'
+- extendedWaitUntil:
+    visible: '(.*[^A-Za-z])?RPE([^A-Za-z].*)?'
+    timeout: 5000
+- assertNotVisible: '(.*[^A-Za-z])?RIR([^A-Za-z].*)?'
+- takeScreenshot: screens/lift-effort-1-rpe
+- tapOn:
+    id: 'effort-2'
+- tapOn:
+    id: 'rest-skip'
+- assertVisible: '(.*[^A-Za-z])?RPE 8([^0-9.].*)?'
+
+# When the setting is changed to RIR.
+- pressKey: Home
+- waitForAnimationToEnd
+- stopApp
+- runFlow: { file: sub/effort-scale.yml, env: { TO: 'rir' } }
+
+# [LIFT-017] The set that was done before now says RIR 2, and RPE is nowhere.
+- runFlow: ../sub/open.yml
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- extendedWaitUntil:
+    visible: '(.*[^A-Za-z])?RIR 2([^0-9.].*)?'
+    timeout: 15000
+- assertNotVisible: '(.*[^A-Za-z])?RPE([^A-Za-z].*)?'
+- takeScreenshot: screens/lift-effort-2-rir
+
+# [LIFT-017] The next set is asked about in RIR, in the panel and in the full timer.
+- runFlow: { file: sub/type-set.yml, env: { W: '200', R: '8' } }
+- tapOn:
+    id: 'set-done'
+- extendedWaitUntil:
+    visible:
+      id: 'effort-1'
+    timeout: 5000
+- assertNotVisible: '(.*[^A-Za-z])?RPE([^A-Za-z].*)?'
+- tapOn:
+    id: 'rest-bar'
+- assertVisible:
+    id: 'rest-full-skip'
+- assertNotVisible: '(.*[^A-Za-z])?RPE([^A-Za-z].*)?'
+- tapOn:
+    id: 'rest-full-back'
+- tapOn:
+    id: 'effort-1'
+- tapOn:
+    id: 'rest-skip'
+- assertVisible: '(.*[^A-Za-z])?RIR 1([^0-9.].*)?'
+
+# [LIFT-017] The finished workout, and its sets when they are changed, do not go back to RPE.
+- runFlow: ../sub/finish.yml
+- assertNotVisible: '(.*[^A-Za-z])?RPE([^A-Za-z].*)?'
+- scrollUntilVisible:
+    element:
+      id: 'summary-edit'
+    direction: UP
+- tapOn:
+    id: 'summary-edit'
+- assertVisible:
+    id: 'summary-edit-sets'
+- assertNotVisible: '(.*[^A-Za-z])?RPE([^A-Za-z].*)?'
+- takeScreenshot: screens/lift-effort-3-finished
+- tapOn:
+    id: 'summary-edit'
+
+# Effort is shown as RPE again.
+- runFlow: { file: sub/effort-scale.yml, env: { TO: 'rpe' } }

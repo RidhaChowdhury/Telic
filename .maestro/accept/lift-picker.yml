@@ -1,0 +1,165 @@
+# LIFT-011, LIFT-012 and LIFT-013: finding a lift by muscle and equipment, and making an own one.
+# Leaves no workout open, and one own lift.
+appId: com.telic.ios
+name: LIFT-011, 012 and 013, the list of lifts and an own lift
+---
+- evalScript: ${output.own = 'Zottish fly ' + new Date().getTime()}
+- runFlow: sub/lift-open.yml
+- runFlow: sub/empty-workout.yml
+
+# Given Chest and Cable are picked.
+- tapOn:
+    id: 'picker-muscle-chest'
+- tapOn:
+    id: 'picker-kit-cable'
+- waitForAnimationToEnd
+- takeScreenshot: screens/lift-picker-1-chest-cable
+
+# [LIFT-011] Only cable lifts for the chest show: no barbell for the chest, and no cable for the back.
+- assertVisible:
+    id: 'picker-row-cable-fly'
+- assertVisible:
+    id: 'picker-row-cable-chest-press'
+- assertNotVisible:
+    id: 'picker-row-bench-press'
+- assertNotVisible:
+    id: 'picker-row-db-fly'
+- assertNotVisible:
+    id: 'picker-row-lat-pulldown'
+
+# [LIFT-011] The + adds one, says so, and the list stays open.
+- tapOn:
+    id: 'picker-row-cable-fly'
+- assertVisible:
+    id: 'picker-row-cable-fly'
+    text: '.*(added|selected).*'
+- assertVisible:
+    id: 'picker-search'
+- assertVisible:
+    id: 'picker-row-cable-chest-press'
+    text: '.*Cable Chest Press.*'
+- takeScreenshot: screens/lift-picker-2-added
+
+# [LIFT-011] Tapping both again takes the filters away, and what was added stays added.
+- tapOn:
+    id: 'picker-muscle-chest'
+- tapOn:
+    id: 'picker-kit-cable'
+- tapOn:
+    id: 'picker-search'
+- inputText: 'barbell bench press'
+- assertVisible:
+    id: 'picker-row-bench-press'
+- tapOn: 'Clear search'
+- tapOn:
+    id: 'picker-search'
+- inputText: 'cable fly'
+- assertVisible:
+    id: 'picker-row-cable-fly'
+    text: '.*(added|selected).*'
+- tapOn: 'Clear search'
+
+# [LIFT-012] A name that nothing matches offers Create, with that name filled in.
+- tapOn:
+    id: 'picker-search'
+- inputText: ${output.own}
+- extendedWaitUntil:
+    visible:
+      id: 'picker-create'
+      text: '.*Create.*'
+    timeout: 5000
+- takeScreenshot: screens/lift-picker-3-none
+- tapOn:
+    id: 'picker-create'
+- extendedWaitUntil:
+    visible:
+      id: 'create-name'
+      text: ${output.own}
+    timeout: 10000
+
+# [LIFT-013] A name alone is not enough: Save keeps the page open.
+- scrollUntilVisible:
+    element:
+      id: 'create-save'
+    direction: DOWN
+- tapOn:
+    id: 'create-save'
+- waitForAnimationToEnd
+- assertVisible:
+    id: 'create-save'
+- takeScreenshot: screens/lift-picker-4-create
+
+# Given a name, equipment and a muscle. The kind of lift is picked too, in case it has to be.
+- scrollUntilVisible:
+    element:
+      id: 'create-kit-cable'
+    direction: UP
+- tapOn:
+    id: 'create-kit-cable'
+- scrollUntilVisible:
+    element:
+      id: 'create-muscle-chest'
+    direction: DOWN
+- tapOn:
+    id: 'create-muscle-chest'
+- scrollUntilVisible:
+    element:
+      id: 'create-type-isolation'
+    direction: DOWN
+- tapOn:
+    id: 'create-type-isolation'
+- scrollUntilVisible:
+    element:
+      id: 'create-save'
+    direction: DOWN
+- tapOn:
+    id: 'create-save'
+
+# [LIFT-013] It is in the list, checked.
+- extendedWaitUntil:
+    visible:
+      id: 'picker-search'
+    timeout: 10000
+- assertVisible:
+    id: 'picker-row-.*'
+    text: '.*${output.own}.*(added|selected).*'
+- takeScreenshot: screens/lift-picker-5-created
+
+# Both lifts are in the workout, in the order they were added.
+- tapOn:
+    id: 'picker-add'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-name-0'
+      text: 'Cable Fly.*'
+    timeout: 15000
+- tapOn:
+    id: 'lift-tab-1'
+- assertVisible:
+    id: 'exercise-name-1'
+    text: '${output.own}.*'
+- runFlow: ../sub/discard.yml
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+
+# [LIFT-013] After a restart it is still there, under the muscle and the equipment it was given.
+- runFlow: sub/lift-open.yml
+- runFlow: sub/empty-workout.yml
+- tapOn:
+    id: 'picker-muscle-chest'
+- tapOn:
+    id: 'picker-kit-cable'
+- tapOn:
+    id: 'picker-search'
+- inputText: ${output.own}
+- assertVisible:
+    id: 'picker-row-.*'
+    text: '.*${output.own}.*'
+- assertNotVisible:
+    id: 'picker-create'
+- takeScreenshot: screens/lift-picker-6-after-restart
+- tapOn:
+    id: 'picker-cancel'
+- runFlow: ../sub/discard.yml
