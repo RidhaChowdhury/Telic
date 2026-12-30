@@ -6,6 +6,9 @@
 #   walk   puts the two together and runs the flows, split over the Macs in .maestro/parts.json
 #   phone  after every flow passed, builds the installable app on Expo
 #
+# Started by hand with walk=lean, only what a browser cannot show runs (scripts/ci/lean-walk.json), on two Macs.
+# Its jobs are named "lean walk", so it never counts as the walk that merging and phone builds ask for.
+#
 # The app under test is the compiled shell with this commit's JavaScript put in.
 # The phone app is always compiled in full by Expo.
 name: iOS smoke test
@@ -18,6 +21,11 @@ on:
     paths-ignore: ['docs/**', '**/*.md', 'server/**']
   workflow_dispatch:
     inputs:
+      walk:
+        description: full plays every flow, and merging asks for it. lean plays only what a browser cannot show, and never counts as full
+        type: choice
+        options: [full, lean]
+        default: full
       phone:
         description: Build for the phone after the walk (Expo's free plan has 15 a month)
         type: boolean
@@ -33,7 +41,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: ios-smoke-${{ github.ref }}
+  # A lean walk may not cancel a full walk of the same branch.
+  group: ios-smoke-${{ github.ref }}${{ inputs.walk == 'lean' && '-lean' || '' }}
   cancel-in-progress: true
 
 env:
@@ -70,8 +79,12 @@ jobs:
 
       - name: Check that every flow has a Mac
         id: parts
+        env:
+          WALK: ${{ inputs.walk || 'full' }}
+          PHONE: ${{ inputs.phone }}
         run: |
-          matrix=$(node scripts/checks/parts.mjs)
+          if [ "$WALK" = lean ] && [ "$PHONE" = true ]; then echo "::error::A lean walk never builds for the phone. Start a full walk."; exit 1; fi
+          matrix=$(node scripts/checks/parts.mjs "$WALK")
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "$matrix"
 
@@ -185,11 +198,12 @@ jobs:
     needs: [js, shell]
     if: ${{ !cancelled() && needs.js.result == 'success' && (needs.shell.result == 'success' || needs.shell.result == 'skipped') }}
     runs-on: xcode-27
-    timeout-minutes: 90 # up to 15 of them go to waiting for Apple Health
+    timeout-minutes: 90 # up to 10 of them go to waiting for Apple Health
     strategy:
       fail-fast: false # one run shows everything that needs fixing
       matrix: ${{ fromJSON(needs.js.outputs.parts) }}
-    name: walk (${{ matrix.part }})
+    # github.mjs counts the jobs named "walk (part)". A lean walk must never have one of those names.
+    name: ${{ inputs.walk == 'lean' && 'lean walk' || 'walk' }} (${{ matrix.part }})
     env:
       HEALTH: ${{ matrix.health || 'optional' }}
     steps:
@@ -243,7 +257,7 @@ jobs:
       - name: Install Telic on the simulator
         run: |
           xcrun simctl bootstatus "$UDID" -b
-          bash scripts/ci/health-ready.sh "$UDID" "$BOOTED_AT" 900
+          bash scripts/ci/health-ready.sh "$UDID" "$BOOTED_AT" 600
           xcrun simctl install "$UDID" app-build/Telic.app
 
       # First, because it goes through onboarding; every other flow starts after it.
@@ -355,7 +369,7 @@ jobs:
   phone-build:
     needs: [js, walk]
     if: >-
-      !cancelled() && needs.js.result == 'success' && needs.walk.result == 'success' &&
+      !cancelled() && needs.js.result == 'success' && needs.walk.result == 'success' && inputs.walk != 'lean' &&
       (inputs.phone ||
        (needs.js.outputs.phone_built != 'true' && github.event_name == 'push' &&
         (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/v1-slice-'))))
