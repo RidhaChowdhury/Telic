@@ -25,9 +25,16 @@ const config: ExpoConfig = {
   scheme: 'telic',
   version: '0.1.0',
   // Fixes without a new build, only for a build with the same native parts. The app asks for them itself after
-  // the first run, because nothing may touch the network before the age question.
+  // the first run (task S2-08), because nothing may touch the network before the age question. NEVER also turns off
+  // the look for a fix after a crash at start: that one is made by native code, before any question.
   runtimeVersion: { policy: 'fingerprint' },
-  updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}`, checkAutomatically: 'ON_ERROR_RECOVERY' },
+  updates: {
+    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+    checkAutomatically: 'NEVER',
+    // expo-updates puts the text of the last crash in its next request. It may hold anything and nobody agreed to
+    // send it, so a fixed word takes its place. Read in FileDownloader.swift: these headers are set last.
+    requestHeaders: { 'Expo-Fatal-Error': 'off' },
+  },
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
@@ -99,8 +106,9 @@ const config: ExpoConfig = {
       '@kingstinct/react-native-healthkit',
       {
         NSHealthShareUsageDescription:
-          'Telic reads heart rate variability, resting heart rate, sleep, steps, workouts, body weight and logged food to build your daily plan.',
-        NSHealthUpdateUsageDescription: 'Telic saves the workouts you finish here to Apple Health.',
+          'Telic reads heart rate variability, resting heart rate, sleep, steps, workouts, body weight, logged food, height, sex and date of birth to build your daily plan.',
+        NSHealthUpdateUsageDescription:
+          'Telic saves the workouts, food, water and weight you log here to Apple Health, if you allow it.',
         // Lets a new night's sleep wake the app for a moment, so the morning is ready. Registered with Apple on December 26.
         background: true,
       },
