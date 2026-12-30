@@ -1,0 +1,10 @@
+# One row of Progress names the date in output.date. Needs ROW.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element:
+      id: progress-row-${ROW}
+    direction: DOWN
+- assertVisible:
+    id: progress-row-${ROW}
+    text: '(?s).*${output.date}([^0-9].*)?'

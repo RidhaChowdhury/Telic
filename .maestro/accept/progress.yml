@@ -1,0 +1,62 @@
+# PROG-002: the date handle of Progress. progress.before.sh gives a made-up person 8 weeks of weigh-ins, food and training.
+# Food was 2,400 kcal a day for the first 24 days and 2,800 kcal after that. What each row shows for each date is proven in
+# tests/acceptance/progress. VoiceOver's half is in PHONE_CHECKS.md.
+#
+# The testIDs of Progress, in this flow and in progress-no-weight.yml:
+#   progress-chart        the chart, read as one sentence
+#   progress-handle       the grip of the handle, an adjustable control that says its date: "Compare from November 15. ..."
+#   progress-weigh        the row Weigh in
+#   progress-row-climb, -bike, -mobility, -recovery, -sleep, -food
+#                         a row, read as one: "Food. kcal a day, 2,400 calories on November 15, 2,800 calories now. ..."
+appId: com.telic.ios
+name: PROG-002, then and now for the date of the handle
+---
+- runFlow: ../sub/open.yml
+- tapOn: 'Progress, tab.*'
+- extendedWaitUntil:
+    visible:
+      id: 'progress-handle'
+    timeout: 15000
+- waitForAnimationToEnd
+
+# With a weight goal the chart speaks of it. progress-no-weight.yml asks that it does not without one.
+- assertVisible:
+    id: 'progress-chart'
+    text: '(?is).*(path|goal).*'
+- takeScreenshot: screens/progress-1-open
+
+# [PROG-002] When the handle is dragged to the left, to the first weeks, every row shows then and now for that date.
+- swipe:
+    from:
+      id: 'progress-handle'
+    direction: LEFT
+    duration: 1500
+- waitForAnimationToEnd
+- takeScreenshot: screens/progress-2-first-weeks
+- runFlow: sub/progress/handle.yml
+- assertTrue:
+    condition: ${output.ago >= 33 && output.ago <= 57}
+    label: 'The handle is on one of the first 24 days'
+- assertVisible:
+    id: 'progress-row-food'
+    text: '(?s).*2,400.*2,800.*'
+
+# [PROG-002] And dragged to the right, to the last days, they show that date instead.
+- scrollUntilVisible:
+    element:
+      id: 'progress-handle'
+    direction: UP
+- swipe:
+    from:
+      id: 'progress-handle'
+    direction: RIGHT
+    duration: 1500
+- waitForAnimationToEnd
+- takeScreenshot: screens/progress-3-last-days
+- runFlow: sub/progress/handle.yml
+- assertTrue:
+    condition: ${output.ago >= 0 && output.ago <= 7}
+    label: 'The handle is on one of the last days'
+- assertVisible:
+    id: 'progress-row-food'
+    text: '(?s).*2,800.*2,800.*'

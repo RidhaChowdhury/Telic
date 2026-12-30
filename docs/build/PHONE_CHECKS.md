@@ -21,6 +21,10 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 - [LIFT-136] The VoiceOver part. With VoiceOver on, open More, Taken?, Note, History, How to, All and Finish, and draw a Z with two fingers in each. Each sheet closes and nothing in the workout has changed.
 - [LIFT-143] The listening part. With VoiceOver on, swipe through a set, a rest and each sheet. Everything you can tap says what it does, and nothing on the screen behind an open sheet is read.
 
+## Progress
+
+- [PROG-002] The VoiceOver part. After a few weeks of training, food and weight in Telic, turn on VoiceOver, open Progress and go to the date under the chart. Swipe up, then down. Each swipe goes one week later or earlier, VoiceOver says the new date, and each row you then go to says what it was on that date and what it is now. Drag the date with VoiceOver off: it follows your finger, with a light tap for each week.
+
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.

@@ -1,0 +1,17 @@
+# Reads the date of the handle into output.date and output.ago (handle.js), and then every row that the seeded person has for
+# sure has to say the same date. Recovery and sleep come from Apple Health, which a walk may not have: tests/acceptance/progress
+# proves all six rows.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element:
+      id: 'progress-handle'
+    direction: UP
+- copyTextFrom:
+    id: 'progress-handle'
+- evalScript: ${output.handle = maestro.copiedText}
+- runScript: handle.js
+- runFlow: { file: row.yml, env: { ROW: 'climb' } }
+- runFlow: { file: row.yml, env: { ROW: 'bike' } }
+- runFlow: { file: row.yml, env: { ROW: 'mobility' } }
+- runFlow: { file: row.yml, env: { ROW: 'food' } }

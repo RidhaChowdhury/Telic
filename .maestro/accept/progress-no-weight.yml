@@ -1,0 +1,60 @@
+# PROG-003 and PROG-006: Progress of somebody who was never weighed and has no weight goal. progress-no-weight.before.sh gives
+# them the same 8 weeks of food and training as in progress.yml, where the testIDs are explained. For a simulator with no weight
+# in Apple Health. Each of the two alone, and weigh-ins without a goal, are proven in tests/acceptance/progress.
+appId: com.telic.ios
+name: PROG-003 and PROG-006, no weigh-in and no weight goal
+---
+- runFlow: ../sub/open.yml
+- tapOn: 'Progress, tab.*'
+- extendedWaitUntil:
+    visible:
+      id: 'progress-chart'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: screens/progress-no-weight-1
+
+# [PROG-006] No path and no goal is drawn: the chart, which says both to somebody with a goal, has neither.
+- assertNotVisible:
+    id: 'progress-chart'
+    text: '(?is).*(path|goal).*'
+
+# [PROG-003] The other rows are there.
+- scrollUntilVisible:
+    element:
+      id: 'progress-row-climb'
+      text: '(?s)Climbing.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'progress-row-bike'
+      text: '(?s)Biking.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'progress-row-recovery'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'progress-row-sleep'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'progress-row-food'
+      text: '(?s)Food.*2,800.*'
+    direction: DOWN
+
+# [PROG-003] Weigh in is offered, and opens the weight sheet.
+- scrollUntilVisible:
+    element:
+      id: 'progress-weigh'
+    direction: UP
+- assertVisible:
+    id: 'progress-weigh'
+    text: 'Weigh in.*'
+- tapOn:
+    id: 'progress-weigh'
+- extendedWaitUntil:
+    visible:
+      id: 'weight-sheet'
+    timeout: 10000
+- takeScreenshot: screens/progress-no-weight-2-sheet
