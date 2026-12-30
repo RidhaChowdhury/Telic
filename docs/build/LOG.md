@@ -194,3 +194,9 @@ The lead adds a few lines after every round, newest last.
 
 - The owner asked for a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. Three set-up tasks: S0-12, S0-13 and S0-14, by two builders and one reviewer.
 - Measured on today's walks: each of the five Macs spends 25 to 30 minutes on waiting for a Mac, unpacking, installing and the smoke flow, before its own flows start.
+
+## December 30, 2026, 5:20 PM Houston: less process, as the owner approved
+
+- S0-15: a task starts behind work that has passed and not landed, the lead deploys the test server alone, a builder may add a file nobody else has, a separate review only where people can be hurt or lose data, one line per landing in this log.
+- Measured over 58 test writers, 9 builders and 26 reviewers: 14, 15 and 24 minutes each in the middle. The last two walks took 2 hours 26 and 2 hours 28 minutes with their reruns.
+- Kept: every automatic check, health safety, shipped migrations, the yes before data leaves the phone, the dated yes for landing, and the owner alone for the live server, accounts, spending and phone builds.

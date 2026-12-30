@@ -123,10 +123,10 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S0-08** done | npm run looks: pictures of every screen from the web preview, light, dark and large text, with checks for cut-off text, small targets and missing labels. _with the owner_ | S0-06 |  | sonnet |
 | **S0-09** done | Put acceptance ids on the 44 workout checks that already exist, so they count and cannot be lost | S0-05 | 44 | sonnet |
 | **S0-10** done | Add every Release 1 package and permission text in one go, and compile once. _with the owner_ | S0-08, S0-05 |  | opus |
-| **S0-11** doing | The walk signs its simulator in on the test server, as somebody made up. _with the owner_ | S0-05, S0-07 |  | opus |
+| **S0-11** passed | The walk signs its simulator in on the test server, as somebody made up. _with the owner_ | S0-05, S0-07 |  | opus |
 | **S0-12**  | Play the Maestro flows in a browser with Playwright, with made-up data. _with the owner_ | S0-08, S0-05 |  | opus |
 | **S0-13**  | A lean walk for what only an iPhone can show, on one or two Macs. _with the owner_ | S0-05, S0-11 |  | opus |
-| **S0-15**  | Cut the process: start behind passed work, deploy the test server, widen a task, review by risk. _with the owner_ | S0-05 |  | opus |
+| **S0-15** doing | Cut the process: start behind passed work, deploy the test server, widen a task, review by risk. _with the owner_ | S0-05, S0-11 |  | opus |
 | **S0-14**  | Land on the browser flows, and walk only what changed on the iPhone side. _with the owner_ | S0-12, S0-13, S0-15 |  | opus |
 
 ### Step 1. Walking skeleton, alone
@@ -140,12 +140,12 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
 | **S2-01** done | Safety rules in one place: floors, loss limits, age, pregnancy, red flags and banned words. Remove the injury claim | S1-01 | 10 | opus |
-| **S2-02** doing | Server base: migrations, routes from contracts, owner of each row, versions, stale writes refused, consent checked, safety limits | S1-01 | 3 | opus |
-| **S2-03**  | Phone base: migration 2, each set its own record, a changed mark on each record in place of the outbox, upgrade from version 1 | S2-01, S2-02 | 2 | opus |
+| **S2-02** passed | Server base: migrations, routes from contracts, owner of each row, versions, stale writes refused, consent checked, safety limits | S1-01 | 3 | opus |
+| **S2-03** doing | Phone base: migration 2, each set its own record, a changed mark on each record in place of the outbox, upgrade from version 1 | S2-01, S2-02 | 2 | opus |
 | **S2-04**  | One store with selectors. Fix every file on the boundary list and empty it | S2-01, S2-03 |  | opus |
 | **S2-05**  | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04 | 4 | fable |
 | **S2-06**  | Your data on the phone: nothing leaves before a yes, a switch for each kind, delete, export, restore | S2-05 | 6 | opus |
-| **S2-07**  | Delete an account on the server, and end Sign in with Apple. _needs the Sign in with Apple key_ | S2-02 | 1 | opus |
+| **S2-07** doing | Delete an account on the server, and end Sign in with Apple. _needs the Sign in with Apple key_ | S2-02 | 1 | opus |
 | **S2-08**  | Crash and error reports that hold no health data | S2-05, S3-02, S7-01 | 2 | sonnet |
 
 ### Step 3. Food
