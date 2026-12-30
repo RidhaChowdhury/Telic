@@ -21,8 +21,7 @@ const going = (day: TodayInput, kind: TodayInput['situations'][number]['kind'], 
 export const isPaused = (day: TodayInput): boolean => going(day, 'sick');
 
 /** Something was taken out of the plan a week ago or longer, and nobody has asked since. */
-export const askIfHurting = (day: TodayInput): boolean =>
-  going(day, 'hurting', addDays(todayKey(day.now), -HURTING_ASK_DAYS));
+export const askIfHurting = (day: TodayInput): boolean => going(day, 'hurting', addDays(todayKey(day.now), -HURTING_ASK_DAYS));
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 export const weekday = (day: TodayInput): string => WEEKDAYS[startOfDay(todayKey(day.now)).getDay()]!;
