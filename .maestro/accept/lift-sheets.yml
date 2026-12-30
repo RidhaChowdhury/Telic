@@ -1,0 +1,178 @@
+# LIFT-136 and 143: sheets that close without a change, and a name and a size for every control.
+# Leaves no workout open and logs nothing.
+appId: com.telic.ios
+name: Accept, the sheets and the controls of a workout
+---
+- runFlow: ../sub/clean-lift.yml
+- runFlow: sub/empty-workout.yml
+- runFlow:
+    file: ../sub/pick.yml
+    env:
+      Q: 'front squat'
+      ROW: 'front-squat'
+- runFlow:
+    file: sub/pick-next.yml
+    env:
+      Q: 'arnold press'
+      ROW: 'arnold-press'
+- tapOn:
+    id: 'picker-add'
+- tapOn:
+    id: 'lift-tab-1'
+- runFlow:
+    file: sub/type-set.yml
+    env:
+      W: '35'
+      R: '11'
+
+# Every control on the page, in the panel and in the bar has a name to say, and is at least 44 by 44 points.
+# [LIFT-143]
+- runFlow: { file: sub/control.yml, env: { ID: 'workout-leave', SAYS: 'Leave the workout open and go back' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'workout-finish', SAYS: 'Finish' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'exercise-name-1', SAYS: 'Arnold Press[.] Open its history' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'lift-how', SAYS: 'How to do Arnold Press' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'lift-taken', SAYS: 'Arnold Press is taken[.] See what to do instead' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'lift-note', SAYS: 'Note for Arnold Press' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'lift-history', SAYS: 'Last times you did Arnold Press' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'exercise-menu-1', SAYS: 'Arnold Press menu' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'set-weight-minus', SAYS: 'Decrease weight' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'set-weight', SAYS: 'Weight' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'set-weight-plus', SAYS: 'Increase weight' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'set-reps-minus', SAYS: 'Decrease reps' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'set-reps', SAYS: 'Reps' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'set-reps-plus', SAYS: 'Increase reps' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'set-done', SAYS: 'Done' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'workout-all', SAYS: 'All lifts' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'lift-tab-0', SAYS: 'Front Squat, 0 of 4 sets' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'lift-tab-1', SAYS: 'Arnold Press, 0 of 3 sets' } }
+
+# Every sheet of the workout, opened and closed without choosing anything. The tap outside lands on the header, where
+# Finish is behind the sheet: Finish must not open.
+# A note that was typed and not saved is not kept.
+- tapOn:
+    id: 'lift-note'
+- tapOn:
+    id: 'note-field'
+- inputText: 'Narrow grip'
+- assertVisible:
+    id: 'note-field'
+    text: 'Narrow grip'
+- tapOn:
+    id: 'sheet-close'
+- assertNotVisible:
+    id: 'sheet-note'
+- tapOn:
+    id: 'lift-note'
+# [LIFT-136]
+- assertVisible:
+    id: 'note-field'
+- assertNotVisible: 'Narrow grip'
+- tapOn:
+    id: 'sheet-close'
+- tapOn:
+    id: 'lift-how'
+- assertVisible:
+    id: 'sheet-how'
+- tapOn:
+    id: 'sheet-close'
+- assertNotVisible:
+    id: 'sheet-how'
+- tapOn:
+    id: 'exercise-menu-1'
+- assertVisible:
+    id: 'sheet-more'
+- tapOn:
+    id: 'sheet-close'
+- assertNotVisible:
+    id: 'sheet-more'
+- tapOn:
+    id: 'exercise-menu-1'
+- assertVisible:
+    id: 'sheet-more'
+- tapOn:
+    point: '88%,10%'
+- assertNotVisible:
+    id: 'sheet-more'
+- assertNotVisible:
+    id: 'sheet-finish'
+- tapOn:
+    id: 'lift-taken'
+- assertVisible:
+    id: 'sheet-taken'
+- takeScreenshot: screens/accept-sheets-1-taken
+- tapOn:
+    point: '88%,10%'
+- assertNotVisible:
+    id: 'sheet-taken'
+- tapOn:
+    id: 'lift-history'
+- assertVisible:
+    id: 'sheet-history'
+- tapOn:
+    point: '88%,10%'
+- assertNotVisible:
+    id: 'sheet-history'
+- tapOn:
+    id: 'workout-all'
+- assertVisible:
+    id: 'sheet-all'
+- tapOn:
+    point: '88%,10%'
+- assertNotVisible:
+    id: 'sheet-all'
+- tapOn:
+    id: 'workout-finish'
+- assertVisible:
+    id: 'sheet-finish'
+- tapOn:
+    point: '88%,10%'
+- assertNotVisible:
+    id: 'sheet-finish'
+# After all of them: the same lift, the same numbers in the panel, the same sets in both lifts.
+# [LIFT-136]
+- assertVisible:
+    id: 'exercise-name-1'
+    text: 'Arnold Press\. Open its history'
+- assertVisible:
+    id: 'set-row-1-0'
+    text: 'Set 1, 35 × 11, to do now'
+- assertVisible:
+    id: 'set-weight'
+    text: '35'
+- assertVisible:
+    id: 'set-reps'
+    text: '11'
+- assertVisible:
+    id: 'lift-tab-0'
+    text: 'Front Squat, 0 of 4 sets'
+- assertVisible:
+    id: 'lift-tab-1'
+    text: 'Arnold Press, 0 of 3 sets'
+- assertNotVisible:
+    id: 'lift-tab-2'
+- assertVisible: '0 of 7 sets'
+
+# Log the set. The controls of the rest and of a finished set.
+- tapOn:
+    id: 'set-done'
+- takeScreenshot: screens/accept-sheets-2-rest
+# [LIFT-143]
+- runFlow: { file: sub/control.yml, env: { ID: 'rest-bar', SAYS: 'Rest, [0-9]:[0-9][0-9] left[.] Open the rest timer' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'rest-minus', SAYS: 'Take 15 seconds off the rest' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'rest-plus', SAYS: 'Add 15 seconds to the rest' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'rest-skip', SAYS: 'Start set 2[.] 35 × 11' } }
+- runFlow:
+    file: sub/control.yml
+    env: { ID: 'set-undo', SAYS: 'Undo set 1 of Arnold Press, 35 × 11[.] It goes back to not done' }
+- runFlow: { file: sub/control.yml, env: { ID: 'effort-0', SAYS: '0 reps left' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'effort-1', SAYS: '1 rep left' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'effort-2', SAYS: '2 reps left' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'effort-3', SAYS: '3 reps left' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'effort-4', SAYS: '4 or more reps left' } }
+- assertVisible: { text: 'Set 1, 35 × 11, done\. Tap to open it again', width: 244, height: 244, tolerance: 201 }
+- assertVisible: { text: 'Add effort', width: 244, height: 244, tolerance: 201 }
+
+# Leave no workout open.
+- runFlow: ../sub/discard.yml
+- assertVisible:
+    id: 'lift-all-routines'

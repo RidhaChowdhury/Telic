@@ -1,0 +1,9 @@
+# Picks one more lift in a picker that already has one. Needs Q (what to type) and ROW (its library id).
+appId: com.telic.ios
+---
+- tapOn: 'Clear search'
+- runFlow:
+    file: ../../sub/pick.yml
+    env:
+      Q: ${Q}
+      ROW: ${ROW}

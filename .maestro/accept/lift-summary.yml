@@ -1,0 +1,87 @@
+# LIFT-141: the summary holds every lift against last time. Makes its own last time, so earlier workouts do not matter.
+# Leaves two finished workouts with Cable Curl and Spider Curl, which no other flow uses.
+appId: com.telic.ios
+name: Accept, a finished workout against last time
+---
+- runFlow: ../sub/clean-lift.yml
+
+# Last time: one set of each, 25 × 10 and 20 × 10.
+- runFlow: sub/two-curls.yml
+- runFlow:
+    file: sub/type-set.yml
+    env:
+      W: '25'
+      R: '10'
+- tapOn:
+    id: 'set-done'
+- tapOn:
+    id: 'rest-skip'
+- tapOn:
+    id: 'lift-tab-1'
+- assertVisible:
+    id: 'exercise-name-1'
+    text: 'Spider Curl\. Open its history'
+- runFlow:
+    file: sub/type-set.yml
+    env:
+      W: '20'
+      R: '10'
+- tapOn:
+    id: 'set-done'
+- assertVisible: '2 of 6 sets'
+- runFlow: ../sub/finish.yml
+- tapOn:
+    id: 'summary-done'
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 15000
+
+# Today both ask for one rep more. The first is done with 5 lb more on top, the second as asked.
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-all-routines'
+    timeout: 15000
+- runFlow: sub/two-curls.yml
+- tapOn:
+    id: 'set-weight-plus'
+- assertVisible:
+    id: 'set-weight'
+    text: '30'
+- assertVisible:
+    id: 'set-reps'
+    text: '11'
+- tapOn:
+    id: 'set-done'
+- tapOn:
+    id: 'rest-skip'
+- tapOn:
+    id: 'lift-tab-1'
+- assertVisible:
+    id: 'exercise-name-1'
+    text: 'Spider Curl\. Open its history'
+- assertVisible:
+    id: 'set-weight'
+    text: '20'
+- assertVisible:
+    id: 'set-reps'
+    text: '11'
+- tapOn:
+    id: 'set-done'
+- assertVisible: '2 of 6 sets'
+- runFlow: ../sub/finish.yml
+- takeScreenshot: screens/accept-summary
+# Each lift says how it changed, and what next time asks for: again one rep more, on all three sets.
+# [LIFT-141]
+- scrollUntilVisible:
+    element: 'Cable Curl\. 30 × 11\. Against last time: \+5 lb\. Next time: 30 × 12, 12, 12'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Spider Curl\. 20 × 11\. Against last time: \+1 rep\. Next time: 20 × 12, 12, 12'
+    direction: DOWN
+- tapOn:
+    id: 'summary-done'

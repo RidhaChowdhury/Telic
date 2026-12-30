@@ -1,0 +1,26 @@
+# From the open picker: Front Squat (4 sets, 3 warm-ups), Arnold Press (3 sets) and Concentration Curl (3 sets, 1:30 rest).
+# No other flow logs these three, so they have no history and their weights and reps start empty.
+appId: com.telic.ios
+---
+- runFlow:
+    file: ../../sub/pick.yml
+    env:
+      Q: 'front squat'
+      ROW: 'front-squat'
+- runFlow:
+    file: pick-next.yml
+    env:
+      Q: 'arnold press'
+      ROW: 'arnold-press'
+- runFlow:
+    file: pick-next.yml
+    env:
+      Q: 'concentration curl'
+      ROW: 'concentration-curl'
+- tapOn:
+    id: 'picker-add'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-name-0'
+      text: 'Front Squat\. Open its history'
+    timeout: 15000
