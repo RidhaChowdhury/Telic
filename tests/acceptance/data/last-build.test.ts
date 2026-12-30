@@ -1,7 +1,7 @@
 import { emptyD1, type TestD1 } from './d1';
 import { readAsLastBuild, readAsNewBuild, sendAsLastBuild, withoutSetIds } from './last-build';
 import { stopTheClock, type Phone } from './server';
-import { at, edit, push, removal, twoPhones } from './two-phones';
+import { at, edit, push, readAll, readSince, removal, twoPhones } from './two-phones';
 
 /**
  * The last build stays on phones for months, and the server still takes what it sends and gives it back in the same
@@ -99,6 +99,18 @@ afterEach(() => {
 const laterAt = (clock: string) => jest.setSystemTime(new Date(at(clock)));
 const wholeWorkout = async (phone: Phone) => withoutSetIds((await readAsLastBuild(phone)).bodies['session:w1']);
 
+/**
+ * The sets of a lift in the order a newer build shows them, without `order` itself: that is only the place, and which
+ * numbers it takes is up to the server. Two sets in the same place have no order at all.
+ */
+function setsOf(key: string, bodies: Readonly<Record<string, unknown>>) {
+  const sets = (Object.values(bodies) as { exerciseKey?: string; order: number }[]).filter((s) => s.exerciseKey === key);
+  const places = sets.map((s) => s.order);
+  if (new Set(places).size < places.length) throw new Error(`Two sets of ${key} are in one place: ${places.join(', ')}`);
+  return sets.sort((a, b) => a.order - b.order).map(({ order: _order, ...set }) => set);
+}
+const placeless = (key: string, n: number, set: object) => setsOf(key, { set: setOf(key, n, set) })[0];
+
 describe('a whole workout from the last build', () => {
   it('[DATA-009] is taken, with its sets inside it and no edit time', async () => {
     const answer = await sendAsLastBuild(old, { 'session:w1': WORKOUT });
@@ -193,12 +205,15 @@ describe('the same workout sent again by the last build', () => {
 });
 
 /**
- * A set keeps its id and its place number for good. The last build knows neither, so when a set is gone from the middle
- * the server sees which ones are unchanged. If it counted places instead, the third set would become the second.
+ * A set keeps its id for good. `order` is only its place, and follows the workout as it was sent last. The last build
+ * knows no ids, so when a set is gone from the middle the server sees which ones are unchanged. If it counted places
+ * instead, the third set would become the second.
  */
 describe('a set that the last build takes out from between two others', () => {
   const SHORTER = withSquats(WARM_UP, DROP);
-  const { 'set:w1.squat.1': _gone, ...LEFT } = RECORDS;
+  const LEFT = [placeless('squat', 0, WARM_UP), placeless('squat', 2, DROP)];
+  const others = (bodies: Readonly<Record<string, unknown>>) =>
+    Object.fromEntries(Object.entries(bodies).filter(([id]) => !id.startsWith('set:w1.squat.')));
 
   beforeEach(async () => {
     await sendAsLastBuild(old, { 'session:w1': WORKOUT });
@@ -211,13 +226,16 @@ describe('a set that the last build takes out from between two others', () => {
   });
 
   it('[DATA-009] is the one a newer build is told to delete, and the others are as they were', async () => {
-    expect(await readAsNewBuild(updated)).toEqual({ bodies: LEFT, deleted: ['set:w1.squat.1'] });
+    const { bodies, deleted } = await readAsNewBuild(updated);
+    expect(deleted).toEqual(['set:w1.squat.1']);
+    expect(setsOf('squat', bodies)).toEqual(LEFT);
+    expect(others(bodies)).toEqual(others(RECORDS));
   });
 
   it('[DATA-009] takes no other set with it when the shorter workout is sent again', async () => {
     laterAt('18:10');
     await sendAsLastBuild(old, { 'session:w1': SHORTER });
-    expect((await readAsNewBuild(updated)).bodies).toEqual(LEFT);
+    expect(setsOf('squat', (await readAsNewBuild(updated)).bodies)).toEqual(LEFT);
   });
 
   it('[DATA-009] does not make an edit on a newer build land on the wrong set, or twice', async () => {
@@ -231,9 +249,99 @@ describe('a set that the last build takes out from between two others', () => {
     laterAt('18:10');
     await sendAsLastBuild(old, { 'session:w1': withSquats(WARM_UP, DROP, added) });
     expect(await wholeWorkout(old)).toEqual(withSquats(WARM_UP, DROP, added));
+    const { bodies, deleted } = await readAsNewBuild(updated);
+    const sets = setsOf('squat', bodies);
+    expect(sets.slice(0, 2)).toEqual(LEFT);
+    expect(sets.slice(2)).toEqual([expect.objectContaining(added)]);
+    // The one that was taken out keeps its id too, so the new set has another.
+    expect(deleted).toEqual(['set:w1.squat.1']);
+  });
+});
+
+/** The last build does this when the person asks for one more warm-up. */
+describe('a warm-up that the last build adds in front of sets it has sent', () => {
+  const LIGHTER = { weightKg: 40, reps: 8, done: false, kind: 'warmup' };
+  const LONGER = withSquats(LIGHTER, WARM_UP, TOP, DROP);
+  const KEPT = [placeless('squat', 0, WARM_UP), placeless('squat', 1, TOP), placeless('squat', 2, DROP)];
+  let before: Awaited<ReturnType<typeof readAll>>;
+
+  beforeEach(async () => {
+    await sendAsLastBuild(old, { 'session:w1': WORKOUT });
+    before = await readAll(updated);
+    laterAt('18:05');
+    await sendAsLastBuild(old, { 'session:w1': LONGER });
+  });
+
+  it('[DATA-009] is in front in the workout that build reads, also when it sends the same again', async () => {
+    expect(await wholeWorkout(old)).toEqual(LONGER);
+    laterAt('18:10');
+    await sendAsLastBuild(old, { 'session:w1': LONGER });
+    expect(await wholeWorkout(old)).toEqual(LONGER);
+  });
+
+  it('[DATA-009] is a new set to a newer build, and the others move down with the ids they had', async () => {
+    const { bodies, deleted } = await readAsNewBuild(updated);
+    const [added, ...rest] = setsOf('squat', bodies);
+    expect(added).toMatchObject(LIGHTER);
+    expect(rest).toEqual(KEPT);
+    expect(deleted).toEqual([]);
+  });
+
+  it('[DATA-009] is in front too for a newer build that reads on from where it stopped', async () => {
+    const since = await readSince(updated, before.cursor);
+    const [added, ...rest] = setsOf('squat', { ...before.bodies, ...since.bodies });
+    expect(added).toMatchObject(LIGHTER);
+    expect(rest).toEqual(KEPT);
+    expect(since.deleted).toEqual([]);
+  });
+});
+
+/** Two lifts typed in by name are x0 and x1, after the place they had when they were first sent. They keep that for good. */
+describe('two lifts typed in by name', () => {
+  const PRESS = { name: 'Log press', sets: [{ weightKg: 80, reps: 5, done: true }] };
+  const WALK = { ...CARRY, sets: [CARRIED] };
+  const ROW = { name: 'Stone row', sets: [{ weightKg: 50, reps: 10, done: true }] };
+  const withLifts = (...exercises: object[]) => ({ ...HEAD, exercises });
+  const send = (...exercises: object[]) => sendAsLastBuild(old, { 'session:w1': withLifts(...exercises) });
+  const lifts = (bodies: Readonly<Record<string, unknown>>) =>
+    (bodies['session:w1'] as { exercises: { key: string; name: string }[] }).exercises;
+  const WALKED = placeless('x1', 0, CARRIED);
+
+  beforeEach(async () => {
+    await send(PRESS, WALK);
+    laterAt('18:05');
+  });
+
+  it('[DATA-009] the second keeps its key and the id of its set when the last build takes the first out', async () => {
+    await send(WALK);
+    const { bodies, deleted } = await readAsNewBuild(updated);
+    expect(lifts(bodies)).toEqual([{ key: 'x1', ...CARRY }]);
+    expect(setsOf('x1', bodies)).toEqual([WALKED]);
+    expect(deleted).toEqual(['set:w1.x0.0']);
+  });
+
+  it('[DATA-009] a correction to a set of the first, from a phone that still had it, never lands on the second', async () => {
+    await send(WALK);
+    laterAt('19:00');
+    await push(updated, edit('set:w1.x0.0', setOf('x0', 0, { weightKg: 85, reps: 5, done: true }), at('18:30'), 0));
+    const { exercises } = (await wholeWorkout(old)) as { exercises: { name: string }[] };
+    expect(exercises.find((e) => e.name === CARRY.name)).toEqual(WALK);
+    expect(setsOf('x1', (await readAsNewBuild(updated)).bodies)).toEqual([WALKED]);
+  });
+
+  it.each([
+    ['added after the first was taken out', [WALK], [WALK, ROW], ['x1', 'new']],
+    ['put in front of both', [PRESS, WALK], [ROW, PRESS, WALK], ['new', 'x0', 'x1']],
+  ])('[DATA-009] a third one, %s, gets a key that no other had', async (_, next, last, keys) => {
+    await send(...next);
+    laterAt('18:10');
+    await send(...last);
+    expect(await wholeWorkout(old)).toEqual(withLifts(...last));
     const { bodies } = await readAsNewBuild(updated);
-    expect(bodies).toMatchObject(LEFT);
-    expect(Object.values(bodies)).toHaveLength(Object.values(LEFT).length + 1);
+    expect(lifts(bodies).map((l) => (['x0', 'x1'].includes(l.key) ? l.key : 'new'))).toEqual(keys);
+    const row = lifts(bodies).find((l) => l.name === ROW.name)!;
+    expect(setsOf(row.key, bodies)).toEqual([expect.objectContaining(ROW.sets[0]!)]);
+    expect(setsOf('x1', bodies)).toEqual([WALKED]);
   });
 });
 

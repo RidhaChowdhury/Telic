@@ -10,12 +10,14 @@ import { at } from './two-phones';
  * one copy of that in `records`, workouts whole with their sets inside, and nothing keeps the copy up to date. All of the
  * backup must come back, to the last build and to a newer one.
  *
- * One person, two phones. The rows are put in as they stand on the live server: some before migration 0002, some after
- * it. Then the later migrations run.
+ * One person, two phones, and another person with one. The rows are put in as they stand on the live server: some before
+ * migration 0002, some after it. Then the later migrations run.
  */
 const PERSON = 'person-1';
 const OLD = { device: 'phone-old', token: 'a'.repeat(64) };
 const UPDATED = { device: 'phone-updated', token: 'b'.repeat(64) };
+const NEIGHBOR = 'person-2';
+const NEXT_DOOR = { device: 'phone-next-door', token: 'c'.repeat(64) };
 
 const HEAD = {
   id: 'w1',
@@ -43,20 +45,28 @@ let db: TestD1;
 let migrate: (last?: string) => void;
 let old: Phone;
 let updated: Phone;
+let nextDoor: Phone;
+
+const SINCE = '2026-12-01T08:00:00.000Z';
+/** A person and a phone, as the server before this one wrote them. It knew nothing of `people` or `person_id`. */
+const signedUp = (person: string, appleId: string) =>
+  db.rows('INSERT INTO accounts (id, apple_sub, created_at) VALUES (?, ?, ?)', person, appleId, SINCE);
+function registered({ device, token }: typeof OLD, person: string): Phone {
+  // The server keeps the SHA-256 of a token, never the token.
+  const hash = createHash('sha256').update(token).digest('hex');
+  db.rows('INSERT INTO devices (id, token_hash, account_id, created_at) VALUES (?, ?, ?, ?)', device, hash, person, SINCE);
+  return phoneWith(db, token);
+}
 
 beforeEach(() => {
   stopTheClock();
   ({ db, migrate } = newD1());
   migrate('0001');
-  const since = '2026-12-01T08:00:00.000Z';
-  db.rows("INSERT INTO accounts (id, apple_sub, created_at) VALUES (?, '000000.test', ?)", PERSON, since);
-  for (const { device, token } of [OLD, UPDATED]) {
-    // The server keeps the SHA-256 of a token, never the token.
-    const hash = createHash('sha256').update(token).digest('hex');
-    db.rows('INSERT INTO devices (id, token_hash, account_id, created_at) VALUES (?, ?, ?, ?)', device, hash, PERSON, since);
-  }
-  old = phoneWith(db, OLD.token);
-  updated = phoneWith(db, UPDATED.token);
+  signedUp(PERSON, '000000.test');
+  signedUp(NEIGHBOR, '000001.test');
+  old = registered(OLD, PERSON);
+  updated = registered(UPDATED, PERSON);
+  nextDoor = registered(NEXT_DOOR, NEIGHBOR);
 });
 afterEach(() => {
   jest.useRealTimers();
@@ -156,5 +166,51 @@ describe('the other records in a backup from before', () => {
     migrate();
     expect(await both()).toEqual([{}, {}]);
     expect(await removed()).toEqual([['water:d1'], ['water:d1']]);
+  });
+});
+
+describe('the backups of two people', () => {
+  // Everybody has `profile` and `lifting`, so two people have records with the same id. Here each has the later one once.
+  it.each([
+    ['sent before migration 0002', true],
+    ['sent after it', false],
+  ])('[DATA-008] %s, stay apart, also where a record of theirs has the same id', async (_, before) => {
+    if (!before) migrate('0002');
+    kept('water:d1', drink('d1', 100), '05:00');
+    kept('water:d1', drink('d1', 750), '06:00', NEXT_DOOR.device);
+    kept('water:d2', drink('d2', 200), '06:00');
+    kept('water:d2', drink('d2', 650), '05:00', NEXT_DOOR.device);
+    kept('water:d3', null, '06:00');
+    kept('water:d3', drink('d3', 550), '05:00', NEXT_DOOR.device);
+    migrate();
+    const mine = { 'water:d1': drink('d1', 100), 'water:d2': drink('d2', 200) };
+    const theirs = { 'water:d1': drink('d1', 750), 'water:d2': drink('d2', 650), 'water:d3': drink('d3', 550) };
+    expect([(await readAsLastBuild(old)).bodies, (await readAsNewBuild(updated)).bodies]).toEqual([mine, mine]);
+    expect([(await readAsLastBuild(nextDoor)).bodies, (await readAsNewBuild(nextDoor)).bodies]).toEqual([theirs, theirs]);
+  });
+});
+
+/**
+ * Migration 0002 gives every phone its person, but the server before this one may still be at work after it (SCHEMA
+ * section 7, rule 6). A phone it registers then has an account and no `person_id`.
+ */
+describe('a phone from after migration 0002, with no person yet', () => {
+  const LATE = { device: 'phone-late', token: 'd'.repeat(64) };
+
+  it.each([
+    [
+      'of somebody who has a backup, reads that and its own',
+      PERSON,
+      { 'water:d1': drink('d1', 100), 'water:late': drink('late', 300) },
+    ],
+    ['of somebody new, reads its own', 'person-3', { 'water:late': drink('late', 300) }],
+  ])('[DATA-008] %s, with either build', async (_, person, all) => {
+    kept('water:d1', drink('d1', 100), '05:00');
+    migrate('0002');
+    if (person !== PERSON) signedUp(person, '000002.test');
+    const late = registered(LATE, person);
+    kept('water:late', drink('late', 300), '06:00', LATE.device);
+    migrate();
+    expect([(await readAsLastBuild(late)).bodies, (await readAsNewBuild(late)).bodies]).toEqual([all, all]);
   });
 });

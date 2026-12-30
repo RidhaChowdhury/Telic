@@ -2,6 +2,7 @@ import { Me } from '@/contracts/api/payloads';
 
 import { onlyApple, realNetwork, signIn } from './apple';
 import { emptyD1, type TestD1 } from './d1';
+import { readAsLastBuild } from './last-build';
 import { newPhone, stopTheClock, type Phone } from './server';
 import { at, edit, push, readAll, readSince } from './two-phones';
 
@@ -75,6 +76,7 @@ function sentBeforeSigningIn(id: string, body: object, editedAt: string) {
   );
 }
 const SOUP = { ...PORRIDGE, id: 'f9', item: { ...PORRIDGE.item, name: 'Lentil soup' } };
+const SOUP_AS_F1 = { ...SOUP, id: 'f1' };
 
 /** The person's stored answer to one question, as this phone is told. */
 const answerTo = async (phone: Phone, kind: string) =>
@@ -151,5 +153,24 @@ describe('other answers of that phone', () => {
     expect(await answerTo(first, 'food')).toMatchObject({ granted: false });
     expect((await readAll(first)).bodies).toEqual({});
     expect(db.tablesHolding('Porridge')).toEqual([]);
+  });
+});
+
+describe('another Apple ID on the same phone', () => {
+  it('[DATA-008] gives that person nothing of the first one, who still has all of it on another phone', async () => {
+    await signIn(first, '000001.test');
+    expect(await readAll(first)).toMatchObject({ deleted: [] });
+    expect([(await readAll(first)).bodies, (await readAsLastBuild(first)).bodies]).toEqual([{}, {}]);
+    await signIn(second, APPLE_ID);
+    expect((await readAll(second)).bodies).toEqual(BACKUP);
+  });
+
+  it('[DATA-009] keeps what that person then logs apart from the first one’s', async () => {
+    await signIn(first, '000001.test');
+    await first.answer('food', true, at('09:00'));
+    await push(first, edit('food:f1', SOUP_AS_F1, at('10:00'), 0));
+    await signIn(second, APPLE_ID);
+    expect((await readAll(first)).bodies).toEqual({ 'food:f1': SOUP_AS_F1 });
+    expect((await readAll(second)).bodies).toEqual(BACKUP);
   });
 });

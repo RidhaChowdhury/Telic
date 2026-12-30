@@ -1,6 +1,8 @@
 import { ApiError } from '@/contracts/api/errors';
 
 import { emptyD1, type TestD1 } from './d1';
+import { readAsLastBuild } from './last-build';
+import { ONE_OF_EACH } from './one-of-each';
 import { ask, newPhone, stopTheClock, type Phone } from './server';
 import { at, edit, push, readAll, readSince, removal, somebodyElse, twoPhones } from './two-phones';
 
@@ -79,14 +81,21 @@ describe('the same set changed on two phones', () => {
     expect(answer.stale).toEqual([{ id: SQUAT_1, version: 2, editedAt: at('10:00'), deleted: false, body: squat(0, 110) }]);
   });
 
-  it.each([
-    ['the older edit is sent first', ['09:00', '10:00']],
-    ['the later edit is sent first', ['10:00', '09:00']],
-  ])('[DATA-009] the later edit wins when both arrive at the same moment and %s', async (_, clocks) => {
-    const weight = (clock: string) => (clock === '10:00' ? 110 : 105);
-    const phones = [first, second];
-    await Promise.all(clocks.map((c, i) => push(phones[i]!, edit(SQUAT_1, squat(0, weight(c)), at(c), 1))));
-    expect((await readAll(first)).bodies[SQUAT_1]).toEqual(squat(0, 110));
+  /**
+   * Which of the two is read first and which is written last differs from run to run. So this is done with many sets, one
+   * after the other, and each phone is the first to send in half of them. One lost edit is one too many.
+   */
+  it('[DATA-009] the later edit wins when both arrive at the same moment, each of 40 times', async () => {
+    const places = Array.from({ length: 40 }, (_, i) => i);
+    const id = (i: number) => `set:w1.squat.${i}`;
+    await push(first, ...places.slice(3).map((i) => edit(id(i), squat(i, 100), at('08:00'), 0)));
+    for (const i of places) {
+      const older = () => push(first, edit(id(i), squat(i, 105), at('09:00'), 1));
+      const later = () => push(second, edit(id(i), squat(i, 110), at('10:00'), 1));
+      await Promise.all(i % 2 === 0 ? [older(), later()] : [later(), older()]);
+    }
+    const { bodies } = await readAll(first);
+    expect(places.filter((i) => (bodies[id(i)] as { weightKg: number }).weightKg !== 110)).toEqual([]);
   });
 
   it('[DATA-009] an edit made after reading the newest version counts, even if that phone’s clock runs behind', async () => {
@@ -214,6 +223,45 @@ describe('whose set it is', () => {
     await push(stranger, edit(SQUAT_1, squat(0, 40), at('17:00'), 1));
     expect((await readAll(first)).bodies[SQUAT_1]).toEqual(squat(0, 100));
     expect((await readAll(stranger)).bodies).toEqual({ [SQUAT_1]: squat(0, 40) });
+  });
+
+  /** Everybody has a record `profile`. The first person's is the later one, so a server that mixes them up calls the stranger's stale. */
+  describe('when another person has a record with the same id', () => {
+    const PROFILE = ONE_OF_EACH.find((s) => s.id === 'profile')!.body;
+    const THEIRS = { ...PROFILE, birthYear: 1971, heightCm: 181 };
+    /** All that a phone can read, with either build. */
+    const seenBy = async (phone: Phone) => {
+      const { bodies, versions, deleted } = await readAll(phone);
+      const last = await readAsLastBuild(phone);
+      return { bodies, versions, deleted, last: [last.bodies, last.deleted] };
+    };
+    let stranger: Phone;
+
+    beforeEach(async () => {
+      await first.answer('body', true, at('07:00'));
+      await push(first, edit('profile', PROFILE, at('09:00'), 0));
+      stranger = await somebodyElse(db);
+      await stranger.answer('body', true, at('07:00'));
+    });
+
+    it('[DATA-009] their older edit is taken as new, and neither ever reads the other’s, with either build', async () => {
+      const before = await seenBy(first);
+      const answer = await push(stranger, edit('profile', THEIRS, at('08:30'), 0));
+      expect(answer).toEqual({ accepted: ['profile'], versions: { profile: 1 }, stale: [], invalid: [] });
+      const theirs = await seenBy(stranger);
+      expect(theirs.bodies).toEqual({ profile: THEIRS });
+      expect(theirs.last[0]).toEqual({ profile: THEIRS });
+      expect(await seenBy(first)).toEqual(before);
+    });
+
+    it('[DATA-009] their removal of it leaves the first person’s as it was', async () => {
+      const before = await seenBy(first);
+      expect(before.bodies.profile).toEqual(PROFILE);
+      await push(stranger, edit('profile', THEIRS, at('08:30'), 0));
+      await push(stranger, removal('profile', at('17:00'), 1));
+      expect((await seenBy(stranger)).bodies).toEqual({});
+      expect(await seenBy(first)).toEqual(before);
+    });
   });
 
   it('[DATA-009] a phone nobody has signed in on is refused, and nothing it sends is kept', async () => {
