@@ -24,3 +24,15 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## Apple Health
+
+Wear your Watch for a night first.
+
+- [ONB-004] On a fresh install, turn on only Sleep and Resting Heart Rate in Apple's sheet and tap Allow. Recovery shows both with your own numbers. HRV says it is missing, and steps, weight and workouts are nowhere shown as 0. Then turn on Heart Rate Variability for Telic in the Health app and open Telic again: HRV is there too.
+- [REC-011] The morning after, open Recovery. In the Health app open Heart Rate Variability, Show All Data, and look at the readings from 8 PM to 10 AM. With one reading, Telic shows the same number of ms. With more, multiply them and take the root of how many there are: that is Telic's number, to the nearest whole ms. Resting heart rate in Telic is the same whole number as in the Health app for that day, or for the day before while today's is not there yet.
+
+The tests prove the next two on a made-up Apple Health. This is the part they cannot do.
+
+- [SPORT-010] Do a walk and one other workout with the Watch, then open Telic. Each is there once, with the type, time, active energy, average heart rate and distance that the Fitness app shows. A workout without a distance shows none, not 0.
+- [SPORT-014] Start a session in Telic, start the same sport on the Watch within 2 minutes, and finish both. One session shows, with the name, minutes and effort from Telic, and the heart rate and energy from the Watch.
