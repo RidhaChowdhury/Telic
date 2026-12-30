@@ -32,12 +32,14 @@ export const R1_PACKAGES = new Set([
 /** Rule files. They change only in a session the owner is in. */
 export const RULE_FILES = [
   '.claude/**', 'CLAUDE.md', 'AGENTS.md', 'docs/GUARDRAILS.md', '.github/workflows/**', '.eas/**', 'eas.json', 'app.config.ts',
-  'eslint.config.js', 'jest.config.js', 'tsconfig.json', 'server/tsconfig.json', 'scripts/ci/same-server.sh', 'scripts/lint/**', 'scripts/release/**', 'scripts/checks/**', 'scripts/tasks/**', 'scripts/verify.mjs', '.gitignore', '.npmrc',
+  'eslint.config.js', 'jest.config.js', 'tsconfig.json', 'server/tsconfig.json', 'scripts/ci/**', 'scripts/lint/**', 'scripts/release/**', 'scripts/checks/**', 'scripts/tasks/**', 'scripts/verify.mjs', '.gitignore', '.npmrc',
 ];
-/** How the walk prepares its simulator. The lead changes these alone, a builder only when its task lists them. The live deploy uses same-server.sh, so that one is a rule file. */
-const TEST_SETUP = ['scripts/ci/**'];
+/** The scripts that only bring the simulated phone into a state. The lead changes these alone, a builder only when its task lists them. Every other script of the walk decides whether it passes, so it is a rule file. */
+const TEST_SETUP = ['scripts/ci/say-yes.sh', 'scripts/ci/empty-app.sh'];
+export const isRuleFile = (path) => any(RULE_FILES, path) && !any(TEST_SETUP, path);
 /** A builder may add a file its task did not foresee, but never one of these. */
 export const LISTED_ONLY = [...TEST_SETUP, 'package.json', 'package-lock.json'];
+export const LEAD_ONLY = ['docs/tasks.json', 'docs/acceptance.json', 'docs/PRD.md'];
 export const ACCEPTANCE_FILES = ['tests/acceptance/**', '.maestro/accept/**', '.maestro/parts.json'];
 const NEVER_FILES = [
   [['ios/**', 'android/**'], 'It is generated. Change app.config.ts or a config plugin.'],
@@ -67,8 +69,8 @@ export function checkFile(path, ctx, next) {
     if (before !== null && frozenChanged(path, before, next === undefined ? null : next)) return deny(`${path}: a shipped migration never changes. Add a new one after it.`);
   }
   // His yes for the rules counts only on a set-up task, so the same night cannot loosen a rule while building a feature.
-  if (any(RULE_FILES, path) && !(ctx.task?.owner && ownerYes('rules', ctx.now, ctx.env))) return ask(`${path} is one of the rules. It changes only with the owner present (docs/GUARDRAILS.md, section 4).`);
-  if (['docs/tasks.json', 'docs/acceptance.json', 'docs/PRD.md'].includes(path) && ctx.agent) return deny(`Only the lead session changes ${path}. Put the change in your report.`);
+  if (isRuleFile(path) && !(ctx.task?.owner && ownerYes('rules', ctx.now, ctx.env))) return ask(`${path} is one of the rules. It changes only with the owner present (docs/GUARDRAILS.md, section 4).`);
+  if (LEAD_ONLY.includes(path) && ctx.agent) return deny(`Only the lead session changes ${path}. Put the change in your report.`);
 
   if (any(ALWAYS_OPEN, path)) return null;
   if (ctx.agent === 'implementer' && !ctx.task) return deny('Say which task this is first: node scripts/tasks/tasks.mjs start <id>');

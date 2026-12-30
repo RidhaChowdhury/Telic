@@ -431,8 +431,7 @@
       "release": "R1",
       "lane": "setup",
       "deps": [
-        "S0-05",
-        "S0-11"
+        "S0-05"
       ],
       "files": [
         ".claude/**",
@@ -452,7 +451,7 @@
       "model": "opus",
       "owner": true,
       "status": "doing",
-      "notes": "The owner said yes in the session on December 30, 2026, 5:12 PM Houston, to a list of nine cuts that named the guard, the landing and task scripts, GUARDRAILS and the skills. Not changed: the live server, Apple, Expo and RevenueCat, phone builds, keys, packages, shipped migrations, acceptance tests, health safety, and the yes before data leaves the phone. It waits for S0-11 only because its commits sit on top of that one."
+      "notes": "The owner said yes in the session on December 30, 2026, 5:12 PM Houston, to a list of nine cuts that named the guard, the landing and task scripts, GUARDRAILS and the skills. Not changed: the live server, Apple, Expo and RevenueCat, phone builds, keys, packages, shipped migrations, acceptance tests, health safety, and the yes before data leaves the phone."
     },
     {
       "id": "S0-14",
