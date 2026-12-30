@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
  * A task may only be called done when every acceptance id it covers has a test that names it, like
- * it('[FOOD-003] ...') in tests/acceptance or "# [FOOD-003]" in .maestro/accept. Ids that need a real iPhone, a
+ * it('[FOOD-003] ...') in tests/acceptance or "# [FOOD-003]" in a flow that .maestro/parts.json puts on a Mac. Ids that need a real iPhone, a
  * picture or the owner (their "check" in docs/acceptance.json) are listed instead, so nobody claims them.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rootOf } from '../../.claude/hooks/context.mjs';
+import { active, readParts } from './parts.mjs';
 
 /** @param {{path:string,text:string}[]} files */
 export function testedIds(files) {
@@ -32,7 +33,8 @@ function read(dir) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = rootOf(process.cwd());
   const { tasks } = JSON.parse(readFileSync(join(root, 'docs/tasks.json'), 'utf8'));
-  const tested = testedIds([...read(join(root, 'tests/acceptance')), ...read(join(root, '.maestro/accept'))]);
+  const flows = active(readParts(root)).flatMap((p) => p.flows).map((f) => join(root, '.maestro', `${f}.yml`)).filter((f) => existsSync(f));
+  const tested = testedIds([...read(join(root, 'tests/acceptance')), ...flows.map((path) => ({ path, text: readFileSync(path, 'utf8') }))]);
   const criteria = JSON.parse(readFileSync(join(root, 'docs/acceptance.json'), 'utf8')).criteria;
   const byHand = new Set(criteria.filter((c) => ['device', 'visual', 'owner'].includes(c.check)).map((c) => c.id));
   const out = missing(tasks, tested, byHand);

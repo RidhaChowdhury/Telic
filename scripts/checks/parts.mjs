@@ -6,7 +6,7 @@
  * In "workout", wk2-lockscreen stays last: after its lock presses iOS can report no app in front.
  * "history" is the Mac that must prove Apple Health; the others only have to get past it.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,12 +18,14 @@ export const readParts = (root = '.') => JSON.parse(readFileSync(join(root, '.ma
 /** Parts that have something to run. A part without a flow yet would only cost a Mac. */
 export const active = (parts) => parts.filter((p) => p.flows.length > 0);
 
-/** Every flow file that must be on a Mac, as it is written in parts.json. */
+/** Run by a step of their own in ios-smoke.yml, not through the list. */
+const OWN_STEP = ['smoke.yml', 'offline/1-log.yml', 'offline/2-backup.yml'];
+
+/** Every flow file that must be on a Mac, as it is written in parts.json. One in a wrong place is named with its ending. */
 export function flowFiles(root = '.') {
-  const dir = join(root, '.maestro');
-  const accept = join(dir, 'accept');
-  const inside = existsSync(accept) ? readdirSync(accept, { recursive: true }).map((f) => `accept/${String(f).replace(/\\/g, '/')}`) : [];
-  return [...readdirSync(dir).filter((f) => /^wk.*\.yml$/.test(f)), ...inside.filter((f) => f.endsWith('.yml') && !f.includes('/sub/'))].map((f) => f.slice(0, -'.yml'.length));
+  const all = readdirSync(join(root, '.maestro'), { recursive: true }).map((f) => String(f).replace(/\\/g, '/'));
+  // A folder called sub holds steps that other flows use.
+  return all.filter((f) => /\.ya?ml$/.test(f) && !OWN_STEP.includes(f) && !/(^|\/)sub\//.test(f)).map((f) => f.replace(/\.yml$/, '')).sort();
 }
 
 export function problems(parts, files) {
@@ -37,6 +39,9 @@ export function problems(parts, files) {
   }
   if (new Set(parts.map((p) => p.part)).size !== parts.length) out.push('Two parts have the same name.');
   for (const p of parts) if (!/^\w+$/.test(p.part)) out.push(`${p.part}: a part's name is one word.`);
+  for (const p of parts) if (p.health && !['required', 'optional'].includes(p.health)) out.push(`${p.part}: health is required or optional, not ${p.health}.`);
+  if (!active(parts).some((p) => p.health === 'required')) out.push('No Mac has to prove Apple Health ("health": "required").');
+  if (!active(parts).some((p) => p.offline === true)) out.push('No Mac logs with the server switched off ("offline": true).');
   if (active(parts).length > MACS) out.push(`${active(parts).length} parts, and only ${MACS} Macs.`);
   return out;
 }

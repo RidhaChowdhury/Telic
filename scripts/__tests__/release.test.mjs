@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { flowFiles, matrix, problems, readParts } from '../checks/parts.mjs';
-import { walkParts, walkPassed } from '../release/github.mjs';
+import { ofTheBranch, walkParts, walkPassed } from '../release/github.mjs';
 import { countBuilds, mayBuild, mayMerge } from '../release/rule.mjs';
 
 const at = (iso) => new Date(iso);
@@ -54,12 +54,13 @@ test('the check GitHub runs refuses the fifth build and an unreadable list', () 
 
 test('a walk counts only when every part passed in the end', () => {
   const job = (part, conclusion, completed_at) => ({ name: `walk (${part})`, conclusion, completed_at });
+  const passed = (jobs) => walkPassed(jobs, ['start', 'workout', 'history']);
   const good = [job('start', 'success', '1'), job('workout', 'success', '1'), job('history', 'success', '1')];
-  assert.equal(walkPassed(good), true);
-  assert.equal(walkPassed(good.slice(1)), false);
-  assert.equal(walkPassed([...good, job('start', 'failure', '2')]), false);
-  assert.equal(walkPassed([job('start', 'cancelled', '0'), ...good]), true);
-  assert.equal(walkPassed([]), false);
+  assert.equal(passed(good), true);
+  assert.equal(passed(good.slice(1)), false);
+  assert.equal(passed([...good, job('start', 'failure', '2')]), false);
+  assert.equal(passed([job('start', 'cancelled', '0'), ...good]), true);
+  assert.equal(passed([]), false);
 });
 
 test('a new part counts from its first flow, and none of the first three can be dropped', () => {
@@ -71,13 +72,38 @@ test('a new part counts from its first flow, and none of the first three can be 
   assert.equal(walkPassed([...three, job('daily', 'success')], walkParts(parts)), true);
 });
 
+test('a walk of a pull request does not count', () => {
+  const runs = ['workflow_dispatch', 'pull_request', 'push', 'pull_request_target'].map((event) => ({ event }));
+  assert.deepEqual(ofTheBranch(runs).map((r) => r.event), ['workflow_dispatch', 'push']);
+});
+
+const PARTS = [{ part: 'start', flows: ['a', 'accept/b'], health: 'required', offline: true }, { part: 'coach', flows: [] }];
+
 test('every flow is on exactly one Mac', () => {
-  const parts = [{ part: 'start', flows: ['a', 'accept/b'], health: 'required' }, { part: 'coach', flows: [] }];
+  const parts = PARTS;
   assert.deepEqual(problems(parts, ['a', 'accept/b']), []);
   assert.match(problems(parts, ['a', 'accept/b', 'c'])[0], /c is on no Mac/);
   assert.match(problems(parts, ['a'])[0], /does not exist/);
   assert.match(problems([...parts, { part: 'new', flows: ['a'] }], ['a', 'accept/b'])[0], /twice/);
-  assert.match(problems([{ part: 'start', flows: ['a; rm -rf x'] }], ['a; rm -rf x'])[0], /may hold/);
-  assert.deepEqual(matrix(parts), { include: [{ part: 'start', flows: 'a accept/b', health: 'required' }] });
+  assert.match(problems([{ ...parts[0], flows: ['a; rm -rf x'] }], ['a; rm -rf x'])[0], /may hold/);
+  assert.deepEqual(matrix(parts), { include: [{ part: 'start', flows: 'a accept/b', health: 'required', offline: true }] });
   assert.deepEqual(problems(readParts(), flowFiles()), []);
+});
+
+test('one Mac must prove Apple Health, and one must log without a server', () => {
+  const files = ['a', 'accept/b'];
+  assert.match(problems([{ ...PARTS[0], health: 'optional' }], files).join(), /prove Apple Health/);
+  assert.match(problems([{ ...PARTS[0], health: 'requird' }], files).join(), /required or optional, not requird/);
+  assert.match(problems([{ ...PARTS[0], offline: false }], files).join(), /server switched off/);
+  // A part that runs nothing proves nothing.
+  assert.match(problems([{ part: 'start', flows: files }, { part: 'coach', flows: [], health: 'required', offline: true }], files).join(), /Apple Health.*server switched off/);
+});
+
+test('a flow with another name or in another folder is not missed', () => {
+  const root = mkdtempSync(join(tmpdir(), 'flows-'));
+  for (const f of ['smoke.yml', 'food1-log.yml', 'offline/1-log.yml', 'offline/3-food.yml', 'accept/water.yaml', 'accept/deep/x.yml', 'sub/pick.yml', 'accept/sub/y.yml', 'fixtures/a.csv']) {
+    mkdirSync(join(root, '.maestro', f, '..'), { recursive: true });
+    writeFileSync(join(root, '.maestro', f), '');
+  }
+  assert.deepEqual(flowFiles(root), ['accept/deep/x', 'accept/water.yaml', 'food1-log', 'offline/3-food']);
 });
