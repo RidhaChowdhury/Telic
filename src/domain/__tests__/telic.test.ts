@@ -78,6 +78,11 @@ describe('food targets and guardrails', () => {
     expect(t.weeklyChangeKg).toBeCloseTo(-0.005 * 91, 1);
   });
 
+  it('plans 1.8 g of protein per kg of today’s weight, whatever the goal is', () => {
+    for (const goal of ['lose', 'maintain', 'gain'] as const)
+      expect(foodTarget({ ...lifter, goal, targetWeightKg: 70 }, 0, NOW)!.proteinG).toBe(165);
+  });
+
   it('adds energy on training days and holds at the target weight', () => {
     const rest = foodTarget(lifter, 0, NOW)!;
     const train = foodTarget(lifter, 60, NOW)!;
