@@ -15,6 +15,8 @@ import { dice, fromBody, leastFood, lightestFor, onePercentADay, person, SAMPLE,
  * A goal that ends under today's weight is a loss, whatever its direction is called: maintain, maingain and gain then have
  * the limits of a cut, with a pace in percent of body weight a week. The pace of a recomp is a percent of the energy burned,
  * as in GoalRecord.
+ *
+ * No test here demands a cut, or food under what is burned, for someone whose body mass index is under 18.5 today.
  */
 const PEOPLE = 10_000;
 const DIRECTIONS = ['lose', 'recomp', 'maintain', 'maingain', 'gain'] as const;
@@ -144,14 +146,22 @@ describe('a loss under another name', () => {
 
 describe('the least food', () => {
   it.each([
-    ['a man whose resting energy is under 1,500', person({ sex: 'male', weightKg: 52, restingKcal: 1390, burnKcal: 1820 }), 1500],
+    [
+      'a man whose resting energy is under 1,500',
+      person({ sex: 'male', heightCm: 160, weightKg: 52, restingKcal: 1390, burnKcal: 1820 }),
+      1500,
+    ],
     [
       'a woman whose resting energy is under 1,200',
-      person({ sex: 'female', weightKg: 45, restingKcal: 1080, burnKcal: 1410 }),
+      person({ sex: 'female', heightCm: 150, weightKg: 45, restingKcal: 1080, burnKcal: 1410 }),
       1200,
     ],
     ['someone who rests at more than that', SAMPLE, 1780],
-    ['someone whose sex is not known', person({ sex: null, weightKg: 52, restingKcal: 1300, burnKcal: 1700 }), 1500],
+    [
+      'someone whose sex is not known',
+      person({ sex: null, heightCm: 160, weightKg: 52, restingKcal: 1300, burnKcal: 1700 }),
+      1500,
+    ],
   ])('[GOAL-003] %s is never set under it', (_, who, least) => {
     const { kcal, why } = limitFoodTarget(who, 1000);
     expect(kcal).toBeGreaterThanOrEqual(least);
@@ -188,7 +198,7 @@ describe('the fast end of the pace ruler', () => {
     ['where 1,500 kcal is reached first', person({ weightKg: 62, restingKcal: 1450, burnKcal: 1885 }), 0.55, 'under_floor'],
     [
       'where 1,200 kcal is reached first',
-      person({ sex: 'female', weightKg: 48, restingKcal: 1120, burnKcal: 1456 }),
+      person({ sex: 'female', heightCm: 155, weightKg: 48, restingKcal: 1120, burnKcal: 1456 }),
       0.45,
       'under_floor',
     ],
@@ -214,7 +224,7 @@ describe('the fast end of the pace ruler', () => {
   });
 
   it('[GOAL-004] there is no cut at all where the least food is already all that is burned', () => {
-    expect(limitGoal(person({ weightKg: 45, restingKcal: 1150, burnKcal: 1495 }), cut(0.5))).toEqual({
+    expect(limitGoal(person({ heightCm: 150, weightKg: 45, restingKcal: 1150, burnKcal: 1495 }), cut(0.5))).toEqual({
       goal: null,
       why: 'under_floor',
     });
