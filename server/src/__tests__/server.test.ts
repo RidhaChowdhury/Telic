@@ -172,6 +172,23 @@ describe('entries', () => {
     expect(db.tablesHolding('food:never')).toEqual([]);
   });
 
+  it('a delete also empties the copy the migration made', async () => {
+    const [a, other] = [await newPhone(db), await newPhone(db)];
+    for (const p of [a, other]) {
+      await p.answer('food', true, NINE);
+      await p.push({ 'food:1': { note: 'private' } });
+    }
+    db.rows(
+      `INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, received_at)
+       SELECT d.person_id, e.id, e.kind, 1, e.updated_at, 1, e.body, e.updated_at FROM entries e JOIN devices d ON d.id = e.device_id`,
+    );
+    await a.push({ 'food:1': null });
+    // One row is left with its text in each table: the other person's.
+    for (const table of ['entries', 'records'])
+      expect(db.rows(`SELECT count(*) AS n FROM ${table} WHERE body IS NOT NULL`)).toEqual([{ n: 1 }]);
+    expect(await other.held()).toEqual({ 'food:1': { note: 'private' } });
+  });
+
   it('takes 500 changes in one go, not 501, and not more than 4 MB', async () => {
     const a = await newPhone(db);
     await a.answer('food', true, NINE);
@@ -237,6 +254,25 @@ describe('sign in with Apple', () => {
     expect(Me.parse((await a.send('GET', '/v1/me')).body).consents).toEqual([]);
     await a.answer('food', true, ELEVEN);
     expect((await a.signIn('sub-a')).body.account).toBe(first.body.account);
+  });
+
+  it('with another Apple ID leaves the first log with the first person', async () => {
+    const a = await newPhone(db);
+    await a.answer('food', true, NINE);
+    await a.push({ 'food:1': { k: 1 } });
+    await a.signIn('sub-a');
+    await a.signIn('sub-b');
+    expect(await a.held()).toEqual({});
+    await a.answer('food', true, TEN);
+    await a.push({ 'food:2': { k: 2 } });
+    expect(await a.held()).toEqual({ 'food:2': { k: 2 } });
+
+    const again = await newPhone(db);
+    await again.signIn('sub-a');
+    expect(await again.held()).toEqual({ 'food:1': { k: 1 } });
+    // Back to the first person on the first phone: their log is there, and the second person's stays behind.
+    await a.signIn('sub-a');
+    expect(await a.held()).toEqual({ 'food:1': { k: 1 } });
   });
 
   it('with a bad token is a bad request, not a reason to throw the phone token away', async () => {

@@ -33,7 +33,7 @@ export async function putEntries(db: D1Database, text: string, who: Caller, now:
     return refuse('bad_request', 'Not a list of up to 500 changes', { field: 'changes' });
 
   const invalid: Invalid[] = [];
-  const asked: { id: string; kind: Kind; deleted: boolean; statement: D1PreparedStatement }[] = [];
+  const asked: { id: string; kind: Kind; deleted: boolean; statements: D1PreparedStatement[] }[] = [];
   for (const raw of sent as unknown[]) {
     const change = Change.safeParse(raw);
     if (!change.success) {
@@ -57,9 +57,17 @@ export async function putEntries(db: D1Database, text: string, who: Caller, now:
         id,
         kind,
         deleted,
-        statement: db
-          .prepare(`UPDATE entries SET body = NULL, deleted = 1, updated_at = ?2 WHERE id = ?3 AND device_id IN (${PHONES})`)
-          .bind(who.person, now, id),
+        statements: [
+          db
+            .prepare(`UPDATE entries SET body = NULL, deleted = 1, updated_at = ?2 WHERE id = ?3 AND device_id IN (${PHONES})`)
+            .bind(who.person, now, id),
+          // The copy migration 0002 made of it. Nothing reads that yet, but it must not outlive the delete.
+          db
+            .prepare(
+              'UPDATE records SET body = NULL, deleted = 1, edited_at = ?2, received_at = ?2 WHERE person_id = ?1 AND id = ?3',
+            )
+            .bind(who.person, now, id),
+        ],
       });
       continue;
     }
@@ -79,20 +87,22 @@ export async function putEntries(db: D1Database, text: string, who: Caller, now:
       id,
       kind,
       deleted,
-      statement: db
-        .prepare(
-          `INSERT INTO entries (device_id, id, kind, body, deleted, updated_at)
-           SELECT ?1, ?2, ?3, ?4, 0, ?5 WHERE EXISTS (SELECT 1 FROM consents WHERE person_id = ?6 AND kind = ?7 AND granted = 1)
-           ON CONFLICT (device_id, id) DO UPDATE SET body = excluded.body, deleted = excluded.deleted, updated_at = excluded.updated_at`,
-        )
-        .bind(who.device, id, kind, saved, now, who.person, RECORDS[kind].consent),
+      statements: [
+        db
+          .prepare(
+            `INSERT INTO entries (device_id, id, kind, body, deleted, updated_at)
+             SELECT ?1, ?2, ?3, ?4, 0, ?5 WHERE EXISTS (SELECT 1 FROM consents WHERE person_id = ?6 AND kind = ?7 AND granted = 1)
+             ON CONFLICT (device_id, id) DO UPDATE SET body = excluded.body, deleted = excluded.deleted, updated_at = excluded.updated_at`,
+          )
+          .bind(who.device, id, kind, saved, now, who.person, RECORDS[kind].consent),
+      ],
     });
   }
 
   const [answers] = asked.length
     ? await db.batch<{ kind: string }>([
         db.prepare('SELECT kind FROM consents WHERE person_id = ? AND granted = 1').bind(who.person),
-        ...asked.map((a) => a.statement),
+        ...asked.flatMap((a) => a.statements),
       ])
     : [];
   const yes = new Set(answers?.results.map((r) => r.kind));

@@ -236,4 +236,10 @@ describe('the backup line', () => {
       'Not backed up. Everything is on this iPhone.',
     );
   });
+
+  it('after a no the server did not follow, still names the older copy', () => {
+    const s = logReducer(done, say(false, 11));
+    const theirs = { kind: 'food', granted: true, at: '2026-12-16T11:05:00.000Z', wording: '2026-12-30' } as const;
+    expect(line(logReducer(s, { type: 'consents/synced', sent: s.consentOutbox, answers: [theirs] }))).toMatch(/older copy/);
+  });
 });

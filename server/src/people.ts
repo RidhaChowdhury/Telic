@@ -24,8 +24,7 @@ export async function callerOf(db: D1Database, tokenHash: string, now: string): 
     .first<{ id: string; person_id: string | null; account_id: string | null; apple_sub: string | null }>();
   if (!phone) return null;
   if (phone.account_id && phone.apple_sub && phone.account_id !== phone.person_id) {
-    const person = await signIn(db, { device: phone.id, person: phone.person_id }, { sub: phone.apple_sub, name: null }, now);
-    return { device: phone.id, person };
+    return signIn(db, { device: phone.id, person: phone.person_id }, { sub: phone.apple_sub, name: null }, now);
   }
   if (phone.person_id) return { device: phone.id, person: phone.person_id };
   await db.batch([
@@ -41,13 +40,16 @@ export async function callerOf(db: D1Database, tokenHash: string, now: string): 
  * Names the nameless person of this phone, or joins the phone to the person who has this Apple ID. What was
  * answered on this phone comes along, and the later answer counts. `accounts` is written too, so the old
  * server still knows the person if it has to come back.
+ *
+ * What a phone sent stays with the row it was sent under. So a phone that changes from one Apple ID to another gets
+ * a new row: with the old one it would hand the first person's log to the second, and take it from the first.
  */
 export async function signIn(
   db: D1Database,
   from: { device: string; person: string | null },
   who: { sub: string; name: string | null },
   now: string,
-): Promise<string> {
+): Promise<Caller> {
   const known = await db
     .prepare('SELECT id FROM accounts WHERE apple_sub = ?1 UNION SELECT id FROM people WHERE apple_sub = ?1 LIMIT 1')
     .bind(who.sub)
@@ -61,6 +63,11 @@ export async function signIn(
   const nameless = before !== null && before.apple_sub === null;
   const person = known?.id ?? (nameless && from.person ? from.person : crypto.randomUUID());
   const joins = nameless && from.person !== null && from.person !== person;
+  const leaves = before !== null && !nameless && from.person !== person;
+  const device = leaves ? crypto.randomUUID() : from.device;
+  const token = leaves
+    ? await db.prepare('SELECT token_hash FROM devices WHERE id = ?').bind(from.device).first<{ token_hash: string }>()
+    : null;
   await db.batch([
     db
       .prepare(
@@ -87,7 +94,19 @@ export async function signIn(
             .bind(person, from.person),
         ]
       : []),
-    db.prepare('UPDATE devices SET person_id = ?1, account_id = ?1 WHERE id = ?2').bind(person, from.device),
+    ...(token
+      ? [
+          // No token hashes to this, so nobody can call as the old row any more.
+          db
+            .prepare("UPDATE devices SET token_hash = 'left:' || id, person_id = ?1, account_id = ?1 WHERE id = ?2")
+            .bind(from.person, from.device),
+          db
+            .prepare(
+              'INSERT INTO devices (id, token_hash, created_at, person_id, account_id, seen_at) VALUES (?1, ?2, ?3, ?4, ?4, ?3)',
+            )
+            .bind(device, token.token_hash, now, person),
+        ]
+      : [db.prepare('UPDATE devices SET person_id = ?1, account_id = ?1 WHERE id = ?2').bind(person, device)]),
     ...(joins
       ? [
           db
@@ -99,5 +118,5 @@ export async function signIn(
       : []),
     ...forgetRefused(db, person),
   ]);
-  return person;
+  return { device, person };
 }

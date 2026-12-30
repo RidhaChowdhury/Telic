@@ -45,7 +45,8 @@ async function linkApple(text: string, env: Env, who: { device: string; person: 
   if (!body.success) return refuse('bad_request', 'Not a sign-in', { field: body.error.issues[0]?.path.map(String).join('.') });
   const apple = await verifyAppleToken(body.data.identityToken, { audience: env.APPLE_AUDIENCE ?? 'com.telic.ios' });
   if (!apple) return refuse('bad_request', 'Not a valid Apple token', { field: 'identityToken' });
-  return json({ account: await signIn(env.DB, who, { sub: apple.sub, name: body.data.name }, now) });
+  const { person } = await signIn(env.DB, who, { sub: apple.sub, name: body.data.name }, now);
+  return json({ account: person });
 }
 
 async function handle(req: Request, env: Env): Promise<Response> {

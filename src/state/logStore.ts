@@ -163,8 +163,10 @@ function consentsSynced(s: LogState, a: Extract<LogAction, { type: 'consents/syn
     if (mine && !(kind in consentOutbox) && !theirs.granted && Date.parse(theirs.at) > Date.parse(mine.at))
       consents[kind] = theirs;
   }
-  // A no to everything, delivered: the server deleted its copy, so no backup is left to speak of.
-  const gone = BACKUP_KINDS.every((k) => consents[k]?.granted === false && !(k in consentOutbox));
+  // A no to everything, delivered: the server deleted its copy, so no backup is left to speak of. Not if it still
+  // holds a yes: another phone's, or one that looks later because this phone's clock is behind.
+  const kept = new Set(a.answers.filter((x) => x.granted).map((x) => x.kind));
+  const gone = BACKUP_KINDS.every((k) => consents[k]?.granted === false && !(k in consentOutbox) && !kept.has(k));
   return { ...s, consents, consentOutbox, lastSyncAt: gone ? null : s.lastSyncAt };
 }
 
