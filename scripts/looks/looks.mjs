@@ -112,21 +112,30 @@ function serve() {
 const launch = () =>
   chromium.launch().catch((error) => chromium.launch({ channel: 'chrome' }).catch(() => Promise.reject(error)));
 
-/** Waits until the page has text and has stopped changing. */
+/**
+ * Waits until the screen has something of its own and has stopped changing. The tab bar is not the screen's own: it
+ * is there while the rest still loads. Still means half a second and 20 drawn frames without a change, because a page
+ * that is busy draws none, and a slow machine would otherwise take its picture too early.
+ */
 const settle = (page) =>
   page.waitForFunction(
     () => {
-      const now = document.body.innerHTML.length + document.body.innerText.length;
       const w = globalThis;
-      if (w.__looks?.size !== now || document.fonts.status !== 'loaded') w.__looks = { size: now, since: performance.now() };
+      const now = document.body.innerHTML.length + document.body.innerText.length;
+      const bar = [...document.querySelectorAll('[role=tablist]')].reduce((n, e) => n + e.innerText.length, 0);
+      if (w.__looks?.size !== now || document.fonts.status !== 'loaded')
+        w.__looks = { size: now, since: performance.now(), frames: 0 };
+      w.__looks.frames++;
       return (
-        document.body.innerText.trim() !== '' &&
-        [...document.images].every((i) => i.complete) &&
-        performance.now() - w.__looks.since > 400
+        document.body.innerText.length - bar > 2 &&
+        // A picture far below the screen is never fetched, so only those in sight are waited for.
+        [...document.images].every((i) => i.complete || i.getBoundingClientRect().top > innerHeight) &&
+        w.__looks.frames > 20 &&
+        performance.now() - w.__looks.since > 500
       );
     },
     null,
-    { timeout: 15_000, polling: 50 },
+    { timeout: 60_000, polling: 'raf' },
   );
 
 /** Tall enough that nothing has to be scrolled, so the picture and the checks see the whole screen. */
@@ -188,10 +197,12 @@ async function look(browser, origin, seed, screen, mode) {
         faults.push({ kind: 'error', what: m.text().split('\n')[0].slice(0, 160) }),
     );
     await page.goto(origin + path);
-    await settle(page).catch(() => faults.push({ kind: 'blank', what: 'nothing on the screen, or it never stops changing' }));
+    await settle(page).catch(() =>
+      faults.push({ kind: 'blank', what: 'nothing on the screen but the tab bar, or it never stops changing' }),
+    );
     if (mode.text) await page.evaluate(enlarge, mode.text);
     await fit(page);
-    await settle(page).catch(() => undefined);
+    await settle(page).catch(() => faults.push({ kind: 'blank', what: 'it never stops changing once it is drawn whole' }));
     if (mode.text) {
       // Rows that came into view when the page grew.
       await page.evaluate(enlarge, mode.text);
