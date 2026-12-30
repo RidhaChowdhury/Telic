@@ -268,7 +268,8 @@
         "tests/acceptance/lifting/**",
         ".maestro/**",
         "src/domain/lifting/summary.ts",
-        "src/domain/lifting/__tests__/summary.test.ts"
+        "src/domain/lifting/__tests__/summary.test.ts",
+        "src/app/lift/workout.tsx"
       ],
       "accept": [
         "LIFT-101",
@@ -319,7 +320,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-09",
       "model": "sonnet",
       "status": "todo",
-      "notes": "acceptance-writer writes tests/acceptance/lifting. The lead adds the ids as comments in the .maestro flows, in a commit of its own. The LIFT-142 test found a real fault: an added set that was also made a drop set offered only the set. The fix is in summary.ts, in a commit of its own."
+      "notes": "acceptance-writer writes tests/acceptance/lifting. The lead adds the ids as comments in the .maestro flows, in a commit of its own. The LIFT-142 test found a real fault: an added set that was also made a drop set offered only the set. The fix is in summary.ts, in a commit of its own. Writing the LIFT-138 flow found another: the picker of an empty workout opened again after leaving and coming back."
     },
     {
       "id": "S0-10",
