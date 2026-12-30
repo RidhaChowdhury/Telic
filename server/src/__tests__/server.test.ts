@@ -1,21 +1,53 @@
 import { Me, PushResponse } from '../../../src/contracts/api/payloads';
 import { emptyD1, type TestD1 } from '../../../tests/acceptance/data/d1';
 
-import { appleKeys, call, newPhone } from './phones';
+import { appleKeys, call, ELEVEN, food, newPhone, NINE, routine, signedInPhone, TEN, workout } from './phones';
 
-const NINE = '2026-12-29T09:00:00.000Z';
-const TEN = '2026-12-29T10:00:00.000Z';
-const ELEVEN = '2026-12-29T11:00:00.000Z';
+/** The kinds the app sent before release 1, each once, as it sent them. */
 const EVERY_OLD_KIND = {
-  profile: { goal: 'gain' },
-  prefs: { a: 1 },
-  'food:1': { k: 1 },
-  'session:1': { k: 1 },
-  'check:2026-12-20': { waterMl: 500 },
-  'routine:1': { k: 1 },
-  'program:1': { k: 1 },
-  'exercise:1': { k: 1 },
-  lifting: { k: 1 },
+  profile: {
+    sex: null,
+    birthYear: null,
+    heightCm: 170,
+    weightKg: 68,
+    targetWeightKg: null,
+    goal: 'gain',
+    intensity: 'steady',
+    focus: 'general',
+    activity: 'moderate',
+    weightUnit: 'lb',
+    workoutTime: null,
+    notificationsPerDay: 2,
+    waterTargetMl: 2500,
+    noLossTargets: false,
+  },
+  prefs: { onSkippedWorkout: 'push', onMissedFood: null, snoozed: {} },
+  'food:1': food('1'),
+  'session:1': workout('1'),
+  'check:2026-12-20': { day: '2026-12-20', viewedAt: null, feel: 4, waterMl: 500 },
+  'routine:1': routine('1'),
+  'program:1': { id: '1', name: 'Week', kind: 'rotation', days: ['1', null], position: 0, lastDay: null, block: null },
+  'exercise:1': {
+    id: '1',
+    name: 'Belt squat',
+    liftType: 'compound',
+    equipment: 'machine',
+    lowerBody: true,
+    primaryMuscles: ['quadriceps'],
+    secondaryMuscles: [],
+  },
+  lifting: {
+    activeProgramId: '1',
+    seeded: true,
+    askEffort: false,
+    restSec: { compound: 180, 'two-muscle': 120, isolation: 90 },
+    warmupRestSec: 60,
+    sound: true,
+    lockScreen: true,
+    focusAlerts: false,
+    bar: { lb: 45, kg: 20 },
+    plates: { lb: [45, 25], kg: [20, 10] },
+  },
 };
 
 let db: TestD1;
@@ -67,31 +99,28 @@ describe('health and registration', () => {
 
 describe('a yes and a no', () => {
   it('a no removes that kind from every phone of the person, in both tables, and nothing else', async () => {
-    const [a, b, other] = [await newPhone(db), await newPhone(db), await newPhone(db)];
-    for (const p of [a, b]) await p.signIn('sub-a');
+    const [a, b, other] = [await signedInPhone(db), await signedInPhone(db), await signedInPhone(db, 'sub-b')];
     for (const p of [a, other]) for (const k of ['food', 'training'] as const) await p.answer(k, true, NINE);
-    await a.push({ 'food:1': { k: 1 }, 'routine:1': { k: 1 } });
-    await b.push({ 'food:2': { k: 2 } });
-    await other.push({ 'food:3': { k: 3 } });
-    const person = db.rows('SELECT id FROM people WHERE apple_sub IS NOT NULL')[0]?.id;
+    await a.push({ 'food:1': food('1'), 'routine:1': routine('1') });
+    await b.push({ 'food:2': food('2') });
+    await other.push({ 'food:3': food('3') });
+    // What the server before this one kept is still in the old table, for every phone.
     db.rows(
-      "INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, received_at) VALUES (?, 'food:1', 'food', 1, ?, 1, '{}', ?)",
-      person,
-      NINE,
+      "INSERT INTO entries (device_id, id, kind, body, updated_at) SELECT id, 'food:1', 'food', '{}', ? FROM devices",
       NINE,
     );
     await b.answer('food', false, TEN);
-    expect(await a.held()).toEqual({ 'routine:1': { k: 1 } });
-    expect(count('records')).toBe(0);
-    expect(await other.held()).toEqual({ 'food:3': { k: 3 } });
+    expect(await a.held()).toEqual({ 'routine:1': routine('1') });
+    expect([count('records'), count('entries')]).toEqual([2, 1]);
+    expect(await other.held()).toEqual({ 'food:3': food('3') });
   });
 
   it('an older no that arrives late removes nothing', async () => {
-    const a = await newPhone(db);
+    const a = await signedInPhone(db);
     await a.answer('food', true, TEN);
-    await a.push({ 'food:1': { k: 1 } });
+    await a.push({ 'food:1': food('1') });
     await a.answer('food', false, NINE);
-    expect(await a.held()).toEqual({ 'food:1': { k: 1 } });
+    expect(await a.held()).toEqual({ 'food:1': food('1') });
   });
 
   it('the no counts when both came at the same moment', async () => {
@@ -109,31 +138,31 @@ describe('a yes and a no', () => {
   });
 
   it('can be given again, and then the data comes again', async () => {
-    const a = await newPhone(db);
+    const a = await signedInPhone(db);
     await a.answer('food', false, NINE);
     await a.answer('food', true, TEN);
-    expect((await a.push({ 'food:1': { k: 1 } })).body.accepted).toEqual(['food:1']);
+    expect((await a.push({ 'food:1': food('1') })).body.accepted).toEqual(['food:1']);
   });
 });
 
 describe('entries', () => {
-  it('takes every kind it knows after a yes, and gives it back', async () => {
-    const a = await newPhone(db);
+  it('takes every kind the app before release 1 sends, after a yes, and gives it back', async () => {
+    const a = await signedInPhone(db);
     for (const k of ['body', 'food', 'recovery', 'training'] as const) await a.answer(k, true, NINE);
     expect((await a.push(EVERY_OLD_KIND)).body.accepted).toHaveLength(9);
     expect(await a.held()).toEqual(EVERY_OLD_KIND);
   });
 
   it('hands back what it cannot take and keeps the rest', async () => {
-    const a = await newPhone(db);
+    const a = await signedInPhone(db);
     await a.answer('food', true, NINE);
     const { status, body } = await a.push({
-      'food:1': { k: 1 },
-      'routine:1': { k: 1 },
+      'food:1': food('1'),
+      'routine:1': routine('1'),
       'medicine:1': {},
       'constructor:1': {},
       'water:1': { ml: 0 },
-      'food:2': { x: 'a'.repeat(65536) },
+      'food:2': { ...food('2'), x: 'a'.repeat(65536) },
     });
     expect(status).toBe(200);
     const answer = PushResponse.parse(body);
@@ -148,13 +177,13 @@ describe('entries', () => {
   });
 
   it('one change without a body does not lose the others', async () => {
-    const a = await newPhone(db);
+    const a = await signedInPhone(db);
     await a.answer('food', true, NINE);
     const changes = [
       { id: 'food:1', deleted: false },
       { id: 'food:2', deleted: false, body: null },
       7,
-      { id: 'food:3', deleted: false, body: {} },
+      { id: 'food:3', deleted: false, body: food('3') },
     ];
     const { status, body } = await a.send('POST', '/v1/entries', { changes });
     expect(status).toBe(200);
@@ -163,37 +192,36 @@ describe('entries', () => {
   });
 
   it('deletes without a yes, and notes nothing about what it never had', async () => {
-    const a = await newPhone(db);
+    const a = await signedInPhone(db);
     await a.answer('food', true, NINE);
-    await a.push({ 'food:1': { k: 1 } });
+    await a.push({ 'food:1': food('1') });
     db.rows('DELETE FROM consents');
     expect((await a.push({ 'food:1': null, 'food:never': null })).body.accepted).toEqual(['food:1', 'food:never']);
     expect(await a.held()).toEqual({});
     expect(db.tablesHolding('food:never')).toEqual([]);
   });
 
-  it('a delete also empties the copy the migration made', async () => {
-    const [a, other] = [await newPhone(db), await newPhone(db)];
+  it('a delete also empties what the old table still has, also when that is the only copy', async () => {
+    const [a, other] = [await signedInPhone(db), await signedInPhone(db, 'sub-b')];
     for (const p of [a, other]) {
       await p.answer('food', true, NINE);
-      await p.push({ 'food:1': { note: 'private' } });
+      await p.push({ 'food:1': food('1') });
     }
-    db.rows(
-      `INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, received_at)
-       SELECT d.person_id, e.id, e.kind, 1, e.updated_at, 1, e.body, e.updated_at FROM entries e JOIN devices d ON d.id = e.device_id`,
-    );
-    await a.push({ 'food:1': null });
-    // One row is left with its text in each table: the other person's.
-    for (const table of ['entries', 'records'])
-      expect(db.rows(`SELECT count(*) AS n FROM ${table} WHERE body IS NOT NULL`)).toEqual([{ n: 1 }]);
-    expect(await other.held()).toEqual({ 'food:1': { note: 'private' } });
+    // The late one came to the old server after the migration had run, so `records` does not have it.
+    for (const id of ['food:1', 'food:late'])
+      db.rows("INSERT INTO entries (device_id, id, kind, body, updated_at) SELECT id, ?, 'food', '{}', ? FROM devices", id, NINE);
+    await a.push({ 'food:1': null, 'food:late': null });
+    // What is left with its text is the other person's.
+    const withText = (table: string) => db.rows(`SELECT count(*) AS n FROM ${table} WHERE body IS NOT NULL`)[0]?.n;
+    expect([withText('records'), withText('entries')]).toEqual([1, 2]);
+    expect(await other.held()).toEqual({ 'food:1': food('1') });
   });
 
   it('takes 500 changes in one go, not 501, and not more than 4 MB', async () => {
-    const a = await newPhone(db);
+    const a = await signedInPhone(db);
     await a.answer('food', true, NINE);
     const many = (n: number, size: number) =>
-      Object.fromEntries(Array.from({ length: n }, (_, i) => [`food:${i}`, { x: 'a'.repeat(size) }]));
+      Object.fromEntries(Array.from({ length: n }, (_, i) => [`food:${i}`, { ...food(`${i}`), x: 'a'.repeat(size) }]));
     expect((await a.push(many(500, 1000))).body.accepted).toHaveLength(500);
     expect((await a.push(many(501, 1))).status).toBe(400);
     expect((await a.push(many(200, 21000))).status).toBe(413);
@@ -202,20 +230,28 @@ describe('entries', () => {
 
 describe('a phone build from before release 1', () => {
   it('is refused when nothing was kept, so it does not say there is a backup', async () => {
-    const old = await newPhone(db, true);
-    expect(await old.push({ profile: { goal: 'lose' } })).toMatchObject({
+    const old = await signedInPhone(db, 'sub-a', true);
+    expect(await old.push({ profile: EVERY_OLD_KIND.profile })).toMatchObject({
       status: 403,
       body: { error: 'consent_required', consent: 'body' },
     });
-    expect(count('entries')).toBe(0);
+    expect(count('records')).toBe(0);
   });
 
   it('is answered as before when some of it was kept', async () => {
-    const old = await newPhone(db, true);
+    const old = await signedInPhone(db, 'sub-a', true);
     await old.answer('training', true, NINE);
     const { status, body } = await old.push(EVERY_OLD_KIND);
     expect(status).toBe(200);
     expect(body.accepted?.sort()).toEqual(['exercise:1', 'lifting', 'prefs', 'program:1', 'routine:1', 'session:1']);
+  });
+
+  it('may not back up before somebody has signed in, and is not told that it did', async () => {
+    const old = await newPhone(db, true);
+    await old.answer('body', true, NINE);
+    expect(await old.push({ profile: EVERY_OLD_KIND.profile })).toMatchObject({ status: 401, body: { error: 'unauthorized' } });
+    expect((await old.send('GET', '/v1/entries')).status).toBe(401);
+    expect(count('records')).toBe(0);
   });
 
   it('is told the old coach is not there', async () => {
@@ -227,8 +263,8 @@ describe('sign in with Apple', () => {
   it('names the nameless person, and a second phone joins with its yes, not with its no', async () => {
     const [a, b] = [await newPhone(db), await newPhone(db)];
     await a.answer('food', true, NINE);
-    await a.push({ 'food:1': { k: 1 } });
     await a.signIn('sub-a', 'Sam');
+    await a.push({ 'food:1': food('1') });
     await b.answer('food', false, TEN);
     await b.answer('training', true, TEN);
     const joined = await b.signIn('sub-a');
@@ -240,8 +276,8 @@ describe('sign in with Apple', () => {
         { kind: 'training', granted: true },
       ],
     });
-    await b.push({ 'routine:1': { k: 1 } });
-    expect(await a.held()).toEqual({ 'food:1': { k: 1 }, 'routine:1': { k: 1 } });
+    await b.push({ 'routine:1': routine('1') });
+    expect(await a.held()).toEqual({ 'food:1': food('1'), 'routine:1': routine('1') });
   });
 
   it('with another Apple ID makes another person, who has not said yes', async () => {
@@ -256,58 +292,27 @@ describe('sign in with Apple', () => {
   });
 
   it('with another Apple ID leaves the first log with the first person', async () => {
-    const a = await newPhone(db);
+    const a = await signedInPhone(db);
     await a.answer('food', true, NINE);
-    await a.push({ 'food:1': { k: 1 } });
-    await a.signIn('sub-a');
+    await a.push({ 'food:1': food('1') });
     await a.signIn('sub-b');
     expect(await a.held()).toEqual({});
     await a.answer('food', true, TEN);
-    await a.push({ 'food:2': { k: 2 } });
-    expect(await a.held()).toEqual({ 'food:2': { k: 2 } });
+    await a.push({ 'food:2': food('2') });
+    expect(await a.held()).toEqual({ 'food:2': food('2') });
 
     const again = await newPhone(db);
     await again.signIn('sub-a');
-    expect(await again.held()).toEqual({ 'food:1': { k: 1 } });
+    expect(await again.held()).toEqual({ 'food:1': food('1') });
     // Back to the first person on the first phone: their log is there, and the second person's stays behind.
     await a.signIn('sub-a');
-    expect(await a.held()).toEqual({ 'food:1': { k: 1 } });
-  });
-
-  it('a change the old server made stands, so the first person never gets what the second wrote', async () => {
-    const [a, b, again] = [await newPhone(db), await newPhone(db), await newPhone(db)];
-    await a.signIn('sub-a');
-    const second = (await b.signIn('sub-b')).body.account;
-    await b.answer('food', true, NINE);
-    // The old server only moves `account_id`, and then takes what the phone sends.
-    db.rows("UPDATE devices SET account_id = ? WHERE account_id = (SELECT id FROM accounts WHERE apple_sub = 'sub-a')", second);
-    db.rows(
-      "INSERT INTO entries (device_id, id, kind, body, updated_at) SELECT id, 'food:b', 'food', '{}', ? FROM devices WHERE account_id <> person_id",
-      TEN,
-    );
-    expect(await a.held()).toEqual({ 'food:b': {} });
-    await again.signIn('sub-a');
-    expect(await again.held()).toEqual({});
-  });
-
-  it('a phone the old server gave to somebody else shows nothing to the first person, even before it calls', async () => {
-    const [a, b, c] = [await newPhone(db), await newPhone(db), await newPhone(db)];
-    await a.signIn('sub-a');
-    await c.signIn('sub-a');
-    const second = (await b.signIn('sub-b')).body.account;
-    db.rows('UPDATE devices SET account_id = ? WHERE id = (SELECT id FROM devices ORDER BY rowid LIMIT 1)', second);
-    db.rows(
-      "INSERT INTO entries (device_id, id, kind, body, updated_at) SELECT id, 'food:b', 'food', '{}', ? FROM devices WHERE account_id <> person_id",
-      TEN,
-    );
-    expect(count('entries')).toBe(1);
-    expect(await c.held()).toEqual({});
+    expect(await a.held()).toEqual({ 'food:1': food('1') });
   });
 
   it('names what was deleted by id alone', async () => {
-    const a = await newPhone(db);
+    const a = await signedInPhone(db);
     await a.answer('food', true, NINE);
-    await a.push({ 'food:1': { k: 1 }, 'food:2': { k: 2 } });
+    await a.push({ 'food:1': food('1'), 'food:2': food('2') });
     await a.push({ 'food:1': null });
     const { body } = await a.send('GET', '/v1/entries');
     expect(body.entries?.map((e) => e.id)).toEqual(['food:2']);

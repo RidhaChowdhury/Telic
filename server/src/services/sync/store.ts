@@ -4,6 +4,7 @@ import { PHONES, type Caller, type D1Database } from '../../d1';
 
 import type { Asked } from './check';
 import { Draft, type Held } from './draft';
+import type { OneSet } from './workout';
 
 /** D1 takes a value of up to 2 MB, and a character is 3 bytes at most. */
 const MAX_CHARS = 600_000;
@@ -37,7 +38,10 @@ export async function read(db: D1Database, person: string, asked: readonly Asked
   const sentSets = asked.flatMap(
     (a) => a.whole?.exercises.flatMap((e) => e.sets.flatMap((s) => (s.id ? [`set:${s.id}`] : []))) ?? [],
   );
-  const ids = JSON.stringify([...asked.map((a) => a.change.id), ...sentSets]);
+  const workoutsOfSets = asked.flatMap((a) =>
+    a.kind === 'set' && !a.change.deleted ? [`session:${(a.change.body as OneSet).sessionId}`] : [],
+  );
+  const ids = JSON.stringify([...asked.map((a) => a.change.id), ...sentSets, ...workoutsOfSets]);
   // Whole workouts, and removed ones: both are about their sets too.
   const withSets = asked.filter((a) => a.whole !== undefined || (a.kind === 'session' && a.change.deleted));
   const workouts = JSON.stringify(withSets.map((a) => readSyncId(a.change.id)!.id));

@@ -37,6 +37,11 @@ export async function callerOf(db: D1Database, tokenHash: string, now: string): 
   return { device: phone.id, person: phone.id, signedIn: false };
 }
 
+const raiseClock = (db: D1Database, person: string) =>
+  db
+    .prepare('UPDATE sync_clock SET seq = max(seq, coalesce((SELECT max(seq) FROM records WHERE person_id = ?1), 0))')
+    .bind(person);
+
 /** Each gets a new number, so the person's other phones read it as something new. */
 const moveRecords = (db: D1Database, from: string, to: string): D1PreparedStatement[] => [
   db
@@ -52,7 +57,22 @@ const moveRecords = (db: D1Database, from: string, to: string): D1PreparedStatem
     )
     .bind(to, from),
   db.prepare('DELETE FROM records WHERE person_id = ?').bind(from),
-  db.prepare('UPDATE sync_clock SET seq = max(seq, coalesce((SELECT max(seq) FROM records WHERE person_id = ?1), 0))').bind(to),
+  raiseClock(db, to),
+  // A workout that this phone had removed leaves nothing of itself behind but ids, as in services/sync/decide.ts.
+  db
+    .prepare(
+      `UPDATE records SET version = version + 1, edited_at = max(edited_at, gone.at), body = NULL, deleted = 1,
+         seq = (SELECT seq FROM sync_clock) + gone.place
+       FROM (
+         SELECT s.id, w.edited_at AS at, row_number() OVER (ORDER BY s.id) AS place
+         FROM records w JOIN records s ON s.person_id = w.person_id AND s.kind = 'set'
+           AND json_extract(s.body, '$.sessionId') = substr(w.id, 9)
+         WHERE w.person_id = ?1 AND w.kind = 'session' AND w.deleted = 1
+       ) gone
+       WHERE records.person_id = ?1 AND records.id = gone.id`,
+    )
+    .bind(to),
+  raiseClock(db, to),
 ];
 
 /**

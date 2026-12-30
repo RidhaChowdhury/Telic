@@ -3,8 +3,8 @@
 -- a record for each set.
 --
 -- Safe to run again, and it has to be once the new Worker is live: until then the old one still writes to `entries`.
--- A second run takes only what is newer. Nothing is dropped, and nothing is left out: what does not look like a
--- workout stays as it is.
+-- A second run takes only what is newer. Only a kind the person refused is left out. What does not look like a workout
+-- stays as it is.
 
 -- A phone the old Worker registered after 0002 has no person yet.
 INSERT INTO people (id, apple_sub, name, created_at, seen_at)
@@ -49,7 +49,8 @@ UPDATE records SET seq = -1, body = json_set(body, '$.exercises', json((
     FROM (
       SELECT value, key AS place, name, row_number() OVER (PARTITION BY name ORDER BY key) AS nth
       FROM (
-        SELECT e.value, e.key, coalesce(json_extract(e.value, '$.plan.key'), 'x' || e.key) AS name
+        SELECT e.value, e.key, CASE WHEN json_type(e.value, '$.plan.key') = 'text' THEN json_extract(e.value, '$.plan.key')
+          ELSE 'x' || e.key END AS name
         FROM json_each(records.body, '$.exercises') e
       )
     )
@@ -77,8 +78,8 @@ FROM (
     FROM (
       SELECT r.person_id, r.edited_at, r.device_id, r.received_at, substr(r.id, 9) AS session, e.key AS lift_place,
         json_extract(e.value, '$.key') AS lift, s.key AS place, s.value AS one,
-        coalesce(json_extract(s.value, '$.id'),
-          replace(substr(r.id, 9) || '.' || json_extract(e.value, '$.key') || '.' || s.key, ' ', '_')) AS named
+        CASE WHEN json_type(s.value, '$.id') = 'text' THEN json_extract(s.value, '$.id')
+          ELSE replace(substr(r.id, 9) || '.' || json_extract(e.value, '$.key') || '.' || s.key, ' ', '_') END AS named
       FROM records r, json_each(r.body, '$.exercises') e, json_each(e.value, '$.sets') s
       WHERE r.seq = -1
     )

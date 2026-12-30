@@ -1,5 +1,5 @@
 import type { ConsentKind } from '../../../../src/contracts/consent';
-import { readSyncId, RECORDS, type Kind } from '../../../../src/contracts/records';
+import { readSyncId, type Kind } from '../../../../src/contracts/records';
 import { clampEdit, judge } from '../../../../src/contracts/sync';
 
 import type { Asked, Refused } from './check';
@@ -30,16 +30,16 @@ export function decide(
   const refused: Refused[] = [];
   const needs = new Set<ConsentKind>();
 
-  for (const { change, kind, whole } of asked) {
+  for (const { change, kind, whole, needs: own } of asked) {
     const { id, deleted } = change;
-    const consent = RECORDS[kind].consent;
     // Taking something away needs no yes.
     if (!deleted) {
-      if (!yes.has(consent)) {
-        refused.push({ id, reason: 'no_consent', field: null });
+      const missing = [...own].find(([consent]) => !yes.has(consent));
+      if (missing) {
+        refused.push({ id, reason: 'no_consent', field: missing[1] });
         continue;
       }
-      needs.add(consent);
+      for (const consent of own.keys()) needs.add(consent);
     }
     const stored = draft.get(id);
     if (whole !== undefined) layWorkout(draft, id, whole, now, random);
@@ -48,6 +48,14 @@ export function decide(
       if (!verdict.take && verdict.why === 'stale' && stored) {
         const { version, editedAt, body } = stored;
         stale.push({ id, version, editedAt, deleted: body === null, body });
+        continue;
+      }
+      const removedAt = verdict.take && !deleted && kind === 'set' ? workoutRemovedAt(draft, change.body as OneSet) : null;
+      if (verdict.take && removedAt !== null && removedAt >= verdict.editedAt) {
+        // Its workout was removed after this edit, on a phone that did not know the set. The answer says it is gone too.
+        const gone = { id, version: verdict.version, editedAt: removedAt, body: null };
+        draft.put({ ...gone, kind });
+        stale.push({ ...gone, deleted: true });
         continue;
       }
       if (verdict.take)
@@ -61,6 +69,12 @@ export function decide(
     if (held) versions[id] = held.version;
   }
   return { accepted, versions, stale, refused, needs };
+}
+
+/** Null while the workout of this set is there, or was never sent. */
+function workoutRemovedAt(draft: Draft, { sessionId }: OneSet): string | null {
+  const session = draft.get(`session:${sessionId}`);
+  return session && session.body === null ? session.editedAt : null;
 }
 
 /** A removed workout leaves nothing of itself behind but ids, so its sets go with it, whenever they were edited. */

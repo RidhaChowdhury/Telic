@@ -19,6 +19,14 @@ const REFUSED = `SELECT m.key FROM json_each(?2) m JOIN consents c ON c.kind = m
 export const forgetRefused = (db: D1Database, person: string): D1PreparedStatement[] => [
   db.prepare(`DELETE FROM entries WHERE device_id IN (${PHONES}) AND kind IN (${REFUSED})`).bind(person, YES_FOR),
   db.prepare(`DELETE FROM records WHERE person_id = ?1 AND kind IN (${REFUSED})`).bind(person, YES_FOR),
+  // A change to the plan has whole records inside, and may have one of a refused kind.
+  db
+    .prepare(
+      `DELETE FROM records WHERE person_id = ?1 AND kind = 'change' AND deleted = 0 AND (
+         EXISTS (SELECT 1 FROM json_each(records.body, '$.after') r WHERE r.value ->> 'kind' IN (${REFUSED}))
+         OR EXISTS (SELECT 1 FROM json_each(records.body, '$.before') r WHERE r.value ->> 'kind' IN (${REFUSED})))`,
+    )
+    .bind(person, YES_FOR),
 ];
 
 export const hasYes = async (db: D1Database, person: string, kind: ConsentKind) =>
