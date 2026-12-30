@@ -1,28 +1,86 @@
-# Deploys the Telic API (server/) to Cloudflare Workers + D1 on the free plan.
+# Deploys the Telic API (server/) to Cloudflare Workers + D1.
+#
+#   test   telic-api-staging and its database, on every push to build/*. A walk needs the new server
+#          before the code can land on build/r1. The branch pushed last is the one that is running.
+#   live   telic-api, on main and v1-slice-*, or by hand. Never from build/*: the job checks it twice.
+#
 # Needs one repository secret, added once by the owner:
 #   CLOUDFLARE_API_TOKEN   a token with Workers Scripts: Edit and D1: Edit
 # (cloud-builds is left out: its older server code would overwrite the live API.)
-# Without them the job says so and stops, so pushes never fail on it.
 name: Deploy API
 
 on:
   push:
-    branches: [main, 'v1-slice-*']
-    paths: ['server/**', '.github/workflows/server-deploy.yml']
+    branches: [main, 'v1-slice-*', 'build/**']
+    paths: ['server/**', 'src/contracts/**', '.github/workflows/server-deploy.yml']
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: server-deploy
+  group: server-deploy-${{ startsWith(github.ref, 'refs/heads/build/') && 'test' || 'live' }}
   cancel-in-progress: false
 
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  # Not a secret: the account the Worker lives in.
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || '511e5729ede6eecda447d0da753234c7' }}
+  WRANGLER_SEND_METRICS: 'false'
+
 jobs:
-  deploy:
+  test:
+    if: startsWith(github.ref, 'refs/heads/build/')
     runs-on: ubuntu-latest
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      # Not a secret: the account the Worker lives in.
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || '511e5729ede6eecda447d0da753234c7' }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # The Worker shares src/contracts with the app, and those need zod. No scripts: the exercise set is not needed.
+      - name: Install packages
+        working-directory: .
+        run: npm ci --ignore-scripts
+
+      # Finds telic-staging, or creates it the first time, and writes its id into wrangler.toml for this run only.
+      - name: Find or create the test database
+        run: |
+          find_id() { npx -y wrangler@4 d1 list --json | python3 -c "import json,sys; print(next((d['uuid'] for d in json.load(sys.stdin) if d['name']=='telic-staging'), ''))"; }
+          id=$(find_id)
+          if [ -z "$id" ]; then npx -y wrangler@4 d1 create telic-staging; id=$(find_id); fi
+          [ -n "$id" ] || { echo "::error::There is no telic-staging database"; exit 1; }
+          echo "telic-staging is $id"
+          sed -i "s/REPLACE_WITH_STAGING_DATABASE_ID/$id/" wrangler.toml
+
+      - name: Apply the schema
+        run: npx -y wrangler@4 d1 execute telic-staging --env staging --remote --yes --file=schema.sql
+
+      - name: Deploy the Worker
+        run: npx -y wrangler@4 deploy --env staging
+
+      # A new address can take a minute. 401 is right: it is up, reads its database, and asks who you are.
+      - name: Check that it answers
+        run: |
+          url=https://telic-api-staging.ridha-pulse.workers.dev/v1/entries
+          for _ in $(seq 24); do
+            code=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$url" || true)
+            [ "$code" = 401 ] && { echo "It answers."; exit 0; }
+            sleep 5
+          done
+          echo "::error::$url answered $code, not 401"; exit 1
+
+  live:
+    if: ${{ !startsWith(github.ref, 'refs/heads/build/') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse a build branch
+        run: case "$GITHUB_REF" in refs/heads/build/*) echo "::error::The live server is never deployed from $GITHUB_REF"; exit 1 ;; esac
+
       - uses: actions/checkout@v4
 
       - name: Check for Cloudflare secrets
@@ -39,26 +97,18 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         with:
           node-version: 22
+          cache: npm
 
-      # Finds the "telic" D1 database, or creates it the first time, and writes
-      # its id into wrangler.toml for this run only.
-      - name: Find or create the database
+      - name: Install packages
         if: steps.secrets.outputs.ready == 'true'
-        working-directory: server
-        run: |
-          ID=$(npx -y wrangler@4 d1 list --json | python3 -c "import json,sys; print(next((d['uuid'] for d in json.load(sys.stdin) if d['name']=='telic'), ''))")
-          if [ -z "$ID" ]; then
-            npx -y wrangler@4 d1 create telic
-            ID=$(npx -y wrangler@4 d1 list --json | python3 -c "import json,sys; print(next(d['uuid'] for d in json.load(sys.stdin) if d['name']=='telic'))")
-          fi
-          sed -i "s/REPLACE_WITH_D1_DATABASE_ID/$ID/" wrangler.toml
+        run: npm ci --ignore-scripts
 
       - name: Apply the schema
         if: steps.secrets.outputs.ready == 'true'
         working-directory: server
-        run: npx -y wrangler@4 d1 execute telic --remote --file=schema.sql
+        run: npx -y wrangler@4 d1 execute telic --env="" --remote --yes --file=schema.sql
 
       - name: Deploy the Worker
         if: steps.secrets.outputs.ready == 'true'
         working-directory: server
-        run: npx -y wrangler@4 deploy
+        run: npx -y wrangler@4 deploy --env=""

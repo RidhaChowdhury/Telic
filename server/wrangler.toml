@@ -1,8 +1,10 @@
 # Telic backend: Cloudflare Workers + D1 (free tier).
 # Live at https://telic-api.ridha-pulse.workers.dev (first deployed Dec 20, 2026
 # through the Cloudflare connector). The app gets that URL from EXPO_PUBLIC_API_URL
-# in eas.json. .github/workflows/server-deploy.yml can redeploy it once the
-# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets exist.
+# in eas.json. .github/workflows/server-deploy.yml redeploys it.
+#
+# The top of this file is the live server. [env.staging] is the test server: its own
+# Worker and database, for simulator walks. It inherits nothing it could share by mistake.
 name = "telic-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
@@ -14,3 +16,14 @@ APPLE_AUDIENCE = "com.telic.ios"
 binding = "DB"
 database_name = "telic"
 database_id = "fbc632a7-dbfd-4730-b965-1e98111b1c95"
+
+[env.staging]
+name = "telic-api-staging"
+
+[env.staging.vars]
+APPLE_AUDIENCE = "com.telic.ios"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "telic-staging"
+database_id = "REPLACE_WITH_STAGING_DATABASE_ID"
