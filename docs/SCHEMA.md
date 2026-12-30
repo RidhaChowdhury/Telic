@@ -941,7 +941,7 @@ Indexes: `CREATE INDEX devices_account ON devices(account_id)`, `(person_id)`.
 
 #### `records`
 
-The backup: one row per record. **Kept:** until deleted. Deleted rows stay as empty rows.
+The backup: one row per record. **Kept:** until deleted. Deleted rows stay as empty rows, and a removed workout empties its sets too.
 
 | Column | Type | Rules |
 |---|---|---|

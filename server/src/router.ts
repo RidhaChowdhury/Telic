@@ -97,7 +97,7 @@ export async function answer(routes: Routes, request: Request, env: Env, now: st
   const consented = async () => !endpoint.consent || !who || (await hasYes(env.DB, who.person, endpoint.consent));
   const noYes = () => refuse('consent_required', `No stored yes for ${endpoint.consent}`, { consent: endpoint.consent });
   if (!run) {
-    if (endpoint.release !== 'R1' || !endpoint.consent) return refuse('not_found', 'Not built yet');
+    if (endpoint.release !== 'R1' || !endpoint.consent) return refuse('not_found', 'No answer is made for this');
     return (await consented()) ? refuse('not_built', 'The yes is there, the answer is not made here') : noYes();
   }
 
