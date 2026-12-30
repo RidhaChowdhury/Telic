@@ -1,14 +1,19 @@
+import { BANNED_PHRASES } from '../questions';
+
 /**
  * The words Telic never uses (docs/GUARDRAILS.md, section 5). Tests read every text in the app with these, and the coach's
  * own answers go through them before they are shown. Each check returns the words it found, or none.
  */
 
-/** "To failure" is a way to train, so only the other forms of fail are here. */
-const BANNED_SHAME =
-  /\b(cheat(s|ed|er|ers|ing)?|bad|badly|fail(s|ed|ing)?|failures|laz(y|ier|iest|iness|ily)|earned|guilt\w*|(no|your|more|making) excuses?|excuses|shame(d|ful)?|ashamed|disgust\w*|pathetic|worthless|slack(er|ers|ed|ing)|(dont|don['’]t|do not) waste)\b/giu;
+/** The phrases the questions on Today are held to, with every ending. "To failure" is a way to train, so that one is not here. */
+const BANNED_STEMS = BANNED_PHRASES.filter((p) => p !== 'failure').join('|');
+const BANNED_MORE =
+  /bad|badly|fail(s|ing)?|failures|laz(ier|iest|iness|ily)|earned|((your|more|making) )?excuses|shame(d|ful)?|ashamed|disgust\w*|pathetic|worthless|slack(er|ers|ed|ing)|don['’]?t waste/
+    .source;
+const BANNED_SHAME = new RegExp(`\\b((${BANNED_STEMS})\\w*|${BANNED_MORE})\\b`, 'giu');
 
 const BANNED_CLAIMS =
-  /\b(diagnos(e|es|ed|ing|is)|treat(s|ed|ing|ment|ments)?|prevent(s|ed|ing|ion|ative)?|cure(s|d)?|injury risks?|risks? of( \w+){0,2} (injur\w+|illness|disease))\b/giu;
+  /\b(diagnos(e|es|ed|ing|is)|treat(s|ed|ing|ment|ments)?|prevent(s|ed|ing|ion|ative)?|cure(s|d)?|injur\w* risks?|risks? of( \w+){0,2} (injur\w+|illness|disease))\b/giu;
 
 /** What may stand between "not" and the word, so "does not diagnose, treat or prevent" is one denial. */
 const DENIED =
