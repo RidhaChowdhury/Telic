@@ -500,7 +500,12 @@
         "docs/SCHEMA.md",
         "src/state/logStore.ts",
         "src/state/LogContext.tsx",
-        "src/state/__tests__/logStore.test.ts"
+        "src/state/syncRun.ts",
+        "src/data/api.ts",
+        "src/contracts/sessionParts.ts",
+        "src/contracts/entities/training.ts",
+        "src/domain/log.ts",
+        "src/state/__tests__/**"
       ],
       "accept": [
         "QUAL-008",
@@ -509,7 +514,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-03",
       "model": "opus",
       "status": "todo",
-      "notes": "Water entries, and the consents, are in kv after S1-01: move them too. A phone must also apply what it reads: two phone databases end up equal after both sync, also when one is answered `stale` (the phone half of SET-017 and DATA-009). Also: a record over the size limit waits for good and the backup line only says 'Waiting to back up.'; say what it is. If the saved log cannot be read at start, the app must not go on as if it were empty. A yes still sends every record here, also those the server has as they are. Losses that only edit times can close, left from S1-01, each needs a test with two phones: one phone stops and starts backup while the other does not sync in between, then the backup keeps the old copies of the first; both changed the same record before a stop, then the later yes wins; one changed field of the profile sends all of it, so a phone restored in onboarding can put an old value over a newer one at its yes; a record deleted on one phone comes back with the yes of another. Also `received` in src/state/logStore.ts goes away once records have edit times."
+      "notes": "Water entries, and the consents, are in kv after S1-01: move them too. A phone must also apply what it reads: two phone databases end up equal after both sync, also when one is answered `stale` (the phone half of SET-017 and DATA-009). Also: a record over the size limit waits for good and the backup line only says 'Waiting to back up.'; say what it is. If the saved log cannot be read at start, the app must not go on as if it were empty. A yes still sends every record here, also those the server has as they are. Losses that only edit times can close, left from S1-01, each needs a test with two phones: one phone stops and starts backup while the other does not sync in between, then the backup keeps the old copies of the first; both changed the same record before a stop, then the later yes wins; one changed field of the profile sends all of it, so a phone restored in onboarding can put an old value over a newer one at its yes; a record deleted on one phone comes back with the yes of another. Also `received` in src/state/logStore.ts goes away once records have edit times. splitSession numbers sets by position, but a set keeps its id and place for good (PRD): change it here. scripts/ci/say-yes.sh and nothing-sent.sh read consents and the outbox from kv, so they change with this task, by the lead."
     },
     {
       "id": "S2-04",
@@ -556,7 +561,13 @@
         "src/ui/tamagui.config.ts",
         "src/ui/__tests__/**",
         "src/app/(tabs)/_layout.tsx",
-        "src/app/_layout.tsx"
+        "src/app/_layout.tsx",
+        "src/app/(tabs)/coach.tsx",
+        "src/app/(tabs)/crew.tsx",
+        "src/app/add.tsx",
+        "src/app/coach.tsx",
+        "src/app/workout.tsx",
+        ".maestro/smoke.yml"
       ],
       "accept": [
         "QUAL-004",
@@ -567,7 +578,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-05",
       "model": "fable",
       "status": "todo",
-      "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it. The new sizes hero 64/64 and score 56/56 lose the tops of their figures on iOS: a line has to be about 1.05 times the type size. Seen at 84/80 on a simulator, never in a browser."
+      "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it. The new sizes hero 64/64 and score 56/56 lose the tops of their figures on iOS: a line has to be about 1.05 times the type size. Seen at 84/80 on a simulator, never in a browser. src/app/coach.tsx has the address of the new Coach tab: move it or take it away in the same commit. The Crew steps in .maestro/smoke.yml go with the tab, and its step after ask-why looks for Telic Pro. The finish button of a run gets the testID session-finish. scripts/looks/screens.mjs names both old files: by the lead."
     },
     {
       "id": "S2-06",
@@ -587,7 +598,15 @@
         "src/app/consent/**",
         "src/ui/consent/**",
         "src/app/settings/delete.tsx",
-        "src/ui/settings/privacy/**"
+        "src/ui/settings/privacy/**",
+        "src/state/export.ts",
+        "src/data/api.ts",
+        "src/data/api/**",
+        "src/state/syncRun.ts",
+        "src/state/backup.ts",
+        "src/state/LogContext.tsx",
+        "src/state/logStore.ts",
+        "src/app/settings/**"
       ],
       "accept": [
         "DATA-001",
@@ -600,7 +619,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-06",
       "model": "opus",
       "status": "todo",
-      "notes": "telic.db sits in Documents, so an iCloud backup of the phone would hold the whole log (read in expo-sqlite, not seen on a phone). Keep it out, or change the words \"Never iCloud\"."
+      "notes": "telic.db sits in Documents, so an iCloud backup of the phone would hold the whole log (read in expo-sqlite, not seen on a phone). Keep it out, or change the words \"Never iCloud\". A yes and a no go through askForYes and runSync, a restore through runRestore: no second way. Nothing but Maestro could show that deleting the copy asks twice, and no flow reaches it, because a simulator cannot sign in."
     },
     {
       "id": "S2-07",
@@ -1040,6 +1059,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-07",
       "model": "sonnet",
+      "notes": "Keep the testID session-finish, and give a ready page session-start: the flow of S2-05 uses both.",
       "status": "todo"
     },
     {
