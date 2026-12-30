@@ -1,0 +1,45 @@
+--- a/docs/ARCHITECTURE.md
++++ b/docs/ARCHITECTURE.md
+@@ -319,6 +319,7 @@
+ | First progress photo, LATER | backup of those photos |
+ 
+ - Each has its own switch in Settings, off until you say yes. Off stops new uploads at once and asks whether to delete what is already stored.
++- **After a no the server keeps no content of that kind.** What the person had deleted before that no stays as an empty row until the account is deleted: its id, its kind, when it was removed and which phone said so. Without that row the next yes would bring it back from another phone. `docs/SCHEMA.md`, section 8.
+ - **Where a place is never leaves the phone,** not even with a yes. Pins sit in their own table, and a test fails if any record can hold coordinates.
+ - Stored is not the same as sent to the model. A coach message carries only what the question needs.
+ - Nothing is used for ads, sold, used for training, or put in iCloud.
+--- a/docs/API_SPEC.md
++++ b/docs/API_SPEC.md
+@@ -254,6 +254,13 @@
+ - Errors: `bad_request`
+ - Sent twice: counts twice. The totals are rough on purpose
+ <!-- /made -->
++
++**On the test server only: `POST /walk/person`.** Apple's sign-in cannot be finished on a simulator, so a walk signs its phone in here, as a brand new person who does not exist. It is in no contract, and the app does not know it.
++
++- Who: a phone, by its token. Nothing else that is sent is read, so nobody can ask to be somebody.
++- Get: 200 `{ "account": "<id>" }`. Sent twice: the same person, the same answer.
++- Refused: 401 without a token, 400 on a phone where somebody signed in with Apple.
++- It answers only with both `ENVIRONMENT` and `WALK_SIGN_IN` set (`docs/ENV_SETUP.md`, section 4). On the live server it is a 404, like any path that does not exist.
+ 
+ ## 3. Sync
+ 
+--- a/docs/ENV_SETUP.md
++++ b/docs/ENV_SETUP.md
+@@ -105,6 +105,8 @@
+ | `PHOTO_MODEL` | id of the model that reads photos | R1 |
+ | `COACH_ON` | `0` stops the coach and photos for everyone at once | R1 |
+ | `COACH_MEMORY_ON`, `COACH_REACH_ON` | the first two things to drop if we are late | R1 |
++| `ENVIRONMENT` | `staging`, in `[env.staging.vars]` only. The live server has none | now |
++| `WALK_SIGN_IN` | `1`, in `[env.staging.vars]` only: lets a walk sign its simulator in as somebody made up. Never in `[vars]`: a test fails then | now |
+ 
+ Connections, not values: `DB` (the database, now), `OFF_DB` (Open Food Facts, kept apart, R1), `AI` (the decision model, R1), `RATE_LIMITS` (R1), `FILES` (R2 storage for heart readings and routes, R1.1).
+ 
+@@ -159,6 +161,7 @@
+ | Deployed | by you, on GitHub, from `main` or a `v1-slice-*` branch only | on each push of server code to a `build/*` branch. The last one pushed is running |
+ | Real people's data | yes | never |
+ | Purchases | real | Apple's sandbox |
++| Sign-in | Apple only | Apple, and `POST /walk/person` for walks (`docs/API_SPEC.md`, section 2) |
+ | State | runs today | runs since December 30, 2026 |
+ 
+ Order for each deploy: migrations first, then the Worker, then one check that `/v1/health` answers. The old Worker must still work after the migration, because there is a moment between the two.
