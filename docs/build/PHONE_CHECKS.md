@@ -24,3 +24,5 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+- [DATA-010] With backup on, turn on airplane mode in the morning and log a normal day: food, water, a workout, and remove one drink again. Close the app once. In the evening turn airplane mode off and open Telic. Account says "Backed up", and a second iPhone with the same Apple ID shows each entry once, without the removed drink.
+- [QUAL-008] Before you install this build, write down the number of workouts, the last workout with its sets, and today's food and water. Install it over the old one, without deleting the app. Everything you wrote down is the same, and backup is on or off as you left it.
