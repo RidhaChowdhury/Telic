@@ -1,0 +1,103 @@
+# AVA-001: You, for somebody who climbs, bikes, lifts and does mobility, in that order (you.before.sh). Nobody is signed in.
+# What stands there for anybody else, and signed in, is in tests/acceptance/you. you.after.sh looks at the picture you-1: where
+# the figure will be drawn in a later release there is no figure and no gap.
+# A row has the testID you-<id>. Settings, goal setup and the question about backup have the testIDs of the flows settings-*.yml,
+# goal-*.yml and backup.yml.
+appId: com.telic.ios
+name: AVA-001, You
+---
+# [AVA-001] When You opens, the goal, the sports in their order, sign-in and Settings show, all without scrolling.
+- runFlow: ../sub/open.yml
+- tapOn: 'You, tab.*'
+- extendedWaitUntil:
+    visible:
+      id: 'you-goal'
+      text: '(?s).*\bV5\b.*'
+    timeout: 10000
+- waitForAnimationToEnd
+- assertVisible:
+    id: 'you-sports'
+    text: '(?is).*climbing.*biking.*lifting.*mobility.*'
+- assertVisible:
+    id: 'you-signin'
+    text: '(?s).*Sign in with Apple.*'
+- assertVisible:
+    id: 'you-settings'
+    text: 'Settings'
+- takeScreenshot: screens/you-1
+
+# [AVA-001] There is no figure and no row for one, also not further down.
+- assertNotVisible: '(?is).*\b(figure|avatar|coming soon)\b.*'
+- assertNotVisible: 'Edit'
+- scroll
+- assertNotVisible: '(?is).*\b(figure|avatar|coming soon)\b.*'
+
+# [AVA-001] A tap on the goal opens goal setup, and Back returns to You.
+- scrollUntilVisible:
+    element:
+      id: 'you-goal'
+    direction: UP
+- tapOn:
+    id: 'you-goal'
+- extendedWaitUntil:
+    visible: 'Your goal'
+    timeout: 10000
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: 'you-goal'
+- tapOn:
+    id: 'goal-back'
+- extendedWaitUntil:
+    visible:
+      id: 'you-goal'
+    timeout: 5000
+- waitForAnimationToEnd
+
+# [AVA-001] A tap on Settings opens the hub, and Back returns to You.
+- tapOn:
+    id: 'you-settings'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-title'
+      text: 'Settings'
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: 'settings-back'
+- extendedWaitUntil:
+    visible:
+      id: 'you-goal'
+    timeout: 5000
+- waitForAnimationToEnd
+
+# [AVA-001] A tap on Sign in with Apple asks first what may be backed up. After Not now, You offers it as before.
+- tapOn:
+    id: 'you-signin'
+- extendedWaitUntil:
+    visible:
+      id: 'consent-backup'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: screens/you-2-asked-first
+- scrollUntilVisible:
+    element:
+      id: 'consent-not-now'
+    direction: DOWN
+- tapOn:
+    id: 'consent-not-now'
+- extendedWaitUntil:
+    visible:
+      id: 'you-signin'
+      text: '(?s).*Sign in with Apple.*'
+    timeout: 10000
+
+# [AVA-001] A tap on the sports leaves You for a screen that has them.
+- waitForAnimationToEnd
+- tapOn:
+    id: 'you-sports'
+- extendedWaitUntil:
+    notVisible:
+      id: 'you-sports'
+    timeout: 10000
+- assertVisible: '(?is).*climbing.*'
+- takeScreenshot: screens/you-3-sports

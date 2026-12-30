@@ -4,7 +4,7 @@
     { "part": "workout", "flows": ["wk2-workout", "wk6-rest", "wk2-lockscreen"] },
     {
       "part": "history",
-      "flows": ["wk3-picker", "wk4-history", "wk5-summary", "wk8-settings"],
+      "flows": ["wk3-picker", "wk4-history", "wk5-summary", "wk8-settings", "accept/you"],
       "offline": true,
       "health": "required"
     },

@@ -6,13 +6,9 @@ name: DATA-002, asked before backup, and no is fine
 ---
 - runFlow: sub/today.yml
 
-# Given backup was never asked: Account says so in words.
-- tapOn: 'You, tab.*'
-- scrollUntilVisible:
-    element: 'Account\. Data sources.*'
-    direction: DOWN
-    centerElement: true
-- tapOn: 'Account\. Data sources.*'
+# Given backup was never asked: Account says so in words. By its link, because the way there from You is not the same in every build.
+- openLink: telic://settings/account
+- runFlow: sub/say-open.yml
 - scrollUntilVisible:
     element:
       id: 'account-backup'

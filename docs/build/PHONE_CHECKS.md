@@ -24,3 +24,9 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## You
+
+The flow `you` in `.maestro/accept/` proves the page for somebody who is not signed in. A simulator cannot finish Apple's sheet.
+
+- [AVA-001] Open You and tap Sign in with Apple. What is kept comes first, and Apple's sheet only after you agree. Finish it: You now says that you are signed in and does not offer it again, and a tap there opens Account. Close Telic and open it again: it is the same.
