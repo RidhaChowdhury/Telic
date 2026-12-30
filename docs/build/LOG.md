@@ -71,6 +71,7 @@ The lead adds a few lines after every round, newest last.
 
 - `build/cand-3` (6f14338) was pushed after the owner's go. Walk 52708098915: water with the backup question, and the lifting start, passed on iOS. The other parts were still running when this was written.
 - It is not merged, whatever its walk says. A fresh check found two ways to lose a backup: a no given on a phone that never signed in erased the person's whole copy at sign in, and a second phone's yes made the first one send its old log over newer entries. Fixed on `build/cand-4`, with tests that run several phones against the real server code.
+- A second check found that the first repair could itself overwrite newer work after backup was stopped and started on two phones. Repaired too, in both orders. The cases that need an edit time on each record are written in S2-03, with what they cost: old values in the backup, not on the phone that made the newer ones.
 - Also fixed there: deleting the copy asks a second time, a restore no longer puts old values back, an undone drink stays undone.
 - Seen on iOS, not in a browser: the big numbers lost the tops of their figures. Their line is higher now.
 - The deploy job refuses a test server that would take a live address. Walks use the live server only from `main` and `v1-slice-*`.

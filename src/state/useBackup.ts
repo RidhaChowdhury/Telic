@@ -26,7 +26,7 @@ export function useBackup(): {
   agree: () => Promise<boolean>;
   stop: () => void;
 } {
-  const { state, syncError, answerBackup, restoreFromServer } = useLog();
+  const { state, syncError, answerBackup, tellAnswers, restoreFromServer } = useLog();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,6 +40,7 @@ export function useBackup(): {
     try {
       const end = await askForYes({
         saved: loadAccount,
+        tellNo: tellAnswers,
         signIn: signInWithApple,
         restore: restoreFromServer,
         storeYes: () => answerBackup(true),
@@ -54,7 +55,7 @@ export function useBackup(): {
     } finally {
       setBusy(false);
     }
-  }, [answerBackup, restoreFromServer]);
+  }, [answerBackup, tellAnswers, restoreFromServer]);
 
   const stop = useCallback(() => {
     setError(null);

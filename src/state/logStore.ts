@@ -48,6 +48,8 @@ export interface LogState {
   readonly entitlement: Entitlement;
   /** Ids changed since the last successful sync, with a revision so a change made mid-sync is kept. */
   readonly outbox: Readonly<Record<string, number>>;
+  /** Ids that came from the server and were not changed here since. The copy on this phone may be an old one. */
+  readonly received: Readonly<Record<string, true>>;
   readonly rev: number;
   readonly lastSyncAt: string | null;
   /** Nothing leaves the phone without a yes here. A kind that is missing was never asked. */
@@ -70,6 +72,7 @@ export const EMPTY_LOG: LogState = {
   lifting: DEFAULT_LIFTING,
   entitlement: 'free',
   outbox: {},
+  received: {},
   rev: 0,
   lastSyncAt: null,
   consents: {},
@@ -116,7 +119,7 @@ export type LogAction =
   | { type: 'consents/again'; kinds: readonly ConsentKind[] };
 
 type OwnReducer = 'load' | 'restore' | 'entitlement' | 'synced' | 'consent' | 'consents/synced' | 'consents/again';
-type Change = Omit<LogState, 'outbox' | 'rev' | 'consents' | 'consentOutbox'>;
+type Change = Omit<LogState, 'outbox' | 'received' | 'rev' | 'consents' | 'consentOutbox'>;
 
 /** The kinds one yes on the backup screen covers. */
 export const BACKUP_KINDS = ['training', 'food', 'recovery', 'body'] as const satisfies readonly ConsentKind[];
@@ -137,8 +140,12 @@ export function logReducer(s: LogState, a: LogAction): LogState {
   const [next, changed] = apply(s, a);
   const rev = s.rev + 1;
   const outbox: Record<string, number> = { ...s.outbox };
-  for (const id of typeof changed === 'string' ? [changed] : changed) outbox[id] = rev;
-  return { ...s, ...next, rev, outbox };
+  const received = { ...s.received };
+  for (const id of typeof changed === 'string' ? [changed] : changed) {
+    outbox[id] = rev;
+    delete received[id];
+  }
+  return { ...s, ...next, rev, outbox, received };
 }
 
 /** What is still waiting: everything that was not sent, or changed again after it was. */
@@ -188,10 +195,13 @@ function consentsSynced(s: LogState, a: Extract<LogAction, { type: 'consents/syn
   const consentOutbox = without(s.consentOutbox, a.sent);
   const consents: Partial<Record<ConsentKind, Answer>> = { ...s.consents };
   const again = yesAgain(s, a);
+  /** The no that emptied the server of these kinds, heard for the first time. */
+  const emptied = new Set<ConsentKind>();
   for (const { kind, ...theirs } of a.answers) {
     const mine = consents[kind];
     // Without the ids nothing can be filled up, so this answer stays unread until the next sync asks for them.
     if (!mine || kind in consentOutbox || (again.has(kind) && !a.known)) continue;
+    if (!theirs.granted && (mine.granted || kind in a.sent)) emptied.add(kind);
     if (!theirs.granted) consents[kind] = theirs;
     // The server's time and not ours. With a clock that runs ahead, a yes told twice would beat a no given in between,
     // and with one that is behind, the next no would look too old.
@@ -201,13 +211,24 @@ function consentsSynced(s: LogState, a: Extract<LogAction, { type: 'consents/syn
   // holds a yes: another phone's, or one that looks later because this phone's clock is behind.
   const kept = new Set(a.answers.filter((x) => x.granted).map((x) => x.kind));
   const gone = BACKUP_KINDS.every((k) => consents[k]?.granted === false && !(k in consentOutbox) && !kept.has(k));
-  const next = { ...s, consents, consentOutbox, lastSyncAt: gone ? null : s.lastSyncAt };
+  // What was made here waits again, or a later restore would take an old copy from another phone for the newer one.
+  // What only came from the server does not: this phone cannot know that its copy is still the last.
+  const own = Object.entries(allOf(s, emptied, s.rev + 1)).filter(([id]) => !(id in s.received));
+  const outbox = { ...Object.fromEntries(own), ...s.outbox };
+  const next = {
+    ...s,
+    rev: own.length > 0 ? s.rev + 1 : s.rev,
+    outbox,
+    consents,
+    consentOutbox,
+    lastSyncAt: gone ? null : s.lastSyncAt,
+  };
   if (again.size === 0 || !a.known) return next;
   // Only what the server never heard of. The rest may have been changed or deleted on the other phone since.
   const known = new Set(a.known);
   const rev = s.rev + 1;
   const missing = Object.entries(allOf(s, again, rev)).filter(([id]) => !known.has(id));
-  return { ...next, rev, outbox: { ...s.outbox, ...Object.fromEntries(missing) } };
+  return { ...next, rev, outbox: { ...outbox, ...Object.fromEntries(missing) } };
 }
 
 /** Every record of these kinds, waiting to be sent. */
@@ -511,6 +532,7 @@ function restored(s: LogState, entries: readonly { id: string; body: unknown }[]
   return {
     ...s,
     rev: s.rev + 1,
+    received: { ...s.received, ...Object.fromEntries(entries.filter((e) => !(e.id in s.outbox)).map((e) => [e.id, true])) },
     // The server holds a copy, so the backup line must not say that everything is only on this iPhone.
     lastSyncAt: at,
     profile: one('profile', s.profile, theirs.profile, DEFAULT_PROFILE),

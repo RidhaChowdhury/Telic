@@ -62,8 +62,17 @@ async function namelessPhone(...actions: LogAction[]) {
     restore,
     /** The steps the app takes. */
     agree: async (time: string) => {
-      const signIn = async () => ({ linked: (await line.signIn('sub-a')).status === 200 });
-      const end = await askForYes({ saved: async () => null, signIn, restore, storeYes: () => say(true, time) });
+      const signIn = async () => {
+        const linked = (await line.signIn('sub-a')).status === 200;
+        // Apple's sheet closes, the app is active again, and that starts a sync before the restore.
+        await sync();
+        return { linked };
+      };
+      const tellNo = async () => {
+        await sync();
+        return Object.keys(state.consentOutbox).length === 0;
+      };
+      const end = await askForYes({ saved: async () => null, tellNo, signIn, restore, storeYes: () => say(true, time) });
       expect(end).toBe('agreed');
       await sync();
     },
@@ -75,9 +84,9 @@ const check = (over: Partial<RecoveryCheck>): LogAction => ({
   type: 'check/put',
   check: { day: DAY, viewedAt: null, feel: null, waterMl: 0, ...over },
 });
-const routine = (id: string): LogAction => ({
+const routine = (id: string, name = id): LogAction => ({
   type: 'routine/put',
-  routine: { id, name: id, order: 0, exercises: [] } as unknown as Extract<LogAction, { type: 'routine/put' }>['routine'],
+  routine: { id, name, order: 0, exercises: [] } as unknown as Extract<LogAction, { type: 'routine/put' }>['routine'],
 });
 
 describe('a second phone of the same person', () => {
@@ -237,6 +246,54 @@ describe('a second phone never costs the first one anything', () => {
     expect(b.state().profile.weightKg).toBe(85);
   });
 
+  it('takes the newer routine too, and keeps the one that was changed here', async () => {
+    const a = await phone(routine('r', 'old'), routine('q', 'old'));
+    await a.agree('09:00');
+    const b = await phone();
+    await b.restore();
+    a.dispatch(routine('r', 'new'));
+    await a.sync();
+    b.dispatch(routine('q', 'mine'));
+    await b.agree('11:00');
+    expect(Object.fromEntries(b.state().routines.map((r) => [r.id, r.name]))).toEqual({ r: 'new', q: 'mine' });
+  });
+
+  it.each(['the phone with old copies', 'the phone with the new ones'])(
+    'after a stop on both, %s may start first and nothing new is lost',
+    async (first) => {
+      const a = await phone(weight(90), routine('r', 'old'));
+      await a.agree('09:00');
+      const b = await phone();
+      await b.agree('09:10');
+      a.dispatch(weight(80));
+      a.dispatch(routine('r', 'new'));
+      await a.sync();
+      b.say(false, '10:00');
+      await b.sync();
+      await a.sync();
+      expect(await a.held()).toEqual([]);
+      const order = first.includes('old') ? [b, a] : [a, b];
+      await order[0]!.agree('10:10');
+      await order[1]!.agree('10:20');
+      const kept = await a.bodies();
+      expect([kept.profile, kept['routine:r']]).toMatchObject([{ weightKg: 80 }, { name: 'new' }]);
+      expect(a.state().profile.weightKg).toBe(80);
+      expect(a.state().routines[0]?.name).toBe('new');
+    },
+  );
+
+  it('that said no without a connection before it signed in, leaves the backup alone', async () => {
+    const a = await phone(drink('a1'));
+    await a.agree('09:00');
+    const b = await namelessPhone(drink('b1'));
+    b.say(true, '08:40');
+    await b.sync();
+    b.say(false, '10:00');
+    await b.agree('10:05');
+    await b.sync();
+    expect(await a.held()).toEqual(['lifting', 'prefs', 'profile', 'water:a1', 'water:b1']);
+  });
+
   it('does not bring back a drink that was undone, from an old count on the check', async () => {
     const a = await phone(check({ waterMl: 500 }));
     await a.agree('09:00');
@@ -268,6 +325,7 @@ describe('the steps of a yes', () => {
       };
     const all = {
       saved: step<{ linked: boolean } | null>('saved', null),
+      tellNo: step('tell no', true),
       signIn: step<{ linked: boolean } | null>('sign in', { linked: true }),
       restore: step<'restored' | 'nothing' | 'failed'>('restore', 'restored'),
       storeYes: () => void done.push('yes'),
@@ -277,12 +335,13 @@ describe('the steps of a yes', () => {
   };
 
   it('come in the one safe order', async () => {
-    expect(await steps({})).toEqual({ end: 'agreed', yes: true, done: ['saved', 'sign in', 'restore', 'yes'] });
+    expect(await steps({})).toEqual({ end: 'agreed', yes: true, done: ['saved', 'tell no', 'sign in', 'restore', 'yes'] });
     expect((await steps({ saved: { linked: true } })).done).toEqual(['saved', 'restore', 'yes']);
     expect((await steps({ saved: { linked: false } })).done).toContain('sign in');
   });
 
   it('store nothing when one of them did not work', async () => {
+    expect(await steps({ tellNo: false })).toEqual({ end: 'not_linked', yes: false, done: ['saved', 'tellNo'] });
     expect(await steps({ signIn: null })).toMatchObject({ end: 'cancelled', yes: false });
     expect(await steps({ signIn: { linked: false } })).toMatchObject({ end: 'not_linked', yes: false });
     expect(await steps({ restore: 'failed' })).toMatchObject({ end: 'not_restored', yes: false });

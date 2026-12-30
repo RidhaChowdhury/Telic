@@ -48,6 +48,8 @@ interface LogApi {
   putCheck: (patch: Partial<Omit<RecoveryCheck, 'day' | 'waterMl'>>, day?: string) => void;
   /** Yes or no to "Back up to Telic". A no stops sending at once and takes nothing off this phone. */
   answerBackup: (granted: boolean) => void;
+  /** Sends the answers that wait. False when the server did not get them. */
+  tellAnswers: () => Promise<boolean>;
   setEntitlement: (e: Entitlement) => void;
   sync: () => Promise<void>;
   /** After sign-in: bring back what this person backed up. Added to this phone's log, never in place of it. */
@@ -130,6 +132,12 @@ export function LogProvider({ children }: { children: ReactNode }) {
     return backendConfigured() ? runRestore(pullEntries, dispatch) : 'nothing';
   }, [dispatch]);
 
+  const tellAnswers = useCallback(async () => {
+    const waiting = () => Object.keys(latest.current.consentOutbox).length > 0;
+    if (waiting()) await sync();
+    return !waiting();
+  }, [sync]);
+
   const answerBackup = useCallback(
     (granted: boolean) => {
       // The later answer counts on the server, so an answer must never look older than the one before it.
@@ -156,6 +164,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
       syncError,
       sync,
       restoreFromServer,
+      tellAnswers,
       answerBackup,
       updateProfile: (patch) => dispatch({ type: 'profile', patch }),
       setPrefs: (prefs) => dispatch({ type: 'prefs', prefs }),
@@ -205,7 +214,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
       },
       setEntitlement: (value) => dispatch({ type: 'entitlement', value }),
     }),
-    [ready, state, syncError, sync, restoreFromServer, answerBackup, dispatch],
+    [ready, state, syncError, sync, restoreFromServer, tellAnswers, answerBackup, dispatch],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

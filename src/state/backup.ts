@@ -8,14 +8,19 @@ const NOT_BACKED_UP = 'Not backed up. Everything is on this iPhone.';
 /**
  * A yes to backup, in the one order that is safe: signed in, then what is on the server comes back, then the yes. The
  * yes sends everything on this phone, so given earlier it would write over the good copy.
+ *
+ * A no that waits to be sent was about this phone's own copy. Told after the sign-in, it would delete the person's.
  */
 export async function askForYes<A extends { readonly linked: boolean }>(steps: {
   saved: () => Promise<A | null>;
+  /** Sends the answers that wait. False when the server did not get them. */
+  tellNo: () => Promise<boolean>;
   signIn: () => Promise<A | null>;
   restore: () => Promise<'restored' | 'nothing' | 'failed'>;
   storeYes: () => void;
 }): Promise<'agreed' | 'cancelled' | 'not_linked' | 'not_restored'> {
   const saved = await steps.saved();
+  if (!saved?.linked && !(await steps.tellNo())) return 'not_linked';
   const account = saved?.linked ? saved : await steps.signIn();
   if (!account) return 'cancelled';
   if (!account.linked) return 'not_linked';
