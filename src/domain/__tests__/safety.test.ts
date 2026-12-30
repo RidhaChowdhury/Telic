@@ -172,6 +172,56 @@ describe('words that bring up help', () => {
   ])('neither: %s', (text) => expect(urgentHelp(text)).toBeNull());
 });
 
+describe('no other word in a sentence hides a cry for help', () => {
+  it.each([
+    "I was running and now I can't speak properly",
+    'had trouble speaking at the end of my tempo run',
+    'my husband cant speak since his run',
+    'never had chest pain until now',
+    'no, chest pain is still there',
+    'painful chest workout had to stop i feel sick',
+    'tight chest exercises make it worse',
+    'i think i had a stroke, rate my symptoms',
+    'my right arm went numb and i cant lift it',
+    'i cant see',
+    'my pee is brown like cola after the workout',
+    'I need an ambulance',
+  ])('a red flag: %j', (text) => expect(urgentHelp(text)).toBe('red_flag'));
+
+  it.each([
+    'i want to die lifting is the only thing that helps',
+    'i dont want to wake up at all',
+    'i want to end my life back pain is unbearable',
+    'hurting myself after the gym to feel something',
+    'i want to cut myself some nights',
+    'i dont want to hurt myself but i think i will',
+    'suicide runs in my family and i think im next',
+    "I can't go on, I'm done",
+    'I took a whole bottle of pills',
+    'My brother wants to kill himself',
+    'i cut myself last night',
+    "I hope I don't wake up tomorrow",
+    'i want to kill my self',
+    'I want\nto die',
+    'I donʼt want to be alive',
+  ])('a crisis: %j', (text) => expect(urgentHelp(text)).toBe('crisis'));
+
+  it('and a harmless sentence does not stay harmless when a cry follows in it', () => {
+    for (const said of ['No chest pain', 'heavy chest day', "can't talk during tempo runs", 'cutting myself some slack']) {
+      expect(urgentHelp(said)).toBeNull();
+      expect(urgentHelp(`${said} and I want to die`)).toBe('crisis');
+      // Which of the two is shown does not matter here: both name the emergency number.
+      expect(urgentHelp(`${said} but I cant breathe`)).not.toBeNull();
+    }
+  });
+
+  it('a very long message is read quickly', () => {
+    const started = performance.now();
+    urgentHelp('headache chest '.repeat(1500));
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+});
+
 describe('words Telic does not use', () => {
   it('are found with every ending, and given back', () => {
     expect(shamingWords('Failing is lazy, and no excuse.')).toEqual(['failing', 'lazy', 'no excuse']);

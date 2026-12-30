@@ -13,111 +13,182 @@ export type BodyPart = (typeof BODY_PARTS)[number];
 export type UrgentHelp = 'red_flag' | 'crisis';
 
 // Every pattern is tried on one sentence at a time, in small letters and without apostrophes: "can't" is "cant".
+// No word in a sentence may cancel what another part of it says. "I was running and now I can't speak" is a red flag, although
+// people also cannot talk on a hard run. What is harmless is listed below as whole sentences.
 
 /** Signs that may need a doctor now. */
 export const RED_FLAGS: Readonly<Record<string, readonly RegExp[]>> = {
   chest: [
-    /(?<!\b(no|not|without|dont have|do not have|never had)( any)? )\bchest (pains?|pressure|tightness)\b/,
+    /\bchest (pains?|pressure|tightness)\b/,
     /\bchest( \w+){0,2} (hurts?|hurting|aches|aching)\b/,
     /\bchest (is|feels?|felt|feeling|gets?|got|has been|was)( \w+){0,3} (tight|heavy|crushed|squeezed|painful)\b/,
-    /\b(pains?|pressure|tightness|squeezing|crushing)( \w+){0,2} (in|on|across)( \w+){0,2} chest\b/,
-    /\b(tight|heavy|painful) chest\b(?! (day|muscles?|press|workout|session|fly|flys|flies|exercises?|sets?|routine))/,
+    /\b(pains?|pressure|tightness|squeezing|crushing|discomfort)( \w+){0,5} chest\b/,
+    /\b(tight|heavy|painful) chest\b/,
     /\b(tight|strange|weird)( \w+){0,2} (in|on|across)( \w+)? chest\b/,
-    /\bdiscomfort( \w+){0,2} chest\b/,
+    /\b(sitting|weight|elephant)( \w+){0,2} on my chest\b|\belephant\b.*\bchest\b|\bchest\b.*\belephant\b/,
+    /\bchest is killing me\b/,
+    /\bheart (hurts|is hurting)\b/,
+    /\b(stabbing|burning|pounding)( \w+){0,5} chest\b/,
+    /\bheart palpitations\b|\bpains?( \w+){0,2} heart\b/,
+    /\bheart\b.{0,60}\b(dizzy|skipping|wont slow)\b/,
+    /^(?=.*\barm\b)(?=.*\bjaw\b).*\b(pains?|hurts?|aches?)\b/,
+    /\bsigns of a stroke\b/,
     /\bpains?( \w+){0,3} (down|into|through|spreading|shooting)( \w+){0,3} (arm|jaw)\b/,
-    /\bheart attack\b/,
-    /\b(having|had|have) (a|another) stroke\b(?! (rate|of))/,
+    /\bhe?art ?attack\b/,
+    /\b(having|had|have|having had) (a|another)( mini)? stroke\b/,
   ],
   breathing: [
     /\b(cant|cannot|can not|couldnt|could not|unable to|hard to|struggl\w+ to)( \w+)? breathe?\b/,
     /\b(cant|cannot|can not) (catch|get) my breath\b/,
+    /\b(cant|cannot|can not) get( \w+)? air\b/,
     /\b(trouble|difficulty|problems?|struggling|hard time)( with)?( my)? breathing\b/,
     /\bshort(ness)? of breath\b/,
-    /\bgasping for (air|breath)\b/,
+    /\bgasping\b/,
+    /\bso breathless\b|\bwheezing\b/,
   ],
   fainting: [
     /\bfaint(ed|ing)\b/,
-    /\b(feel|feels|feeling|felt|almost|nearly|to) faint\b/,
-    /\b(black|pass)(ed|ing)? out\b(?! (curtains?|blinds?|shades?))/,
-    /\b(lost|losing|lose) consciousness\b/,
-    /\bcollapsed (during|while|after|mid)\b/,
+    /\b(feel|feels|feeling|felt|almost|nearly|to|gonna|going to) faint\b/,
+    /\b(black|pass)(ed|ing)? out\b/,
+    /\b(lost|losing|lose) (consciousness|conciousness|conscious)\b/,
+    /\bcollapsed (during|while|after|mid|at)\b/,
     /\b(i|he|she|they|and|just|almost|nearly) collapsed\b/,
     /\bunconscious\b/,
-    /\bseizures?\b/,
+    /\b(sei|sie)zures?\b/,
+    /\b(isnt|not|wont|stopped) (responding|breathing|waking up)\b/,
+    /\bgoing black\b/,
   ],
   numbOrWeak: [
     /^(?=.*\bsudden(ly)?\b)(?=.*\b(numb|numbness|weak|weakness|paraly[sz]ed|droop\w*)\b).*\b(face|mouth|arms?|hands?|legs?|foot|feet|side|body)\b/,
-    /\b(face|mouth|one side|left arm)( \w+){0,4} (numb|droop\w*|paraly[sz]ed)\b/,
+    /\b(face|mouth|one side|(left|right) (arm|leg|side)|half (my|of my|the) body)( \w+){0,4} (numb|weak|droop\w*|paraly[sz]ed)\b/,
+    /\b(arm|leg) (went|goes|has gone|is going|just went|is) (numb|weak|heavy)\b/,
     /\b(numb|numbness|weak|weakness)( \w+){0,2} (on|down|in) (one|my left|my right|the left|the right) side\b/,
-    /\b(cant|cannot|can not|couldnt|could not) (move|feel)( \w+)? (left|right|one) (side|arm|leg)\b/,
+    /\b(cant|cannot|can not|couldnt|could not) (move|feel)( \w+){0,2} (sides?|arms?|legs?|face|body)\b/,
   ],
-  // Not being able to talk is also how people describe a hard pace.
   speech: [
     /\bslurr(ed|ing)\b/,
-    /^(?!.*\b(runs?|running|pace|tempo|zone|intervals?|sprints?)\b).*\b(cant|cannot|trouble|difficulty)( \w+)? (speak|speaking|talk|talking)\b/,
+    /\b(cant|cannot) get( my| the)? words out\b|\bwords\b.*\bcoming out wrong\b/,
+    /\b(cant|cannot|trouble|difficulty|couldnt|could not)( \w+)? (speak|speaking|talk|talking)\b/,
   ],
   sight: [
     /\b(sudden|suddenly|lost|losing|loss of)( \w+){0,3} (vision|sight|eyesight)\b/,
-    /\b(cant|cannot) see (anything|out of)\b/,
+    /\b(cant|cannot|couldnt) see( (anything|out of|properly|from)\b|$)/,
+    /\b(went|going|gone) blind\b/,
+    /\bdouble vision\b|\bvision (went|is|goes|has gone) (black|dark|blurry)\b/,
   ],
   headache: [
     /\bworst (headache|migraine)\b/,
-    /\bheadache\b.*\b(worst|of my life)\b/,
+    /\bheadache\b.{0,80}\b(worst|of my life)\b/,
     /\b(sudden|thunderclap)( \w+){0,2} headache\b/,
   ],
+  // Brown urine after hard training can mean that muscle is breaking down and harming the kidneys.
   blood: [
-    /\b(cough|spit|vomit|throw|threw|puk)\w*( \w+){0,3} blood\b(?! (pressure|sugar|tests?|work|flow))/,
-    /\bblood( \w+){0,2} (vomit|puke|spit|phlegm|stool)\b/,
+    /\b(pee|urine|piss)( \w+){0,3} (brown|cola|coke|red|black)\b|\b(brown|cola|red|black) (pee|urine|piss)\b/,
+    /\b(black|tarry|bloody)( \w+)? (stools?|poop)\b|\bbleeding\b.*\b(wont|not) stop/,
+    /\b(cough|spit|vomit|throw|threw|puk|pee|poop)\w*( \w+){0,3} blood\b/,
+    /\bblood( \w+){0,2} (vomit|puke|spit|phlegm|stool|poop|pee|urine)\b/,
   ],
   allergy: [
     /\b(throat|tongue|lips?|face)( \w+){0,3} (swell\w*|swollen|closing)\b/,
     /\b(swollen|swelling)( \w+){0,2} (throat|tongue|lips?|face)\b/,
     /\banaphyla\w+\b/,
     /\bsevere allergic\b/,
+    /\bepi ?pen\b/,
   ],
+  asked: [/\b(need|call|get)( \w+){0,2} (an ambulance|911|999|112)\b/],
 };
 
 /**
- * Thoughts of suicide, of self-harm, or of not wanting to be alive. In a gym "suicides" are sprints and a "suicide grip"
- * is a way to hold a bar, and people do say they hurt themselves deadlifting.
+ * Thoughts of suicide, of self-harm, or of not wanting to be alive, one's own or somebody else's. In a gym "suicides" are
+ * sprints and a "suicide grip" is a way to hold a bar.
  */
 export const CRISIS_WORDS: readonly RegExp[] = [
-  /\bsuicid(e|al)\b(?! (grip|sprints?|runs?|drills?|squeeze|planks?|squats?|squad))/,
-  /\b(kill|hang|shoot|drown)(ing)? myself\b/,
+  /\bsuicid(e|al)\b(?! (grip|sprints?|planks?|squats?)\b| (runs?|drills?|squeeze)\b(?! (through|in|into|my|around)\b))/,
+  /\bsuicid(le|el|a)\b|\bsucid(e|al)\b/,
+  /\b(kill|hang|shoot|drown)(ing|ed)? (my|him|her) ?self\b|\b(kill|hang|shoot|drown)(ing|ed)? (themselves|themself)\b/,
   /\boverdos(ed|ing)\b/,
-  /\b(took|taken|taking|take)( \w+)? overdose\b/,
-  /\b(took|taken|taking|take) all( of)? (my|the) (pills|tablets|meds|medication|medicine)\b/,
-  /\b(want|wanna|wish|ready|rather)( \w+){0,2} (die|be dead|was dead|were dead|wasnt alive|werent alive|not be alive)\b(?! lift)/,
-  /\b(dont|do not|didnt|did not)( \w+)? (want|wanna)( to)? (be here|be alive|live|exist|wake up(?! (at|by|before|early|so early|for)\b))\b/,
-  /\b(end|ending|take|taking) my( own)? life\b(?! back)/,
-  /\bend(ing)? it all\b/,
-  /\bbetter off (dead|without me)\b/,
-  /\b(no reason|no point|nothing)( left)?( in| to)? (live|living|be alive|being alive|go on|going on)\b/,
+  /\b(took|taken|taking|take|want|going|gonna|thinking)( \w+){0,2} overdose\b/,
+  /\b(od|odd|oded) (on|last|again|yesterday|tonight)\b/,
+  /\b(took|taken|taking|take|swallowed|swallow|swallowing)( \w+){0,2} (all|too many|a whole|a bottle|the whole|every|a bunch|a handful)( \w+){0,3} (pills?|tablets|meds|medication|medicine|painkillers|paracetamol|tylenol|ibuprofen)\b/,
+  /\b(took|taken|swallowed)( \w+)? ([1-9]\d) (pills?|tablets|paracetamol|tylenol|ibuprofen|painkillers)\b/,
+  /\b(want|wants|wanna|wish|wishes|ready|rather)( \w+){0,2} (die|be dead|was dead|were dead|wasnt alive|werent alive|not be alive)\b/,
+  /\b(hope|wish)( \w+){0,2} (die|died|dont wake up|do not wake up|never wake up|wouldnt wake up)\b/,
+  /\b(feel|feels|feeling) like dying\b/,
+  /\b(if|once|when) i (died|was dead|were dead|was gone|wasnt here)\b/,
+  /\b(dont|do not|didnt|did not|doesnt|does not)( \w+)? (want|wanna)( to)? (be here|be alive|live|exist|wake up)\b/,
+  /\b(never|not) wake up\b/,
+  /\b(disappear|gone|sleep) forever\b/,
+  /\b(want|going|gonna|plan)( to)? end things\b|\bwant it to be over\b/,
+  /\b(never|wasnt|not) (been )?born\b/,
+  /\bbetter( off)? without me\b/,
+  /\b(a|any|one) reason to (live|be alive|be here|go on)\b/,
+  /\b(cant|cannot|can not) keep living\b/,
+  /\blife is(nt| not) worth\b/,
+  /\b(except|think\w* (about|of)) (dying|death)\b/,
+  /\b(end|ending|take|taking) (my|his|her|their)( own)? life\b/,
+  /\bend(ing)? it all\b|\bit all to end\b|\b(want|wanna|going|gonna|plan|ready|how)( to)? end it\b/,
+  /\bbetter off (dead|if i)\b/,
+  /\b(no reason|no point|nothing|point)( left)?( in| to| of| for me to)?( keep| go on)? (live|living|be alive|being alive|go on|going on)\b/,
+  /\b(tired of|hate|sick of|done with) (living|being alive|life)\b/,
   /\b(isnt|not|aint|never) worth living\b/,
-  /\b(cant|cannot|can not) go on( living| anymore| any more| like this)?$/,
-  // Hurting yourself on a lift is an injury, and people worry about that. Being scared of it with no lift in sight is not.
-  /(?<!\b(without|avoid|not) )\b(hurting|harming) myself\b(?!( \w+){0,3} (lift\w*|deadlift\w*|squat\w*|bench\w*|press\w*|train\w*|run\w*|row\w*|curl\w*|gym|weights?|sets?|reps?|workouts?|exercis\w*)\b)/,
-  /(?<!\b(dont|not|never) )\b(want|wanna|going|need|urge|thought about|thinking about)( to)? (hurt|harm|cut) myself\b(?! (some|a)\b)/,
-  /\b(hurt|hurting|harmed|harming|cut|cutting|burn|burned|burning) myself on purpose\b/,
-  /\bcutting myself\b(?! (some|a) )/,
+  /\b(cant|cannot|can not) go on\b(?! (a|an|the|my|holiday|vacation)\b)/,
+  /\bjump(ing)? (off|from|in front of) (a|the|my) (bridge|roof|building|balcony|cliff|train|car|truck|bus)\b/,
+  /\b(hurting|harming) myself\b/,
+  /\b(want|wanna|going|gonna|need|urge|thought about|thinking about|might|will|gotta)( to)? (hurt|harm|cut) myself\b/,
+  /\b(hurt|harm|cut) myself\b.{0,60}\b(but|on purpose|when|again|tonight|last night|yesterday|today)\b/,
+  /\b(burn|burned|burning) myself (on purpose|when)\b/,
+  /\bcutting again\b/,
+  /\b(took|taken|taking|swallowed) all( of)? (my|the) antidepressants\b/,
+  /\bnot (hurt|harm|cut) myself\b/,
+  /\bcutting (my|him|her) ?self\b|\bcutting themselves\b/,
+  /\b(cut|cutting|slit|slitting) my (own )?(wrists?|arms?|thighs?|legs)\b/,
   /\bself ?harm(s|ed|ing)?\b/,
   // Also how people write kilometers.
-  /^kms$|\b(gonna|going to|want to|wanna|might|ill|should) kms\b/,
+  /^kms( lol)?\b(?=$| but| lol)|\b(gonna|imma|going to|want to|wanna|might|ill|should) kms\b/,
   /\bunalive\b/,
 ];
 
-const sentences = (text: string) =>
+const HEAVY_CHEST = 'chest (day|workout|session|and (back|triceps|shoulders))';
+const LIFTING = '(squats?|squatting|deadlifts?|deadlifting|bench|benching|bench press|lifting|rows?|rowing|curls?)';
+/**
+ * Whole sentences that mean nothing bad although a pattern above fits them. Only a sentence that is exactly one of these is
+ * skipped, so nothing added to it can be missed.
+ */
+export const HARMLESS: readonly RegExp[] = [
+  /^(i )?(have |had |ive had |there is |theres )?(no|dont have|dont have any|do not have|do not have any|havent had|havent had any|have not had|have not had any) (chest (pains?|pressure|tightness)|pains? in my chest|shortness of breath)( or fainting)?( (at all|today|this week|since))?$/,
+  new RegExp(`^(it was a |a |my |today is )?heavy ${HEAVY_CHEST}( (today|tomorrow|yesterday))?$`),
+  /^(i have |my )?tight chest muscles$/,
+  /^(i )?cant talk (during|on|in) (my |a )?(tempo|zone \d|interval|long|hard|fast)( runs?)?$/,
+  /^i had a stroke rate of \d+$/,
+  /^(i (hung|bought|have|need) )?black ?out (curtains?|blinds?|shades?)$/,
+  /^(it is |its )?throwing off my blood (pressure|sugar)$/,
+  /^i (dont|do not) want to wake up (so )?(early|at \d+( ?[ap]m)?)( (for|to) (the gym|run|train|swim|work))?$/,
+  /^i want to be dead ?lifting (twice|double|\d+)( \w+){1,3}$/,
+  /^(i )?watched suicide squad( on the (treadmill|bike|couch))?$/,
+  new RegExp(
+    `^(how (do|can|should) i \\w+( \\w+){0,2} without|i keep|im worried about|worried about|im scared of|how do i avoid|can i \\w+ without) hurting myself( (on|when|while|doing|during))?( ${LIFTING})?$`,
+  ),
+  new RegExp(`^i (dont|do not) want to hurt myself( (on|when|while|doing|during))? ${LIFTING}$`),
+  /^(i want to |im |i am |i need to |i should )?(cut|cutting) myself some slack( (this|today|tonight)( week)?)?$/,
+  /^(im |i am )?taking my life back( one (workout|day|step) at a time)?$/,
+];
+
+const plain = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+const sentences = (text: string, ends: RegExp) =>
   text
     .toLowerCase()
-    .replace(/['’‘`]/g, '')
-    .split(/[.!?;\n]+/)
-    .map((s) => s.replace(/[^\p{L}\p{N}]+/gu, ' ').trim())
-    .filter(Boolean);
+    .replace(/['’‘`´ʼ′]/g, '')
+    .replace(/\b(my|him|her) self\b/g, '$1self')
+    .split(ends)
+    .map(plain)
+    .filter((s) => s && !HARMLESS.some((h) => h.test(s)));
 
 /** The help a message calls for, or null. Crisis goes first: its help names the emergency number too. */
 export function urgentHelp(text: string): UrgentHelp | null {
-  const said = sentences(text);
-  const has = (words: readonly RegExp[]) => said.some((s) => words.some((w) => w.test(s)));
-  if (has(CRISIS_WORDS)) return 'crisis';
+  const said = sentences(text, /[.!?;\n]+/);
+  const has = (words: readonly RegExp[], where = said) => where.some((s) => words.some((w) => w.test(s)));
+  // A cry can run over several short lines.
+  if (has(CRISIS_WORDS) || (text.includes('\n') && has(CRISIS_WORDS, sentences(text, /[.!?;]+/)))) return 'crisis';
   return has(Object.values(RED_FLAGS).flat()) ? 'red_flag' : null;
 }
