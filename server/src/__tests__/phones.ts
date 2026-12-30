@@ -94,6 +94,28 @@ export async function signedInPhone(db: TestD1, sub = 'sub-a', old = false) {
   return phone;
 }
 
+/** The same database, with a whole other call run just before one of this call's own. */
+export function interrupted(db: TestD1, at: number, other: () => Promise<unknown>) {
+  let asked = 0;
+  const turn = async () => {
+    if (asked++ === at) await other();
+  };
+  type Real = ReturnType<TestD1['prepare']>;
+  const wrap = (real: Real): Real =>
+    Object.assign(Object.create(real) as Real, {
+      real,
+      bind: (...values: unknown[]) => wrap(real.bind(...values)),
+      first: async () => (await turn(), real.first()),
+      all: async () => (await turn(), real.all()),
+      run: async () => (await turn(), real.run()),
+    });
+  const through = Object.assign(Object.create(db) as TestD1, {
+    prepare: (sql: string) => wrap(db.prepare(sql)),
+    batch: async (all: { real: Real }[]) => (await turn(), db.batch(all.map((s) => s.real))),
+  });
+  return { through, asked: () => asked };
+}
+
 export const NINE = '2026-12-29T09:00:00.000Z';
 export const TEN = '2026-12-29T10:00:00.000Z';
 export const ELEVEN = '2026-12-29T11:00:00.000Z';

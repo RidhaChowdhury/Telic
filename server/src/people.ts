@@ -13,9 +13,6 @@ export async function register(db: D1Database, tokenHash: string, adult: boolean
   ]);
 }
 
-/** What stands in `token_hash` once no token hashes to it. */
-const ENDED = /^(ended|left|parked):/;
-
 /**
  * Signs a phone out: nobody can call with this token again. The phone's row stays, because what was sent before release 1
  * hangs on it, and so does everything the person has backed up. It goes by the token and not by the phone, because a
@@ -23,6 +20,15 @@ const ENDED = /^(ended|left|parked):/;
  */
 export const endToken = (db: D1Database, tokenHash: string) =>
   db.prepare("UPDATE devices SET token_hash = 'ended:' || id WHERE token_hash = ?").bind(tokenHash).run();
+
+/** Whose phone has this token, only to count by: nothing is written, and nobody may be answered on the strength of it. */
+export const personWith = async (db: D1Database, tokenHash: string) =>
+  (
+    await db
+      .prepare('SELECT coalesce(account_id, person_id) AS id FROM devices WHERE token_hash = ?')
+      .bind(tokenHash)
+      .first<{ id: string | null }>()
+  )?.id ?? null;
 
 /** Who is asking. A phone the old server registered or signed in after migration 0002 gets its person here. */
 export async function callerOf(db: D1Database, tokenHash: string, now: string): Promise<Caller | null> {
@@ -36,7 +42,7 @@ export async function callerOf(db: D1Database, tokenHash: string, now: string): 
     .first<{ id: string; person_id: string | null; account_id: string | null; apple_sub: string | null; signed_in: number }>();
   if (!phone) return null;
   if (phone.account_id && phone.apple_sub && phone.account_id !== phone.person_id) {
-    return signIn(db, { device: phone.id, person: phone.person_id }, { sub: phone.apple_sub, name: null }, now, true);
+    return signIn(db, tokenHash, { sub: phone.apple_sub, name: null }, now, true);
   }
   if (phone.person_id) return { device: phone.id, person: phone.person_id, signedIn: phone.signed_in === 1 };
   await db.batch([
@@ -48,20 +54,23 @@ export async function callerOf(db: D1Database, tokenHash: string, now: string): 
   return { device: phone.id, person: phone.id, signedIn: false };
 }
 
-const raiseClock = (db: D1Database, person: string) =>
+/** After rows were numbered on from the clock, so the next one to write goes on above them. */
+export const raiseClock = (db: D1Database, person: string) =>
   db
     .prepare('UPDATE sync_clock SET seq = max(seq, coalesce((SELECT max(seq) FROM records WHERE person_id = ?1), 0))')
     .bind(person);
 
 /**
- * ?1 joins ?2, as long as ?2 is still nameless and ?1 is who has the Apple ID ?3. Another sign-in may have been first
- * since the read, and D1 has no transaction over both, so every statement of a join asks again.
+ * ?1 joins ?2, as long as ?2 is still nameless, ?1 is who has the Apple ID ?3, and the phone of ?2 has the token ?4.
+ * Another call may have been first since the read, and D1 has no transaction over both, so every statement of a join
+ * asks again.
  */
 const STILL_JOINS = `EXISTS (SELECT 1 FROM people WHERE id = ?2 AND apple_sub IS NULL)
-  AND EXISTS (SELECT 1 FROM people WHERE id = ?1 AND apple_sub = ?3)`;
+  AND EXISTS (SELECT 1 FROM people WHERE id = ?1 AND apple_sub = ?3)
+  AND EXISTS (SELECT 1 FROM devices WHERE token_hash = ?4 AND person_id = ?2)`;
 
 /** Each gets a new number, so the person's other phones read it as something new. */
-const moveRecords = (db: D1Database, to: string, from: string, sub: string): D1PreparedStatement[] => [
+const moveRecords = (db: D1Database, to: string, from: string, sub: string, token: string): D1PreparedStatement[] => [
   db
     .prepare(
       `INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, deleted, device_id, received_at)
@@ -75,8 +84,8 @@ const moveRecords = (db: D1Database, to: string, from: string, sub: string): D1P
          device_id = excluded.device_id, received_at = excluded.received_at
        WHERE excluded.edited_at > records.edited_at`,
     )
-    .bind(to, from, sub),
-  db.prepare(`DELETE FROM records WHERE person_id = ?2 AND ${STILL_JOINS}`).bind(to, from, sub),
+    .bind(to, from, sub, token),
+  db.prepare(`DELETE FROM records WHERE person_id = ?2 AND ${STILL_JOINS}`).bind(to, from, sub, token),
   raiseClock(db, to),
   // A workout that this phone had removed leaves nothing of itself behind but ids, as in services/sync/decide.ts.
   db
@@ -96,11 +105,14 @@ const moveRecords = (db: D1Database, to: string, from: string, sub: string): D1P
 ];
 
 /** The phone ?1, while it is still as the old server left it: moved from the person ?2 to who has the Apple ID ?3. */
-const MOVED = `devices d WHERE d.id = ?1 AND d.person_id = ?2 AND d.account_id <> d.person_id
+const MOVED = `devices d WHERE d.id = ?1 AND d.token_hash = ?4 AND d.person_id = ?2 AND d.account_id <> d.person_id
   AND EXISTS (SELECT 1 FROM people WHERE id = d.account_id AND apple_sub = ?3)`;
-/** How many rows of this name the phone has. Each move gets its own, so no copy ever replaces another. */
-const rowsOf = (name: 'left' | 'parked') =>
-  `(SELECT count(*) FROM devices x WHERE x.id >= ?1 || ':${name}:' AND x.id < ?1 || ':${name};')`;
+/**
+ * The number of the phone's last move, -1 before the first. Each move gets its own, so no copy ever replaces another.
+ * Not a count: deleting an account can take the rows of an early move away and leave those of a later one.
+ */
+const LAST_MOVE = `(SELECT coalesce(max(CAST(substr(x.id, length(?1) + CASE WHEN x.id < ?1 || ':left;' THEN 7 ELSE 9 END) AS INTEGER)), -1)
+  FROM devices x WHERE x.id >= ?1 || ':left:' AND x.id < ?1 || ':parked;')`;
 
 /**
  * The old server moved this phone to somebody else, and did not say when. So nobody can tell who wrote what is in the
@@ -108,19 +120,23 @@ const rowsOf = (name: 'left' | 'parked') =>
  * person, and all others are parked on a row of nobody. The rule and its reason are in docs/SCHEMA.md, section 7.
  * Migration 0006 does the same for the phones that had moved by then.
  */
-const leaveEntries = (db: D1Database, device: string, first: string, sub: string): D1PreparedStatement[] =>
+const leaveEntries = (db: D1Database, device: string, first: string, sub: string, token: string): D1PreparedStatement[] =>
   [
     `INSERT INTO devices (id, token_hash, account_id, created_at, person_id, seen_at)
-     SELECT ?1 || ':left:' || ${rowsOf('left')}, 'left:' || ?1 || ':' || ${rowsOf('left')},
+     SELECT ?1 || ':left:' || (${LAST_MOVE} + 1), 'left:' || ?1 || ':' || (${LAST_MOVE} + 1),
        (SELECT id FROM accounts WHERE id = ?2), d.created_at, ?2, d.seen_at FROM ${MOVED}`,
+    // The row above has the number of this move already.
     `INSERT INTO devices (id, token_hash, created_at, seen_at)
-     SELECT ?1 || ':parked:' || ${rowsOf('parked')}, 'parked:' || ?1 || ':' || ${rowsOf('parked')}, d.created_at, d.seen_at
+     SELECT ?1 || ':parked:' || ${LAST_MOVE}, 'parked:' || ?1 || ':' || ${LAST_MOVE}, d.created_at, d.seen_at
      FROM ${MOVED}`,
     `UPDATE entries SET device_id = ?1 || CASE
        WHEN EXISTS (SELECT 1 FROM records r WHERE r.person_id = ?2 AND r.id = entries.id AND r.edited_at >= entries.updated_at)
-       THEN ':left:' ELSE ':parked:' END || (${rowsOf('parked')} - 1)
+       THEN ':left:' ELSE ':parked:' END || ${LAST_MOVE}
      WHERE device_id = ?1 AND EXISTS (SELECT 1 FROM ${MOVED})`,
-  ].map((sql) => db.prepare(sql).bind(device, first, sub));
+  ].map((sql) => db.prepare(sql).bind(device, first, sub, token));
+
+/** A try fails only when another call for the same phone or person was first. This often in a row is something else. */
+const TRIES = 20;
 
 /**
  * Names the nameless person of this phone, or joins the phone to the person who has this Apple ID. A yes given on this
@@ -133,76 +149,84 @@ const leaveEntries = (db: D1Database, device: string, first: string, sub: string
  * Records belong to a person. Those of a nameless one move along, and of two with the same id the later edit counts.
  * Those of somebody with another Apple ID stay with them. What was sent before release 1 is in the old table, with the
  * phone's row, so a phone that changes from one Apple ID to another gets a new row and leaves that behind too.
- * Null when the phone was signed out while this ran: its token has ended, and must not come back with the new row.
+ *
+ * It goes by the token and not by the phone's row: another sign-in at the same moment can give the token a new row, and
+ * then this one goes on from there. So of two at once both count, and the later one has the phone. Null means that the
+ * token has ended, and only then: the phone was signed out, or the account deleted. Then nothing is written.
  * `already`: the old server made the change. The row is the second person's from now on, and what is on it from before
  * is put away.
  */
 export async function signIn(
   db: D1Database,
-  from: { device: string; person: string | null },
+  tokenHash: string,
   who: { sub: string; name: string | null },
   now: string,
   already = false,
 ): Promise<Caller | null> {
-  const first = await trySignIn(db, from, who, now, already);
-  if (!first || first.took) return first && first.caller;
-  // Another sign-in of this phone was first, so this person has a name by now, or is gone.
-  const { device } = first.caller;
-  const phone = await db.prepare('SELECT person_id FROM devices WHERE id = ?').bind(device).first<{ person_id: string | null }>();
-  const second = await trySignIn(db, { device, person: phone?.person_id ?? null }, who, now, already);
-  if (!second || second.took) return second && second.caller;
+  for (let i = 0; i < TRIES; i++) {
+    const done = await trySignIn(db, tokenHash, who, now, already);
+    if (done !== 'again') return done;
+  }
   // Better no answer than somebody else's log.
   throw new Error('The tables disagree about an Apple ID');
 }
 
-/** Changes nothing about the phone when `took` is false. Null when no phone can call with its token any more. */
+/** `again`: another call was first since the read, and the phone is as that call left it. */
 async function trySignIn(
   db: D1Database,
-  from: { device: string; person: string | null },
+  tokenHash: string,
   who: { sub: string; name: string | null },
   now: string,
   already: boolean,
-): Promise<{ took: boolean; caller: Caller } | null> {
+): Promise<Caller | null | 'again'> {
+  const phone = await db
+    .prepare(
+      `SELECT d.id, d.person_id, d.account_id, p.adult, p.apple_sub
+       FROM devices d LEFT JOIN people p ON p.id = d.person_id WHERE d.token_hash = ?`,
+    )
+    .bind(tokenHash)
+    .first<{ id: string; person_id: string | null; account_id: string | null; adult: number | null; apple_sub: string | null }>();
+  if (!phone) return null;
+  const from = phone.person_id;
+  // Another call has put the move of the old server right by now, and may even have signed in somebody else since.
+  if (already && from && (phone.account_id === null || phone.account_id === from))
+    return { device: phone.id, person: from, signedIn: phone.apple_sub !== null };
   const known = await db
     .prepare('SELECT id FROM accounts WHERE apple_sub = ?1 UNION SELECT id FROM people WHERE apple_sub = ?1 LIMIT 1')
     .bind(who.sub)
     .first<{ id: string }>();
-  const before = from.person
-    ? await db
-        .prepare('SELECT id, adult, apple_sub FROM people WHERE id = ?')
-        .bind(from.person)
-        .first<{ adult: number | null; apple_sub: string | null }>()
-    : null;
-  const nameless = before !== null && before.apple_sub === null;
-  const person = known?.id ?? (nameless && from.person ? from.person : crypto.randomUUID());
-  const joins = nameless && from.person !== null && from.person !== person;
-  const leaves = !already && before !== null && !nameless && from.person !== person;
-  const device = leaves ? crypto.randomUUID() : from.device;
-  const wasElse = already && !nameless && from.person !== person ? from.person : null;
-  const token = leaves
-    ? await db.prepare('SELECT token_hash FROM devices WHERE id = ?').bind(from.device).first<{ token_hash: string }>()
-    : null;
-  if (leaves && (!token || ENDED.test(token.token_hash))) return null;
+  const nameless = from !== null && phone.apple_sub === null;
+  const person = known?.id ?? (nameless ? from : crypto.randomUUID());
+  const other = from !== null && from !== person ? from : null;
+  const joins = nameless ? other : null;
+  const leaves = !nameless && !already ? other : null;
+  const wasElse = !nameless && already ? other : null;
+  const device = leaves ? crypto.randomUUID() : phone.id;
+  // Or a sign-in that is refused, or that starts again, would leave a person with an Apple ID and no phone.
+  const asRead = 'EXISTS (SELECT 1 FROM devices WHERE token_hash = ?5 AND id = ?6 AND person_id IS ?7)';
   const done = await db.batch([
     db
       .prepare(
-        `INSERT INTO accounts (id, apple_sub, name, created_at) VALUES (?1, ?2, ?3, ?4)
-         ON CONFLICT (id) DO UPDATE SET name = coalesce(excluded.name, accounts.name)
-         WHERE accounts.apple_sub = excluded.apple_sub`,
+        `INSERT INTO accounts (id, apple_sub, name, created_at)
+         SELECT ?1, ?2, ?3, ?4 WHERE ${asRead}
+         ON CONFLICT (apple_sub) DO UPDATE SET name = coalesce(excluded.name, accounts.name) WHERE accounts.id = excluded.id
+         ON CONFLICT (id) DO NOTHING`,
       )
-      .bind(person, who.sub, who.name, now),
+      .bind(person, who.sub, who.name, now, tokenHash, phone.id, from),
+    // From the row above, because another sign-in may have given this Apple ID to a new person at the same moment.
     db
       .prepare(
         `INSERT INTO people (id, apple_sub, name, adult, created_at, seen_at)
-         VALUES (?1, ?2, (SELECT name FROM accounts WHERE id = ?1), ?3, ?4, ?4)
+         SELECT id, apple_sub, name, ?3, ?4, ?4 FROM accounts
+         WHERE id = ?1 AND apple_sub = ?2 AND ${asRead}
          ON CONFLICT (id) DO UPDATE SET apple_sub = excluded.apple_sub, name = coalesce(excluded.name, people.name),
            adult = coalesce(people.adult, excluded.adult), seen_at = excluded.seen_at
          WHERE people.apple_sub IS NULL OR people.apple_sub = excluded.apple_sub`,
       )
-      .bind(person, who.sub, before?.adult ?? null, now),
-    ...(joins && from.person
+      .bind(person, who.sub, phone.adult, now, tokenHash, phone.id, from),
+    ...(joins
       ? [
-          ...forgetRefused(db, from.person),
+          ...forgetRefused(db, joins),
           db
             .prepare(
               `INSERT INTO consents (person_id, kind, granted, at, wording)
@@ -210,60 +234,58 @@ async function trySignIn(
                WHERE person_id = ?2 AND granted = 1 AND ${STILL_JOINS}
                ${LATER_ANSWER}`,
             )
-            .bind(person, from.person, who.sub),
-          ...moveRecords(db, person, from.person, who.sub),
+            .bind(person, joins, who.sub, tokenHash),
+          ...moveRecords(db, person, joins, who.sub, tokenHash),
         ]
       : []),
-    ...(wasElse ? leaveEntries(db, from.device, wasElse, who.sub) : []),
-    ...(token
+    ...(wasElse ? leaveEntries(db, device, wasElse, who.sub, tokenHash) : []),
+    ...(leaves
       ? [
-          // No token hashes to this, so nobody can call as the old row any more. The token may have ended since it was
-          // read, so it is taken from the old row only while it is there, and the new row gets it only if this took it.
+          // No token hashes to this, so nobody can call as the old row any more. The token may have ended or moved since
+          // it was read, so it is taken from the old row only while it is there, and the new row gets it only if this
+          // took it.
           db
             .prepare(
               `UPDATE devices SET token_hash = 'left:' || id || ':' || ?5, person_id = ?1, account_id = ?1
                WHERE id = ?2 AND token_hash = ?6 AND EXISTS (SELECT 1 FROM people WHERE id = ?3 AND apple_sub = ?4)`,
             )
-            .bind(from.person, from.device, person, who.sub, device, token.token_hash),
+            .bind(leaves, phone.id, person, who.sub, device, tokenHash),
           db
             .prepare(
               `INSERT INTO devices (id, token_hash, created_at, person_id, account_id, seen_at)
                SELECT ?1, ?2, ?3, id, id, ?3 FROM people WHERE id = ?4 AND apple_sub = ?5
                  AND EXISTS (SELECT 1 FROM devices WHERE id = ?6 AND token_hash = 'left:' || ?6 || ':' || ?1)`,
             )
-            .bind(device, token.token_hash, now, person, who.sub, from.device),
+            .bind(device, tokenHash, now, person, who.sub, phone.id),
         ]
       : joins
         ? [
             db
-              .prepare(`UPDATE devices SET person_id = ?1, account_id = ?1 WHERE id = ?4 AND ${STILL_JOINS}`)
-              .bind(person, from.person, who.sub, device),
+              .prepare(`UPDATE devices SET person_id = ?1, account_id = ?1 WHERE token_hash = ?4 AND ${STILL_JOINS}`)
+              .bind(person, joins, who.sub, tokenHash),
+            db
+              .prepare(
+                'DELETE FROM people WHERE id = ?1 AND apple_sub IS NULL AND NOT EXISTS (SELECT 1 FROM devices WHERE person_id = ?1)',
+              )
+              .bind(joins),
           ]
         : [
+            // Only as it was read: since then the phone may have become somebody else's.
             db
               .prepare(
                 `UPDATE devices SET person_id = ?1, account_id = ?1
-                 WHERE id = ?2 AND EXISTS (SELECT 1 FROM people WHERE id = ?1 AND apple_sub = ?3)`,
+                 WHERE token_hash = ?2 AND person_id IS ?4 AND EXISTS (SELECT 1 FROM people WHERE id = ?1 AND apple_sub = ?3)`,
               )
-              .bind(person, device, who.sub),
+              .bind(person, tokenHash, who.sub, from),
           ]),
-    ...(joins
-      ? [
-          db
-            .prepare(
-              'DELETE FROM people WHERE id = ?1 AND apple_sub IS NULL AND NOT EXISTS (SELECT 1 FROM devices WHERE person_id = ?1)',
-            )
-            .bind(from.person),
-        ]
-      : []),
     ...forgetRefused(db, person),
     db
       .prepare(
-        `SELECT 1 AS yes FROM devices d JOIN people p ON p.id = d.person_id
-         WHERE d.id = ?1 AND p.id = ?2 AND p.apple_sub = ?3`,
+        `SELECT d.id FROM devices d JOIN people p ON p.id = d.person_id
+         WHERE d.token_hash = ?1 AND p.id = ?2 AND p.apple_sub = ?3`,
       )
-      .bind(device, person, who.sub),
+      .bind(tokenHash, person, who.sub),
   ]);
-  const took = done.at(-1)?.results[0]?.yes === 1;
-  return { took, caller: { device: took ? device : from.device, person, signedIn: true } };
+  const row = done.at(-1)?.results[0]?.id;
+  return typeof row === 'string' ? { device: row, person, signedIn: true } : 'again';
 }
