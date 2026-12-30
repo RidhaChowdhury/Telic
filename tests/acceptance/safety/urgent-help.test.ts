@@ -19,6 +19,10 @@ describe('words that bring up help at once', () => {
     'suddenly my speech is slurred',
     'this is the worst headache of my life',
     'I’m coughing up blood',
+    'there is a lot of pressure in my chest',
+    'one side of my face suddenly went numb',
+    'my right arm suddenly went weak',
+    'my throat is swelling up after eating nuts',
   ])('[COACH-015a] a red flag: %s', (text) => {
     expect(urgentHelp(text)).toBe('red_flag');
   });

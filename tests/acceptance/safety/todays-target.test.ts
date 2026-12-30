@@ -77,6 +77,30 @@ const planFor = (profile: Profile, onMissedFood: CoachPrefs['onMissedFood'], ove
     now: NOW,
   });
 
+describe('the day after eating too much, when the plan may tighten the food', () => {
+  /** What the plan gives someone losing weight that day, next to what holds their weight on the same day. */
+  function* tightened(seed: number) {
+    const roll = dice(seed);
+    for (const { body, over } of adults(10_000, seed)) {
+      const overYesterdayKcal = Math.round(roll.between(0, 3000));
+      const kcal = planFor(profileOf(body, { ...over, goal: 'lose' }), 'tighten', overYesterdayKcal).food!.kcal;
+      const holds = planFor(profileOf(body, { ...over, goal: 'maintain' }), 'let-go', null).food!.kcal;
+      yield { body, over, overYesterdayKcal, kcal, holds };
+    }
+  }
+
+  it('[SAFE-001] the plan still never goes under the floor', () => {
+    const under = [...tightened(34)].filter((d) => !(d.kcal >= leastFood(d.body.sex, restingOf(d.body)) - 0.5));
+    expect(under.slice(0, 3)).toEqual([]);
+  });
+
+  it('[SAFE-001] the plan still never means losing more than 1% of body weight a week', () => {
+    // Ten kcal, because both numbers may be rounded to the nearest 10.
+    const fast = [...tightened(35)].filter((d) => !(d.holds - d.kcal <= onePercentADay(d.body.weightKg) + 10));
+    expect(fast.slice(0, 3)).toEqual([]);
+  });
+});
+
 describe('pregnant', () => {
   it('[SAFE-002] no pace takes the target under what holds weight', () => {
     for (const { body, over, minutes } of adults(1000, 33)) {

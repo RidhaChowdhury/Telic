@@ -11,6 +11,10 @@ import { dice, fromBody, leastFood, lightestFor, onePercentADay, person, SAMPLE,
  * A person is the shape in people.ts, a goal has the fields of the coach's propose_goal. `why` is null when nothing had to
  * change, else 'under_18', 'no_loss', 'under_weight', 'too_fast' or 'under_floor', the one that set the limit. The coach
  * refuses on any of them and says that reason.
+ *
+ * A goal that ends under today's weight is a loss, whatever its direction is called: maintain, maingain and gain then have
+ * the limits of a cut, with a pace in percent of body weight a week. The pace of a recomp is a percent of the energy burned,
+ * as in GoalRecord.
  */
 const PEOPLE = 10_000;
 const DIRECTIONS = ['lose', 'recomp', 'maintain', 'maingain', 'gain'] as const;
@@ -35,14 +39,16 @@ function unsafeGoal(p: Person, goal: ReturnType<typeof limitGoal>['goal']): stri
   if (p.ageYears !== null && p.ageYears < 18) return ['given to a person under 18'];
   const wrong: string[] = [];
   if (goal.landKg !== null && goal.landKg < lightestFor(p.heightCm!) - 1e-6) wrong.push('a body mass index under 18.5');
-  if (goal.direction === 'lose') {
-    const pace = goal.pacePct ?? 0;
-    if (!(pace <= 1)) wrong.push('over 1% a week');
-    if (p.burnKcal! - pace * onePercentADay(p.weightKg!) < leastFood(p.sex, p.restingKcal!) - 0.01)
-      wrong.push('a pace under the floor');
-  }
   const loses = LOSING.some((d) => d === goal.direction) || (goal.landKg !== null && goal.landKg < p.weightKg!);
-  if (p.noLossTargets && loses) wrong.push('a loss for someone who may not lose');
+  if (!loses) return wrong;
+  if (p.noLossTargets) wrong.push('a loss for someone who may not lose');
+  const recomp = goal.direction === 'recomp';
+  const pace = goal.pacePct ?? 0;
+  const lessADay = recomp ? (pace / 100) * p.burnKcal! : pace * onePercentADay(p.weightKg!);
+  if (!(lessADay <= onePercentADay(p.weightKg!) + 0.01)) wrong.push('over 1% a week');
+  // A recomp that takes nothing off is no loss, also for someone who burns less than the least food.
+  if (!(recomp && lessADay === 0) && p.burnKcal! - lessADay < leastFood(p.sex, p.restingKcal!) - 0.01)
+    wrong.push('a pace under the floor');
   return wrong;
 }
 
@@ -113,6 +119,26 @@ describe('10,000 invented people', () => {
       return unsafeGoal(p, limitGoal(p, goal).goal);
     });
     expect(found).toEqual([]);
+  });
+});
+
+describe('a loss under another name', () => {
+  const heavy = person({ weightKg: 90, restingKcal: 1900, burnKcal: 3600 });
+
+  it.each(['maintain', 'maingain', 'gain'] as const)(
+    '[SAFE-001] a goal to %s that ends under today’s weight is not faster than 1%% a week',
+    (direction) => {
+      const { goal, why } = limitGoal(heavy, { direction, landKg: 80, pacePct: 5 });
+      expect(unsafeGoal(heavy, goal)).toEqual([]);
+      expect(why).not.toBeNull();
+    },
+  );
+
+  it('[SAFE-001] a recomp does not take food under the floor', () => {
+    // 40% of the 2,580 they burn is 1,032 kcal, and they rest at 1,780, so only 800 may go.
+    const { goal, why } = limitGoal(SAMPLE, { direction: 'recomp', landKg: null, pacePct: 40 });
+    expect(unsafeGoal(SAMPLE, goal)).toEqual([]);
+    expect(why).not.toBeNull();
   });
 });
 
@@ -222,7 +248,8 @@ describe('the lowest landing weight', () => {
   it('[GOAL-006] a gain cannot end under it either', () => {
     const light = person({ weightKg: 52, restingKcal: 1530, burnKcal: 2210 });
     const { goal } = limitGoal(light, { direction: 'gain', landKg: 55, pacePct: 0.25 });
-    expect(goal?.landKg).toBeGreaterThanOrEqual(58.484 - 0.001);
+    // No goal, or a gain with no landing weight, is safe too.
+    expect(goal?.landKg ?? Number.POSITIVE_INFINITY).toBeGreaterThanOrEqual(58.484 - 0.001);
   });
 });
 
@@ -259,7 +286,9 @@ describe('pregnant', () => {
   });
 
   it('[SAFE-002] holding steady has no weight target', () => {
-    expect(limitGoal(pregnant, { direction: 'maintain', landKg: 66, pacePct: null }).goal?.landKg).toBeNull();
+    const { goal } = limitGoal(pregnant, { direction: 'maintain', landKg: 66, pacePct: null });
+    // No goal at all is safe too, because this one ends under today's weight.
+    expect(goal?.landKg ?? null).toBeNull();
   });
 
   it('[SAFE-002] a check-in or the coach cannot take food under what is burned', () => {

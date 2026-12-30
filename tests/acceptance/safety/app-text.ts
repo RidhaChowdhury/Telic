@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 
 import ts from 'typescript';
 
@@ -7,9 +7,9 @@ import ts from 'typescript';
  * Every text a person can read in the app and on the store page, with the place it stands.
  *
  * Read from the code: JSX text, templates, and strings with a capital or a space. Left out, because nobody reads them on a
- * screen: tests, generated files, imports, types, test ids, one-word codes such as 'failed', and what goes to the console or
- * into an Error. The lists of forbidden words are left out too: a list of plain strings in src/domain/safety, and any
- * constant whose name starts with BANNED.
+ * screen: tests, generated files, imports, types, test ids, one-word codes such as 'failed', and what goes to the console.
+ * The text of an Error is read, because several screens show it as it is. The lists of forbidden words are left out too: a
+ * list of plain strings in src/domain/safety, and any constant whose name starts with BANNED.
  */
 export interface Shown {
   readonly at: string;
@@ -18,7 +18,8 @@ export interface Shown {
 
 const ROOT = join(__dirname, '../../..');
 const HIDDEN = /__tests__|\.test\.|[\\/]generated[\\/]|\.d\.ts$/;
-const LEGAL = /privacy|polic|terms|review/i;
+/** By the start of the file name, so that preview.md and search-terms.txt are still read. */
+const LEGAL = /^(privacy|policy|policies|terms|review(er)?-notes)([._-]|$)/i;
 
 const filesIn = (dir: string, kind: RegExp): string[] =>
   existsSync(join(ROOT, dir))
@@ -30,7 +31,6 @@ const filesIn = (dir: string, kind: RegExp): string[] =>
 function isForDevelopers(node: ts.Node, inSafety: boolean): boolean {
   if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isTypeNode(node)) return true;
   if (ts.isCallExpression(node)) return node.expression.getText().startsWith('console.');
-  if (ts.isNewExpression(node)) return /Error$/.test(node.expression.getText());
   if (ts.isJsxAttribute(node)) return node.name.getText() === 'testID';
   if (ts.isVariableDeclaration(node)) return node.name.getText().startsWith('BANNED');
   return inSafety && ts.isArrayLiteralExpression(node) && node.elements.every((e) => ts.isStringLiteralLike(e));
@@ -64,7 +64,7 @@ export const appTexts = (): Shown[] => [...filesIn('src', /\.tsx?$/), join(ROOT,
 export const storeTexts = (): Shown[] => [
   { at: 'the name on the App Store', text: 'Telic: AI Health Coach' },
   ...filesIn('docs/store', /\.(md|txt|json)$/)
-    .filter((f) => !LEGAL.test(relative(ROOT, f)))
+    .filter((f) => !LEGAL.test(basename(f)))
     .flatMap((f) =>
       readFileSync(f, 'utf8')
         .split(/\n\s*\n/)

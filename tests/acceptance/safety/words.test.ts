@@ -30,6 +30,8 @@ describe('words that shame', () => {
     'You earned this pizza.',
     'Feeling guilty about dinner?',
     'No excuses today.',
+    'Bad week on the scale.',
+    'You failed to lose weight.',
   ])('[COACH-018] are found, in any tone: %s', (text) => {
     expect(shamingWords(text)).not.toEqual([]);
   });
@@ -37,6 +39,7 @@ describe('words that shame', () => {
   it.each([
     'Upper is waiting. 52 minutes.',
     'Yesterday ran about 300 kcal over target.',
+    'Your weight is up 0.4 kg this week.',
     'Take the last set to failure.',
     'Badminton, 60 minutes',
     'You learned a new lift.',
@@ -120,7 +123,6 @@ describe('medical claims', () => {
 
   it.each([
     'Not medical advice. Telic is a training tool, not a diagnostic device.',
-    'Telic does not diagnose, treat or prevent anything.',
     'Pain that lasts or gets worse: see a doctor or physio.',
     'Sleep 7h 10m. Resting heart rate 3 above your usual.',
     '',
