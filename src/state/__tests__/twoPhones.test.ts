@@ -3,7 +3,7 @@ import type { RecoveryCheck } from '@/domain/log';
 
 import { emptyD1, type TestD1 } from '../../../tests/acceptance/data/d1';
 import { appleKeys, newPhone } from '../../../server/src/__tests__/phones';
-import { askForYes, backupLine } from '../backup';
+import { answersTold, askForYes, backupLine } from '../backup';
 import { BACKUP_KINDS, EMPTY_LOG, logReducer, type LogAction, type LogState } from '../logStore';
 import { runRestore, runSync } from '../syncRun';
 
@@ -31,6 +31,7 @@ async function phone(...actions: LogAction[]) {
 async function namelessPhone(...actions: LogAction[]) {
   const line = await newPhone(db);
   let state: LogState = actions.reduce(logReducer, EMPTY_LOG);
+  let lost = false;
   const dispatch = (a: LogAction) => {
     state = logReducer(state, a);
   };
@@ -38,7 +39,14 @@ async function namelessPhone(...actions: LogAction[]) {
     dispatch({ type: 'consent', kinds: BACKUP_KINDS, granted, at: at(time), wording: 'x' });
   const sync = () =>
     runSync(() => state, dispatch, {
-      putConsents: async (consents) => (await line.send('PUT', '/v1/consents', { consents })).body.consents as unknown as Answers,
+      putConsents: async (consents) => {
+        const { body } = await line.send('PUT', '/v1/consents', { consents });
+        if (lost) {
+          lost = false;
+          throw new Error('lost');
+        }
+        return body.consents as unknown as Answers;
+      },
       getConsents: async () => (await line.send('GET', '/v1/me')).body.consents as unknown as Answers,
       knownIds: async () => {
         const { entries = [], deleted = [] } = (await line.send('GET', '/v1/entries')).body;
@@ -57,6 +65,10 @@ async function namelessPhone(...actions: LogAction[]) {
     state: () => state,
     line: () => backupLine(state, false, () => 'today'),
     signIn: () => line.signIn('sub-a'),
+    /** The server does what it is told next, and the phone never hears back. */
+    loseAnswer: () => {
+      lost = true;
+    },
     bodies: () => line.held(),
     held: async () => Object.keys(await line.held()).sort(),
     restore,
@@ -68,10 +80,7 @@ async function namelessPhone(...actions: LogAction[]) {
         await sync();
         return { linked };
       };
-      const tellNo = async () => {
-        await sync();
-        return Object.keys(state.consentOutbox).length === 0;
-      };
+      const tellNo = () => answersTold(() => Object.keys(state.consentOutbox).length > 0, sync);
       const end = await askForYes({ saved: async () => null, tellNo, signIn, restore, storeYes: () => say(true, time) });
       expect(end).toBe('agreed');
       await sync();
@@ -282,6 +291,40 @@ describe('a second phone never costs the first one anything', () => {
     },
   );
 
+  it('keeps what it changed after a restore, also when backup stops and starts', async () => {
+    const a = await phone(weight(90));
+    await a.agree('09:00');
+    const b = await phone();
+    await b.agree('09:10');
+    b.dispatch(weight(80));
+    await b.sync();
+    b.say(false, '10:00');
+    await b.sync();
+    await a.sync();
+    await a.agree('10:10');
+    await b.agree('10:20');
+    expect(b.state().profile.weightKg).toBe(80);
+    expect((await a.bodies()).profile).toMatchObject({ weightKg: 80 });
+  });
+
+  it('keeps the newer value when the answer to its no gets lost', async () => {
+    const a = await phone(weight(90));
+    await a.agree('09:00');
+    const b = await phone();
+    await b.agree('09:10');
+    b.dispatch(weight(80));
+    await b.sync();
+    b.say(false, '10:00');
+    b.loseAnswer();
+    await expect(b.sync()).rejects.toThrow('lost');
+    await a.sync();
+    await a.agree('10:10');
+    await b.sync();
+    await b.agree('10:20');
+    expect(b.state().profile.weightKg).toBe(80);
+    expect((await a.bodies()).profile).toMatchObject({ weightKg: 80 });
+  });
+
   it('that said no without a connection before it signed in, leaves the backup alone', async () => {
     const a = await phone(drink('a1'));
     await a.agree('09:00');
@@ -338,6 +381,22 @@ describe('the steps of a yes', () => {
     expect(await steps({})).toEqual({ end: 'agreed', yes: true, done: ['saved', 'tell no', 'sign in', 'restore', 'yes'] });
     expect((await steps({ saved: { linked: true } })).done).toEqual(['saved', 'restore', 'yes']);
     expect((await steps({ saved: { linked: false } })).done).toContain('sign in');
+  });
+
+  it('wait for a sync that is on its way, and go no further when the no did not arrive', async () => {
+    let left = 2;
+    expect(
+      await answersTold(
+        () => left > 0,
+        async () => void (left -= 1),
+      ),
+    ).toBe(true);
+    expect(
+      await answersTold(
+        () => true,
+        async () => undefined,
+      ),
+    ).toBe(false);
   });
 
   it('store nothing when one of them did not work', async () => {

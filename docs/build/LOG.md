@@ -78,3 +78,11 @@ The lead adds a few lines after every round, newest last.
 - The App Store Connect app number is in `eas.json`. The compiled app stays the same.
 - Known and left: somebody whose phone the old server moved to another person can still see that phone's older entries, as today.
 - The tests of S2-03, S2-05 and S2-06 failed their own review and are being corrected, on local branches.
+
+## December 30, 2026, 5:30 AM Houston: `build/cand-4` is on `build/r1`
+
+- Walk 52717213283 passed whole on 52852a4, all five parts. Three parts first got no Mac within 15 minutes and ran again, the coach part twice. No step failed.
+- Done with it: S0-09, S0-10 and S1-01. Water by any amount, one total everywhere, and nothing leaves the phone without a yes, seen on an iPhone simulator. Not walked on iOS: two phones, dark mode and large text on the water and backup screens.
+- The last review of the backup found no fault that has to hold it up, and one rare one: when the answer to a no gets lost, an older value from another phone can win. Fixed with a test on `build/round-1`, which comes with the next candidate.
+- Tests ready and tried against trial servers: S2-02, S2-07, S3-02. Written, not yet tried after their last corrections: S5-01, S5-03, S7-01.
+- Next: S2-01 and S2-02.
