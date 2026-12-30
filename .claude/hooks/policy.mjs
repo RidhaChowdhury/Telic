@@ -120,8 +120,13 @@ function checkOne(c, ctx) {
     const r = path && checkFile(path, { ...ctx, shell: true });
     if (r) return r;
   }
-  if (ctx.agent && Object.keys(all).some((k) => /^GIT_/.test(k) && !/^GIT_(PAGER|EDITOR|TERMINAL_PROMPT)$/.test(k))) return deny('Git runs with the settings it has.');
-  if (name === 'git') return checkGit(args, { ...ctx, more: c.more });
+  if (ctx.agent) {
+    // This keeps honest work on its rails. It is no wall: an agent runs code of its own. What lands is judged by the checks, a review and the lead.
+    const harmless = (k) => /^(GIT_PAGER|GIT_EDITOR|PAGER|EDITOR|VISUAL)$/.test(k) ? /^(true|:|cat)$/.test(c.env[k] ?? '') : k === 'GIT_TERMINAL_PROMPT';
+    if (Object.keys(all).some((k) => /^(GIT_\w+|PAGER|EDITOR|VISUAL|HOME|XDG_CONFIG_HOME)$/.test(k) && !harmless(k))) return deny('Git runs with the settings it has.');
+    if (c.more && c.words.some((w) => /^(git|node|npm|npx|gh|(ba|z|da)?sh)$/.test(w.split('/').at(-1)))) return deny('With xargs nobody can see what would run. Name the files.');
+  }
+  if (name === 'git') return checkGit(args, ctx);
   if (name === 'gh') return checkGh(args);
   if (name === 'eas' || name === 'eas-cli') return checkEas(args);
   if (name === 'wrangler' || name === 'cf') return checkCloudflare(args);
@@ -165,13 +170,13 @@ function checkAgentGit(args, ctx) {
   if (sub === 'remote' && (!rest.length || /^(-v|show|get-url)$/.test(rest[0]))) return null;
   if (GIT_READS.has(sub)) return null;
   if (!GIT_WORK.has(sub)) return deny(`git ${sub}: not something ${ctx.agent} does. Report it, and the lead will.`);
-  if (ctx.more) return deny('With xargs nobody can see what git would do. Name the files.');
+  if (rest.some((a) => /^(--exec|--upload-pack|--receive-pack|--ext-diff|--open-files-in-pager)(=|$)/.test(a)) || (sub === 'rebase' && rest.some((a) => /^-[a-z]*x/.test(a))) || (sub === 'grep' && rest.some((a) => /^-O/.test(a)))) return deny('Git does not start other programs here.');
   return null;
 }
 
 function checkGit(raw, ctx) {
   let args = raw;
-  if (args[0] === '-C' && args[1] && ctx.at) return checkGit(args.slice(2), { ...(ctx.at(args[1]) ?? ctx), more: ctx.more });
+  if (args[0] === '-C' && args[1] && ctx.at) return checkGit(args.slice(2), ctx.at(args[1]) ?? ctx);
   const agent = ctx.agent && checkAgentGit(args, ctx);
   if (agent) return agent;
   while (args[0]?.startsWith('-')) args = args.slice(/^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(args[0]) ? 2 : 1);

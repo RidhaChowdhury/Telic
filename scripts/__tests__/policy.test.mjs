@@ -50,10 +50,10 @@ test('an agent pushes only its own task', () => {
     'git config remote.origin.push HEAD:build/cand-7', 'git config url.x.insteadOf y',
     'git config alias.up push', 'git config include.path /tmp/x', 'git config user.x --list', 'git config set remote.origin.url x', 'git up', 'git remote set-url origin x', 'git remote add y x',
     'git --no-pager config alias.up push', 'git --git-dir=/tmp/x push origin build/s3-01', 'GIT_CONFIG_COUNT=1 git push origin build/s3-01', 'export GIT_CONFIG_GLOBAL=/tmp/x', 'env GIT_DIR=/tmp/x git status',
-    'echo HEAD:build/cand-7 | xargs git push origin build/s3-01', 'git send-pack origin HEAD:build/cand-7', 'echo x | xargs git -C . push origin build/s3-01', 'node scripts/tasks/tasks.mjs start S3-02',
+    'echo HEAD:build/cand-7 | xargs git push origin build/s3-01', 'git send-pack origin HEAD:build/cand-7', 'echo push | xargs git', 'echo x | xargs -a f git push', 'echo S3-02 | xargs node scripts/tasks/tasks.mjs start', 'git rebase -x "git push" HEAD~1', 'git fetch --upload-pack=x origin', 'GIT_EDITOR="git push" git commit', 'HOME=/tmp/x git status', 'echo x | xargs git -C . push origin build/s3-01', 'node scripts/tasks/tasks.mjs start S3-02',
   ], agent);
   table('deny', ['git push origin HEAD:build/cand-7'], { ...agent, branch: 'build/cand-7', task: null });
-  table('ok', ['git config --get remote.origin.url', 'git commit -m "-c is fine"', 'git log -c', 'git remote -v', 'git --no-pager diff', 'git ls-files | xargs git log', 'node scripts/tasks/tasks.mjs start S3-01', 'git merge origin/build/r1'], agent);
+  table('ok', ['git config --get remote.origin.url', 'git commit -m "-c is fine"', 'git log -c', 'git remote -v', 'git --no-pager diff', 'GIT_EDITOR=true git merge --continue', 'git ls-files | xargs wc -l', 'node scripts/tasks/tasks.mjs start S3-01', 'git merge origin/build/r1'], agent);
   table('deny', ['git push origin HEAD:build/s3-02'], { ...agent, branch: 'build/s3-02' });
   table('ok', ['git push', 'git push origin HEAD:claude/x', 'git push origin HEAD:build/cand-7']);
 });
