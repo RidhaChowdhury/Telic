@@ -16,6 +16,9 @@ export interface Env {
   APPLE_AUDIENCE?: string;
   /** Set by the deploy job (scripts/ci/same-server.sh). */
   VERSION?: string;
+  /** Only the test server has these two (walk.ts). */
+  ENVIRONMENT?: string;
+  WALK_SIGN_IN?: string;
 }
 
 type Contract = typeof ENDPOINTS;

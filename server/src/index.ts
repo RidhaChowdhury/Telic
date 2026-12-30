@@ -5,6 +5,7 @@ import { register, signIn } from './people';
 import { answer, endpointOf, type Env, type Routes } from './router';
 import { getEntries, postEntries } from './routes/entries';
 import { hashOf, newToken } from './tokens';
+import { walkPerson } from './walk';
 
 /** What each endpoint of the contract does. The router has checked the request before it gets here. */
 const ROUTES: Routes = {
@@ -36,7 +37,8 @@ const ROUTES: Routes = {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     try {
-      return await answer(ROUTES, request, env, new Date().toISOString());
+      const now = new Date().toISOString();
+      return (await walkPerson(request, env, now)) ?? (await answer(ROUTES, request, env, now));
     } catch (e) {
       const failed = refuse('server_error', 'Our fault');
       const { requestId } = (await failed.clone().json()) as { requestId: string };

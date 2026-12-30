@@ -49,11 +49,13 @@ export async function call(
   path: string,
   body?: unknown,
   headers: Record<string, string> = {},
+  vars: Readonly<Record<string, string>> = {},
 ): Promise<Answer> {
   const init = body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) };
   const res = await server.fetch(new Request(`https://telic.test${path}`, { method, headers, ...init }), {
     DB: db,
     VERSION: 'abc',
+    ...vars,
   });
   return { status: res.status, body: (await res.json()) as Answer['body'] };
 }
