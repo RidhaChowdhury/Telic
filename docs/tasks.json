@@ -388,7 +388,11 @@
         "src/ui/settings/**",
         "src/ui/kit/**",
         "src/domain/log.ts",
-        "scripts/looks/**"
+        "scripts/looks/**",
+        "src/app/(tabs)/you.tsx",
+        "src/app/onboarding/index.tsx",
+        "src/app/coach.tsx",
+        "scripts/ci/**"
       ],
       "accept": [
         "WATER-001",
@@ -399,7 +403,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S1-01",
       "model": "opus",
-      "notes": "The lead builds this alone. No lane starts until it has passed a walk. Today, Recovery and the + sheet must show the same total, the backup row lives in Account settings, and a new route needs a picture, so those files are in the list. Water is kept in the kv table until S2-03 makes the records table. The server gets migrations 0001 and 0002 and refuses a kind without a yes. S2-02 does the rest of the server.",
+      "notes": "The lead builds this alone. No lane starts until it has passed a walk. Today, Recovery and the + sheet must show the same total, the backup row lives in Account settings, and a new route needs a picture, so those files are in the list. Water is kept in the kv table until S2-03 makes the records table. The server gets migrations 0001 and 0002 and refuses a kind without a yes. S2-02 does the rest of the server. Built on build/s1-01 before S0-09 and S0-10 had passed their walk, because the owner asked for more speed on December 30. You and onboarding say something about backup that is no longer true, and the offline flow needs a phone that has said yes, so those files are in the list.",
       "status": "todo"
     },
     {
