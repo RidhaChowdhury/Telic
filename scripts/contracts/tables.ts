@@ -52,7 +52,8 @@ export const PHONE_TABLES: Readonly<Record<string, TableNote>> = {
 export const SERVER_TABLES: Readonly<Record<string, TableNote>> = {
   people: n('R1', 'DATA', 'One row per person: Apple id if signed in, first name, adult or not', 'Until deleted. Nameless and unused: 30 days', ''),
   devices: n('R1', 'DATA', 'Phones and the hash of their token', 'Until signed out or 18 months unused', ''),
-  records: n('R1', 'DATA', 'The backup: one row per record', 'Until deleted. Deleted rows stay as empty rows, and a removed workout empties its sets too', ''),
+  records: n('R1', 'DATA', 'The backup: one row per record', 'Until deleted. Deleted rows stay as empty rows, and a removed workout empties its sets too, whenever they were edited', ''),
+  version_floors: n('R1', 'DATA', 'After a no: the highest version that was deleted of each kind, so a new record starts above it. No id, no text', 'Until the account is deleted', ''),
   sync_clock: n('R1', 'DATA', 'One counter that orders every change', 'Always', ''),
   consents: n('R1', 'DATA', 'What each person agreed to', 'Until the account is deleted', ''),
   counts: n('R1', 'PAY', 'How often something happened on a day, such as the plan sheet opening. No person, no phone', '13 months', ''),

@@ -17,7 +17,11 @@ export class Draft {
   /** Ids of the sets that are or were in a workout. */
   private readonly sets = new Map<string, Set<string>>();
 
-  constructor(held: Iterable<Held>) {
+  /** `floors`: per kind, the highest version that went with a no (forgetRefused in consents.ts). */
+  constructor(
+    held: Iterable<Held>,
+    private readonly floors: ReadonlyMap<string, number>,
+  ) {
     for (const row of held) this.lay(row);
   }
 
@@ -25,9 +29,13 @@ export class Draft {
     return this.rows.get(id) ?? null;
   }
 
-  put(row: Held) {
-    this.lay(row);
+  /** The next version of a record. A phone may still have one from before a no, and must not take a new record for it. */
+  put(row: Omit<Held, 'version'>): Held {
+    const version = (this.get(row.id)?.version ?? this.floors.get(row.kind) ?? 0) + 1;
+    const next = { ...row, version };
+    this.lay(next);
     this.written.add(row.id);
+    return next;
   }
 
   setsOf(sessionId: string): OneSet[] {

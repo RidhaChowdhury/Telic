@@ -16,7 +16,10 @@ export interface Decided {
   readonly needs: ReadonlySet<ConsentKind>;
 }
 
-/** Decides every change in the order it was sent, and lays what is taken over the draft. */
+/**
+ * Decides every change, and lays what is taken over the draft. Workouts go first, because what happens to a set depends
+ * on whether its workout is there, and a phone may send the two in any order.
+ */
 export function decide(
   asked: readonly Asked[],
   draft: Draft,
@@ -29,8 +32,9 @@ export function decide(
   const stale: Decided['stale'][number][] = [];
   const refused: Refused[] = [];
   const needs = new Set<ConsentKind>();
+  const handBack = ({ id, version, editedAt, body }: Held) => stale.push({ id, version, editedAt, deleted: body === null, body });
 
-  for (const { change, kind, whole, needs: own } of asked) {
+  for (const { change, kind, whole, needs: own } of workoutsFirst(asked)) {
     const { id, deleted } = change;
     // Taking something away needs no yes.
     if (!deleted) {
@@ -42,31 +46,27 @@ export function decide(
       for (const consent of own.keys()) needs.add(consent);
     }
     const stored = draft.get(id);
-    let again = false;
+    const removedAt = kind === 'set' && !deleted ? workoutRemovedAt(draft, change.body as OneSet) : null;
+    if (removedAt !== null) {
+      handBack(stored?.body === null ? stored : draft.put({ id, kind, editedAt: removedAt, body: null }));
+      continue;
+    }
     if (whole !== undefined) layWorkout(draft, id, whole, now, random);
     else if (stored || !deleted) {
       const verdict = judge(change, stored, now);
       if (!verdict.take && verdict.why === 'stale' && stored) {
-        const { version, editedAt, body } = stored;
-        stale.push({ id, version, editedAt, deleted: body === null, body });
+        handBack(stored);
         continue;
       }
-      again = !verdict.take;
-      const removedAt = verdict.take && !deleted && kind === 'set' ? workoutRemovedAt(draft, change.body as OneSet) : null;
-      if (verdict.take && removedAt !== null && removedAt >= verdict.editedAt) {
-        // Its workout was removed after this edit, on a phone that did not know the set. The answer says it is gone too.
-        const gone = { id, version: verdict.version, editedAt: removedAt, body: null };
-        draft.put({ ...gone, kind });
-        stale.push({ ...gone, deleted: true });
-        continue;
-      }
-      if (verdict.take)
-        draft.put({ id, kind, version: verdict.version, editedAt: verdict.editedAt, body: deleted ? null : change.body });
+      if (verdict.take) draft.put({ id, kind, editedAt: verdict.editedAt, body: deleted ? null : change.body });
+    } else if (((change.baseVersion ?? 0) > 0 || kind === 'session') && [...own.keys()].every((consent) => yes.has(consent))) {
+      // The server had it, until a no. There is a yes again, so an older copy may still come from another phone. And of
+      // a workout it never had, the sets may still come.
+      for (const consent of own.keys()) needs.add(consent);
+      draft.put({ id, kind, editedAt: clampEdit(change.editedAt, now), body: null });
     }
-    // Also with a newer build, which may not name the sets, or not have them all. Sent twice, it says nothing about a
-    // set that was edited since.
-    if (kind === 'session' && deleted && !again) emptySets(draft, id, clampEdit(change.editedAt, now));
     // Something the server never had is gone already, and it notes nothing about it.
+    if (kind === 'session' && deleted) emptySets(draft, id, draft.get(id)?.editedAt ?? clampEdit(change.editedAt, now));
     accepted.push(id);
     const held = draft.get(id);
     if (held) versions[id] = held.version;
@@ -74,19 +74,23 @@ export function decide(
   return { accepted, versions, stale, refused, needs };
 }
 
+const workoutsFirst = (asked: readonly Asked[]) => [
+  ...asked.filter((a) => a.kind === 'session'),
+  ...asked.filter((a) => a.kind !== 'session'),
+];
+
 /** Null while the workout of this set is there, or was never sent. */
 function workoutRemovedAt(draft: Draft, { sessionId }: OneSet): string | null {
   const session = draft.get(`session:${sessionId}`);
   return session && session.body === null ? session.editedAt : null;
 }
 
-/** A removed workout leaves nothing of itself behind but ids, so its sets go with it, whenever they were edited. */
-function emptySets(draft: Draft, sessionId: string, at: string) {
-  for (const { id } of draft.setsOf(readSyncId(sessionId)!.id)) {
-    const was = draft.get(`set:${id}`)!;
-    const editedAt = at > was.editedAt ? at : was.editedAt;
-    draft.put({ id: was.id, kind: 'set', version: was.version + 1, editedAt, body: null });
-  }
+/**
+ * A removed workout takes its sets with it, whenever they were edited and whether they come before or after. Only its
+ * ids are left. They carry the time of the removal, so a set can be sent again once the workout itself is back.
+ */
+function emptySets(draft: Draft, sessionId: string, editedAt: string) {
+  for (const { id } of draft.setsOf(readSyncId(sessionId)!.id)) draft.put({ id: `set:${id}`, kind: 'set', editedAt, body: null });
 }
 
 /** A whole workout says what it is now, set by set, and counts as edited when it arrives. Only what differs is written. */
@@ -97,7 +101,7 @@ function layWorkout(draft: Draft, id: string, whole: WholeWorkout | null, now: s
     const was = draft.get(rowId);
     if (was ? textOf(was.body) === textOf(body) : body === null) return;
     const verdict = judge({}, was, now);
-    if (verdict.take) draft.put({ id: rowId, kind, version: verdict.version, editedAt: verdict.editedAt, body });
+    if (verdict.take) draft.put({ id: rowId, kind, editedAt: verdict.editedAt, body });
   };
   if (whole === null) return put(id, 'session', null);
   const session = draft.get(id);

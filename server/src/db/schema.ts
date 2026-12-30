@@ -89,6 +89,17 @@ export const records = sqliteTable(
   ],
 );
 
+/** A number and no id: what it was about is gone. See forgetRefused in server/src/consents.ts. */
+export const versionFloors = sqliteTable(
+  'version_floors',
+  {
+    personId: personId(),
+    kind: text('kind').notNull(),
+    version: integer('version').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.personId, t.kind] })],
+);
+
 export const consents = sqliteTable(
   'consents',
   {
@@ -257,6 +268,7 @@ export const schema = {
   entries,
   syncClock,
   records,
+  versionFloors,
   consents,
   entitlements,
   hookEvents,

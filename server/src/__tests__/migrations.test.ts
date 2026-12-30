@@ -171,6 +171,49 @@ describe('0006, which makes `records` the truth', () => {
     expect([...ids('water:%'), ...ids('routine:%')]).toEqual(['water:late', 'routine:late']);
   });
 
+  describe('a phone the first server gave to somebody else', () => {
+    /** 'second' was a phone of A, with an older copy of food:1 than `newer`, and is now B's. */
+    beforeEach(() => {
+      db.rows(
+        "UPDATE records SET edited_at = ?, body = '{\"k\":\"newer\"}' WHERE id = 'food:1' AND person_id = 'account-of-first'",
+        LATER,
+      );
+      store(db, 'second', 'food:only', { k: 'private' }, LATE);
+      db.rows(
+        "INSERT INTO records SELECT person_id, 'food:only', kind, 1, ?, 1, '{\"k\":\"private\"}', 0, device_id, ? FROM records WHERE id = 'food:1' AND person_id = 'account-of-first'",
+        LATE,
+        LATE,
+      );
+      link(db, 'alone', 'sub-b', null);
+      db.rows("UPDATE devices SET account_id = 'account-of-alone' WHERE id = 'second'");
+      store(db, 'second', 'food:b', { k: 'b' }, LATEST);
+    });
+    const ofB = () => db.rows("SELECT id FROM records WHERE person_id = 'account-of-alone' ORDER BY id").map((r) => r.id);
+
+    it('keeps the records of the first person from the second, in every run, also once the phone has called', async () => {
+      const before = entries().length;
+      migrate();
+      expect(ofB()).toEqual(['food:1', 'food:b', 'profile']);
+      expect(Object.keys(await phone('second').held()).sort()).toEqual(['food:1', 'food:b', 'profile']);
+      // B's own food:1, from the other phone.
+      expect((await phone('second').held())['food:1']).toEqual({ k: 1 });
+      await phone('first').answer('food', true, LATER);
+      await phone('first').push({ 'food:only': null });
+      db.load(sql(LAST));
+      expect(ofB()).toEqual(['food:1', 'food:b', 'profile']);
+      expect(entries()).toHaveLength(before);
+      expect(db.rows('PRAGMA foreign_key_check')).toEqual([]);
+    });
+
+    it('a no of the first person still reaches what that phone had sent', async () => {
+      migrate();
+      await phone('first').answer('food', false, LATEST);
+      db.load(sql(LAST));
+      expect(db.tablesHolding('private')).toEqual([]);
+      expect(ofB()).toEqual(['food:1', 'food:b', 'profile']);
+    });
+  });
+
   it('asks for the yes the contract asks for', () => {
     const needs = JSON.parse(/json_each\('(\{[^']+\})'\) needs/.exec(sql(LAST))![1]!) as Record<string, string>;
     expect(Object.keys(needs)).toHaveLength(10);
@@ -217,6 +260,22 @@ describe('0006, which makes `records` the truth', () => {
       db.load(sql(LAST));
       expect(db.rows("SELECT id FROM records WHERE deleted = 1 AND body IS NULL AND id LIKE '%:w%' ORDER BY id")).toHaveLength(3);
       expect(db.tablesHolding('51.5')).toEqual([]);
+    });
+
+    it('empties the sets of a workout whose lifts were all taken out', async () => {
+      store(db, 'first', 'session:w', workout('w', []), LATEST);
+      db.load(sql(LAST));
+      expect((await phone('first').held())['session:w']).toEqual(workout('w', []));
+      expect(db.tablesHolding('51.5')).toEqual([]);
+    });
+
+    it('starts above what went with a no', async () => {
+      const first = phone('first');
+      await first.answer('food', false, LATER);
+      await first.answer('food', true, LATEST);
+      store(db, 'first', 'food:again', { k: 1 }, LATEST);
+      db.load(sql(LAST));
+      expect(db.rows("SELECT version FROM records WHERE id = 'food:again'")).toEqual([{ version: 2 }]);
     });
 
     it('never puts an older copy over an edit the new server took', async () => {

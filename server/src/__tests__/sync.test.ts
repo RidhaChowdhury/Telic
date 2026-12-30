@@ -56,30 +56,52 @@ describe('a workout that is removed', () => {
     expect(db.rows("SELECT count(*) AS n FROM records WHERE body LIKE '%66.6%'")).toEqual([{ n: 1 }]);
   });
 
-  it('also a set that comes later from a phone that was offline, and the phone is told', async () => {
+  /** Edited before or after the removal, sent before or after it: a removed workout keeps no set. */
+  it.each([
+    ['set first', NINE],
+    ['set first', ELEVEN],
+    ['removal first', NINE],
+    ['removal first', ELEVEN],
+  ])('%s, with a set of a phone that was offline, edited at %s: no weight is left, and the phone is told', async (order, at) => {
     const [a, b] = [await training(), await training()];
-    await sync(a, edit('session:w', session('w'), NINE));
-    await sync(a, edit('session:w', null, ELEVEN, 1));
-    const { body } = await sync(b, edit('set:w.row.1', set('w.row.1', 66.6), TEN));
-    expect(body).toMatchObject({ accepted: [], stale: [{ id: 'set:w.row.1', deleted: true }] });
-    expect(db.tablesHolding('66.6')).toEqual([]);
+    await sync(a, edit('session:w', session('w'), NINE), edit('set:w.row.0', set('w.row.0', 50), NINE));
+    const late = () => sync(b, edit('set:w.row.0', set('w.row.0', 66.6), at, 1), edit('set:w.row.1', set('w.row.1', 66.6), at));
+    const remove = () => sync(a, edit('session:w', null, TEN, 1));
+    const told = order === 'set first' ? [await late(), await remove()][0]! : [await remove(), await late()][1]!;
+    if (order === 'removal first')
+      expect(told.body).toMatchObject({
+        accepted: [],
+        stale: [
+          { id: 'set:w.row.0', deleted: true },
+          { id: 'set:w.row.1', deleted: true },
+        ],
+      });
+    expect(db.rows('SELECT id, body FROM records ORDER BY id')).toEqual([
+      { id: 'session:w', body: null },
+      { id: 'set:w.row.0', body: null },
+      { id: 'set:w.row.1', body: null },
+    ]);
   });
 
-  it('comes back with an edit made after that', async () => {
+  it('holds for a workout the server never had, and when the same removal is sent twice', async () => {
     const a = await training();
-    await sync(a, edit('session:w', session('w'), NINE));
-    await sync(a, edit('session:w', null, TEN, 1));
-    const { body } = await sync(a, edit('set:w.row.0', set('w.row.0', 50), ELEVEN), edit('session:w', session('w'), ELEVEN, 2));
-    expect(body.accepted).toEqual(['set:w.row.0', 'session:w']);
+    const removal = edit('session:w', null, TEN);
+    for (let i = 0; i < 2; i++) {
+      expect((await sync(a, edit('set:w.row.0', set('w.row.0', 66.6), ELEVEN), removal)).body.accepted).toEqual(['session:w']);
+      expect(db.tablesHolding('66.6')).toEqual([]);
+    }
   });
 
-  it('is not removed again by the same removal, sent twice because the answer got lost', async () => {
-    const a = await training();
-    await sync(a, edit('session:w', session('w'), NINE));
-    await sync(a, edit('session:w', null, TEN, 1));
-    await sync(a, edit('set:w.row.0', set('w.row.0', 50), ELEVEN));
-    expect((await sync(a, edit('session:w', null, TEN, 1))).body.accepted).toEqual(['session:w']);
-    expect(await a.send('GET', '/v1/entries?since=0')).toMatchObject({ body: { entries: [{ id: 'set:w.row.0' }] } });
+  it('comes back with a later edit of the workout, with the sets that come along, whichever is first in the list', async () => {
+    for (const sessionFirst of [true, false]) {
+      const a = await training(`sub-${sessionFirst}`);
+      const [w, s] = [edit('session:w', session('w'), ELEVEN, 2), edit('set:w.row.0', set('w.row.0', 50), ELEVEN, 1)];
+      await sync(a, edit('session:w', session('w'), NINE), edit('set:w.row.0', set('w.row.0', 50), ELEVEN));
+      await sync(a, edit('session:w', null, TEN, 1));
+      expect((await sync(a, ...(sessionFirst ? [w, s] : [s, w]))).body.accepted?.sort()).toEqual(['session:w', 'set:w.row.0']);
+      expect(Object.keys(await a.held())).toEqual(['session:w']);
+      expect(JSON.stringify(await a.held())).toContain('"weightKg":50');
+    }
   });
 
   it('takes sets with it that came before the workout did', async () => {
@@ -87,6 +109,63 @@ describe('a workout that is removed', () => {
     await sync(a, edit('set:w.row.0', set('w.row.0', 66.6), NINE));
     await sync(a, edit('session:w', null, TEN));
     expect(db.tablesHolding('66.6')).toEqual([]);
+  });
+});
+
+/** DATA-009, SET-017: what a phone knows from before the no must not pass for the newest. */
+describe('after a no and a yes', () => {
+  const setting = (value: string) => ({ key: 'units.weight', value });
+  const forgotten = async (id: string, body: unknown) => {
+    const [a, b] = [await training(), await training()];
+    await sync(a, edit(id, body, NINE));
+    for (const kind of ['food', 'training'] as const) {
+      await a.answer(kind, false, '2026-12-29T09:10:00.000Z');
+      await a.answer(kind, true, '2026-12-29T09:20:00.000Z');
+    }
+    expect(db.rows('SELECT * FROM records')).toEqual([]);
+    return { a, b };
+  };
+
+  it.each<[string, string, unknown, unknown]>([
+    ['a meal', 'food:1', food('1', 'Newer'), food('1', 'Older')],
+    ['a setting', 'setting:units.weight', setting('kg'), setting('lb')],
+  ])('the newer edit of %s stays, and the phone with the older edit or removal is told', async (_, id, newer, older) => {
+    for (const late of [older, null]) {
+      db = emptyD1();
+      const { a, b } = await forgotten(id, older);
+      expect((await sync(a, edit(id, newer, ELEVEN, 1))).body).toMatchObject({ accepted: [id], versions: { [id]: 2 } });
+      const { body } = await sync(b, edit(id, late, TEN, 1));
+      expect(body).toMatchObject({ accepted: [], stale: [{ id, version: 2, editedAt: ELEVEN, deleted: false, body: newer }] });
+      expect(await a.held()).toEqual({ [id]: newer });
+    }
+  });
+
+  it('the newer edit also wins when the older one comes first', async () => {
+    const { a, b } = await forgotten('food:1', food('1'));
+    await sync(b, edit('food:1', food('1', 'Older'), TEN, 1));
+    expect((await sync(a, edit('food:1', food('1', 'Newer'), ELEVEN, 1))).body.accepted).toEqual(['food:1']);
+    expect(await b.held()).toEqual({ 'food:1': food('1', 'Newer') });
+  });
+
+  it('a removal is remembered, so an older copy does not come back, but only while there is a yes', async () => {
+    const { a, b } = await forgotten('food:1', food('1'));
+    expect((await sync(a, edit('food:1', null, ELEVEN, 1))).body.accepted).toEqual(['food:1']);
+    expect((await sync(b, edit('food:1', food('1'), TEN, 1))).body).toMatchObject({ stale: [{ id: 'food:1', deleted: true }] });
+    expect(await a.held()).toEqual({});
+    await a.answer('food', false, ELEVEN);
+    expect((await sync(a, edit('food:2', null, ELEVEN, 1))).body.accepted).toEqual(['food:2']);
+    expect(db.rows('SELECT * FROM records')).toEqual([]);
+  });
+
+  it('only a number for each kind is left of it, and a record that was never refused starts at 1', async () => {
+    const { a } = await forgotten('food:secret-id', food('secret-id', 'Private soup'));
+    expect([db.tablesHolding('secret-id'), db.tablesHolding('Private soup')]).toEqual([[], []]);
+    expect(db.rows('SELECT kind, version FROM version_floors')).toEqual([{ kind: 'food', version: 1 }]);
+    expect((await sync(a, edit('routine:1', { id: '1', name: 'Legs', exercises: [], order: 0 }, TEN))).body.versions).toEqual({
+      'routine:1': 1,
+    });
+    const other = await training('sub-b');
+    expect((await sync(other, edit('food:1', food('1'), TEN))).body.versions).toEqual({ 'food:1': 1 });
   });
 });
 
@@ -198,6 +277,19 @@ it('a phone can go on from any page, and gets each record once', async () => {
     more: false,
   });
   expect((await a.send('GET', '/v1/entries?since=x')).body).toMatchObject({ error: 'bad_request', field: 'since' });
+});
+
+it('two Apple IDs on one phone at the same moment are two people', async () => {
+  for (let i = 0; i < 20; i++) {
+    db = emptyD1();
+    const phone = await newPhone(db);
+    const [x, y] = await Promise.all([phone.signIn('sub-x', 'Xen'), phone.signIn('sub-y', 'Yara')]);
+    expect(x.body.account).not.toBe(y.body.account);
+    expect(db.rows('SELECT apple_sub, name FROM people ORDER BY apple_sub')).toEqual([
+      { apple_sub: 'sub-x', name: 'Xen' },
+      { apple_sub: 'sub-y', name: 'Yara' },
+    ]);
+  }
 });
 
 describe('a phone with records of its own that joins a person', () => {

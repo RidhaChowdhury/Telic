@@ -31,6 +31,8 @@ export interface Read {
   readonly yes: ReadonlySet<string>;
   /** Where the clock stood. */
   readonly clock: number;
+  /** All that was ever forgotten after a no, added up. It only grows, so the same sum means there was no no since. */
+  readonly forgotten: number;
 }
 
 /** All that deciding these changes needs, as it is at one moment. */
@@ -45,9 +47,10 @@ export async function read(db: D1Database, person: string, asked: readonly Asked
   // Whole workouts, and removed ones: both are about their sets too.
   const withSets = asked.filter((a) => a.whole !== undefined || (a.kind === 'session' && a.change.deleted));
   const workouts = JSON.stringify(withSets.map((a) => readSyncId(a.change.id)!.id));
-  const [clock, yeses, ...rows] = await db.batch([
+  const [clock, yeses, forgotten, ...rows] = await db.batch([
     db.prepare('SELECT seq FROM sync_clock'),
     db.prepare('SELECT kind FROM consents WHERE person_id = ? AND granted = 1').bind(person),
+    db.prepare('SELECT kind, version FROM version_floors WHERE person_id = ?').bind(person),
     db
       .prepare(`SELECT ${COLUMNS} FROM records r WHERE r.person_id = ?1 AND r.id IN (SELECT value FROM json_each(?2))`)
       .bind(person, ids),
@@ -65,20 +68,25 @@ export async function read(db: D1Database, person: string, asked: readonly Asked
       )
       .bind(person, workouts),
   ]);
+  const floors = new Map((forgotten?.results ?? []).map((r) => [String(r.kind), Number(r.version)]));
   return {
+    forgotten: [...floors.values()].reduce((sum, v) => sum + v, 0),
     clock: Number(clock?.results[0]?.seq),
     yes: new Set(yeses?.results.map((r) => String(r.kind))),
-    draft: new Draft(rows.flatMap((part) => (part.results as unknown as Row[]).map(heldOf))),
+    draft: new Draft(
+      rows.flatMap((part) => (part.results as unknown as Row[]).map(heldOf)),
+      floors,
+    ),
   };
 }
 
-/** Nothing of this person was written since the read, and every yes that counted still stands. */
+/** Nothing of this person was written or forgotten since the read, and every yes that counted still stands. */
 const STILL_TRUE = `NOT EXISTS (
     SELECT 1 FROM records WHERE person_id = ?1 AND seq > ?2 AND seq <= (SELECT seq FROM sync_clock) - ?4
   ) AND NOT EXISTS (
     SELECT 1 FROM json_each(?3) n
     WHERE NOT EXISTS (SELECT 1 FROM consents WHERE person_id = ?1 AND kind = n.value AND granted = 1)
-  )`;
+  ) AND (SELECT coalesce(sum(version), 0) FROM version_floors WHERE person_id = ?1) = ?5`;
 
 /**
  * Stores what was decided, all of it or nothing. False when somebody wrote in between: then what was decided may be
@@ -88,7 +96,7 @@ const STILL_TRUE = `NOT EXISTS (
 export async function save(
   db: D1Database,
   who: Caller,
-  { draft, clock }: Read,
+  { draft, clock, forgotten }: Read,
   needs: ReadonlySet<ConsentKind>,
   removed: readonly string[],
   now: string,
@@ -105,7 +113,7 @@ export async function save(
     if (removed.length > 0) await forget.run();
     return true;
   }
-  const guard = [who.person, clock, JSON.stringify([...needs]), changed.length];
+  const guard = [who.person, clock, JSON.stringify([...needs]), changed.length, forgotten];
   const [, check] = await db.batch([
     // A number for each row. So a phone can go on from any of them, also in the middle of one call.
     db.prepare('UPDATE sync_clock SET seq = seq + ?').bind(changed.length),
@@ -115,11 +123,9 @@ export async function save(
         .prepare(
           `INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, deleted, device_id, received_at)
            SELECT ?1, c.value ->> 1, c.value ->> 2, c.value ->> 3, c.value ->> 4,
-             (SELECT seq FROM sync_clock) - ?4 + (c.value ->> 0), c.value ->> 5, (c.value ->> 5) IS NULL, ?6, ?7
-           FROM json_each(?5) c
+             (SELECT seq FROM sync_clock) - ?4 + (c.value ->> 0), c.value ->> 5, (c.value ->> 5) IS NULL, ?7, ?8
+           FROM json_each(?6) c
            WHERE ${STILL_TRUE}
-             -- After a no in between there is nothing left to delete, and the id is not noted again.
-             AND (c.value ->> 5 IS NOT NULL OR EXISTS (SELECT 1 FROM records WHERE person_id = ?1 AND id = c.value ->> 1))
            ON CONFLICT (person_id, id) DO UPDATE SET version = excluded.version, edited_at = excluded.edited_at,
              seq = excluded.seq, body = excluded.body, deleted = excluded.deleted, device_id = excluded.device_id,
              received_at = excluded.received_at`,

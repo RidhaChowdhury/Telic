@@ -14,12 +14,34 @@ SELECT id, created_at, created_at FROM devices
 WHERE account_id IS NULL AND person_id IS NULL AND id NOT IN (SELECT id FROM people);
 UPDATE devices SET person_id = coalesce(account_id, id) WHERE person_id IS NULL;
 
--- The newest copy of each entry of a person, unless `records` has a later edit. Where the two owners of a phone
--- differ, the old Worker moved it, and `account_id` counts (PHONES in server/src/d1.ts). seq 0 marks what is new here.
+-- Where the two owners of a phone differ, the old Worker moved it, and `account_id` counts (PHONES in server/src/d1.ts).
+-- But what the phone had sent before that is the first person's, and must not go to the second. 0002 gave them a copy,
+-- which is how to tell: the same id at the same time, or, as long as nothing else has written there (seq 1), at any time
+-- up to that. It moves to a row that no phone can call as, as signing in does in server/src/people.ts. A nameless first
+-- person is the same person, who had not signed in yet.
+INSERT OR IGNORE INTO devices (id, token_hash, account_id, created_at, person_id, seen_at)
+SELECT d.id || ':' || p.id, 'left:' || d.id || ':' || p.id, (SELECT id FROM accounts WHERE id = p.id), d.created_at, d.person_id, d.seen_at
+FROM devices d JOIN people p ON p.id = d.person_id
+WHERE d.account_id <> d.person_id AND p.apple_sub IS NOT NULL;
+UPDATE OR REPLACE entries SET device_id = entries.device_id || ':' || d.person_id
+FROM devices d JOIN people p ON p.id = d.person_id JOIN records r ON r.person_id = d.person_id
+WHERE d.id = entries.device_id AND d.account_id <> d.person_id AND p.apple_sub IS NOT NULL AND r.id = entries.id
+  AND (r.edited_at = entries.updated_at OR (r.seq = 1 AND r.edited_at > entries.updated_at));
+
+-- When a no deletes records, the highest version that went stays here. See forgetRefused in server/src/consents.ts.
+CREATE TABLE IF NOT EXISTS version_floors (
+  person_id TEXT NOT NULL REFERENCES people (id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  PRIMARY KEY (person_id, kind)
+);
+
+-- The newest copy of each entry of a person, unless `records` has a later edit. seq 0 marks what is new here.
 -- The old Worker never asked, so it may have kept what the person had refused. That does not come back. Which yes a
 -- kind needs is in src/contracts/records.ts, and these are the kinds `entries` can hold.
 INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, deleted, device_id, received_at)
-SELECT owner, id, kind, 1, updated_at, 0, CASE WHEN deleted = 1 THEN NULL ELSE body END, deleted, device_id, updated_at
+SELECT owner, id, kind, 1 + coalesce((SELECT f.version FROM version_floors f WHERE f.person_id = owner AND f.kind = newest.kind), 0),
+  updated_at, 0, CASE WHEN deleted = 1 THEN NULL ELSE body END, deleted, device_id, updated_at
 FROM (
   SELECT coalesce(d.account_id, d.person_id) AS owner, e.*, row_number() OVER (
     PARTITION BY coalesce(d.account_id, d.person_id), e.id ORDER BY e.updated_at DESC, e.device_id
@@ -69,7 +91,8 @@ END;
 
 -- 2. A record for each set. Its place names it, unless it has an id. Two that would get the same id both stay.
 INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, deleted, device_id, received_at)
-SELECT person_id, 'set:' || id, 'set', 1, edited_at, 0,
+SELECT person_id, 'set:' || id, 'set',
+  1 + coalesce((SELECT f.version FROM version_floors f WHERE f.person_id = split.person_id AND f.kind = 'set'), 0), edited_at, 0,
   json_set(one, '$.id', id, '$.sessionId', session, '$.exerciseKey', lift, '$.order', place), 0, device_id, received_at
 FROM (
   SELECT *, CASE WHEN nth = 1 THEN named ELSE named || '~' || nth END AS id
@@ -84,21 +107,21 @@ FROM (
       WHERE r.seq = -1
     )
   )
-)
+) split
 WHERE true
 ON CONFLICT (person_id, id) DO UPDATE SET
   version = records.version + 1, edited_at = excluded.edited_at, seq = 0, body = excluded.body,
   deleted = 0, device_id = excluded.device_id, received_at = excluded.received_at
 WHERE excluded.edited_at > records.edited_at;
 
--- 3. In a second run the workout may have been sent again without a set it had, or removed. Then the set goes too: a
--- removed workout leaves nothing of itself behind but ids.
-UPDATE records SET version = records.version + 1, edited_at = max(records.edited_at, w.edited_at), seq = 0,
+-- 3. In a second run the workout may have been sent again without a set it had, or without any lifts, or removed. Then
+-- the set goes too: a removed workout leaves nothing of itself behind but ids.
+UPDATE records SET version = records.version + 1, edited_at = w.edited_at, seq = 0,
   body = NULL, deleted = 1
 FROM records w
 WHERE records.kind = 'set' AND records.deleted = 0
   AND w.person_id = records.person_id AND w.id = 'session:' || json_extract(records.body, '$.sessionId')
-  AND (w.deleted = 1 OR (w.seq = -1 AND records.edited_at < w.edited_at));
+  AND (w.deleted = 1 OR (w.seq < 1 AND records.edited_at < w.edited_at));
 
 -- 4. The session keeps its lifts, without their sets.
 UPDATE records SET body = json_set(body, '$.exercises', json((

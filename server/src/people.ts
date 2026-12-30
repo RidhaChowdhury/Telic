@@ -47,7 +47,9 @@ const moveRecords = (db: D1Database, from: string, to: string): D1PreparedStatem
   db
     .prepare(
       `INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, deleted, device_id, received_at)
-       SELECT ?1, id, kind, version, edited_at, (SELECT seq FROM sync_clock) + row_number() OVER (ORDER BY seq, id),
+       SELECT ?1, id, kind,
+         max(version, 1 + coalesce((SELECT f.version FROM version_floors f WHERE f.person_id = ?1 AND f.kind = records.kind), 0)),
+         edited_at, (SELECT seq FROM sync_clock) + row_number() OVER (ORDER BY seq, id),
          body, deleted, device_id, received_at
        FROM records WHERE person_id = ?2
        ON CONFLICT (person_id, id) DO UPDATE SET version = max(records.version, excluded.version) + 1,
@@ -61,7 +63,7 @@ const moveRecords = (db: D1Database, from: string, to: string): D1PreparedStatem
   // A workout that this phone had removed leaves nothing of itself behind but ids, as in services/sync/decide.ts.
   db
     .prepare(
-      `UPDATE records SET version = version + 1, edited_at = max(edited_at, gone.at), body = NULL, deleted = 1,
+      `UPDATE records SET version = version + 1, edited_at = gone.at, body = NULL, deleted = 1,
          seq = (SELECT seq FROM sync_clock) + gone.place
        FROM (
          SELECT s.id, w.edited_at AS at, row_number() OVER (ORDER BY s.id) AS place
@@ -116,7 +118,8 @@ export async function signIn(
     db
       .prepare(
         `INSERT INTO accounts (id, apple_sub, name, created_at) VALUES (?1, ?2, ?3, ?4)
-         ON CONFLICT (id) DO UPDATE SET name = coalesce(excluded.name, accounts.name)`,
+         ON CONFLICT (id) DO UPDATE SET name = coalesce(excluded.name, accounts.name)
+         WHERE accounts.apple_sub = excluded.apple_sub`,
       )
       .bind(person, who.sub, who.name, now),
     db
@@ -124,7 +127,8 @@ export async function signIn(
         `INSERT INTO people (id, apple_sub, name, adult, created_at, seen_at)
          VALUES (?1, ?2, (SELECT name FROM accounts WHERE id = ?1), ?3, ?4, ?4)
          ON CONFLICT (id) DO UPDATE SET apple_sub = excluded.apple_sub, name = coalesce(excluded.name, people.name),
-           adult = coalesce(people.adult, excluded.adult), seen_at = excluded.seen_at`,
+           adult = coalesce(people.adult, excluded.adult), seen_at = excluded.seen_at
+         WHERE people.apple_sub IS NULL OR people.apple_sub = excluded.apple_sub`,
       )
       .bind(person, who.sub, before?.adult ?? null, now),
     ...(joins && from.person
@@ -164,5 +168,9 @@ export async function signIn(
       : []),
     ...forgetRefused(db, person),
   ]);
+  // Two sign-ins of one phone at the same moment both saw a nameless person. The first has named them, so the second
+  // is somebody else, and is looked at again.
+  const named = await db.prepare('SELECT apple_sub FROM people WHERE id = ?').bind(person).first<{ apple_sub: string }>();
+  if (named?.apple_sub !== who.sub) return signIn(db, { device, person }, who, now, already);
   return { device, person, signedIn: true };
 }
