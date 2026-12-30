@@ -30,14 +30,24 @@ export function isEmpty(db: SyncDb): boolean {
 export function loadLog(db: SyncDb): LogState {
   const raw: Record<string, unknown> = {};
   for (const row of db.select().from(kv).all()) raw[row.key] = (row.value as { v: unknown }).v;
-  raw.food = db.select({ body: foodEntries.body }).from(foodEntries).orderBy(asc(foodEntries.at)).all().map((r) => r.body);
+  raw.food = db
+    .select({ body: foodEntries.body })
+    .from(foodEntries)
+    .orderBy(asc(foodEntries.at))
+    .all()
+    .map((r) => r.body);
   raw.sessions = db
     .select({ body: workoutSessions.body })
     .from(workoutSessions)
     .orderBy(asc(workoutSessions.startedAt))
     .all()
     .map((r) => r.body);
-  raw.checks = db.select({ body: recoveryChecks.body }).from(recoveryChecks).orderBy(asc(recoveryChecks.day)).all().map((r) => r.body);
+  raw.checks = db
+    .select({ body: recoveryChecks.body })
+    .from(recoveryChecks)
+    .orderBy(asc(recoveryChecks.day))
+    .all()
+    .map((r) => r.body);
   return hydrate(raw);
 }
 
@@ -66,7 +76,10 @@ export function writeChanges(db: SyncDb, prev: LogState, next: LogState, now = D
     diff(prev.sessions, next.sessions, (s) => s.id, {
       put: (s: WorkoutSession) => {
         const cols = { day: s.day, startedAt: s.startedAt, endedAt: s.endedAt, body: s };
-        tx.insert(workoutSessions).values({ id: s.id, ...cols }).onConflictDoUpdate({ target: workoutSessions.id, set: cols }).run();
+        tx.insert(workoutSessions)
+          .values({ id: s.id, ...cols })
+          .onConflictDoUpdate({ target: workoutSessions.id, set: cols })
+          .run();
       },
       remove: (ids) => tx.delete(workoutSessions).where(inArray(workoutSessions.id, ids)).run(),
     });
@@ -86,7 +99,10 @@ export function writeChanges(db: SyncDb, prev: LogState, next: LogState, now = D
 function putKv(db: SyncDb, key: KvKey, value: unknown, now: number) {
   // JSON columns can't hold a bare null, so wrap every value.
   const stored = { v: value };
-  db.insert(kv).values({ key, value: stored, updatedAt: now }).onConflictDoUpdate({ target: kv.key, set: { value: stored, updatedAt: now } }).run();
+  db.insert(kv)
+    .values({ key, value: stored, updatedAt: now })
+    .onConflictDoUpdate({ target: kv.key, set: { value: stored, updatedAt: now } })
+    .run();
 }
 
 function diff<T>(
@@ -115,4 +131,3 @@ export function counts(db: SyncDb) {
     kv: db.select({ key: kv.key }).from(kv).all().length,
   };
 }
-

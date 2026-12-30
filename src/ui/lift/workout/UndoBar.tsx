@@ -7,7 +7,17 @@ import { size, space } from '@/ui/theme';
 const SHOWN_MS = 8000;
 
 /** "Seated Cable Row removed", with Undo. It floats over the end of the page, so nothing moves. Stays while VoiceOver is on. */
-export function UndoBar({ name, count, onUndo, onGone }: { name: string; /** Removals that can be undone: a new one starts the time again. */ count: number; onUndo: () => void; onGone: () => void }) {
+export function UndoBar({
+  name,
+  count,
+  onUndo,
+  onGone,
+}: {
+  name: string;
+  /** Removals that can be undone: a new one starts the time again. */ count: number;
+  onUndo: () => void;
+  onGone: () => void;
+}) {
   const [reader, setReader] = useState(false);
   useEffect(() => {
     // A browser cannot tell, and answers yes.
@@ -48,7 +58,13 @@ export function UndoBar({ name, count, onUndo, onGone }: { name: string; /** Rem
           testID="lift-undo"
           accessibilityRole="button"
           accessibilityLabel={`Undo removing ${name}`}
-          style={({ pressed }) => ({ minHeight: size.tap, minWidth: size.tap, paddingHorizontal: space.m, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+          style={({ pressed }) => ({
+            minHeight: size.tap,
+            minWidth: size.tap,
+            paddingHorizontal: space.m,
+            justifyContent: 'center',
+            opacity: pressed ? 0.6 : 1,
+          })}
         >
           <Text variant="strong" tone="onInk" textDecorationLine="underline">
             Undo

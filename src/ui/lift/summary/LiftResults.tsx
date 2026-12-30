@@ -11,7 +11,9 @@ export function LiftResults({ results }: { results: readonly LiftResult[] }) {
         <Column
           key={`${r.name}-${i}`}
           accessible
-          aria-label={[r.name, r.did, `Against last time: ${r.change}`, r.next ? `Next time: ${r.next}` : null].filter(Boolean).join('. ')}
+          aria-label={[r.name, r.did, `Against last time: ${r.change}`, r.next ? `Next time: ${r.next}` : null]
+            .filter(Boolean)
+            .join('. ')}
           minHeight={size.sheetRow}
           justifyContent="center"
           paddingVertical="s"

@@ -7,7 +7,10 @@ const exercise = (id: string, name: string, sets: LiftExercise['sets'], superset
   name,
   exerciseId: id,
   plan: {
-    ...planFor({ id, name, liftType: 'compound', equipment: 'barbell', lowerBody: false, primaryMuscles: [], secondaryMuscles: [] }, id),
+    ...planFor(
+      { id, name, liftType: 'compound', equipment: 'barbell', lowerBody: false, primaryMuscles: [], secondaryMuscles: [] },
+      id,
+    ),
     superset,
   },
   sets,
@@ -16,8 +19,17 @@ const work = (lb: number, reps: number) => ({ weightKg: toKg(lb, 'lb'), reps, do
 const warm = { weightKg: toKg(95, 'lb'), reps: 5, done: false, kind: 'warmup' as const };
 
 const session = (exercises: LiftExercise[]): WorkoutSession => ({
-  id: 's', kind: 'lift', title: 'Upper', day: '2026-12-21', startedAt: new Date(T).toISOString(), endedAt: null,
-  exercises, run: null, mobility: null, notes: '', rest: null,
+  id: 's',
+  kind: 'lift',
+  title: 'Upper',
+  day: '2026-12-21',
+  startedAt: new Date(T).toISOString(),
+  endedAt: null,
+  exercises,
+  run: null,
+  mobility: null,
+  notes: '',
+  rest: null,
 });
 
 describe('activityFor', () => {
@@ -25,7 +37,12 @@ describe('activityFor', () => {
 
   it('shows the first set mid-workout, with no timer', () => {
     expect(activityFor(session([bench]), 'lb')).toEqual({
-      title: 'Upper', exercise: 'Bench press', setLabel: 'Set 1 of 3', target: '225 × 8', restStartedAt: null, restEndsAt: null,
+      title: 'Upper',
+      exercise: 'Bench press',
+      setLabel: 'Set 1 of 3',
+      target: '225 × 8',
+      restStartedAt: null,
+      restEndsAt: null,
     });
   });
 
@@ -58,7 +75,12 @@ describe('activityFor', () => {
     const one = exercise('bench', 'Bench press', [{ ...work(225, 8), done: true }]);
     const done = stopRest({ ...session([one]), lastSet: { exercise: 0, set: 0 } });
     expect(activityFor(done, 'lb')).toEqual({
-      title: 'Upper', exercise: 'Bench press', setLabel: 'All sets done', target: '', restStartedAt: null, restEndsAt: null,
+      title: 'Upper',
+      exercise: 'Bench press',
+      setLabel: 'All sets done',
+      target: '',
+      restStartedAt: null,
+      restEndsAt: null,
     });
   });
 

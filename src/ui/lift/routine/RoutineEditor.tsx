@@ -185,7 +185,12 @@ export function RoutineEditor({ id }: { id: string }) {
         <Button title="Add exercise" kind="secondary" icon={AddIcon} onPress={() => picker()} testID="routine-add-exercise" />
 
         {!inProgram && program ? (
-          <Button title={`Add to ${program.name}`} kind="secondary" onPress={() => putProgram({ ...program, days: [...program.days, id] })} testID="routine-add-to-program" />
+          <Button
+            title={`Add to ${program.name}`}
+            kind="secondary"
+            onPress={() => putProgram({ ...program, days: [...program.days, id] })}
+            testID="routine-add-to-program"
+          />
         ) : null}
       </ScrollView>
     </>

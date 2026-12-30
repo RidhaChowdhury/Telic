@@ -69,7 +69,13 @@ export default function Coach() {
           const mine = m.from === 'you';
           const tone = mine ? 'onInk' : 'ink';
           return (
-            <Card key={i} gap="xs" maxWidth="85%" alignSelf={mine ? 'flex-end' : 'flex-start'} backgroundColor={mine ? 'ink' : 'tone'}>
+            <Card
+              key={i}
+              gap="xs"
+              maxWidth="85%"
+              alignSelf={mine ? 'flex-end' : 'flex-start'}
+              backgroundColor={mine ? 'ink' : 'tone'}
+            >
               <Text variant="label" tone={tone}>
                 {mine ? 'You' : 'Coach'}
               </Text>

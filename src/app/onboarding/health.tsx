@@ -178,10 +178,14 @@ export default function HealthStep() {
   const needsSex = missing.includes('sex');
 
   return (
-    <OnboardingPage footer={<Button title={without ? 'Continue' : 'Looks right'} testID="onboarding-health-confirm" onPress={confirm} />}>
+    <OnboardingPage
+      footer={<Button title={without ? 'Continue' : 'Looks right'} testID="onboarding-health-confirm" onPress={confirm} />}
+    >
       <Column gap="xs">
         <PageTitle eyebrow="1 of 2" title={without ? 'About you' : 'From Apple Health'} />
-        <Text tone="muted">{without ? 'These set your targets. You can change them later under You.' : 'We read these instead of asking.'}</Text>
+        <Text tone="muted">
+          {without ? 'These set your targets. You can change them later under You.' : 'We read these instead of asking.'}
+        </Text>
       </Column>
       <Column testID="onboarding-health-summary">
         <Hairline />

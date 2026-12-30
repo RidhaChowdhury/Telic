@@ -122,7 +122,14 @@ function Summary({ session }: { session: WorkoutSession }) {
           <Row gap="s">
             {Platform.OS === 'web' ? null : (
               <Column flex={1}>
-                <Button title="Share" kind="secondary" icon={ShareIcon} disabled={sharing} onPress={share} testID="summary-share" />
+                <Button
+                  title="Share"
+                  kind="secondary"
+                  icon={ShareIcon}
+                  disabled={sharing}
+                  onPress={share}
+                  testID="summary-share"
+                />
               </Column>
             )}
             <Column flex={1}>

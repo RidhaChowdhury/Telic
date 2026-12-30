@@ -49,7 +49,13 @@ export function ChoiceChips<T extends string>({
   return (
     <Row flexWrap="wrap" gap="s">
       {options.map((o) => (
-        <ChipButton key={o.id} testID={`${testIDPrefix}-${o.id}`} label={o.label} on={o.id === value} onPress={() => onChange(o.id)} />
+        <ChipButton
+          key={o.id}
+          testID={`${testIDPrefix}-${o.id}`}
+          label={o.label}
+          on={o.id === value}
+          onPress={() => onChange(o.id)}
+        />
       ))}
     </Row>
   );

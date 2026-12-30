@@ -70,7 +70,11 @@ export function GoogleHealthRow() {
     <Setting
       label="Google Health"
       detail="Adds overnight HRV from a Fitbit. Resting heart rate, sleep, steps and workouts come through Apple Health."
-      control={<Text variant="strong">{!ios ? 'iOS only' : connection === 'on' && settings.useDemoData ? 'Paused' : connection ? STATE[connection] : ''}</Text>}
+      control={
+        <Text variant="strong">
+          {!ios ? 'iOS only' : connection === 'on' && settings.useDemoData ? 'Paused' : connection ? STATE[connection] : ''}
+        </Text>
+      }
     >
       {shown ? (
         <Text variant="small" testID="google-health-message">

@@ -59,7 +59,8 @@ export const routineSeconds = (r: MobilityRoutine) => r.steps.reduce((a, s) => a
 
 export function volumeKg(exercises: readonly LiftExercise[]): number {
   return exercises.reduce(
-    (a, e) => a + e.sets.reduce((b, s) => b + (s.done && s.kind !== 'warmup' && s.weightKg && s.reps ? s.weightKg * s.reps : 0), 0),
+    (a, e) =>
+      a + e.sets.reduce((b, s) => b + (s.done && s.kind !== 'warmup' && s.weightKg && s.reps ? s.weightKg * s.reps : 0), 0),
     0,
   );
 }

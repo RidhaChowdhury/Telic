@@ -14,7 +14,8 @@ import type { LiftingSettings } from './types';
 /** Names a lift while the order changes. */
 export const liftKey = (e: LiftExercise): string => e.plan?.key ?? e.name;
 
-const indexOfKey = (s: WorkoutSession, key: string | null | undefined) => (key ? s.exercises.findIndex((e) => liftKey(e) === key) : -1);
+const indexOfKey = (s: WorkoutSession, key: string | null | undefined) =>
+  key ? s.exercises.findIndex((e) => liftKey(e) === key) : -1;
 
 /** Nothing left to do on this lift, or it is skipped. */
 export const isOpen = (e: LiftExercise): boolean => firstOpen(e) >= 0;
@@ -106,7 +107,8 @@ export function setsDone(s: WorkoutSession): { done: number; total: number } {
 }
 
 /** Work sets that finishing now would save: the done ones, and one that is half way or open again. */
-export const setsKept = (s: WorkoutSession): number => s.exercises.reduce((n, e) => n + workSets(e.sets).filter(wasLifted).length, 0);
+export const setsKept = (s: WorkoutSession): number =>
+  s.exercises.reduce((n, e) => n + workSets(e.sets).filter(wasLifted).length, 0);
 
 /** Lifts with work left, for "Finish early?". */
 export function liftsLeft(s: WorkoutSession): { exercise: number; left: number }[] {
@@ -147,7 +149,10 @@ export function doLater(s: WorkoutSession, exercise: number): WorkoutSession {
   const own = linkedWith(s.exercises, exercise).filter((k) => isOpen(s.exercises[k]!));
   // The one done instead may itself have been put off: it is being done now.
   const cleared = change(s, linkedWith(s.exercises, instead), ({ later: _later, ...e }) => e);
-  return choose(change(cleared, own, (e) => ({ ...e, later: true })), instead);
+  return choose(
+    change(cleared, own, (e) => ({ ...e, later: true })),
+    instead,
+  );
 }
 
 /** Skips a lift today and moves on. What was lifted is done; its other sets stay in the workout, undone. */
@@ -161,7 +166,10 @@ export function skipLift(s: WorkoutSession, exercise: number): WorkoutSession {
 /** A skipped lift is wanted after all: it is next. */
 export function bringBack(s: WorkoutSession, exercise: number): WorkoutSession {
   if (!s.exercises[exercise]?.skipped) return s;
-  return choose(change(s, [exercise], ({ skipped: _skipped, ...e }) => e), exercise);
+  return choose(
+    change(s, [exercise], ({ skipped: _skipped, ...e }) => e),
+    exercise,
+  );
 }
 
 // ----- removing and putting back -------------------------------------------
@@ -192,7 +200,9 @@ export interface RemovedLift {
 function momentOf(s: WorkoutSession): Moment {
   const key = (i: number) => liftKey(s.exercises[i]!);
   return {
-    rest: s.rest ? { startedAt: s.rest.startedAt, endsAt: s.rest.endsAt, key: key(s.rest.afterExercise), set: s.rest.afterSet } : null,
+    rest: s.rest
+      ? { startedAt: s.rest.startedAt, endsAt: s.rest.endsAt, key: key(s.rest.afterExercise), set: s.rest.afterSet }
+      : null,
     last: s.lastSet ? { key: key(s.lastSet.exercise), set: s.lastSet.set } : null,
     upNext: s.upNext ?? null,
   };
@@ -202,7 +212,9 @@ function backTo(s: WorkoutSession, m: Moment, nowMs: number): WorkoutSession {
   const running = m.rest && Date.parse(m.rest.endsAt) > nowMs ? m.rest : null;
   return {
     ...s,
-    rest: running ? { startedAt: running.startedAt, endsAt: running.endsAt, afterExercise: indexOfKey(s, running.key), afterSet: running.set } : null,
+    rest: running
+      ? { startedAt: running.startedAt, endsAt: running.endsAt, afterExercise: indexOfKey(s, running.key), afterSet: running.set }
+      : null,
     lastSet: m.last ? { exercise: indexOfKey(s, m.last.key), set: m.last.set } : null,
     upNext: m.upNext,
   };
@@ -211,7 +223,9 @@ function backTo(s: WorkoutSession, m: Moment, nowMs: number): WorkoutSession {
 /** A rest after a superset round belongs to all its lifts: hand it to another one that had a set in that round. */
 function handOverRest(s: WorkoutSession, exercise: number): WorkoutSession {
   if (s.rest?.afterExercise !== exercise) return s;
-  const other = roundOf(s, { exercise, set: s.rest.afterSet }).filter((r) => r.exercise !== exercise).at(-1);
+  const other = roundOf(s, { exercise, set: s.rest.afterSet })
+    .filter((r) => r.exercise !== exercise)
+    .at(-1);
   if (!other) return s;
   return { ...s, rest: { ...s.rest, afterExercise: other.exercise, afterSet: other.set }, lastSet: other };
 }
@@ -252,7 +266,15 @@ export function removeLift(
   const key = (k: number) => (s.exercises[k] ? liftKey(s.exercises[k]!) : null);
   return {
     session,
-    removed: { lift, index: exercise, before: key(exercise - 1), after: key(exercise + 1), mates: mates.map((k) => key(k)!), was: momentOf(s), left: momentOf(session) },
+    removed: {
+      lift,
+      index: exercise,
+      before: key(exercise - 1),
+      after: key(exercise + 1),
+      mates: mates.map((k) => key(k)!),
+      was: momentOf(s),
+      left: momentOf(session),
+    },
   };
 }
 
@@ -273,7 +295,9 @@ export function restoreLift(s: WorkoutSession, removed: RemovedLift, nowMs: numb
   if (indexOfKey(s, liftKey(lift)) >= 0) return s;
   const group = lift.plan?.superset ?? null;
   // Free, or still in this very superset: a lift that joined another one since is left alone.
-  const free = removed.mates.map((k) => indexOfKey(s, k)).filter((k) => k >= 0 && [null, group].includes(s.exercises[k]!.plan?.superset ?? null));
+  const free = removed.mates
+    .map((k) => indexOfKey(s, k))
+    .filter((k) => k >= 0 && [null, group].includes(s.exercises[k]!.plan?.superset ?? null));
   const before = indexOfKey(s, removed.before);
   const after = indexOfKey(s, removed.after);
 

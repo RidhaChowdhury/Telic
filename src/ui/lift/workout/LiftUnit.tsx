@@ -130,10 +130,27 @@ export function LiftUnit({
 }
 
 const joinedWith = (lifts: readonly BarLift[], i: number) =>
-  lifts.length > 1 ? `, superset with ${lifts.filter((_, j) => j !== i).map((l) => l.name).join(' and ')}` : '';
+  lifts.length > 1
+    ? `, superset with ${lifts
+        .filter((_, j) => j !== i)
+        .map((l) => l.name)
+        .join(' and ')}`
+    : '';
 
 /** Joins two lifts of a superset: a short line between their sets. */
 function SupersetMark() {
   const p = usePalette();
-  return <View pointerEvents="none" style={{ position: 'absolute', left: -space.gap, top: size.liftTabHeight / 2 - space.gap, width: space.m, height: size.rule, backgroundColor: p.ink }} />;
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: -space.gap,
+        top: size.liftTabHeight / 2 - space.gap,
+        width: space.m,
+        height: size.rule,
+        backgroundColor: p.ink,
+      }}
+    />
+  );
 }

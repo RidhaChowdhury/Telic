@@ -1,15 +1,48 @@
 import type { ReactNode } from 'react';
 
 import { formatGoal, formatRest, formatWeight, MAX_WARMUPS, wasLifted, workSets, type LiftingSettings } from '@/domain/lifting';
-import { addSet, canJoinNext, changeRest, changeWarmups, joinNext, linkWithNext, moveLift, removeLastSet, setLastSet, units, unlink } from '@/domain/lifting/edit';
+import {
+  addSet,
+  canJoinNext,
+  changeRest,
+  changeWarmups,
+  joinNext,
+  linkWithNext,
+  moveLift,
+  removeLastSet,
+  setLastSet,
+  units,
+  unlink,
+} from '@/domain/lifting/edit';
 import { REST_MAX_SEC, REST_STEP_SEC, SETS } from '@/domain/lifting/routineEdit';
 import type { WeightUnit, WorkoutSession } from '@/domain/log';
-import { ChevronDown, ChevronUp, Column, DeleteIcon, Row, Segmented, Sheet, SheetRow, Stepper, SupersetIcon, Text, UnlinkIcon } from '@/ui/kit';
+import {
+  ChevronDown,
+  ChevronUp,
+  Column,
+  DeleteIcon,
+  Row,
+  Segmented,
+  Sheet,
+  SheetRow,
+  Stepper,
+  SupersetIcon,
+  Text,
+  UnlinkIcon,
+} from '@/ui/kit';
 import { size } from '@/ui/theme';
 
 function Setting({ label, first, children }: { label: string; first?: boolean; children: ReactNode }) {
   return (
-    <Row alignItems="center" justifyContent="space-between" flexWrap="wrap" gap="s" minHeight={size.sheetRow} borderTopWidth={first ? 0 : 1} borderTopColor="hairline">
+    <Row
+      alignItems="center"
+      justifyContent="space-between"
+      flexWrap="wrap"
+      gap="s"
+      minHeight={size.sheetRow}
+      borderTopWidth={first ? 0 : 1}
+      borderTopColor="hairline"
+    >
       <Text variant="strong">{label}</Text>
       <Column width={size.tap * 4}>{children}</Column>
     </Row>
@@ -41,7 +74,10 @@ export function MoreSheet({
   const warm = e.sets.filter((s) => s.kind === 'warmup');
   const last = work.at(-1);
   const top = work.reduce<number | null>((max, s) => (s.weightKg !== null && s.weightKg > (max ?? 0) ? s.weightKg : max), null);
-  const ramp = warm.map((s) => formatGoal(s, unit)).filter(Boolean).join(', ');
+  const ramp = warm
+    .map((s) => formatGoal(s, unit))
+    .filter(Boolean)
+    .join(', ');
   const all = units(session.exercises);
   const at = all.findIndex((u) => u.includes(index));
   const unitOf = all[at]!;
@@ -130,13 +166,30 @@ export function MoreSheet({
         />
       ) : null}
       {linked && next && canJoinNext(session, end) ? (
-        <SheetRow label={`Add ${next.name} to the superset`} icon={SupersetIcon} onPress={() => onChange((s) => joinNext(s, end))} testID="menu-superset-add" />
+        <SheetRow
+          label={`Add ${next.name} to the superset`}
+          icon={SupersetIcon}
+          onPress={() => onChange((s) => joinNext(s, end))}
+          testID="menu-superset-add"
+        />
       ) : null}
       {at > 0 ? (
-        <SheetRow label="Move earlier" detail={placeText(at, all.length)} icon={ChevronUp} onPress={() => onChange((s) => moveLift(s, index, -1))} testID="menu-move-up" />
+        <SheetRow
+          label="Move earlier"
+          detail={placeText(at, all.length)}
+          icon={ChevronUp}
+          onPress={() => onChange((s) => moveLift(s, index, -1))}
+          testID="menu-move-up"
+        />
       ) : null}
       {at < all.length - 1 ? (
-        <SheetRow label="Move later" detail={placeText(at, all.length)} icon={ChevronDown} onPress={() => onChange((s) => moveLift(s, index, 1))} testID="menu-move-down" />
+        <SheetRow
+          label="Move later"
+          detail={placeText(at, all.length)}
+          icon={ChevronDown}
+          onPress={() => onChange((s) => moveLift(s, index, 1))}
+          testID="menu-move-down"
+        />
       ) : null}
       <SheetRow
         label="Remove from this workout"

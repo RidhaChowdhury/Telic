@@ -62,7 +62,11 @@ import { useTodayBand } from '@/ui/lift/workout/useTodayBand';
 import { usePalette } from '@/ui/theme';
 
 /** The sheet that is open, and the lift it is about. It keeps its own lift, so a page that changes by itself never switches it. */
-type Open = { readonly kind: 'all' } | { readonly kind: 'finish' } | { readonly kind: Exclude<HeadAction, 'name'>; readonly key: string } | null;
+type Open =
+  | { readonly kind: 'all' }
+  | { readonly kind: 'finish' }
+  | { readonly kind: Exclude<HeadAction, 'name'>; readonly key: string }
+  | null;
 
 interface Gone {
   readonly removed: RemovedLift;
@@ -83,7 +87,15 @@ export default function LiftWorkout() {
   // While the open workout loads from storage there is no session yet. Don't send the user away.
   if (!ready || leaving) return null;
   if (!lifting.session) return <Redirect href="/lift" />;
-  return <Workout key={lifting.session.id} lifting={lifting} newest={lifting.session} sessions={state.sessions} onLeaving={() => setLeaving(true)} />;
+  return (
+    <Workout
+      key={lifting.session.id}
+      lifting={lifting}
+      newest={lifting.session}
+      sessions={state.sessions}
+      onLeaving={() => setLeaving(true)}
+    />
+  );
 }
 
 const historyHref = (id: string | undefined, name: string) =>
@@ -256,7 +268,10 @@ function Workout({
 
   const isDrop = (s: WorkoutSession, e: number, j: number) => !!s.exercises[e]?.sets[j]?.dropping;
   const actions: SetPanelActions = {
-    weight: (to, kg) => update((s) => (isDrop(s, to.exercise, to.set) ? changeDrop(s, to, { weightKg: kg }) : changeWeight(s, to, kg, settings, unit))),
+    weight: (to, kg) =>
+      update((s) =>
+        isDrop(s, to.exercise, to.set) ? changeDrop(s, to, { weightKg: kg }) : changeWeight(s, to, kg, settings, unit),
+      ),
     reps: (to, reps) => {
       if (reps !== null) setAsking(null);
       update((s) => (isDrop(s, to.exercise, to.set) ? changeDrop(s, to, { reps }) : changeReps(s, to, reps, settings, unit)));
@@ -378,7 +393,9 @@ function Workout({
           ) : (
             <Column flex={1} />
           )}
-          {gone.length ? <UndoBar name={gone.at(-1)!.removed.lift.name} count={gone.length} onUndo={undo} onGone={forget} /> : null}
+          {gone.length ? (
+            <UndoBar name={gone.at(-1)!.removed.lift.name} count={gone.length} onUndo={undo} onGone={forget} />
+          ) : null}
           <SetPanel
             state={panel}
             session={session}
@@ -392,7 +409,15 @@ function Workout({
             actions={actions}
           />
           {typing ? null : (
-            <LiftBar units={bar} band={band} onAll={() => openSheet({ kind: 'all' })} onPress={go} onAction={act} onSort={sort} onRemove={remove} />
+            <LiftBar
+              units={bar}
+              band={band}
+              onAll={() => openSheet({ kind: 'all' })}
+              onPress={go}
+              onAction={act}
+              onSort={sort}
+              onRemove={remove}
+            />
           )}
         </View>
       </KeyboardAvoidingView>
@@ -404,9 +429,22 @@ function Workout({
     if (!sheet) return null;
     const close = () => setSheet(null);
     if (sheet.kind === 'all') {
-      return <AllLiftsSheet session={session} shown={empty ? -1 : shown} unit={unit} onClose={close} onPress={go} onSort={sort} onAction={act} onAdd={add} onDiscard={discard} />;
+      return (
+        <AllLiftsSheet
+          session={session}
+          shown={empty ? -1 : shown}
+          unit={unit}
+          onClose={close}
+          onPress={go}
+          onSort={sort}
+          onAction={act}
+          onAdd={add}
+          onDiscard={discard}
+        />
+      );
     }
-    if (sheet.kind === 'finish') return <FinishSheet session={session} onClose={close} onPress={go} onFinish={finishNow} onDiscard={discard} />;
+    if (sheet.kind === 'finish')
+      return <FinishSheet session={session} onClose={close} onPress={go} onFinish={finishNow} onDiscard={discard} />;
 
     const { key } = sheet;
     const i = at(session, key);
@@ -479,7 +517,13 @@ function Workout({
         );
       case 'history':
         return (
-          <HistorySheet name={e.name} rows={exerciseHistory(sessions, { exerciseId: e.exerciseId, name: e.name })} unit={unit} onClose={close} onAll={() => openHistory(i)} />
+          <HistorySheet
+            name={e.name}
+            rows={exerciseHistory(sessions, { exerciseId: e.exerciseId, name: e.name })}
+            unit={unit}
+            onClose={close}
+            onAll={() => openHistory(i)}
+          />
         );
       case 'how':
         return (

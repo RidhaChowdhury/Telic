@@ -1,6 +1,14 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, type HostInstance } from 'react-native';
+import {
+  AccessibilityInfo,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  type HostInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, XStack, YStack } from 'tamagui';
 
@@ -49,7 +57,13 @@ export function Sheet({
       accessibilityViewIsModal
       onAccessibilityEscape={onClose}
     >
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" testID="sheet-outside" />
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={onClose}
+        accessible={false}
+        importantForAccessibility="no"
+        testID="sheet-outside"
+      />
       <YStack
         testID={testID}
         maxHeight="92%"
@@ -71,7 +85,11 @@ export function Sheet({
           {detail ? <Text variant="meta">{detail}</Text> : null}
         </YStack>
         {children ? (
-          <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: space.m }} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            style={{ flexGrow: 0, flexShrink: 1 }}
+            contentContainerStyle={{ paddingHorizontal: space.m }}
+            keyboardShouldPersistTaps="handled"
+          >
             {children}
           </ScrollView>
         ) : null}

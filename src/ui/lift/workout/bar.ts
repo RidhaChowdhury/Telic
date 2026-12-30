@@ -48,10 +48,13 @@ export interface Finger {
 
 /** Whether letting go now removes the lift. `was` is the answer a moment ago. */
 export const overTrash = (was: boolean, f: Finger): boolean =>
-  was ? f.x <= LEAVE.right && f.y >= -LEAVE.above : f.x <= ENTER.right && f.y >= -ENTER.above && f.tileLeft <= ENTER.tileLeft && f.travel <= -ENTER.travel;
+  was
+    ? f.x <= LEAVE.right && f.y >= -LEAVE.above
+    : f.x <= ENTER.right && f.y >= -ENTER.above && f.tileLeft <= ENTER.tileLeft && f.travel <= -ENTER.travel;
 
 /** Left edge of every unit in the scrolling row. */
-export const leftOf = (widths: readonly number[], unit: number): number => widths.slice(0, unit).reduce((a, w) => a + w + BAR.gap, 0);
+export const leftOf = (widths: readonly number[], unit: number): number =>
+  widths.slice(0, unit).reduce((a, w) => a + w + BAR.gap, 0);
 
 /** Keeps the held unit inside the row, with a little give at both ends. */
 export function heldBy(dx: number, widths: readonly number[], from: number, scroll: number): number {
@@ -75,7 +78,11 @@ export function landedLeft(widths: readonly number[], from: number, to: number):
 }
 
 /** How far a unit slides to make room, or to close the gap while the held lift is over the trash. */
-export function slideOf(unit: number, hold: { from: number; to: number; over: boolean; part: number }, widths: readonly number[]): number {
+export function slideOf(
+  unit: number,
+  hold: { from: number; to: number; over: boolean; part: number },
+  widths: readonly number[],
+): number {
   if (unit === hold.from) return 0;
   if (hold.over) return unit > hold.from ? -hold.part - BAR.gap : 0;
   const room = widths[hold.from]! + BAR.gap;
@@ -95,4 +102,5 @@ export function edgeScroll(f: Pick<Finger, 'x' | 'travel'>, barWidth: number, ov
 }
 
 /** Width of one set's mark, so any number of sets fits the tab. */
-export const markWidth = (sets: number): number => Math.max(2, Math.min(10, (size.liftTab - 2 * space.xs - space.mark * (sets - 1)) / Math.max(1, sets)));
+export const markWidth = (sets: number): number =>
+  Math.max(2, Math.min(10, (size.liftTab - 2 * space.xs - space.mark * (sets - 1)) / Math.max(1, sets)));

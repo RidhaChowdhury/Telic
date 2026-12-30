@@ -2,7 +2,19 @@ import { Pressable, useWindowDimensions } from 'react-native';
 
 import { formatRest } from '@/domain/lifting';
 import type { LiftExercise } from '@/domain/log';
-import { Column, HistoryIcon, Icon, LiftIcon, MoreIcon, NoteIcon, Row, SupersetIcon, TakenIcon, Text, type IconComponent } from '@/ui/kit';
+import {
+  Column,
+  HistoryIcon,
+  Icon,
+  LiftIcon,
+  MoreIcon,
+  NoteIcon,
+  Row,
+  SupersetIcon,
+  TakenIcon,
+  Text,
+  type IconComponent,
+} from '@/ui/kit';
 import { radius, size, space, usePalette } from '@/ui/theme';
 
 import { repRangeText } from './lines';
@@ -33,7 +45,12 @@ export function PageHead({
   const p = usePalette();
   const large = useWindowDimensions().fontScale > 1.3;
   const plan = exercise.plan;
-  const facts = [plan ? repRangeText(plan.repMin, plan.repMax) : null, restSec ? `rest ${formatRest(restSec)}${partners.length === 1 ? ' after both' : partners.length ? ' after all' : ''}` : null].filter(Boolean).join(' · ');
+  const facts = [
+    plan ? repRangeText(plan.repMin, plan.repMax) : null,
+    restSec ? `rest ${formatRest(restSec)}${partners.length === 1 ? ' after both' : partners.length ? ' after all' : ''}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const chip = (action: HeadAction, icon: IconComponent, title: string, label: string, testID: string) => (
     <Pressable
       key={action}
@@ -65,7 +82,13 @@ export function PageHead({
           testID={`exercise-name-${index}`}
           accessibilityRole="button"
           accessibilityLabel={`${exercise.name}. Open its history`}
-          style={({ pressed }) => ({ flex: 1, minHeight: size.tap, gap: space.hair, alignItems: 'flex-start', opacity: pressed ? 0.6 : 1 })}
+          style={({ pressed }) => ({
+            flex: 1,
+            minHeight: size.tap,
+            gap: space.hair,
+            alignItems: 'flex-start',
+            opacity: pressed ? 0.6 : 1,
+          })}
         >
           {partners.length ? (
             <Row alignItems="center" gap="xs">

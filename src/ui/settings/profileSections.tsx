@@ -73,7 +73,12 @@ export function AboutYouSection({ profile, onChange, healthWeightKg }: SectionPr
       <Setting
         label="Birth year"
         control={
-          <NumberField value={profile.birthYear} width={80} onCommit={(birthYear) => onChange({ birthYear })} accessibilityLabel="Birth year" />
+          <NumberField
+            value={profile.birthYear}
+            width={80}
+            onCommit={(birthYear) => onChange({ birthYear })}
+            accessibilityLabel="Birth year"
+          />
         }
       />
       <Setting
@@ -156,8 +161,8 @@ export function GoalSection({ profile, onChange, healthWeightKg }: SectionProps 
             onChange={(intensity) => onChange({ intensity })}
           />
           <Text variant="small" tone="muted">
-            How fast the plan moves. Weight loss is capped at 1% of body weight a week at any setting, and calories never go
-            below the floor.
+            How fast the plan moves. Weight loss is capped at 1% of body weight a week at any setting, and calories never go below
+            the floor.
           </Text>
         </Setting>
       </Column>

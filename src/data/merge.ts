@@ -35,7 +35,10 @@ const RECENT_DAYS = 14;
  */
 function chooseHrv(parts: readonly (readonly Sample[])[]): readonly Sample[] {
   const nights = parts.map((p) => new Set(p.flatMap((s) => (s.value > 0 ? (overnightHrvKey(s.at) ?? []) : []))));
-  const newest = nights.flatMap((n) => [...n]).sort().at(-1);
+  const newest = nights
+    .flatMap((n) => [...n])
+    .sort()
+    .at(-1);
   if (!newest) return [];
   const since = addDays(newest, -(RECENT_DAYS - 1));
   let best = 0;

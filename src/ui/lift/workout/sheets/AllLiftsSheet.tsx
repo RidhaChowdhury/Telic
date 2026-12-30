@@ -22,7 +22,12 @@ function progress(e: LiftExercise, paired: boolean, unit: WeightUnit): string {
   const work = workSets(e.sets);
   const done = work.filter((x) => x.done).length;
   const sets = (n: number) => `${n} ${n === 1 ? 'set' : 'sets'}`;
-  const how = done === work.length ? `${sets(done)} done` : done > 0 ? `${done} of ${sets(work.length)}` : [sets(work.length), work[0] ? formatGoal(work[0], unit) : ''].filter(Boolean).join(' · ');
+  const how =
+    done === work.length
+      ? `${sets(done)} done`
+      : done > 0
+        ? `${done} of ${sets(work.length)}`
+        : [sets(work.length), work[0] ? formatGoal(work[0], unit) : ''].filter(Boolean).join(' · ');
   return paired ? `Superset · ${how}` : how;
 }
 
@@ -80,7 +85,12 @@ export function AllLiftsSheet({
               testID="workout-discard"
               accessibilityRole="button"
               accessibilityLabel="Discard workout"
-              style={({ pressed }) => ({ minHeight: size.tap, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+              style={({ pressed }) => ({
+                minHeight: size.tap,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: pressed ? 0.6 : 1,
+              })}
             >
               <Text variant="strong" tone="muted">
                 Discard workout
@@ -122,7 +132,12 @@ export function AllLiftsSheet({
                     })}
                   >
                     <Column flex={1} gap="hair">
-                      <Text variant="strong" textAlign="left" tone={e.skipped ? 'muted' : 'ink'} textDecorationLine={e.skipped ? 'line-through' : 'none'}>
+                      <Text
+                        variant="strong"
+                        textAlign="left"
+                        tone={e.skipped ? 'muted' : 'ink'}
+                        textDecorationLine={e.skipped ? 'line-through' : 'none'}
+                      >
                         {e.name}
                       </Text>
                       <Text variant="meta" textAlign="left">
@@ -130,7 +145,12 @@ export function AllLiftsSheet({
                       </Text>
                     </Column>
                     {i === shown ? (
-                      <Column style={{ backgroundColor: p.ink, borderRadius: radius.pill }} paddingHorizontal="gap" minHeight={size.pill} justifyContent="center">
+                      <Column
+                        style={{ backgroundColor: p.ink, borderRadius: radius.pill }}
+                        paddingHorizontal="gap"
+                        minHeight={size.pill}
+                        justifyContent="center"
+                      >
                         <Text variant="label" tone="onInk">
                           Here
                         </Text>

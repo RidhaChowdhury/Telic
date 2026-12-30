@@ -85,7 +85,15 @@ describe('daily plan', () => {
   it('prescribes mobility on a recover day', () => {
     const { days, results } = setup();
     const forced: RecoveryResult[] = results.map((r, i) => (i === results.length - 1 ? { ...r, band: 'recover', score: 30 } : r));
-    const plan = dailyPlan({ today: DAY, history: days, results: forced, sessions: [], profile: lifter, prefs: DEFAULT_PREFS, sleepNeedMin: 480 });
+    const plan = dailyPlan({
+      today: DAY,
+      history: days,
+      results: forced,
+      sessions: [],
+      profile: lifter,
+      prefs: DEFAULT_PREFS,
+      sleepNeedMin: 480,
+    });
     expect(plan.session.kind).toBe('mobility');
     expect(plan.session.routineId).not.toBeNull();
   });
@@ -93,16 +101,40 @@ describe('daily plan', () => {
   it('alternates lift and run for a hybrid athlete', () => {
     const { days, results } = setup();
     const lift: WorkoutSession = {
-      id: 'a', kind: 'lift', title: 'Lift', day: addDays(DAY, -1), startedAt: at(addDays(DAY, -1), 18).toISOString(),
-      endedAt: at(addDays(DAY, -1), 19).toISOString(), exercises: [], run: null, mobility: null, notes: '',
+      id: 'a',
+      kind: 'lift',
+      title: 'Lift',
+      day: addDays(DAY, -1),
+      startedAt: at(addDays(DAY, -1), 18).toISOString(),
+      endedAt: at(addDays(DAY, -1), 19).toISOString(),
+      exercises: [],
+      run: null,
+      mobility: null,
+      notes: '',
     };
-    const plan = dailyPlan({ today: DAY, history: days, results, sessions: [lift], profile: lifter, prefs: DEFAULT_PREFS, sleepNeedMin: 480 });
+    const plan = dailyPlan({
+      today: DAY,
+      history: days,
+      results,
+      sessions: [lift],
+      profile: lifter,
+      prefs: DEFAULT_PREFS,
+      sleepNeedMin: 480,
+    });
     expect(plan.session.kind).toBe('run');
   });
 
   it('explains itself with reasons and a food target', () => {
     const { days, results } = setup();
-    const plan = dailyPlan({ today: DAY, history: days, results, sessions: [], profile: lifter, prefs: DEFAULT_PREFS, sleepNeedMin: 480 });
+    const plan = dailyPlan({
+      today: DAY,
+      history: days,
+      results,
+      sessions: [],
+      profile: lifter,
+      prefs: DEFAULT_PREFS,
+      sleepNeedMin: 480,
+    });
     expect(plan.reasons.map((r) => r.id)).toEqual(expect.arrayContaining(['hrv', 'sleep']));
     expect(plan.food?.kcal).toBeGreaterThan(0);
   });
@@ -110,10 +142,25 @@ describe('daily plan', () => {
   it('trims after an over day only when the user asked for that, and never through the floor', () => {
     const { days, results } = setup();
     const base = { today: DAY, history: days, results, sessions: [], sleepNeedMin: 480 };
-    const letGo = dailyPlan({ ...base, profile: lifter, prefs: { ...DEFAULT_PREFS, onMissedFood: 'let-go' }, overYesterdayKcal: 600 });
-    const tighten = dailyPlan({ ...base, profile: lifter, prefs: { ...DEFAULT_PREFS, onMissedFood: 'tighten' }, overYesterdayKcal: 600 });
+    const letGo = dailyPlan({
+      ...base,
+      profile: lifter,
+      prefs: { ...DEFAULT_PREFS, onMissedFood: 'let-go' },
+      overYesterdayKcal: 600,
+    });
+    const tighten = dailyPlan({
+      ...base,
+      profile: lifter,
+      prefs: { ...DEFAULT_PREFS, onMissedFood: 'tighten' },
+      overYesterdayKcal: 600,
+    });
     expect(tighten.food!.kcal).toBe(letGo.food!.kcal - 200);
-    const floored = dailyPlan({ ...base, profile: beginner, prefs: { ...DEFAULT_PREFS, onMissedFood: 'tighten' }, overYesterdayKcal: 600 });
+    const floored = dailyPlan({
+      ...base,
+      profile: beginner,
+      prefs: { ...DEFAULT_PREFS, onMissedFood: 'tighten' },
+      overYesterdayKcal: 600,
+    });
     expect(floored.food!.kcal).toBeGreaterThanOrEqual(CALORIE_FLOOR.female);
   });
 
@@ -127,10 +174,22 @@ describe('daily plan', () => {
 
 describe('second card', () => {
   const plan: DailyPlan = {
-    day: DAY, band: 'maintain', reasons: [], food: null, note: null,
+    day: DAY,
+    band: 'maintain',
+    reasons: [],
+    food: null,
+    note: null,
     session: { kind: 'lift', title: 'Moderate lift', detail: '', minutes: 45, routineId: null },
   };
-  const base = { focus: null, atGym: false, openSession: null, trainedToday: false, plan, recovery: null, workoutMin: 17 * 60 + 45 } as const;
+  const base = {
+    focus: null,
+    atGym: false,
+    openSession: null,
+    trainedToday: false,
+    plan,
+    recovery: null,
+    workoutMin: 17 * 60 + 45,
+  } as const;
 
   it('shows recovery in the morning until it has been seen', () => {
     expect(secondCard({ ...base, now: at(DAY, 7, 30) })).toBe('recovery');
@@ -157,8 +216,16 @@ describe('second card', () => {
   it('infers the usual workout time from recent sessions', () => {
     const { days } = setup();
     const sessions = [1, 2, 3].map((i) => ({
-      id: String(i), kind: 'lift', title: '', day: addDays(DAY, -i), startedAt: at(addDays(DAY, -i), 17, 30 + i).toISOString(),
-      endedAt: null, exercises: [], run: null, mobility: null, notes: '',
+      id: String(i),
+      kind: 'lift',
+      title: '',
+      day: addDays(DAY, -i),
+      startedAt: at(addDays(DAY, -i), 17, 30 + i).toISOString(),
+      endedAt: null,
+      exercises: [],
+      run: null,
+      mobility: null,
+      notes: '',
     })) as WorkoutSession[];
     expect(usualWorkoutMin(null, days, sessions)).toBe(17 * 60 + 32);
     expect(usualWorkoutMin('06:15', days, sessions)).toBe(6 * 60 + 15);
@@ -166,7 +233,14 @@ describe('second card', () => {
 });
 
 describe('notifications', () => {
-  const args = { wakeMin: 7 * 60 + 30, workoutMin: 17 * 60 + 45, restDay: false, gymGeofence: false, bedtimeMin: 22 * 60 + 30, sessionTitle: 'Heavy lift' };
+  const args = {
+    wakeMin: 7 * 60 + 30,
+    workoutMin: 17 * 60 + 45,
+    restDay: false,
+    gymGeofence: false,
+    bedtimeMin: 22 * 60 + 30,
+    sessionTitle: 'Heavy lift',
+  };
 
   it('never schedules more than three, whatever the setting', () => {
     expect(planNotifications({ ...args, perDay: 10 }).length).toBeLessThanOrEqual(MAX_PER_DAY);
@@ -207,8 +281,21 @@ describe('coach questions', () => {
       const forced = results.map((r, i) => (i === results.length - 1 ? { ...r, band } : r));
       const d = coach(days, forced, DEFAULT_SETTINGS);
       strings.push(d.call, d.training, ...d.lines.map((l) => l.text));
-      for (const profile of [lifter, beginner, { ...lifter, focus: 'running' as const }, { ...lifter, focus: 'general' as const }]) {
-        const p = dailyPlan({ today: DAY, history: days, results: forced, sessions: [], profile, prefs: DEFAULT_PREFS, sleepNeedMin: 480 });
+      for (const profile of [
+        lifter,
+        beginner,
+        { ...lifter, focus: 'running' as const },
+        { ...lifter, focus: 'general' as const },
+      ]) {
+        const p = dailyPlan({
+          today: DAY,
+          history: days,
+          results: forced,
+          sessions: [],
+          profile,
+          prefs: DEFAULT_PREFS,
+          sleepNeedMin: 480,
+        });
         strings.push(p.session.title, p.session.detail, p.food?.reason ?? '', ...p.reasons.map((r) => r.label));
       }
     }
@@ -218,13 +305,35 @@ describe('coach questions', () => {
 
 describe('loggers', () => {
   it('counts volume from ticked sets only', () => {
-    expect(volumeKg([{ name: 'x', sets: [{ weightKg: 100, reps: 5, done: true }, { weightKg: 100, reps: 5, done: false }] }])).toBe(500);
+    expect(
+      volumeKg([
+        {
+          name: 'x',
+          sets: [
+            { weightKg: 100, reps: 5, done: true },
+            { weightKg: 100, reps: 5, done: false },
+          ],
+        },
+      ]),
+    ).toBe(500);
   });
 
   it('sums food and picks the meal from the clock', () => {
     const e = (kcal: number, q: number): FoodEntry => ({
-      id: String(kcal), day: DAY, at: '', meal: 'lunch', quantity: q, source: 'quick',
-      item: { key: 'k', name: 'n', brand: null, servingLabel: '1', barcode: null, perServing: { kcal, proteinG: 10, carbsG: null, fatG: null } },
+      id: String(kcal),
+      day: DAY,
+      at: '',
+      meal: 'lunch',
+      quantity: q,
+      source: 'quick',
+      item: {
+        key: 'k',
+        name: 'n',
+        brand: null,
+        servingLabel: '1',
+        barcode: null,
+        perServing: { kcal, proteinG: 10, carbsG: null, fatG: null },
+      },
     });
     expect(sumFood([e(200, 1.5), e(100, 1)])).toMatchObject({ kcal: 400, proteinG: 25, entries: 2 });
     expect(mealFor(at(DAY, 8))).toBe('breakfast');

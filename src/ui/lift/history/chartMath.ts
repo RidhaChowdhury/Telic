@@ -74,7 +74,8 @@ export function layoutLine(series: readonly Point[], box: Box): Layout {
       d.setMonth(d.getMonth() + 1);
     }
     const step = Math.ceil(months.length / 4);
-    for (let i = 0; i < months.length; i += step) xTicks.push({ x: x(months[i]!), label: MONTHS[new Date(months[i]!).getMonth()]! });
+    for (let i = 0; i < months.length; i += step)
+      xTicks.push({ x: x(months[i]!), label: MONTHS[new Date(months[i]!).getMonth()]! });
   } else {
     xTicks.push({ x: x(t0), label: shortDate(t0) });
     if (t1 !== t0) xTicks.push({ x: x(t1), label: shortDate(t1) });

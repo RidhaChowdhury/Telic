@@ -38,7 +38,9 @@ const layout = (props: WorkoutActivity, environment: LiveActivityEnvironment): L
     <Text
       timerInterval={{ lower: new Date(props.restStartedAt as number), upper: new Date(props.restEndsAt as number) }}
       countsDown
-      modifiers={[font({ size, weight: 'semibold' }), monospacedDigit()].concat(width ? [frame({ width, alignment: 'trailing' })] : [])}
+      modifiers={[font({ size, weight: 'semibold' }), monospacedDigit()].concat(
+        width ? [frame({ width, alignment: 'trailing' })] : [],
+      )}
     />
   );
 
@@ -59,7 +61,9 @@ const layout = (props: WorkoutActivity, environment: LiveActivityEnvironment): L
         <Text modifiers={[font({ textStyle: 'body', weight: 'semibold' })]}>{props.exercise}</Text>
       </VStack>
       <Spacer />
-      {props.target ? <Text modifiers={[font({ textStyle: 'title3', weight: 'semibold' }), monospacedDigit()]}>{props.target}</Text> : null}
+      {props.target ? (
+        <Text modifiers={[font({ textStyle: 'title3', weight: 'semibold' }), monospacedDigit()]}>{props.target}</Text>
+      ) : null}
     </HStack>
   );
 

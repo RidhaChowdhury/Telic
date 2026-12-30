@@ -41,7 +41,9 @@ export function readCsv(text: string): string[][] {
 const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const unescape = (s: string) =>
   s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (whole, e: string) =>
-    e[0] === '#' ? String.fromCodePoint(e[1]?.toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : (ENTITIES[e] ?? whole),
+    e[0] === '#'
+      ? String.fromCodePoint(e[1]?.toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10))
+      : (ENTITIES[e] ?? whole),
   );
 /** All the text inside an XML fragment: rich text is split over several <t> tags. */
 const textIn = (xml: string) => unescape([...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => m[1]).join(''));
@@ -50,7 +52,9 @@ const columnIndex = (ref: string) => [...ref.replace(/\d+$/, '')].reduce((n, c) 
 
 /** The sheet with a "Reps" column, else the first. Reads values only: no formulas or formatting. */
 function readXlsx(bytes: Uint8Array): string[][] {
-  const files = unzipSync(bytes, { filter: (f) => f.name === 'xl/sharedStrings.xml' || f.name.startsWith('xl/worksheets/sheet') });
+  const files = unzipSync(bytes, {
+    filter: (f) => f.name === 'xl/sharedStrings.xml' || f.name.startsWith('xl/worksheets/sheet'),
+  });
   const shared = files['xl/sharedStrings.xml']
     ? [...strFromU8(files['xl/sharedStrings.xml']).matchAll(/<si(?:\s[^>]*)?>([\s\S]*?)<\/si>/g)].map((m) => textIn(m[1]!))
     : [];

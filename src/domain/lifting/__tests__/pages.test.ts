@@ -36,11 +36,41 @@ import {
   type Exercise,
 } from '..';
 import { activityFor } from '../activity';
-import { addSet, canJoinNext, changeDrop, changeRest, changeWeight, joinNext, linkWithNext, moveLift, moveUnit, setEffort, setLastSet, setNote, swapLift, units, unlink } from '../edit';
+import {
+  addSet,
+  canJoinNext,
+  changeDrop,
+  changeRest,
+  changeWeight,
+  joinNext,
+  linkWithNext,
+  moveLift,
+  moveUnit,
+  setEffort,
+  setLastSet,
+  setNote,
+  swapLift,
+  units,
+  unlink,
+} from '../edit';
 
 const lb = (n: number) => toKg(n, 'lb');
-const lift = (id: string): Exercise => ({ id, name: id, liftType: 'compound', equipment: 'barbell', lowerBody: false, primaryMuscles: [], secondaryMuscles: [] });
-const work = (w: number | null = 100, reps: number | null = 8): LiftSet => ({ weightKg: w === null ? null : lb(w), reps, done: false, kind: 'work', rir: null });
+const lift = (id: string): Exercise => ({
+  id,
+  name: id,
+  liftType: 'compound',
+  equipment: 'barbell',
+  lowerBody: false,
+  primaryMuscles: [],
+  secondaryMuscles: [],
+});
+const work = (w: number | null = 100, reps: number | null = 8): LiftSet => ({
+  weightKg: w === null ? null : lb(w),
+  reps,
+  done: false,
+  kind: 'work',
+  rir: null,
+});
 const exercise = (id: string, sets: LiftSet[] = [work(), work()], superset: string | null = null): LiftExercise => ({
   name: id,
   exerciseId: id,
@@ -63,7 +93,14 @@ const session = (exercises: LiftExercise[], over: Partial<WorkoutSession> = {}):
 });
 const NOW = Date.parse('2026-12-21T10:10:00.000Z');
 const four = () => session(['a', 'b', 'c', 'd'].map((id) => exercise(id)));
-const trio = () => session([exercise('a'), exercise('x', undefined, 'g'), exercise('y', undefined, 'g'), exercise('z', undefined, 'g'), exercise('b')]);
+const trio = () =>
+  session([
+    exercise('a'),
+    exercise('x', undefined, 'g'),
+    exercise('y', undefined, 'g'),
+    exercise('z', undefined, 'g'),
+    exercise('b'),
+  ]);
 const pair = () => session([exercise('a'), exercise('x', undefined, 'g'), exercise('y', undefined, 'g'), exercise('b')]);
 const names = (s: WorkoutSession) => s.exercises.map((e) => e.name).join('');
 const groups = (s: WorkoutSession) => s.exercises.map((e) => e.plan!.superset);
@@ -81,7 +118,11 @@ describe('which lift shows', () => {
     const resting = step(step(four()), true);
     expect(resting.rest).not.toBeNull();
     expect(shownLift(resting)).toBe(0);
-    expect(panelFor(resting, 0)).toMatchObject({ kind: 'rest', logged: [{ exercise: 0, set: 1 }], next: { exercise: 1, set: 0 } });
+    expect(panelFor(resting, 0)).toMatchObject({
+      kind: 'rest',
+      logged: [{ exercise: 0, set: 1 }],
+      next: { exercise: 1, set: 0 },
+    });
     expect(shownLift(stopRest(resting))).toBe(1);
     // Taking off more than is left ends it the same way.
     expect(shownLift(shiftRest(resting, -600, NOW))).toBe(1);
@@ -158,7 +199,11 @@ describe('supersets', () => {
     expect(shownLift(s)).toBe(1);
     expect(panelFor(s, 1)).toMatchObject({
       kind: 'rest',
-      logged: [{ exercise: 1, set: 0 }, { exercise: 2, set: 0 }, { exercise: 3, set: 0 }],
+      logged: [
+        { exercise: 1, set: 0 },
+        { exercise: 2, set: 0 },
+        { exercise: 3, set: 0 },
+      ],
       next: { exercise: 1, set: 1 },
     });
   });
@@ -349,7 +394,10 @@ describe('remove and undo', () => {
   it('a rest after a superset round goes on with the partner', () => {
     const s = step(step(startLift(pair(), 1)), true);
     expect(s.rest).toMatchObject({ afterExercise: 2 });
-    for (const [at, partner] of [[1, 'y'], [2, 'x']] as const) {
+    for (const [at, partner] of [
+      [1, 'y'],
+      [2, 'x'],
+    ] as const) {
       const { session: out, removed } = removeLift(s, at);
       expect(out.rest).toMatchObject({ endsAt: s.rest!.endsAt });
       expect(out.exercises[out.rest!.afterExercise]!.name).toBe(partner);
@@ -417,7 +465,11 @@ describe('remove and undo', () => {
     const { session: out, removed } = removeLift(pair(), 1);
     const back = restoreLift(linkWithNext(out, 1), removed!, NOW);
     expect(back.exercises.find((e) => e.name === 'x')!.plan!.superset).toBeNull();
-    expect(units(back.exercises).map((u) => u.length).sort()).toEqual([1, 1, 2]);
+    expect(
+      units(back.exercises)
+        .map((u) => u.length)
+        .sort(),
+    ).toEqual([1, 1, 2]);
   });
 
   it('never makes three of a pair whose other half was linked again since', () => {
@@ -462,7 +514,9 @@ describe('drop sets and sets to failure', () => {
     const one = finishSet(s(), { exercise: 0, set: 0 }, S, NOW);
     expect(goal(one)).toBe('160 × max');
     expect(activityFor(one, 'lb').target).toBe('160 × max');
-    expect(goal(finishSet(changeDrop(one, { exercise: 0, set: 0 }, { reps: 9 }), { exercise: 0, set: 0 }, S, NOW))).toBe('205 × 7, then 160 × 9');
+    expect(goal(finishSet(changeDrop(one, { exercise: 0, set: 0 }, { reps: 9 }), { exercise: 0, set: 0 }, S, NOW))).toBe(
+      '205 × 7, then 160 × 9',
+    );
     const max = setLastSet(session([exercise('a', [work(205, 7)])]), 0, 'failure', S, 'lb');
     expect(goal(max)).toBe('205 × max');
     // What you got is what is logged.
@@ -495,7 +549,12 @@ describe('drop sets and sets to failure', () => {
   });
 
   it('comes from the plan when the routine has it', () => {
-    const [built] = buildExercises({ plans: [{ ...planFor(lift('a'), 'a', 3), lastSet: 'failure' }], sessions: [], unit: 'lb', settings: S });
+    const [built] = buildExercises({
+      plans: [{ ...planFor(lift('a'), 'a', 3), lastSet: 'failure' }],
+      sessions: [],
+      unit: 'lb',
+      settings: S,
+    });
     expect(built!.exercise.sets.map((x) => x.style ?? null).filter(Boolean)).toEqual(['failure']);
   });
 });
@@ -572,7 +631,13 @@ describe('what was lifted is never lost', () => {
   });
 
   it('a new weight on an earlier set does not change the part already lifted', () => {
-    const s = changeWeight(reopenSet(finishSet(drop(), at, S, NOW), { exercise: 0, set: 0 }), { exercise: 0, set: 0 }, lb(90), S, 'lb');
+    const s = changeWeight(
+      reopenSet(finishSet(drop(), at, S, NOW), { exercise: 0, set: 0 }),
+      { exercise: 0, set: 0 },
+      lb(90),
+      S,
+      'lb',
+    );
     expect(own(s).map((x) => x.weightKg)).toEqual([lb(90), lb(100)]);
   });
 
@@ -589,7 +654,9 @@ describe('what was lifted is never lost', () => {
     expect(own(skipLift(open, 0))[0]).toEqual({ ...work(105), done: true });
     // Done again leaves nothing behind; without reps there is nothing to save.
     expect(own(finishSet(open, first, S, NOW))[0]).toEqual({ ...work(105), done: true });
-    expect(own(ended({ ...open, exercises: [exercise('a', [{ ...own(open)[0]!, reps: null }])] }))[0]).toMatchObject({ done: false });
+    expect(own(ended({ ...open, exercises: [exercise('a', [{ ...own(open)[0]!, reps: null }])] }))[0]).toMatchObject({
+      done: false,
+    });
   });
 
   it('a finished drop set opened again keeps both parts', () => {
@@ -605,7 +672,11 @@ describe('what was lifted is never lost', () => {
     const s = session([exercise('a', [work(null, null), work(null, 12), work(null, null)])]);
     const open = reopenSet(finishSet(s, at, S, NOW), at);
     for (const lifted of [finishSet(s, at, S, NOW), open]) {
-      expect(own(changeWeight(lifted, { exercise: 0, set: 0 }, lb(50), S, 'lb')).map((x) => x.weightKg)).toEqual([lb(50), null, lb(50)]);
+      expect(own(changeWeight(lifted, { exercise: 0, set: 0 }, lb(50), S, 'lb')).map((x) => x.weightKg)).toEqual([
+        lb(50),
+        null,
+        lb(50),
+      ]);
     }
   });
 
@@ -678,7 +749,9 @@ describe('undoing a Done', () => {
   });
 
   it('takes a personal best back', () => {
-    const old = ended(finishSet(session([exercise('a', [work(100)])], { id: 's0', startedAt: '2026-12-14T10:00:00.000Z' }), first, S, NOW));
+    const old = ended(
+      finishSet(session([exercise('a', [work(100)])], { id: 's0', startedAt: '2026-12-14T10:00:00.000Z' }), first, S, NOW),
+    );
     const best = finishSet(session([exercise('a', [work(120), work(100)])]), first, S, NOW);
     expect(sessionPrs([old, ended(best)], ended(best))).toHaveLength(1);
     const s = ended(finishSet(undoDone(best, first), { exercise: 0, set: 1 }, S, NOW));
@@ -697,12 +770,18 @@ describe('rest, notes and lighter days', () => {
   it('changes the rest for this workout, within limits', () => {
     expect(changeRest(four(), 0, 5).exercises[0]!.plan!.restSec).toBe(15);
     expect(changeRest(four(), 0, 200).exercises[0]!.plan!.restSec).toBe(200);
-    expect(finishSet(changeRest(four(), 0, 45), { exercise: 0, set: 0 }, S, NOW).rest!.endsAt).toBe(new Date(NOW + 45_000).toISOString());
+    expect(finishSet(changeRest(four(), 0, 45), { exercise: 0, set: 0 }, S, NOW).rest!.endsAt).toBe(
+      new Date(NOW + 45_000).toISOString(),
+    );
   });
 
   it('finds the newest note on the lift', () => {
     const past = (id: string, day: string, note?: string) =>
-      session([{ ...exercise('a'), ...(note ? { note } : {}) }], { id, startedAt: `${day}T10:00:00.000Z`, endedAt: `${day}T11:00:00.000Z` });
+      session([{ ...exercise('a'), ...(note ? { note } : {}) }], {
+        id,
+        startedAt: `${day}T10:00:00.000Z`,
+        endedAt: `${day}T11:00:00.000Z`,
+      });
     const log = [past('1', '2026-12-01', 'old'), past('2', '2026-12-08', 'new'), past('3', '2026-12-15')];
     expect(lastNote(log, exercise('a'))).toBe('new');
     expect(lastNote(log, exercise('a'), '2')).toBe('old');
@@ -717,7 +796,10 @@ describe('rest, notes and lighter days', () => {
     const plans = [planFor(lift('a'), 'a', 4), planFor(lift('b'), 'b', 1)];
     const built = buildExercises({ plans, sessions: [], unit: 'lb', settings: S, lighter: true }).map((b) => b.exercise);
     expect(built.map((e) => e.plan!.sets)).toEqual([3, 1]);
-    const topped = exercise('a', Array.from({ length: 3 }, () => ({ ...work(200, 8), done: true })));
+    const topped = exercise(
+      'a',
+      Array.from({ length: 3 }, () => ({ ...work(200, 8), done: true })),
+    );
     const at = { endedAt: '2026-12-21T11:00:00.000Z' };
     const normal = session([topped], { ...at, id: 'n' });
     const light = session([{ ...topped, sets: topped.sets.map((x) => ({ ...x, weightKg: lb(150) })) }], {
@@ -737,13 +819,15 @@ describe('rest, notes and lighter days', () => {
 
 describe('short names', () => {
   it('reads like the design', () => {
-    expect(shortNames(['Barbell Bench Press', 'Weighted Pull-Up', 'Seated Cable Row', 'Dumbbell Lateral Raise', 'Cable Tricep Pushdown'])).toEqual([
-      'Bench',
-      'Pull-up',
-      'Row',
-      'Raise',
-      'Pushdown',
-    ]);
+    expect(
+      shortNames([
+        'Barbell Bench Press',
+        'Weighted Pull-Up',
+        'Seated Cable Row',
+        'Dumbbell Lateral Raise',
+        'Cable Tricep Pushdown',
+      ]),
+    ).toEqual(['Bench', 'Pull-up', 'Row', 'Raise', 'Pushdown']);
     expect(shortNames(['Leg Press', 'Romanian Deadlift'])).toEqual(['Leg press', 'Deadlift']);
   });
 

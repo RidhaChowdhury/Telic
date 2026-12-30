@@ -129,7 +129,8 @@ export function BackupSection() {
         label="Telic server"
         detail={
           backendConfigured()
-            ? syncError ?? (state.lastSyncAt ? `Last backup ${new Date(state.lastSyncAt).toLocaleString('en-US')}` : 'Not backed up yet')
+            ? (syncError ??
+              (state.lastSyncAt ? `Last backup ${new Date(state.lastSyncAt).toLocaleString('en-US')}` : 'Not backed up yet'))
             : 'Everything is saved on this phone. Server backup is not deployed yet.'
         }
         control={<Text variant="strong">{backendConfigured() ? (syncError ? 'Error' : 'On') : 'Off'}</Text>}

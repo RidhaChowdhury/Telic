@@ -23,7 +23,10 @@ const SESSION_KEY = 'HKExternalUUID';
 
 const ACCESS = { toShare: [WORKOUT, ACTIVE_ENERGY], toRead: [WORKOUT] } as const;
 
-const STRENGTH = new Set<number>([WorkoutActivityType.traditionalStrengthTraining, WorkoutActivityType.functionalStrengthTraining]);
+const STRENGTH = new Set<number>([
+  WorkoutActivityType.traditionalStrengthTraining,
+  WorkoutActivityType.functionalStrengthTraining,
+]);
 
 /** Asks the first time only. True when Telic may write workouts. */
 async function mayWrite(): Promise<boolean> {

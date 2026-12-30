@@ -4,7 +4,8 @@ import type { LiftingSettings } from './types';
 import { inUnit, isBarbell, platesPerSide } from './weights';
 
 /** 225, 102.5. No unit: screens show it once, not on every number. */
-export const formatWeight = (kg: number, unit: WeightUnit) => inUnit(kg, unit).toLocaleString('en-US', { maximumFractionDigits: 2 });
+export const formatWeight = (kg: number, unit: WeightUnit) =>
+  inUnit(kg, unit).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 /** "225 × 8". Sets without weight read "8 reps". An empty set reads "". */
 export function formatSet(s: { weightKg: number | null; reps: number | null }, unit: WeightUnit): string {
@@ -34,11 +35,18 @@ export function formatSets(sets: readonly LiftSet[], unit: WeightUnit): string {
     if (last && last.kg === s.weightKg) last.reps.push(s.reps);
     else groups.push({ kg: s.weightKg, reps: [s.reps] });
   }
-  return groups.map((g) => (g.kg ? `${formatWeight(g.kg, unit)} × ${g.reps.join(', ')}` : `${g.reps.join(', ')} reps`)).join(' · ');
+  return groups
+    .map((g) => (g.kg ? `${formatWeight(g.kg, unit)} × ${g.reps.join(', ')}` : `${g.reps.join(', ')} reps`))
+    .join(' · ');
 }
 
 /** "45 + 45 on each side", "just the bar", or null for lifts without a bar. */
-export function formatPlates(e: LiftExercise, weightKg: number | null, settings: LiftingSettings, unit: WeightUnit): string | null {
+export function formatPlates(
+  e: LiftExercise,
+  weightKg: number | null,
+  settings: LiftingSettings,
+  unit: WeightUnit,
+): string | null {
   if (!e.plan || !isBarbell(e.plan) || weightKg === null) return null;
   const m = platesPerSide(inUnit(weightKg, unit), settings, unit);
   if (!m) return null;

@@ -246,7 +246,15 @@ export function Field({
 }) {
   const t = useTheme();
   return (
-    <XStack backgroundColor="lift" borderWidth={1} borderColor="hairline" borderRadius="m" alignItems="center" paddingLeft="m" minHeight={size.tap}>
+    <XStack
+      backgroundColor="lift"
+      borderWidth={1}
+      borderColor="hairline"
+      borderRadius="m"
+      alignItems="center"
+      paddingLeft="m"
+      minHeight={size.tap}
+    >
       {search ? <Icon icon={SearchIcon} color="muted" small /> : null}
       <TextInput
         value={value}
@@ -273,7 +281,9 @@ export function Field({
           fontVariant: type.body.fontVariant,
         }}
       />
-      {search && value ? <IconButton icon={CloseIcon} label="Clear search" color="muted" onPress={() => onChangeText('')} /> : null}
+      {search && value ? (
+        <IconButton icon={CloseIcon} label="Clear search" color="muted" onPress={() => onChangeText('')} />
+      ) : null}
     </XStack>
   );
 }

@@ -105,7 +105,11 @@ const ISOLATION = /curl|extension|raise|fly|flye|pushdown|kickback|shrug|crunch|
 
 /** A custom exercise for a name the library doesn't know. The user can change any of it later. */
 export function customFrom(name: string): Exercise {
-  const liftType: LiftType = ISOLATION.test(name) ? 'isolation' : COMPOUND.test(name) && !/dumbbell|machine/i.test(name) ? 'compound' : 'two-muscle';
+  const liftType: LiftType = ISOLATION.test(name)
+    ? 'isolation'
+    : COMPOUND.test(name) && !/dumbbell|machine/i.test(name)
+      ? 'compound'
+      : 'two-muscle';
   return {
     id: `custom-${hash(normalName(name))}`,
     name: name.trim(),
@@ -126,7 +130,10 @@ interface Draft {
   readonly exercises: { exercise: Exercise; sets: LiftSet[] }[];
 }
 
-export function readWorkoutLog(rows: readonly (readonly string[])[], { match, existing }: ImportOptions): ImportResult | ImportProblem {
+export function readWorkoutLog(
+  rows: readonly (readonly string[])[],
+  { match, existing }: ImportOptions,
+): ImportResult | ImportProblem {
   const head = rows.findIndex((r) => r.some((c) => c.trim() !== ''));
   if (head < 0) return 'empty';
   const { at, pounds } = readHeader(rows[head]!);
@@ -237,4 +244,3 @@ function routinesFrom(drafts: readonly Draft[], existing: readonly Routine[]): R
     }))
     .filter((r) => r.exercises.length > 0 && !ids.has(r.id));
 }
-

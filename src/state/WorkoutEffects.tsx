@@ -24,7 +24,8 @@ const LATE_MS = 2000;
 
 const IOS = Platform.OS === 'ios';
 
-const setNotice = (patch: Partial<ReturnType<typeof getTimerNoticeState>>) => setTimerNoticeState({ ...getTimerNoticeState(), ...patch });
+const setNotice = (patch: Partial<ReturnType<typeof getTimerNoticeState>>) =>
+  setTimerNoticeState({ ...getTimerNoticeState(), ...patch });
 
 async function refreshAlertsNotice() {
   if (IOS) setNotice({ alertsOff: (await alertsAllowed()) === 'off' });

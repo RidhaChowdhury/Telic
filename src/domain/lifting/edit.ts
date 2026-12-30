@@ -62,7 +62,10 @@ export function removeSet(s: WorkoutSession, exercise: number, set: number): Wor
 export function removeLastSet(s: WorkoutSession, exercise: number): WorkoutSession {
   const e = s.exercises[exercise];
   if (!e) return s;
-  const at = e.sets.map((x, j) => (x.kind === 'warmup' ? -1 : j)).filter((j) => j >= 0).at(-1);
+  const at = e.sets
+    .map((x, j) => (x.kind === 'warmup' ? -1 : j))
+    .filter((j) => j >= 0)
+    .at(-1);
   return at === undefined ? s : removeSet(s, exercise, at);
 }
 
@@ -188,8 +191,17 @@ export function changeWeight(
   const edited = editSet(e, at.set, { weightKg }, settings, unit);
   const warmup = e.sets[at.set]!.kind === 'warmup';
   const follow = (x: LiftSet, j: number) =>
-    !warmup && old !== null && j > at.set && !wasLifted(x) && x.kind !== 'warmup' && x.weightKg !== null && Math.abs(x.weightKg - old) < 1e-6;
-  return withExercise(s, at.exercise, () => ({ ...edited, sets: edited.sets.map((x, j) => redrop(follow(x, j) ? { ...x, weightKg } : x, e.sets[j])) }));
+    !warmup &&
+    old !== null &&
+    j > at.set &&
+    !wasLifted(x) &&
+    x.kind !== 'warmup' &&
+    x.weightKg !== null &&
+    Math.abs(x.weightKg - old) < 1e-6;
+  return withExercise(s, at.exercise, () => ({
+    ...edited,
+    sets: edited.sets.map((x, j) => redrop(follow(x, j) ? { ...x, weightKg } : x, e.sets[j])),
+  }));
 
   /** A drop follows its set's weight until the drop itself is under way. */
   function redrop(x: LiftSet, was: LiftSet | undefined): LiftSet {
@@ -199,13 +211,26 @@ export function changeWeight(
 }
 
 /** Weight or reps of the second part of a drop set. */
-export function changeDrop(s: WorkoutSession, at: SetRef, patch: { weightKg?: number | null; reps?: number | null }): WorkoutSession {
+export function changeDrop(
+  s: WorkoutSession,
+  at: SetRef,
+  patch: { weightKg?: number | null; reps?: number | null },
+): WorkoutSession {
   if (!s.exercises[at.exercise]?.sets[at.set]?.drop) return s;
-  return withExercise(s, at.exercise, (e) => ({ ...e, sets: e.sets.map((x, j) => (j === at.set ? { ...x, drop: { ...x.drop!, ...patch } } : x)) }));
+  return withExercise(s, at.exercise, (e) => ({
+    ...e,
+    sets: e.sets.map((x, j) => (j === at.set ? { ...x, drop: { ...x.drop!, ...patch } } : x)),
+  }));
 }
 
 /** Makes the last work set a drop set, a set to failure, or (null) a normal one. Does nothing once it is done. */
-export function setLastSet(s: WorkoutSession, exercise: number, style: SetStyle | null, settings: LiftingSettings, unit: WeightUnit): WorkoutSession {
+export function setLastSet(
+  s: WorkoutSession,
+  exercise: number,
+  style: SetStyle | null,
+  settings: LiftingSettings,
+  unit: WeightUnit,
+): WorkoutSession {
   const e = s.exercises[exercise];
   if (!e || (e.sets.at(-1)?.style ?? null) === style || e.sets.at(-1)?.done) return s;
   return withExercise(s, exercise, () => ({ ...e, sets: withLastSet(e.sets, style ?? undefined, e.plan, settings, unit) }));
@@ -226,7 +251,13 @@ export function setNote(s: WorkoutSession, exercise: number, text: string): Work
 }
 
 /** Changes reps. Empty sets after a work set take the same reps (a lift done for the first time). */
-export function changeReps(s: WorkoutSession, at: SetRef, reps: number | null, settings: LiftingSettings, unit: WeightUnit): WorkoutSession {
+export function changeReps(
+  s: WorkoutSession,
+  at: SetRef,
+  reps: number | null,
+  settings: LiftingSettings,
+  unit: WeightUnit,
+): WorkoutSession {
   const e = s.exercises[at.exercise];
   if (!e?.sets[at.set]) return s;
   return withExercise(s, at.exercise, () => editSet(e, at.set, { reps }, settings, unit));
@@ -242,7 +273,13 @@ export function setEffort(s: WorkoutSession, at: SetRef, rir: number | null): Wo
  * Changes how many warm-ups an exercise has. Warm-ups that are done stay, so
  * work sets move to new positions; the remembered positions move with them.
  */
-export function changeWarmups(s: WorkoutSession, exercise: number, count: number, settings: LiftingSettings, unit: WeightUnit): WorkoutSession {
+export function changeWarmups(
+  s: WorkoutSession,
+  exercise: number,
+  count: number,
+  settings: LiftingSettings,
+  unit: WeightUnit,
+): WorkoutSession {
   const before = s.exercises[exercise];
   if (!before?.plan) return s;
   const after = setWarmupCount(before, count, settings, unit);

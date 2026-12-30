@@ -2,7 +2,20 @@ import { useState } from 'react';
 
 import { insertDay, moveDay, removeDay, startHere } from '@/domain/lifting/programEdit';
 import type { Program, Routine } from '@/domain/lifting';
-import { AddIcon, Button, Card, ChevronDown, ChevronUp, Column, DeleteIcon, Hairline, IconButton, ListRow, Row, Text } from '@/ui/kit';
+import {
+  AddIcon,
+  Button,
+  Card,
+  ChevronDown,
+  ChevronUp,
+  Column,
+  DeleteIcon,
+  Hairline,
+  IconButton,
+  ListRow,
+  Row,
+  Text,
+} from '@/ui/kit';
 
 const lifts = (r: Routine) => `${r.exercises.length} ${r.exercises.length === 1 ? 'lift' : 'lifts'}`;
 
@@ -72,9 +85,26 @@ export function DaysEditor({
               </Column>
               {locked ? null : (
                 <>
-                  <IconButton icon={ChevronUp} label={`Move ${name} up`} disabled={i === 0} testID={`day-up-${i}`} onPress={() => onChange(moveDay(program, i, i - 1))} />
-                  <IconButton icon={ChevronDown} label={`Move ${name} down`} disabled={i === end - 1} testID={`day-down-${i}`} onPress={() => onChange(moveDay(program, i, i + 1))} />
-                  <IconButton icon={DeleteIcon} label={`Remove ${name}`} testID={`day-remove-${i}`} onPress={() => onChange(removeDay(program, i))} />
+                  <IconButton
+                    icon={ChevronUp}
+                    label={`Move ${name} up`}
+                    disabled={i === 0}
+                    testID={`day-up-${i}`}
+                    onPress={() => onChange(moveDay(program, i, i - 1))}
+                  />
+                  <IconButton
+                    icon={ChevronDown}
+                    label={`Move ${name} down`}
+                    disabled={i === end - 1}
+                    testID={`day-down-${i}`}
+                    onPress={() => onChange(moveDay(program, i, i + 1))}
+                  />
+                  <IconButton
+                    icon={DeleteIcon}
+                    label={`Remove ${name}`}
+                    testID={`day-remove-${i}`}
+                    onPress={() => onChange(removeDay(program, i))}
+                  />
                 </>
               )}
             </Row>
@@ -82,12 +112,22 @@ export function DaysEditor({
               <Row gap="s">
                 {program.kind === 'rotation' && !locked && i !== upNextIndex ? (
                   <Column flex={1}>
-                    <Button title="Start here" kind="quiet" testID={`day-start-here-${i}`} onPress={() => onChange(startHere(program, i))} />
+                    <Button
+                      title="Start here"
+                      kind="quiet"
+                      testID={`day-start-here-${i}`}
+                      onPress={() => onChange(startHere(program, i))}
+                    />
                   </Column>
                 ) : null}
                 {canStart ? (
                   <Column flex={1}>
-                    <Button title={`Start ${routine.name}`} kind="quiet" testID={`day-start-${i}`} onPress={() => onStart(routine, i)} />
+                    <Button
+                      title={`Start ${routine.name}`}
+                      kind="quiet"
+                      testID={`day-start-${i}`}
+                      onPress={() => onStart(routine, i)}
+                    />
                   </Column>
                 ) : null}
               </Row>

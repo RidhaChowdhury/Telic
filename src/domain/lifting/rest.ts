@@ -32,7 +32,9 @@ export function shiftRest(s: WorkoutSession, deltaSec: number, nowMs: number): W
 
 const withSet = (s: WorkoutSession, at: SetRef, patch: Partial<LiftSet>): WorkoutSession => ({
   ...s,
-  exercises: s.exercises.map((e, i) => (i === at.exercise ? { ...e, sets: e.sets.map((x, j) => (j === at.set ? { ...x, ...patch } : x)) } : e)),
+  exercises: s.exercises.map((e, i) =>
+    i === at.exercise ? { ...e, sets: e.sets.map((x, j) => (j === at.set ? { ...x, ...patch } : x)) } : e,
+  ),
 });
 
 /**
@@ -42,7 +44,8 @@ const withSet = (s: WorkoutSession, at: SetRef, patch: Partial<LiftSet>): Workou
 export function finishSet(s: WorkoutSession, at: SetRef, settings: LiftingSettings, nowMs: number): WorkoutSession {
   const set = s.exercises[at.exercise]?.sets[at.set];
   if (!set) return s;
-  if (set.style === 'drop' && set.drop && !set.dropping) return { ...withSet(s, at, { dropping: true }), rest: null, lastSet: at, upNext: null };
+  if (set.style === 'drop' && set.drop && !set.dropping)
+    return { ...withSet(s, at, { dropping: true }), rest: null, lastSet: at, upNext: null };
   const { dropping: _dropping, reopened: _reopened, ...finished } = { ...set, done: true };
   const next: WorkoutSession = {
     ...s,
@@ -66,7 +69,13 @@ export function finishSet(s: WorkoutSession, at: SetRef, settings: LiftingSettin
  * a drop set, or the set itself. Null when it has no reps yet. A second quick
  * tap meant for the first part never logs the drop.
  */
-export function tapDone(s: WorkoutSession, at: SetRef, part: 'set' | 'drop', settings: LiftingSettings, nowMs: number): WorkoutSession | null {
+export function tapDone(
+  s: WorkoutSession,
+  at: SetRef,
+  part: 'set' | 'drop',
+  settings: LiftingSettings,
+  nowMs: number,
+): WorkoutSession | null {
   const set = s.exercises[at.exercise]?.sets[at.set];
   if (!set || set.done || part !== (set.dropping && set.drop ? 'drop' : 'set')) return s;
   if ((part === 'drop' ? set.drop! : set).reps === null) return null;
@@ -138,11 +147,19 @@ export function finishSession(
   const from = s.program;
   const program = (from && programs.find((p) => p.id === from.programId)) ?? null;
   // Days move when a routine is deleted while its workout is open, so check the day still is this routine.
-  const dayIndex = !program || !from ? -1 : program.days[from.dayIndex ?? -1] === from.routineId ? from.dayIndex! : program.days.indexOf(from.routineId);
+  const dayIndex =
+    !program || !from
+      ? -1
+      : program.days[from.dayIndex ?? -1] === from.routineId
+        ? from.dayIndex!
+        : program.days.indexOf(from.routineId);
   const exercises = s.exercises.map((e) => ({ ...e, sets: e.sets.map(keepLifted) }));
   const trained = exercises.some((e) => e.sets.some((x) => x.done && x.kind !== 'warmup'));
   return {
     session: { ...s, exercises, rest: null, upNext: null, endedAt: iso(nowMs) },
-    program: program && trained && from && from.dayIndex !== null && dayIndex >= 0 ? afterSession(program, routines, dayIndex, s.day) : null,
+    program:
+      program && trained && from && from.dayIndex !== null && dayIndex >= 0
+        ? afterSession(program, routines, dayIndex, s.day)
+        : null,
   };
 }

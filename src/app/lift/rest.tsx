@@ -55,11 +55,31 @@ export default function RestScreen() {
       </Column>
       <RestProgress clock={clock} />
       <Row gap="s" flexWrap="wrap">
-        <RestButton wide title="−15" label="Take 15 seconds off the rest" testID="rest-full-minus" onPress={() => update((s) => shiftRest(s, -REST_STEP, Date.now()))} />
-        <RestButton wide title="+15" label="Add 15 seconds to the rest" testID="rest-full-plus" onPress={() => update((s) => shiftRest(s, REST_STEP, Date.now()))} />
+        <RestButton
+          wide
+          title="−15"
+          label="Take 15 seconds off the rest"
+          testID="rest-full-minus"
+          onPress={() => update((s) => shiftRest(s, -REST_STEP, Date.now()))}
+        />
+        <RestButton
+          wide
+          title="+15"
+          label="Add 15 seconds to the rest"
+          testID="rest-full-plus"
+          onPress={() => update((s) => shiftRest(s, REST_STEP, Date.now()))}
+        />
       </Row>
       <Button title="Skip rest" onPress={() => update(stopRest)} testID="rest-full-skip" />
-      {logged ? <LoggedLine text={logged.text} action="Undo" label={logged.undo} onPress={() => update((s) => undoDone(s, done))} testID="rest-full-undo" /> : null}
+      {logged ? (
+        <LoggedLine
+          text={logged.text}
+          action="Undo"
+          label={logged.undo}
+          onPress={() => update((s) => undoDone(s, done))}
+          testID="rest-full-undo"
+        />
+      ) : null}
       {next && nextSet ? (
         <Card gap="xs">
           <Label>Next</Label>

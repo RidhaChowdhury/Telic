@@ -17,7 +17,8 @@ import { MetricTabs } from '@/ui/lift/history/MetricTabs';
 import { PrBadge } from '@/ui/lift/history/PrBadge';
 import { size, space } from '@/ui/tokens';
 
-const dateLabel = (day: string) => startOfDay(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const dateLabel = (day: string) =>
+  startOfDay(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
@@ -95,7 +96,8 @@ export default function ExerciseHistory() {
 
   const bestRow = rows.reduce<(typeof rows)[number] | null>((b, r) => (r.best && (!b || r.e1rmKg > b.e1rmKg) ? r : b), null);
   const top = (pick: (r: (typeof rows)[number]) => number) => Math.max(0, ...rows.map(pick));
-  const weight = (kg: number, round?: boolean) => (kg > 0 ? `${round ? Math.round(inUnit(kg, unit)) : formatWeight(kg, unit)} ${unit}` : '–');
+  const weight = (kg: number, round?: boolean) =>
+    kg > 0 ? `${round ? Math.round(inUnit(kg, unit)) : formatWeight(kg, unit)} ${unit}` : '–';
   const picture = Math.min(width - space.m * 2, size.tap * 5);
   const muscles = exercise ? mainMuscles(exercise) : library ? mainMuscles(library) : '';
 
@@ -118,7 +120,13 @@ export default function ExerciseHistory() {
       ) : (
         <>
           <Column gap="gap">
-            <Headline label="Best e1RM" value={weight(top((r) => r.e1rmKg), true)} />
+            <Headline
+              label="Best e1RM"
+              value={weight(
+                top((r) => r.e1rmKg),
+                true,
+              )}
+            />
             <Hairline />
             <Row flexWrap="wrap" gap="m">
               <Figure label="Heaviest" value={weight(top((r) => r.heaviestKg))} />
@@ -136,7 +144,12 @@ export default function ExerciseHistory() {
             <Column borderTopWidth={1} borderTopColor="hairline">
               {rows.map((r, i) => (
                 <View key={r.sessionId} testID={`history-row-${i}`}>
-                  <ListRow label={dateLabel(r.day)} detail={formatSets(r.sets, unit)} trailing={r.prs.length ? <PrBadge /> : undefined} last={i === rows.length - 1} />
+                  <ListRow
+                    label={dateLabel(r.day)}
+                    detail={formatSets(r.sets, unit)}
+                    trailing={r.prs.length ? <PrBadge /> : undefined}
+                    last={i === rows.length - 1}
+                  />
                 </View>
               ))}
             </Column>
@@ -146,7 +159,12 @@ export default function ExerciseHistory() {
 
       {library && library.instructions.length ? <HowTo steps={library.instructions} /> : null}
       {library ? (
-        <Pressable onPress={() => void Linking.openURL(PICTURE_CREDIT.url)} accessibilityRole="link" accessibilityLabel={PICTURE_CREDIT.text} style={{ minHeight: size.tap, justifyContent: 'center' }}>
+        <Pressable
+          onPress={() => void Linking.openURL(PICTURE_CREDIT.url)}
+          accessibilityRole="link"
+          accessibilityLabel={PICTURE_CREDIT.text}
+          style={{ minHeight: size.tap, justifyContent: 'center' }}
+        >
           <Text variant="small" tone="muted">
             {PICTURE_CREDIT.text}
           </Text>

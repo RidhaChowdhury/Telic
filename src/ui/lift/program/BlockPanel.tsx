@@ -6,7 +6,15 @@ import { BLOCK_WEEKS } from '@/domain/lifting/programs';
 import { Button, Card, Column, Hairline, Label, Row, Stepper, Text } from '@/ui/kit';
 
 /** A block of weeks: where it is, how long, what each week plans, and the ways to change it. */
-export function BlockPanel({ program, routines, onChange }: { program: Program; routines: readonly Routine[]; onChange: (p: Program) => void }) {
+export function BlockPanel({
+  program,
+  routines,
+  onChange,
+}: {
+  program: Program;
+  routines: readonly Routine[];
+  onChange: (p: Program) => void;
+}) {
   const [confirming, setConfirming] = useState(false);
   const block = program.block;
   if (!block) return null;
@@ -23,7 +31,12 @@ export function BlockPanel({ program, routines, onChange }: { program: Program; 
         <Text variant="strong">Block finished</Text>
         <Text tone="muted">{`All ${block.weeks} weeks are done.`}</Text>
         <Button title="Start another block" testID="program-new-block" onPress={() => onChange(startAnotherBlock(program))} />
-        <Button title="Switch to weekly rotation" kind="quiet" testID="program-to-rotation" onPress={() => onChange(endBlock(program))} />
+        <Button
+          title="Switch to weekly rotation"
+          kind="quiet"
+          testID="program-to-rotation"
+          onPress={() => onChange(endBlock(program))}
+        />
       </Card>
     );
   }
@@ -69,7 +82,12 @@ export function BlockPanel({ program, routines, onChange }: { program: Program; 
         </Column>
       ) : null}
       {phase === 'build' ? (
-        <Button title="Start deload now" kind="quiet" testID="program-start-deload" onPress={() => onChange({ ...program, block: startDeload(block) })} />
+        <Button
+          title="Start deload now"
+          kind="quiet"
+          testID="program-start-deload"
+          onPress={() => onChange({ ...program, block: startDeload(block) })}
+        />
       ) : null}
       {confirming ? (
         <Column gap="s" testID="program-end-confirm">

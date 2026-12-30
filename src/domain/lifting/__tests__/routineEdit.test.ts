@@ -1,6 +1,21 @@
 import { toKg } from '../../log';
 import { DEFAULT_LIFTING, planFor, type Exercise, type ExercisePlan, type Routine } from '..';
-import { canLink, cleanName, dropIndex, isUntouched, link, move, moveItem, normalize, remove, supersetsValid, unlink, withRepRange, warmupPreview, withSets } from '../routineEdit';
+import {
+  canLink,
+  cleanName,
+  dropIndex,
+  isUntouched,
+  link,
+  move,
+  moveItem,
+  normalize,
+  remove,
+  supersetsValid,
+  unlink,
+  withRepRange,
+  warmupPreview,
+  withSets,
+} from '../routineEdit';
 
 const ex = (id: string): Exercise => ({
   id,

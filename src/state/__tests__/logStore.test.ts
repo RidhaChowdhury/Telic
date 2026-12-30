@@ -22,22 +22,46 @@ const add = (s: LogState, id: string, key: string, at: string) =>
 describe('log store', () => {
   it('syncs routines and programs, and a removed routine leaves its program', () => {
     const program: Program = {
-      id: 'p', name: 'Split', kind: 'block', days: ['a', null, 'b', 'c'], position: 2, lastDay: null, block: { weeks: 6, week: 2, done: [0, 2] },
+      id: 'p',
+      name: 'Split',
+      kind: 'block',
+      days: ['a', null, 'b', 'c'],
+      position: 2,
+      lastDay: null,
+      block: { weeks: 6, week: 2, done: [0, 2] },
     };
     const routines = ['a', 'b', 'c'].map((id, order) => ({ id, name: id, order, exercises: [] }));
-    let s = logReducer(EMPTY_LOG, { type: 'bulk', add: { routines, programs: [program] }, lifting: { seeded: true, activeProgramId: 'p' } });
+    let s = logReducer(EMPTY_LOG, {
+      type: 'bulk',
+      add: { routines, programs: [program] },
+      lifting: { seeded: true, activeProgramId: 'p' },
+    });
     expect(Object.keys(s.outbox).sort()).toEqual(['lifting', 'program:p', 'routine:a', 'routine:b', 'routine:c']);
     s = logReducer({ ...s, outbox: {} }, { type: 'routine/remove', id: 'a' });
     expect(s.programs[0]).toMatchObject({ days: [null, 'b', 'c'], position: 1, block: { done: [1] } });
-    expect(pendingChanges(s).map((c) => [c.id, c.deleted])).toEqual([['routine:a', true], ['program:p', false]]);
+    expect(pendingChanges(s).map((c) => [c.id, c.deleted])).toEqual([
+      ['routine:a', true],
+      ['program:p', false],
+    ]);
     const back = stateFromEntries(pendingChanges({ ...s, outbox: { 'program:p': 1, 'routine:b': 1, lifting: 1 } }));
     expect(back.programs).toEqual(s.programs);
     expect(back.lifting.activeProgramId).toBe('p');
   });
   it('ends the block week when the last routine left to do is deleted', () => {
     const routines = ['a', 'b'].map((id, order) => ({ id, name: id, order, exercises: [] }));
-    const program = { id: 'p', name: 'P', kind: 'block' as const, days: ['a', 'b'], position: 0, lastDay: null, block: { weeks: 6, week: 2, done: [0] } };
-    const s = logReducer(logReducer(EMPTY_LOG, { type: 'bulk', add: { routines, programs: [program] } }), { type: 'routine/remove', id: 'b' });
+    const program = {
+      id: 'p',
+      name: 'P',
+      kind: 'block' as const,
+      days: ['a', 'b'],
+      position: 0,
+      lastDay: null,
+      block: { weeks: 6, week: 2, done: [0] },
+    };
+    const s = logReducer(logReducer(EMPTY_LOG, { type: 'bulk', add: { routines, programs: [program] } }), {
+      type: 'routine/remove',
+      id: 'b',
+    });
     expect(s.programs[0]).toMatchObject({ days: ['a'], block: { week: 3, done: [] } });
   });
   it('queues every change for sync and keeps a change made mid-sync', () => {

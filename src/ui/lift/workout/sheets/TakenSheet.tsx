@@ -54,7 +54,13 @@ export function TakenSheet({
         />
       ))}
       <SheetRow label="Search every lift" icon={SearchIcon} onPress={onSearch} testID="menu-swap" />
-      <SheetRow label="Skip it today" detail="It stays in your plan for next time." icon={ChevronRight} onPress={onSkip} testID="taken-skip" />
+      <SheetRow
+        label="Skip it today"
+        detail="It stays in your plan for next time."
+        icon={ChevronRight}
+        onPress={onSkip}
+        testID="taken-skip"
+      />
     </Sheet>
   );
 }

@@ -25,7 +25,13 @@ export function pastFor(
   opts: { excludeId?: string; includeDeloads?: boolean } = {},
 ): PastExercise[] {
   return sessions
-    .filter((s) => s.kind === 'lift' && s.endedAt !== null && s.id !== opts.excludeId && (opts.includeDeloads || !(s.program?.deload || s.program?.lighter)))
+    .filter(
+      (s) =>
+        s.kind === 'lift' &&
+        s.endedAt !== null &&
+        s.id !== opts.excludeId &&
+        (opts.includeDeloads || !(s.program?.deload || s.program?.lighter)),
+    )
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
     .flatMap((session) =>
       session.exercises
@@ -78,7 +84,13 @@ export function buildExercises({ plans, sessions, unit, settings, block = null, 
         name: plan.name,
         exerciseId: plan.exerciseId,
         plan: { ...plan, sets: work.length, warmups: warmups[i]! },
-        sets: withLastSet([...warmupSets(warmups[i]!, topKg(work), plan, settings, unit), ...work], plan.lastSet, plan, settings, unit),
+        sets: withLastSet(
+          [...warmupSets(warmups[i]!, topKg(work), plan, settings, unit), ...work],
+          plan.lastSet,
+          plan,
+          settings,
+          unit,
+        ),
       },
       reason: deload && t.reason !== 'first-time' ? 'deload' : t.reason,
     };
@@ -102,8 +114,15 @@ export function keepLifted(s: LiftSet): LiftSet {
 /** A drop goes to this share of the set's weight, rounded down to what you can load. */
 const DROP_SHARE = 0.8;
 
-export function dropKg(weightKg: number | null, plan: Pick<ExercisePlan, 'equipment'> | undefined, settings: LiftingSettings, unit: WeightUnit): number | null {
-  return weightKg === null ? null : toKg(floorLoadable(inUnit(weightKg, unit) * DROP_SHARE, plan?.equipment ?? '', settings, unit), unit);
+export function dropKg(
+  weightKg: number | null,
+  plan: Pick<ExercisePlan, 'equipment'> | undefined,
+  settings: LiftingSettings,
+  unit: WeightUnit,
+): number | null {
+  return weightKg === null
+    ? null
+    : toKg(floorLoadable(inUnit(weightKg, unit) * DROP_SHARE, plan?.equipment ?? '', settings, unit), unit);
 }
 
 /** The sets with the last work set made a drop set, a set to failure, or (undefined) a normal one. A finished set never changes. */
@@ -121,7 +140,9 @@ export function withLastSet(
     // The set itself was lifted already. The new second part was not.
     const plain: LiftSet = dropping || reopened ? { ...bare, reopened: 'set' } : bare;
     if (!style) return plain;
-    return style === 'drop' ? { ...plain, style, drop: { weightKg: dropKg(s.weightKg, plan, settings, unit), reps: s.reps } } : { ...plain, style };
+    return style === 'drop'
+      ? { ...plain, style, drop: { weightKg: dropKg(s.weightKg, plan, settings, unit), reps: s.reps } }
+      : { ...plain, style };
   });
 }
 
@@ -140,7 +161,13 @@ export function setWarmupCount(e: LiftExercise, count: number, settings: Lifting
 }
 
 /** Edit a set. Values typed into a work set also fill the empty ones after it (a lift done for the first time). */
-export function editSet(e: LiftExercise, index: number, patch: Partial<LiftSet>, settings: LiftingSettings, unit: WeightUnit): LiftExercise {
+export function editSet(
+  e: LiftExercise,
+  index: number,
+  patch: Partial<LiftSet>,
+  settings: LiftingSettings,
+  unit: WeightUnit,
+): LiftExercise {
   const before = topKg(e.sets);
   let sets = e.sets.map((s, i) => (i === index ? { ...s, ...patch } : s));
   const changed = sets[index]!;

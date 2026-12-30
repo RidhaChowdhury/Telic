@@ -39,19 +39,54 @@ export function LineChart({ series, metric, unit }: { series: readonly Point[]; 
             <Line key={g.y} x1={LEFT} x2={width - space.m} y1={g.y} y2={g.y} stroke={p.hairline} strokeWidth={1} />
           ))}
           {l.grid.map((g) => (
-            <SvgText key={`t${g.y}`} x={LEFT - space.s} y={g.y + font / 3} fontFamily={fontFamily} fontSize={font} fill={p.muted} textAnchor="end">
+            <SvgText
+              key={`t${g.y}`}
+              x={LEFT - space.s}
+              y={g.y + font / 3}
+              fontFamily={fontFamily}
+              fontSize={font}
+              fill={p.muted}
+              textAnchor="end"
+            >
               {axisNumber(g.value)}
             </SvgText>
           ))}
           {l.xTicks.map((t) => (
-            <SvgText key={t.label + t.x} x={t.x} y={HEIGHT - space.xs} fontFamily={fontFamily} fontSize={font} fill={p.muted} textAnchor={t.x > width - space.xl ? 'end' : 'middle'}>
+            <SvgText
+              key={t.label + t.x}
+              x={t.x}
+              y={HEIGHT - space.xs}
+              fontFamily={fontFamily}
+              fontSize={font}
+              fill={p.muted}
+              textAnchor={t.x > width - space.xl ? 'end' : 'middle'}
+            >
               {t.label}
             </SvgText>
           ))}
-          {l.points.length > 1 ? <Polyline points={l.points.map((q) => `${q.x},${q.y}`).join(' ')} fill="none" stroke={p.ink} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" /> : null}
-          {l.points.length <= FEW ? l.points.slice(0, -1).map((q) => <Circle key={q.day + q.x} cx={q.x} cy={q.y} r={3} fill={p.ink} />) : null}
+          {l.points.length > 1 ? (
+            <Polyline
+              points={l.points.map((q) => `${q.x},${q.y}`).join(' ')}
+              fill="none"
+              stroke={p.ink}
+              strokeWidth={2}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          ) : null}
+          {l.points.length <= FEW
+            ? l.points.slice(0, -1).map((q) => <Circle key={q.day + q.x} cx={q.x} cy={q.y} r={3} fill={p.ink} />)
+            : null}
           <Circle cx={last.x} cy={last.y} r={5} fill={p.ink} stroke={p.page} strokeWidth={2} />
-          <SvgText x={last.x} y={last.y - space.s - 2} fontFamily={fontFamily} fontSize={type.small.fontSize} fontWeight="600" fill={p.ink} textAnchor={last.x > width * 0.7 ? 'end' : 'middle'}>
+          <SvgText
+            x={last.x}
+            y={last.y - space.s - 2}
+            fontFamily={fontFamily}
+            fontSize={type.small.fontSize}
+            fontWeight="600"
+            fill={p.ink}
+            textAnchor={last.x > width * 0.7 ? 'end' : 'middle'}
+          >
             {axisNumber(last.v)}
           </SvgText>
         </Svg>

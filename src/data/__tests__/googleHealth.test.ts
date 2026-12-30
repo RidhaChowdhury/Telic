@@ -75,7 +75,9 @@ describe('HRV from Google Health', () => {
   it('drops HRV copied in from phones, and points with no value or date', () => {
     const { hrvSamples } = load().health;
     expect(hrvSamples({ dataPoints: [night(1, 50, 'HEALTH_KIT'), night(2, 50, 'HEALTH_CONNECT'), night(3, 0)] })).toEqual([]);
-    expect(hrvSamples({ dataPoints: [{ dailyHeartRateVariability: { averageHeartRateVariabilityMilliseconds: 40 } }] })).toEqual([]);
+    expect(hrvSamples({ dataPoints: [{ dailyHeartRateVariability: { averageHeartRateVariabilityMilliseconds: 40 } }] })).toEqual(
+      [],
+    );
     expect(hrvSamples({})).toEqual([]);
   });
 

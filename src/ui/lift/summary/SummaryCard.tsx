@@ -18,7 +18,15 @@ function Figure({ label, value }: { label: string; value: string }) {
 /** A hairline row: a label on the left and its value on the right. The label wraps; the value keeps its line. */
 function Line({ label, value, testID, icon }: { label: string; value: string; testID: string; icon?: boolean }) {
   return (
-    <Row gap="s" alignItems="center" minHeight={size.row} paddingVertical="s" borderTopWidth={1} borderTopColor="hairline" testID={testID}>
+    <Row
+      gap="s"
+      alignItems="center"
+      minHeight={size.row}
+      paddingVertical="s"
+      borderTopWidth={1}
+      borderTopColor="hairline"
+      testID={testID}
+    >
       {icon ? <Icon icon={ChallengeIcon} small /> : null}
       <Text variant={icon ? 'strong' : 'body'} flex={1} tone={icon ? 'ink' : 'muted'}>
         {label}
@@ -60,7 +68,14 @@ export function SummaryCard({
 }) {
   const range = session.endedAt ? formatTimeRange(new Date(session.startedAt), new Date(session.endedAt)) : '';
   return (
-    <Column ref={cardRef as never} collapsable={false} backgroundColor="page" padding="m" style={{ marginHorizontal: -space.m }} testID="summary-card">
+    <Column
+      ref={cardRef as never}
+      collapsable={false}
+      backgroundColor="page"
+      padding="m"
+      style={{ marginHorizontal: -space.m }}
+      testID="summary-card"
+    >
       <Column gap="m">
         <Column gap={2}>
           <Text variant="largeTitle" role="heading">
@@ -109,7 +124,9 @@ export function SummaryCard({
                 </Text>
               </Row>
             ) : null}
-            {kcal !== null ? <Line testID="summary-energy" label="Energy, estimated" value={`${kcal.toLocaleString('en-US')} kcal`} /> : null}
+            {kcal !== null ? (
+              <Line testID="summary-energy" label="Energy, estimated" value={`${kcal.toLocaleString('en-US')} kcal`} />
+            ) : null}
           </Column>
         ) : null}
       </Column>

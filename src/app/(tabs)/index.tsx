@@ -149,7 +149,9 @@ function DailyCall({ view, reading }: { view: TodayView; reading: boolean }) {
         <PlanRow lead="Session" text={plan.session.detail} />
         {plan.food && <PlanRow text={`${plan.food.reason}.`} />}
         {plan.note && <PlanRow text={plan.note} />}
-        {directive?.lines.slice(0, 2).map((l) => <PlanRow key={l.id} text={l.text} />)}
+        {directive?.lines.slice(0, 2).map((l) => (
+          <PlanRow key={l.id} text={l.text} />
+        ))}
         <Hairline />
         <Pressable onPress={() => router.push('/coach')} accessibilityRole="button" testID="ask-why" style={pressed}>
           <Column minHeight={size.tap} justifyContent="center">

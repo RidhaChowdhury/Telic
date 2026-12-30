@@ -42,7 +42,12 @@ export default function Scan() {
     setStatus('scanning');
   };
 
-  if (!permission) return <Screen><ActivityIndicator color={p.muted} /></Screen>;
+  if (!permission)
+    return (
+      <Screen>
+        <ActivityIndicator color={p.muted} />
+      </Screen>
+    );
   if (!permission.granted) {
     return (
       <Screen>

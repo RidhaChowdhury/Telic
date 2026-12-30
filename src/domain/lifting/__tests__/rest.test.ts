@@ -17,7 +17,15 @@ import {
 
 const T = Date.parse('2026-12-21T17:00:00.000Z');
 const plan = planFor(
-  { id: 'bench', name: 'Bench press', liftType: 'compound', equipment: 'barbell', lowerBody: false, primaryMuscles: [], secondaryMuscles: [] },
+  {
+    id: 'bench',
+    name: 'Bench press',
+    liftType: 'compound',
+    equipment: 'barbell',
+    lowerBody: false,
+    primaryMuscles: [],
+    secondaryMuscles: [],
+  },
   'bench',
 );
 const bench: LiftExercise = {
@@ -31,8 +39,16 @@ const bench: LiftExercise = {
   ],
 };
 const open: WorkoutSession = {
-  id: 's', kind: 'lift', title: 'Upper', day: '2026-12-21', startedAt: new Date(T).toISOString(), endedAt: null,
-  exercises: [bench, { ...bench, name: 'Row', exerciseId: 'row' }], run: null, mobility: null, notes: '',
+  id: 's',
+  kind: 'lift',
+  title: 'Upper',
+  day: '2026-12-21',
+  startedAt: new Date(T).toISOString(),
+  endedAt: null,
+  exercises: [bench, { ...bench, name: 'Row', exerciseId: 'row' }],
+  run: null,
+  mobility: null,
+  notes: '',
   program: { programId: 'p', routineId: 'upper', dayIndex: 0, week: null, deload: false },
 };
 
@@ -57,7 +73,15 @@ describe('rest timer', () => {
 });
 
 describe('finishing', () => {
-  const program: Program = { id: 'p', name: 'Split', kind: 'rotation', days: ['upper', 'lower'], position: 0, lastDay: null, block: null };
+  const program: Program = {
+    id: 'p',
+    name: 'Split',
+    kind: 'rotation',
+    days: ['upper', 'lower'],
+    position: 0,
+    lastDay: null,
+    block: null,
+  };
   const routines = ['upper', 'lower'].map((id, order) => ({ id, name: id, order, exercises: [] }));
   it('ends the session, clears the rest and moves the program on', () => {
     const out = finishSession(finishSet(open, { exercise: 0, set: 1 }, S, T), [program], routines, T + 3_600_000);

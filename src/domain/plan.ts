@@ -53,9 +53,7 @@ function trainingLog(history: readonly DayMetrics[], sessions: readonly WorkoutS
   const imported: Trained[] = history.flatMap((d) =>
     d.workouts.map((w: Workout) => ({ day: d.day, kind: workoutKindOf(w.activity) })),
   );
-  const native: Trained[] = sessions
-    .filter((s) => s.endedAt !== null)
-    .map((s) => ({ day: s.day, kind: s.kind }));
+  const native: Trained[] = sessions.filter((s) => s.endedAt !== null).map((s) => ({ day: s.day, kind: s.kind }));
   return [...imported, ...native].sort((a, b) => a.day.localeCompare(b.day));
 }
 
@@ -83,17 +81,47 @@ function sessionFor(band: Band | null, profile: Profile, log: readonly Trained[]
     case 'lifting':
     case 'lift':
       return push
-        ? { kind: 'lift', title: 'Heavy lift', detail: 'Main lifts at working weight. Add a little where last session felt easy.', minutes: 60, routineId: null }
-        : { kind: 'lift', title: 'Moderate lift', detail: 'Repeat last session’s weights. Stop each set with two reps left.', minutes: 45, routineId: null };
+        ? {
+            kind: 'lift',
+            title: 'Heavy lift',
+            detail: 'Main lifts at working weight. Add a little where last session felt easy.',
+            minutes: 60,
+            routineId: null,
+          }
+        : {
+            kind: 'lift',
+            title: 'Moderate lift',
+            detail: 'Repeat last session’s weights. Stop each set with two reps left.',
+            minutes: 45,
+            routineId: null,
+          };
     case 'running':
     case 'run':
       return push
-        ? { kind: 'run', title: 'Quality run', detail: 'Intervals or tempo. Warm up 10 minutes first.', minutes: 45, routineId: null }
-        : { kind: 'run', title: 'Easy run, 30 minutes', detail: 'Conversational pace the whole way.', minutes: 30, routineId: null };
+        ? {
+            kind: 'run',
+            title: 'Quality run',
+            detail: 'Intervals or tempo. Warm up 10 minutes first.',
+            minutes: 45,
+            routineId: null,
+          }
+        : {
+            kind: 'run',
+            title: 'Easy run, 30 minutes',
+            detail: 'Conversational pace the whole way.',
+            minutes: 30,
+            routineId: null,
+          };
     case 'general':
     default:
       return push
-        ? { kind: 'walk', title: 'Brisk walk, 45 minutes', detail: 'Or an easy run if you enjoy it.', minutes: 45, routineId: null }
+        ? {
+            kind: 'walk',
+            title: 'Brisk walk, 45 minutes',
+            detail: 'Or an easy run if you enjoy it.',
+            minutes: 45,
+            routineId: null,
+          }
         : { kind: 'walk', title: 'Walk, 30 minutes', detail: 'Any pace. Steps count.', minutes: 30, routineId: 'morning-flow' };
   }
 }
@@ -106,14 +134,26 @@ function reasonsFor(r: RecoveryResult | undefined, today: DayMetrics | undefined
   if (!r) return out;
   const { hrv, restingHr } = r.components;
   if (hrv.state === 'ok' && hrv.deltaPct !== null)
-    out.push({ id: 'hrv', label: `HRV ${signed(hrv.deltaPct)}`, tone: hrv.deltaPct <= -0.1 ? 'watch' : hrv.deltaPct >= 0.05 ? 'good' : 'neutral' });
+    out.push({
+      id: 'hrv',
+      label: `HRV ${signed(hrv.deltaPct)}`,
+      tone: hrv.deltaPct <= -0.1 ? 'watch' : hrv.deltaPct >= 0.05 ? 'good' : 'neutral',
+    });
   if (restingHr.state === 'ok' && restingHr.value !== null && restingHr.baseline !== null) {
     const d = Math.round(restingHr.value - restingHr.baseline);
-    out.push({ id: 'rhr', label: `Resting HR ${d >= 0 ? '+' : '−'}${Math.abs(d)}`, tone: d >= 4 ? 'watch' : d <= -2 ? 'good' : 'neutral' });
+    out.push({
+      id: 'rhr',
+      label: `Resting HR ${d >= 0 ? '+' : '−'}${Math.abs(d)}`,
+      tone: d >= 4 ? 'watch' : d <= -2 ? 'good' : 'neutral',
+    });
   }
   if (today?.sleep) {
     const short = sleepNeedMin - today.sleep.asleepMin;
-    out.push({ id: 'sleep', label: `Sleep ${hm(today.sleep.asleepMin)}`, tone: short >= 45 ? 'watch' : short <= 0 ? 'good' : 'neutral' });
+    out.push({
+      id: 'sleep',
+      label: `Sleep ${hm(today.sleep.asleepMin)}`,
+      tone: short >= 45 ? 'watch' : short <= 0 ? 'good' : 'neutral',
+    });
   }
   if (r.confidence === 'calibrating') out.push({ id: 'cal', label: 'Still learning your baseline', tone: 'neutral' });
   return out;

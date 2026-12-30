@@ -10,7 +10,8 @@ function key(name: string): string {
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
   const last = words.length - 1;
-  if (last >= 0 && words[last]!.length > 2 && words[last]!.endsWith('s') && !words[last]!.endsWith('ss')) words[last] = words[last]!.slice(0, -1);
+  if (last >= 0 && words[last]!.length > 2 && words[last]!.endsWith('s') && !words[last]!.endsWith('ss'))
+    words[last] = words[last]!.slice(0, -1);
   return words.join(' ');
 }
 
@@ -23,7 +24,15 @@ const ALIASES: readonly (readonly [id: string, ...names: string[]])[] = [
   ['squat', 'back squat', 'squat', 'barbell squat', 'squat barbell', 'back squat barbell'],
   ['bench-press', 'bench press', 'flat bench press', 'bench press barbell'],
   ['deadlift', 'deadlift', 'conventional deadlift', 'deadlift barbell'],
-  ['ohp', 'overhead press', 'ohp', 'military press', 'standing overhead press', 'overhead press barbell', 'shoulder press barbell'],
+  [
+    'ohp',
+    'overhead press',
+    'ohp',
+    'military press',
+    'standing overhead press',
+    'overhead press barbell',
+    'shoulder press barbell',
+  ],
   ['seated-barbell-overhead-press', 'seated overhead press', 'seated overhead press barbell'],
   ['barbell-row', 'barbell row', 'bent over row', 'bent over row barbell', 'bent over barbell row'],
   ['pull-up', 'pull up', 'pullup', 'pull up bodyweight', 'pull up strict'],
@@ -31,7 +40,14 @@ const ALIASES: readonly (readonly [id: string, ...names: string[]])[] = [
   ['chin-ups', 'chin up', 'chinup', 'chin up bodyweight'],
   ['romanian-deadlift', 'romanian deadlift', 'rdl', 'romanian deadlift barbell'],
   ['incline-bench-press', 'incline bench press', 'incline bench press barbell'],
-  ['incline-db-press', 'incline dumbbell press', 'incline bench press dumbbell', 'incline press dumbbell', 'incline dumbbell bench press', 'incline db press'],
+  [
+    'incline-db-press',
+    'incline dumbbell press',
+    'incline bench press dumbbell',
+    'incline press dumbbell',
+    'incline dumbbell bench press',
+    'incline db press',
+  ],
   ['db-bench-press', 'dumbbell bench press', 'bench press dumbbell', 'db bench press'],
   ['dumbbell-shoulder-press', 'dumbbell shoulder press', 'shoulder press dumbbell', 'overhead press dumbbell'],
   ['seated-db-press', 'seated dumbbell shoulder press', 'seated shoulder press dumbbell'],
@@ -39,7 +55,14 @@ const ALIASES: readonly (readonly [id: string, ...names: string[]])[] = [
   ['leg-press', 'leg press', 'leg press machine'],
   ['lateral-raise', 'lateral raise', 'lateral raise dumbbell', 'side lateral raise'],
   ['cable-lateral-raise', 'lateral raise cable'],
-  ['tricep-pushdown', 'tricep pushdown', 'triceps pushdown', 'triceps pushdown cable', 'tricep pushdown cable', 'triceps pressdown'],
+  [
+    'tricep-pushdown',
+    'tricep pushdown',
+    'triceps pushdown',
+    'triceps pushdown cable',
+    'tricep pushdown cable',
+    'triceps pressdown',
+  ],
   ['seated-cable-row', 'seated cable row', 'seated row', 'seated row cable', 'cable row'],
   ['hammer-curl', 'hammer curl', 'hammer curl dumbbell'],
   ['bicep-curl', 'bicep curl', 'biceps curl', 'bicep curl dumbbell', 'biceps curl dumbbell', 'dumbbell curl', 'curl dumbbell'],

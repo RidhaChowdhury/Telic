@@ -89,8 +89,7 @@ export function buildToday(args: {
   });
   const open = openSession(log);
   const metrics = days.find((d) => d.day === today) ?? null;
-  const trainedToday =
-    (metrics?.workouts.length ?? 0) > 0 || log.sessions.some((s) => s.day === today && s.endedAt !== null);
+  const trainedToday = (metrics?.workouts.length ?? 0) > 0 || log.sessions.some((s) => s.day === today && s.endedAt !== null);
   const check = checkOn(log, today);
   // Imported workouts have no time of day, so the usual time comes from Health and Telic's own.
   const timed = log.sessions.filter((s) => !s.importKey);

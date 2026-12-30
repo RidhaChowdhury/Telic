@@ -13,7 +13,19 @@ export const rowNumber = (kind: 'work' | 'warmup', n: number) => (kind === 'warm
 
 const STYLE_NOTE = { drop: 'Drop set', failure: 'To failure' } as const;
 
-function Line({ number, load, side, tone, strong }: { number: string; load: string; side: string | null; tone: 'ink' | 'muted'; strong: boolean }) {
+function Line({
+  number,
+  load,
+  side,
+  tone,
+  strong,
+}: {
+  number: string;
+  load: string;
+  side: string | null;
+  tone: 'ink' | 'muted';
+  strong: boolean;
+}) {
   return (
     <>
       <Column minWidth={size.rowKey - space.s}>
@@ -73,8 +85,19 @@ export function SetRow({
   if (!set.done) {
     const spoken = [`Set ${number}`, load || 'no target yet', now ? 'to do now' : null, kind, last ? `last time ${last}` : null];
     return (
-      <Column testID={testID} accessible aria-label={spoken.filter(Boolean).join(', ')} style={{ ...row, borderTopWidth: 1, borderTopColor: p.hairline }}>
-        <Line number={number} load={load || '–'} side={kind ?? (last ? `Last ${last}` : null)} tone={now ? 'ink' : 'muted'} strong={now} />
+      <Column
+        testID={testID}
+        accessible
+        aria-label={spoken.filter(Boolean).join(', ')}
+        style={{ ...row, borderTopWidth: 1, borderTopColor: p.hairline }}
+      >
+        <Line
+          number={number}
+          load={load || '–'}
+          side={kind ?? (last ? `Last ${last}` : null)}
+          tone={now ? 'ink' : 'muted'}
+          strong={now}
+        />
       </Column>
     );
   }
@@ -94,7 +117,14 @@ export function SetRow({
           onPress={onEffort}
           accessibilityRole="button"
           accessibilityLabel={effort ? `Effort, ${effort}. Change it` : 'Add effort'}
-          style={({ pressed }) => ({ minHeight: size.tap, minWidth: size.tap, justifyContent: 'center', alignItems: 'flex-end', paddingLeft: space.xs, opacity: pressed ? 0.6 : 1 })}
+          style={({ pressed }) => ({
+            minHeight: size.tap,
+            minWidth: size.tap,
+            justifyContent: 'center',
+            alignItems: 'flex-end',
+            paddingLeft: space.xs,
+            opacity: pressed ? 0.6 : 1,
+          })}
         >
           <Text variant="meta">{effort ?? 'Effort'}</Text>
         </Pressable>
@@ -105,7 +135,17 @@ export function SetRow({
 }
 
 /** The finished warm-ups as one row. Tap to see them. */
-export function WarmupsFold({ count, open, onPress, children }: { count: number; open: boolean; onPress: () => void; children: ReactNode }) {
+export function WarmupsFold({
+  count,
+  open,
+  onPress,
+  children,
+}: {
+  count: number;
+  open: boolean;
+  onPress: () => void;
+  children: ReactNode;
+}) {
   const p = usePalette();
   const label = `${count} ${count === 1 ? 'warm-up' : 'warm-ups'} done`;
   return (

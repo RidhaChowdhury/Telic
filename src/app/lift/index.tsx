@@ -56,16 +56,23 @@ export default function LiftStart() {
 
   const next = program ? upNext(program, routines, today) : null;
   const finishedBlock = program?.kind === 'block' && !!program.block && blockPhase(program.block) === 'finished';
-  const from = (r: Routine, dayIndex: number, lighter = false) => () => program && startRoutine(r, { program, dayIndex }, { lighter });
+  const from =
+    (r: Routine, dayIndex: number, lighter = false) =>
+    () =>
+      program && startRoutine(r, { program, dayIndex }, { lighter });
 
   let main;
   if (session) main = <InProgressCard session={session} now={now} />;
   else if (open) main = <OtherSessionCard session={open} />;
   else if (routines.length === 0) main = <NoRoutinesCard />;
-  else if (!program || program.kind === 'list') main = <RoutineList routines={routines} onStart={(r) => go(() => startRoutine(r))} />;
+  else if (!program || program.kind === 'list')
+    main = <RoutineList routines={routines} onStart={(r) => go(() => startRoutine(r))} />;
   else if (finishedBlock) {
     main = (
-      <BlockFinishedCard onAnother={() => putProgram(startAnotherBlock(program))} onRotation={() => putProgram(endBlock(program))} />
+      <BlockFinishedCard
+        onAnother={() => putProgram(startAnotherBlock(program))}
+        onRotation={() => putProgram(endBlock(program))}
+      />
     );
   } else if (!next) main = <NoDaysCard programId={program.id} />;
   else {
@@ -83,31 +90,46 @@ export default function LiftStart() {
   return (
     <Screen>
       {main}
-      {program?.kind === 'rotation' && next ? <WeekStrip days={weekStrip(program, routines, finished, today)} today={today} /> : null}
+      {program?.kind === 'rotation' && next ? (
+        <WeekStrip days={weekStrip(program, routines, finished, today)} today={today} />
+      ) : null}
       <Column>
-          <Hairline />
-          <Column testID="lift-all-routines">
-            <ListRow icon={LiftIcon} label="All routines" detail={`${routines.length} ${routines.length === 1 ? 'routine' : 'routines'}`} chevron onPress={() => router.push('/lift/routines')} />
+        <Hairline />
+        <Column testID="lift-all-routines">
+          <ListRow
+            icon={LiftIcon}
+            label="All routines"
+            detail={`${routines.length} ${routines.length === 1 ? 'routine' : 'routines'}`}
+            chevron
+            onPress={() => router.push('/lift/routines')}
+          />
+        </Column>
+        {program ? (
+          <Column testID="lift-program">
+            <ListRow
+              icon={ProgramIcon}
+              label="Program"
+              detail={`${program.name} · ${KIND_NAME[program.kind]}`}
+              chevron
+              onPress={() => router.push(`/lift/program/${program.id}`)}
+            />
           </Column>
-          {program ? (
-            <Column testID="lift-program">
-              <ListRow
-                icon={ProgramIcon}
-                label="Program"
-                detail={`${program.name} · ${KIND_NAME[program.kind]}`}
-                chevron
-                onPress={() => router.push(`/lift/program/${program.id}`)}
-              />
-            </Column>
-          ) : null}
-          <Column testID="lift-import">
-            <ListRow icon={ImportIcon} label="Import" detail="MacroFactor" chevron last={!!open} onPress={() => router.push('/lift/import')} />
+        ) : null}
+        <Column testID="lift-import">
+          <ListRow
+            icon={ImportIcon}
+            label="Import"
+            detail="MacroFactor"
+            chevron
+            last={!!open}
+            onPress={() => router.push('/lift/import')}
+          />
+        </Column>
+        {open ? null : (
+          <Column testID="lift-empty">
+            <ListRow icon={AddIcon} label="Empty workout" chevron last onPress={() => go(startEmpty)} />
           </Column>
-          {open ? null : (
-            <Column testID="lift-empty">
-              <ListRow icon={AddIcon} label="Empty workout" chevron last onPress={() => go(startEmpty)} />
-            </Column>
-          )}
+        )}
       </Column>
     </Screen>
   );

@@ -63,7 +63,11 @@ export function DragList<T>({
   };
   const update = (from: number, dy: number) => {
     if (!live.current) return;
-    const over = dropIndex(from, dy, items.map((_, j) => slotOf(j)));
+    const over = dropIndex(
+      from,
+      dy,
+      items.map((_, j) => slotOf(j)),
+    );
     if (over !== live.current.over) {
       live.current = { ...live.current, over };
       setDrag(live.current);

@@ -108,7 +108,14 @@ export default function AddSheet() {
   const amount = (ml: number) => (imperial ? `${Math.round(ml / ML_PER_OZ)} oz` : `${(ml / 1000).toFixed(2)} L`);
 
   return (
-    <Column padding="m" paddingTop="l" paddingBottom={insets.bottom + space.m} gap="gap" backgroundColor="card" testID="log-sheet">
+    <Column
+      padding="m"
+      paddingTop="l"
+      paddingBottom={insets.bottom + space.m}
+      gap="gap"
+      backgroundColor="card"
+      testID="log-sheet"
+    >
       <Column>
         <Choice icon={FoodIcon} label="Food" testID="log-food" onPress={() => go('/food')} />
         <Choice
@@ -148,7 +155,12 @@ export default function AddSheet() {
                 accessibilityRole="button"
                 accessibilityLabel="Undo water"
                 testID="water-undo"
-                style={({ pressed }) => ({ minHeight: size.tap, minWidth: size.tap, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+                style={({ pressed }) => ({
+                  minHeight: size.tap,
+                  minWidth: size.tap,
+                  justifyContent: 'center',
+                  opacity: pressed ? 0.6 : 1,
+                })}
               >
                 <Row alignItems="center" gap="xs">
                   <Icon icon={UndoIcon} small />

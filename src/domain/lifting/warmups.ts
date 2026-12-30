@@ -9,10 +9,28 @@ export const DEFAULT_WARMUPS = 3;
 const SCHEME: Readonly<Record<number, readonly (readonly [number | 'bar', number])[]>> = {
   0: [],
   1: [[60, 5]],
-  2: [['bar', 10], [70, 4]],
-  3: [['bar', 10], [60, 5], [85, 3]],
-  4: [['bar', 10], [50, 6], [70, 4], [85, 2]],
-  5: [['bar', 10], [40, 6], [55, 5], [70, 3], [85, 2]],
+  2: [
+    ['bar', 10],
+    [70, 4],
+  ],
+  3: [
+    ['bar', 10],
+    [60, 5],
+    [85, 3],
+  ],
+  4: [
+    ['bar', 10],
+    [50, 6],
+    [70, 4],
+    [85, 2],
+  ],
+  5: [
+    ['bar', 10],
+    [40, 6],
+    [55, 5],
+    [70, 3],
+    [85, 2],
+  ],
 };
 
 /** Lifts without a bar start here instead. */

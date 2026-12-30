@@ -24,12 +24,21 @@ describe('small helpers', () => {
     expect(lastTime(past, 5, 'lb')).toBeNull();
   });
   it('numbers warm-ups and work sets apart', () => {
-    const e: LiftExercise = { name: 'a', sets: [set(1, 1, { kind: 'warmup' }), set(1, 1, { kind: 'warmup' }), set(1, 1), set(1, 1)] };
+    const e: LiftExercise = {
+      name: 'a',
+      sets: [set(1, 1, { kind: 'warmup' }), set(1, 1, { kind: 'warmup' }), set(1, 1), set(1, 1)],
+    };
     expect(numbering(e).map((x) => `${x.kind}${x.n}`)).toEqual(['warmup1', 'warmup2', 'work1', 'work2']);
   });
   it('says which set was logged, and which one Undo takes back', () => {
     const lifts = [
-      { name: 'Barbell Bench Press', sets: [set(95, 8, { kind: 'warmup', done: true }), set(205, 7, { done: true, style: 'drop', drop: { weightKg: lb(160), reps: 9 } })] },
+      {
+        name: 'Barbell Bench Press',
+        sets: [
+          set(95, 8, { kind: 'warmup', done: true }),
+          set(205, 7, { done: true, style: 'drop', drop: { weightKg: lb(160), reps: 9 } }),
+        ],
+      },
       { name: 'Cable Tricep Pushdown', sets: [set(70, 16, { done: true })] },
     ];
     const s = { exercises: lifts } as unknown as WorkoutSession;

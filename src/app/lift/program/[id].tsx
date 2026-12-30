@@ -76,7 +76,12 @@ export default function ProgramEditor() {
     <Screen>
       <Column gap="s">
         <Label>Name</Label>
-        <Field label="Program name" value={program.name} onChangeText={(name) => putProgram({ ...program, name })} testID="program-name" />
+        <Field
+          label="Program name"
+          value={program.name}
+          onChangeText={(name) => putProgram({ ...program, name })}
+          testID="program-name"
+        />
       </Column>
       <Column gap="s">
         <Label>How it runs</Label>

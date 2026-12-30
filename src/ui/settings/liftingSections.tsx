@@ -21,7 +21,8 @@ const REST_ROWS: readonly { type: LiftType; label: string }[] = [
 ];
 
 /** The plates to offer: the usual set for the unit, plus any the person already has. */
-const plateOptions = (have: readonly number[], unit: 'lb' | 'kg') => [...new Set([...DEFAULT_LIFTING.plates[unit], ...have])].sort((a, b) => b - a);
+const plateOptions = (have: readonly number[], unit: 'lb' | 'kg') =>
+  [...new Set([...DEFAULT_LIFTING.plates[unit], ...have])].sort((a, b) => b - a);
 
 /** WK-8. */
 export function LiftingSection() {
@@ -67,7 +68,12 @@ export function LiftingSection() {
           />
         </View>
         <Setting>
-          <ToggleRow label="Ask effort after a set" value={settings.askEffort} onChange={(askEffort) => set({ askEffort })} testID="lifting-effort" />
+          <ToggleRow
+            label="Ask effort after a set"
+            value={settings.askEffort}
+            onChange={(askEffort) => set({ askEffort })}
+            testID="lifting-effort"
+          />
         </Setting>
       </Column>
 
@@ -83,13 +89,24 @@ export function LiftingSection() {
               onChange={(sec) => set({ restSec: { ...settings.restSec, [r.type]: sec } })}
             />
           ))}
-          <RestRow label="Warm-ups" id="warmup" value={settings.warmupRestSec} onChange={(warmupRestSec) => set({ warmupRestSec })} />
+          <RestRow
+            label="Warm-ups"
+            id="warmup"
+            value={settings.warmupRestSec}
+            onChange={(warmupRestSec) => set({ warmupRestSec })}
+          />
         </Column>
       </Section>
 
       <Column>
         <Setting>
-          <ToggleRow label="Sound" detail="Plays a tone when a rest ends." value={settings.sound} onChange={(sound) => set({ sound })} testID="lifting-sound" />
+          <ToggleRow
+            label="Sound"
+            detail="Plays a tone when a rest ends."
+            value={settings.sound}
+            onChange={(sound) => set({ sound })}
+            testID="lifting-sound"
+          />
         </Setting>
         <Setting>
           <ToggleRow

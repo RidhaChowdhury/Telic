@@ -126,7 +126,11 @@ const session = (id: string, startedAt: string, lifts: [string, number, number][
   day: startedAt.slice(0, 10),
   startedAt,
   endedAt: open ? null : startedAt,
-  exercises: lifts.map(([exerciseId, weightKg, reps]) => ({ name: exerciseId, exerciseId, sets: [{ weightKg, reps, done: true, kind: 'work' as const }] })),
+  exercises: lifts.map(([exerciseId, weightKg, reps]) => ({
+    name: exerciseId,
+    exerciseId,
+    sets: [{ weightKg, reps, done: true, kind: 'work' as const }],
+  })),
   run: null,
   mobility: null,
   notes: '',
@@ -136,7 +140,10 @@ describe('recentLifts', () => {
   it('lists finished lifts newest first, once each, with the last best set', () => {
     const r = recentLifts([
       session('a', '2026-12-01T10:00:00Z', [['bench-press', 100, 5]]),
-      session('b', '2026-12-08T10:00:00Z', [['bench-press', 105, 5], ['squat', 140, 5]]),
+      session('b', '2026-12-08T10:00:00Z', [
+        ['bench-press', 105, 5],
+        ['squat', 140, 5],
+      ]),
       session('c', '2026-12-09T10:00:00Z', [['plank', 0, 1]], true),
     ]);
     expect(r.map((x) => x.exerciseId)).toEqual(['bench-press', 'squat']);
@@ -160,7 +167,9 @@ describe('similarLifts', () => {
 
   it('puts one you have done first, and never one already in the workout', () => {
     expect(similarLifts(bench, LIBRARY, { recentIds: ['incline-db-press'] })[0]!.id).toBe('incline-db-press');
-    expect(similarLifts(bench, LIBRARY, { recentIds: ['incline-db-press'], not: ['incline-db-press'] }).map((e) => e.id)).not.toContain('incline-db-press');
+    expect(
+      similarLifts(bench, LIBRARY, { recentIds: ['incline-db-press'], not: ['incline-db-press'] }).map((e) => e.id),
+    ).not.toContain('incline-db-press');
   });
 
   it('has nothing for a lift with no muscles', () => {

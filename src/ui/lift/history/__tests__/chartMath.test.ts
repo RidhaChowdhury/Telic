@@ -73,7 +73,9 @@ describe('layoutLine', () => {
 describe('chartSummary', () => {
   it('states first, last and best', () => {
     const s = seriesFor([row('2026-12-14', 100), row('2026-12-07', 120)], 'e1rm', 'kg');
-    expect(chartSummary(s, 'e1rm', 'kg')).toBe('e1RM over 2 sessions. First 120 kg on Dec 7, last 100 kg on Dec 14, best 120 kg.');
+    expect(chartSummary(s, 'e1rm', 'kg')).toBe(
+      'e1RM over 2 sessions. First 120 kg on Dec 7, last 100 kg on Dec 14, best 120 kg.',
+    );
     expect(chartSummary([], 'volume', 'kg')).toBe('Volume: no data yet.');
     expect(axisNumber(21480)).toBe('21,480');
   });

@@ -117,7 +117,6 @@ export function estimateMinutes(plans: readonly ExercisePlan[], sets: readonly n
   return seconds === 0 ? 0 : Math.max(5, Math.round(seconds / 300) * 5);
 }
 
-
 export interface SessionPreview {
   readonly lifts: number;
   /** Sets in the routine itself, before any block week. */

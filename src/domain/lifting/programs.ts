@@ -16,7 +16,8 @@ const isTraining = (p: Program, routines: readonly Routine[], i: number) => {
   const id = p.days[i];
   return id !== null && id !== undefined && routines.some((r) => r.id === id);
 };
-const trainingDays = (p: Program, routines: readonly Routine[]) => p.days.map((_, i) => i).filter((i) => isTraining(p, routines, i));
+const trainingDays = (p: Program, routines: readonly Routine[]) =>
+  p.days.map((_, i) => i).filter((i) => isTraining(p, routines, i));
 
 export type BlockPhase = 'build' | 'deload' | 'finished';
 export function blockPhase(b: BlockProgress): BlockPhase {

@@ -60,9 +60,7 @@ export default function Trends() {
   const foodVals = food.flatMap((x) => (x.value !== null ? [x.value] : []));
   const allTraining = history.map((x) => ({
     day: x.day,
-    value:
-      x.workoutMin +
-      state.sessions.filter((s) => s.day === x.day && s.endedAt).reduce((a, s) => a + sessionMinutes(s), 0),
+    value: x.workoutMin + state.sessions.filter((s) => s.day === x.day && s.endedAt).reduce((a, s) => a + sessionMinutes(s), 0),
   }));
   const training = allTraining.slice(-WINDOW);
   const trained = training.some((x) => x.value > 0);
@@ -70,10 +68,8 @@ export default function Trends() {
   // The history ends today. Comparisons reach past the chart's window for complete spans.
   const today = d[d.length - 1]!.day;
   const median14 = (points: { day: string; value: number | null }[]) => trendChange(points, { today, mode: 'median' });
-  const recoveryChange = changeLine(
-    median14(results.map((x) => ({ day: x.day, value: x.score }))),
-    'median',
-    (n) => amount(n, n === 1 ? 'point' : 'points'),
+  const recoveryChange = changeLine(median14(results.map((x) => ({ day: x.day, value: x.score }))), 'median', (n) =>
+    amount(n, n === 1 ? 'point' : 'points'),
   );
 
   return (
@@ -130,7 +126,9 @@ export default function Trends() {
             format={(v) => `${Math.round(v)} bpm`}
             references={rhrVals.length ? [{ value: median(rhrVals), label: `Med. ${Math.round(median(rhrVals))}` }] : []}
             accessibilityLabel="Resting heart rate by day"
-            summary={changeLine(median14(history.map((x) => ({ day: x.day, value: x.restingHr }))), 'median', (n) => amount(n, 'bpm'))}
+            summary={changeLine(median14(history.map((x) => ({ day: x.day, value: x.restingHr }))), 'median', (n) =>
+              amount(n, 'bpm'),
+            )}
             empty="Appears once Apple Health records it from your watch."
           />
         </Card>

@@ -85,7 +85,12 @@ export async function playRestSound(): Promise<void> {
   try {
     if (!modeSet) {
       // Mix with the user's music instead of pausing it, and respect the silent switch.
-      await setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers', allowsRecording: false, shouldPlayInBackground: false });
+      await setAudioModeAsync({
+        playsInSilentMode: false,
+        interruptionMode: 'mixWithOthers',
+        allowsRecording: false,
+        shouldPlayInBackground: false,
+      });
       modeSet = true;
     }
     player ??= createAudioPlayer(require('../../assets/sounds/rest-over.wav'));

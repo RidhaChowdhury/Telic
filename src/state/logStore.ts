@@ -71,7 +71,11 @@ export type LogAction =
   | { type: 'exercise/put'; exercise: Exercise }
   | { type: 'lifting'; patch: Partial<LiftingSettings> }
   /** Several records at once: the starter split, or an import. Records with a known id are replaced. */
-  | { type: 'bulk'; add: Partial<Pick<LogState, 'sessions' | 'routines' | 'programs' | 'customExercises'>>; lifting?: Partial<LiftingSettings> }
+  | {
+      type: 'bulk';
+      add: Partial<Pick<LogState, 'sessions' | 'routines' | 'programs' | 'customExercises'>>;
+      lifting?: Partial<LiftingSettings>;
+    }
   | { type: 'entitlement'; value: Entitlement }
   | { type: 'synced'; sent: Readonly<Record<string, number>>; at: string };
 
@@ -187,7 +191,8 @@ export function hydrate(raw: unknown): LogState {
 
 export const foodOn = (s: LogState, day: DayKey) => s.food.filter((f) => f.day === day);
 export const checkOn = (s: LogState, day: DayKey) => s.checks.find((c) => c.day === day) ?? null;
-export const activeProgram = (s: LogState): Program | null => s.programs.find((p) => p.id === s.lifting.activeProgramId) ?? s.programs[0] ?? null;
+export const activeProgram = (s: LogState): Program | null =>
+  s.programs.find((p) => p.id === s.lifting.activeProgramId) ?? s.programs[0] ?? null;
 export const openSession = (s: LogState) => s.sessions.find((x) => x.endedAt === null) ?? null;
 
 /** Distinct foods, most recently logged first. */

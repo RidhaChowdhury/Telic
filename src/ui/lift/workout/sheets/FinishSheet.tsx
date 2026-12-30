@@ -33,14 +33,29 @@ export function FinishSheet({
           {kept === 0 ? (
             <Button title="Leave without saving" kind="secondary" onPress={onDiscard} testID="workout-discard-confirm" />
           ) : (
-            <Button title={`Finish with ${kept} ${kept === 1 ? 'set' : 'sets'}`} kind="secondary" onPress={onFinish} testID="workout-finish-anyway" />
+            <Button
+              title={`Finish with ${kept} ${kept === 1 ? 'set' : 'sets'}`}
+              kind="secondary"
+              onPress={onFinish}
+              testID="workout-finish-anyway"
+            />
           )}
         </>
       }
     >
       {left.map(({ exercise, left: n }, i) => {
         const e = session.exercises[exercise]!;
-        return <SheetRow key={liftKey(e)} first={i === 0} label={e.name} note={`${n} left`} icon={ChevronRight} onPress={() => onPress(liftKey(e))} testID={`finish-lift-${exercise}`} />;
+        return (
+          <SheetRow
+            key={liftKey(e)}
+            first={i === 0}
+            label={e.name}
+            note={`${n} left`}
+            icon={ChevronRight}
+            onPress={() => onPress(liftKey(e))}
+            testID={`finish-lift-${exercise}`}
+          />
+        );
       })}
     </Sheet>
   );

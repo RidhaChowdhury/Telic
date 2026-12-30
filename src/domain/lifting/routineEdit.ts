@@ -54,7 +54,8 @@ export function move(plans: readonly ExercisePlan[], from: number, to: number): 
   next.splice(target, 0, moved);
   const before = next[target - 1];
   const after = next[target + 1];
-  const inside = before && after && before.superset !== null && before.superset === after.superset && before.superset !== moved.superset;
+  const inside =
+    before && after && before.superset !== null && before.superset === after.superset && before.superset !== moved.superset;
   if (inside) {
     next.splice(target, 1);
     target = target + (to > from ? 1 : -1);
@@ -80,7 +81,9 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
 /** Changing one end of the rep range keeps min at or under max by pulling the other end along. */
 export function withRepRange(plan: ExercisePlan, end: 'min' | 'max', value: number): ExercisePlan {
   const v = Math.min(REPS.max, Math.max(REPS.min, Math.round(value)));
-  return end === 'min' ? { ...plan, repMin: v, repMax: Math.max(plan.repMax, v) } : { ...plan, repMax: v, repMin: Math.min(plan.repMin, v) };
+  return end === 'min'
+    ? { ...plan, repMin: v, repMax: Math.max(plan.repMax, v) }
+    : { ...plan, repMax: v, repMin: Math.min(plan.repMin, v) };
 }
 
 export const withSets = (plan: ExercisePlan, sets: number): ExercisePlan => ({
@@ -89,7 +92,8 @@ export const withSets = (plan: ExercisePlan, sets: number): ExercisePlan => ({
 });
 
 /** An empty routine still called "New routine" (or nothing) was never filled in. */
-export const isUntouched = (r: Routine): boolean => r.exercises.length === 0 && (r.name.trim() === '' || r.name === NEW_ROUTINE_NAME);
+export const isUntouched = (r: Routine): boolean =>
+  r.exercises.length === 0 && (r.name.trim() === '' || r.name === NEW_ROUTINE_NAME);
 
 export const cleanName = (name: string): string => name.trim().replace(/\s+/g, ' ') || NEW_ROUTINE_NAME;
 

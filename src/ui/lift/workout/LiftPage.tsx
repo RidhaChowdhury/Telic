@@ -75,7 +75,8 @@ export function LiftPage({
     if (was.id === id) return;
     x.stopAnimation();
     x.setValue(still ? 0 : index >= was.index ? SLIDE : -SLIDE);
-    if (!still) Animated.timing(x, { toValue: 0, duration: SLIDE_MS, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
+    if (!still)
+      Animated.timing(x, { toValue: 0, duration: SLIDE_MS, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
   }, [id, index, still, x]);
 
   const swipe = usePanGesture({
@@ -93,7 +94,8 @@ export function LiftPage({
     },
     onFinalize: () => {
       if (still) x.setValue(0);
-      else Animated.timing(x, { toValue: 0, duration: SLIDE_MS, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
+      else
+        Animated.timing(x, { toValue: 0, duration: SLIDE_MS, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
     },
   });
 
@@ -163,7 +165,16 @@ export function LiftPage({
       <Animated.View
         testID="lift-page"
         // At large text sizes the panel would take it all: keep a few rows, and let the inside of the panel scroll.
-        style={{ flex: 1, minHeight: typing ? 0 : size.tap * 3, opacity: x.interpolate({ inputRange: [-width, -SLIDE, 0, SLIDE, width], outputRange: [0, 0.6, 1, 0.6, 0], extrapolate: 'clamp' }), transform: [{ translateX: x }] }}
+        style={{
+          flex: 1,
+          minHeight: typing ? 0 : size.tap * 3,
+          opacity: x.interpolate({
+            inputRange: [-width, -SLIDE, 0, SLIDE, width],
+            outputRange: [0, 0.6, 1, 0.6, 0],
+            extrapolate: 'clamp',
+          }),
+          transform: [{ translateX: x }],
+        }}
       >
         <ScrollView
           ref={scroller}
@@ -185,7 +196,11 @@ export function LiftPage({
             }}
           >
             {fold ? (
-              <WarmupsFold count={warm.length} open={open.warmups} onPress={() => setOpen((o) => ({ ...o, warmups: !o.warmups }))}>
+              <WarmupsFold
+                count={warm.length}
+                open={open.warmups}
+                onPress={() => setOpen((o) => ({ ...o, warmups: !o.warmups }))}
+              >
                 {rows.filter((r) => r.set.kind === 'warmup').map((r) => row(r.set, r.j))}
               </WarmupsFold>
             ) : null}

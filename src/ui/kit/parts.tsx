@@ -10,7 +10,11 @@ import { Card, Hairline, Text } from './index';
 import { OnBandBlock } from './onBandBlock';
 
 /** The block for the day's call, in the band's pale fill. Name the band inside it (BandPill). */
-export function BandBlock({ band, children, ...rest }: { band: Band; children: ReactNode } & Omit<ComponentProps<typeof Card>, 'children'>) {
+export function BandBlock({
+  band,
+  children,
+  ...rest
+}: { band: Band; children: ReactNode } & Omit<ComponentProps<typeof Card>, 'children'>) {
   return (
     <OnBandBlock.Provider value={true}>
       <Card {...rest} backgroundColor={`${band}Fill`}>
@@ -65,7 +69,13 @@ export function RecoveryScale({ score, usual }: { score: number | null; usual: n
           />
         )}
         {score === null || band === null ? null : (
-          <View {...at(score, size.dot)} borderRadius={size.dot / 2} borderWidth={size.rule} borderColor="ink" backgroundColor={band} />
+          <View
+            {...at(score, size.dot)}
+            borderRadius={size.dot / 2}
+            borderWidth={size.rule}
+            borderColor="ink"
+            backgroundColor={band}
+          />
         )}
       </View>
       <XStack>

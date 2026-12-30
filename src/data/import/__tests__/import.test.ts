@@ -54,7 +54,13 @@ describe('MacroFactor import', () => {
 
   it('makes one routine per workout name, from the last time', () => {
     expect(r.routines.map((x) => [x.name, x.exercises.map((e) => [e.name, e.sets])])).toEqual([
-      ['Upper A', [[libraryExercise('bench-press')!.name, 1], ['Machine Assisted Pull-Up', 1]]],
+      [
+        'Upper A',
+        [
+          [libraryExercise('bench-press')!.name, 1],
+          ['Machine Assisted Pull-Up', 1],
+        ],
+      ],
     ]);
   });
 
@@ -75,7 +81,12 @@ describe('MacroFactor import', () => {
   it('feeds history, records and today’s target like a native workout', () => {
     const rows = exerciseHistory(r.sessions, { exerciseId: 'bench-press', name: 'x' });
     expect(rows.map((x) => x.prs)).toEqual([['e1rm', 'heaviest'], []]);
-    const [b] = buildExercises({ plans: [{ ...r.routines[0]!.exercises[0]!, warmups: 0 }], sessions: r.sessions, unit: 'lb', settings: DEFAULT_LIFTING });
+    const [b] = buildExercises({
+      plans: [{ ...r.routines[0]!.exercises[0]!, warmups: 0 }],
+      sessions: r.sessions,
+      unit: 'lb',
+      settings: DEFAULT_LIFTING,
+    });
     expect(b!.reason).toBe('add-weight');
   });
 
@@ -96,8 +107,12 @@ describe('MacroFactor import', () => {
       })
       .join('');
     const file = zipSync({
-      'xl/sharedStrings.xml': strToU8(`<sst>${strings.map((s) => `<si><t xml:space="preserve">${esc(s)}</t></si>`).join('')}</sst>`),
-      'xl/worksheets/sheet1.xml': strToU8('<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>About</t></is></c></row></sheetData></worksheet>'),
+      'xl/sharedStrings.xml': strToU8(
+        `<sst>${strings.map((s) => `<si><t xml:space="preserve">${esc(s)}</t></si>`).join('')}</sst>`,
+      ),
+      'xl/worksheets/sheet1.xml': strToU8(
+        '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>About</t></is></c></row></sheetData></worksheet>',
+      ),
       'xl/worksheets/sheet2.xml': strToU8(`<worksheet><sheetData>${sheet}</sheetData></worksheet>`),
     });
     expect(readWorkoutLog(readTable(file), { match, existing: none })).toEqual(r);

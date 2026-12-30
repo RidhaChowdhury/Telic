@@ -52,12 +52,20 @@ export default function Recovery() {
           <Column>
             <ListRow
               label="HRV (overnight)"
-              trailing={<Text variant="value">{result.components.hrv.value !== null ? `${Math.round(result.components.hrv.value)} ms` : '--'}</Text>}
+              trailing={
+                <Text variant="value">
+                  {result.components.hrv.value !== null ? `${Math.round(result.components.hrv.value)} ms` : '--'}
+                </Text>
+              }
               detail={vsBaseline(result.components.hrv, 'ms')}
             />
             <ListRow
               label="Resting heart rate"
-              trailing={<Text variant="value">{result.components.restingHr.value !== null ? `${Math.round(result.components.restingHr.value)} bpm` : '--'}</Text>}
+              trailing={
+                <Text variant="value">
+                  {result.components.restingHr.value !== null ? `${Math.round(result.components.restingHr.value)} bpm` : '--'}
+                </Text>
+              }
               detail={
                 [vsBaseline(result.components.restingHr, 'bpm'), today.restingHrCarried ? "yesterday's value" : null]
                   .filter(Boolean)
@@ -137,10 +145,15 @@ export default function Recovery() {
         <Section>
           <Label>Yesterday</Label>
           <Column>
-            <ListRow label="Steps" trailing={<Text variant="value">{yesterday.steps != null ? yesterday.steps.toLocaleString('en-US') : '--'}</Text>} />
+            <ListRow
+              label="Steps"
+              trailing={<Text variant="value">{yesterday.steps != null ? yesterday.steps.toLocaleString('en-US') : '--'}</Text>}
+            />
             <ListRow
               label="Workouts"
-              trailing={<Text variant="value">{yesterday.workoutMin > 0 ? `${Math.round(yesterday.workoutMin)} min` : 'None'}</Text>}
+              trailing={
+                <Text variant="value">{yesterday.workoutMin > 0 ? `${Math.round(yesterday.workoutMin)} min` : 'None'}</Text>
+              }
               detail={yesterday.workouts.map((w) => `${w.activity} ${Math.round(w.durationMin)} min`).join(', ') || undefined}
               last
             />

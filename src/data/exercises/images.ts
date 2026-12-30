@@ -5,4 +5,5 @@ import { EXERCISE_IMAGES } from '@/generated/exerciseImages';
  * start and peak poses to alternate. Swapping in an animated set changes this
  * file and the download script, never a screen.
  */
-export const exerciseImages = (exerciseId: string | undefined): readonly number[] => (exerciseId ? (EXERCISE_IMAGES[exerciseId] ?? []) : []);
+export const exerciseImages = (exerciseId: string | undefined): readonly number[] =>
+  exerciseId ? (EXERCISE_IMAGES[exerciseId] ?? []) : [];

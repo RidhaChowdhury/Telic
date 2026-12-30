@@ -17,7 +17,17 @@ const RECENT_MAX = 8;
 
 type Item = { kind: 'header'; key: string; title: string } | { kind: 'row'; key: string; exercise: Exercise; detail: string };
 
-function HeaderButton({ label, onPress, disabled, testID }: { label: string; onPress: () => void; disabled?: boolean; testID: string }) {
+function HeaderButton({
+  label,
+  onPress,
+  disabled,
+  testID,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  testID: string;
+}) {
   return (
     <Pressable
       testID={testID}
@@ -26,7 +36,14 @@ function HeaderButton({ label, onPress, disabled, testID }: { label: string; onP
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
-      style={{ minHeight: size.tap, minWidth: size.tap, paddingHorizontal: space.s, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}
+      style={{
+        minHeight: size.tap,
+        minWidth: size.tap,
+        paddingHorizontal: space.s,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: disabled ? 0.4 : 1,
+      }}
     >
       <Text variant="strong">{label}</Text>
     </Pressable>
@@ -83,7 +100,10 @@ export default function ExercisePicker() {
 
   const all = useMemo<readonly Exercise[]>(() => [...LIBRARY, ...state.customExercises], [state.customExercises]);
   const recents = useMemo(() => recentLifts(state.sessions), [state.sessions]);
-  const results = useMemo(() => searchExercises(deferred, all, { group: chip, recentIds: recents.map((r) => r.exerciseId) }), [deferred, all, chip, recents]);
+  const results = useMemo(
+    () => searchExercises(deferred, all, { group: chip, recentIds: recents.map((r) => r.exerciseId) }),
+    [deferred, all, chip, recents],
+  );
 
   const items = useMemo<Item[]>(() => {
     const found = new Map(results.map((e) => [e.id, e]));
@@ -96,15 +116,20 @@ export default function ExercisePicker() {
         return { kind: 'row', key: `r-${e.id}`, exercise: e, detail: [mainMuscles(e), last].filter(Boolean).join(' · ') };
       });
     const shown = new Set(recentRows.map((r) => (r.kind === 'row' ? r.exercise.id : '')));
-    const rest: Item[] = results.filter((e) => !shown.has(e.id)).map((e) => ({ kind: 'row', key: e.id, exercise: e, detail: mainMuscles(e) }));
+    const rest: Item[] = results
+      .filter((e) => !shown.has(e.id))
+      .map((e) => ({ kind: 'row', key: e.id, exercise: e, detail: mainMuscles(e) }));
     return [
       ...(recentRows.length ? [{ kind: 'header' as const, key: 'h-recent', title: 'Recent' }, ...recentRows] : []),
-      ...(rest.length ? [{ kind: 'header' as const, key: 'h-rest', title: deferred.trim() ? 'Results' : 'All lifts' }, ...rest] : []),
+      ...(rest.length
+        ? [{ kind: 'header' as const, key: 'h-rest', title: deferred.trim() ? 'Results' : 'All lifts' }, ...rest]
+        : []),
     ];
   }, [results, recents, unit, deferred]);
 
   const order = useMemo(() => new Map(picked.map((id, i) => [id, i + 1])), [picked]);
-  const create = () => router.push({ pathname: '/lift/create', params: { name: query.trim(), for: target, id: routineId, replace } });
+  const create = () =>
+    router.push({ pathname: '/lift/create', params: { name: query.trim(), for: target, id: routineId, replace } });
 
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
@@ -112,11 +137,28 @@ export default function ExercisePicker() {
         options={{
           title: swapping ? 'Swap exercise' : 'Add exercise',
           headerLeft: () => <HeaderButton testID="picker-cancel" label="Cancel" onPress={() => router.back()} />,
-          headerRight: swapping ? undefined : () => <Button compact testID="picker-add" title={picked.length ? `Add ${picked.length}` : 'Add'} disabled={picked.length === 0} onPress={() => commit(picked)} />,
+          headerRight: swapping
+            ? undefined
+            : () => (
+                <Button
+                  compact
+                  testID="picker-add"
+                  title={picked.length ? `Add ${picked.length}` : 'Add'}
+                  disabled={picked.length === 0}
+                  onPress={() => commit(picked)}
+                />
+              ),
         }}
       />
       <View style={{ paddingHorizontal: space.m, paddingTop: space.m, gap: space.s }}>
-        <Field search label="Search lifts" placeholder="Search lifts" value={query} onChangeText={setQuery} testID="picker-search" />
+        <Field
+          search
+          label="Search lifts"
+          placeholder="Search lifts"
+          value={query}
+          onChangeText={setQuery}
+          testID="picker-search"
+        />
         <MuscleChips value={chip} onChange={setChip} />
       </View>
       <FlatList
@@ -136,7 +178,12 @@ export default function ExercisePicker() {
               <Label>{item.title}</Label>
             </View>
           ) : (
-            <PickerRow exercise={item.exercise} detail={item.detail} order={order.get(item.exercise.id) ?? null} onPress={onPress} />
+            <PickerRow
+              exercise={item.exercise}
+              detail={item.detail}
+              order={order.get(item.exercise.id) ?? null}
+              onPress={onPress}
+            />
           )
         }
         ListEmptyComponent={

@@ -102,11 +102,19 @@ export function ExerciseCard(props: ExerciseCardProps) {
           if (e.nativeEvent.actionName === 'moveDown') props.onMoveDown();
           if (e.nativeEvent.actionName === 'delete') props.onRemove();
         }}
-        style={{ minHeight: size.tap + space.s, justifyContent: 'center', paddingLeft: HANDLE_WIDTH, paddingRight: space.m, paddingVertical: space.s }}
+        style={{
+          minHeight: size.tap + space.s,
+          justifyContent: 'center',
+          paddingLeft: HANDLE_WIDTH,
+          paddingRight: space.m,
+          paddingVertical: space.s,
+        }}
       >
         <Row alignItems="center" gap="s">
           <Column flex={1} gap={space.xs}>
-            <Text variant="strong" textAlign="left">{plan.name}</Text>
+            <Text variant="strong" textAlign="left">
+              {plan.name}
+            </Text>
             <Row gap="s" alignItems="center" flexWrap="wrap">
               {plan.superset ? (
                 <Row gap="xs" alignItems="center">
@@ -131,7 +139,14 @@ export function ExerciseCard(props: ExerciseCardProps) {
         <Column gap="m" paddingHorizontal="m" paddingBottom="m" paddingLeft={HANDLE_WIDTH} paddingTop="xs">
           <Hairline />
           <Field label="Sets">
-            <Stepper label="Sets" value={plan.sets} min={SETS.min} max={SETS.max} onChange={(v) => v !== null && set(withSets(plan, v))} testID={`routine-sets-${index}`} />
+            <Stepper
+              label="Sets"
+              value={plan.sets}
+              min={SETS.min}
+              max={SETS.max}
+              onChange={(v) => v !== null && set(withSets(plan, v))}
+              testID={`routine-sets-${index}`}
+            />
           </Field>
 
           <Field label="Rep range" value={`${plan.repMin} to ${plan.repMax}`}>
@@ -159,8 +174,17 @@ export function ExerciseCard(props: ExerciseCardProps) {
             </Row>
           </Field>
 
-          <Field label="Lift type" value={LIFT_TYPE_LABEL[plan.liftType]} hint="Changing it refills the rep range, rest and weight step.">
-            <Segmented options={LIFT_TYPES} value={plan.liftType} onChange={(t) => t !== plan.liftType && set(withLiftType(plan, t))} testID={`routine-lift-type-${index}`} />
+          <Field
+            label="Lift type"
+            value={LIFT_TYPE_LABEL[plan.liftType]}
+            hint="Changing it refills the rep range, rest and weight step."
+          >
+            <Segmented
+              options={LIFT_TYPES}
+              value={plan.liftType}
+              onChange={(t) => t !== plan.liftType && set(withLiftType(plan, t))}
+              testID={`routine-lift-type-${index}`}
+            />
           </Field>
 
           <Field
@@ -207,7 +231,14 @@ export function ExerciseCard(props: ExerciseCardProps) {
             onDefault={plan.warmups === null ? undefined : () => set({ ...plan, warmups: null })}
             testID={`routine-warmups-default-${index}`}
           >
-            <Stepper label="Warm-up sets" value={warmups} min={0} max={5} onChange={(v) => v !== null && set({ ...plan, warmups: v })} testID={`routine-warmups-${index}`} />
+            <Stepper
+              label="Warm-up sets"
+              value={warmups}
+              min={0}
+              max={5}
+              onChange={(v) => v !== null && set({ ...plan, warmups: v })}
+              testID={`routine-warmups-${index}`}
+            />
             <Text variant="small" tone="muted" testID={`routine-warmups-preview-${index}`}>
               {warmupPreview(warmups, props.lastTopKg, plan, settings, unit)}
             </Text>
@@ -218,11 +249,20 @@ export function ExerciseCard(props: ExerciseCardProps) {
             {plan.superset ? (
               <Action icon={UnlinkIcon} label="Unlink" onPress={props.onUnlink} testID={`routine-unlink-${index}`} />
             ) : props.canLinkNext ? (
-              <Action icon={SupersetIcon} label="Superset with next" onPress={props.onLinkNext} testID={`routine-link-${index}`} />
+              <Action
+                icon={SupersetIcon}
+                label="Superset with next"
+                onPress={props.onLinkNext}
+                testID={`routine-link-${index}`}
+              />
             ) : null}
             <Action icon={SwapIcon} label="Swap" onPress={props.onSwap} testID={`routine-swap-${index}`} />
-            {index > 0 ? <Action icon={ChevronUp} label="Move up" onPress={props.onMoveUp} testID={`routine-up-${index}`} /> : null}
-            {index < count - 1 ? <Action icon={ChevronDown} label="Move down" onPress={props.onMoveDown} testID={`routine-down-${index}`} /> : null}
+            {index > 0 ? (
+              <Action icon={ChevronUp} label="Move up" onPress={props.onMoveUp} testID={`routine-up-${index}`} />
+            ) : null}
+            {index < count - 1 ? (
+              <Action icon={ChevronDown} label="Move down" onPress={props.onMoveDown} testID={`routine-down-${index}`} />
+            ) : null}
             <Action icon={DeleteIcon} label="Remove" onPress={props.onRemove} testID={`routine-remove-${index}`} />
           </Row>
         </Column>
@@ -251,7 +291,11 @@ function Field({
     <Column gap="xs">
       <Row alignItems="center" justifyContent="space-between" gap="s">
         <Text variant="label">{label}</Text>
-        {onDefault ? <Action label="Use default" onPress={onDefault} testID={testID} /> : value ? <Text tone="muted">{value}</Text> : null}
+        {onDefault ? (
+          <Action label="Use default" onPress={onDefault} testID={testID} />
+        ) : value ? (
+          <Text tone="muted">{value}</Text>
+        ) : null}
       </Row>
       {children}
       {hint ? (

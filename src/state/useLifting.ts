@@ -79,7 +79,10 @@ export function useLifting(): Lifting {
     if (!ready || settings.seeded || programs.length > 0) return;
     const s = starterProgram(libraryExercise, newId);
     // Lifts typed by name before the library existed get its ids here, so their history and targets carry on.
-    addBulk({ routines: s.routines, programs: [s.program], sessions: linkOldLifts(sessions) }, { seeded: true, activeProgramId: s.program.id });
+    addBulk(
+      { routines: s.routines, programs: [s.program], sessions: linkOldLifts(sessions) },
+      { seeded: true, activeProgramId: s.program.id },
+    );
   }, [ready, settings.seeded, programs.length, sessions, addBulk]);
 
   const start = useCallback(
@@ -147,7 +150,11 @@ export function useLifting(): Lifting {
         sets: i === 0 && old?.plan ? old.plan.sets : p.sets,
       }));
       const added = buildExercises({ plans, sessions, unit, settings }).map((b) => b.exercise);
-      putSession(old && replace !== undefined ? swapLift(session, replace, added) : { ...session, exercises: [...session.exercises, ...added] });
+      putSession(
+        old && replace !== undefined
+          ? swapLift(session, replace, added)
+          : { ...session, exercises: [...session.exercises, ...added] },
+      );
     },
     [session, plansFor, sessions, unit, settings, putSession],
   );
@@ -161,7 +168,9 @@ export function useLifting(): Lifting {
         ...routine,
         exercises: normalize(
           replaceKey
-            ? routine.exercises.flatMap((e) => (e.key === replaceKey ? plans.map((p, i) => (i === 0 ? { ...p, sets: e.sets, superset: e.superset } : p)) : [e]))
+            ? routine.exercises.flatMap((e) =>
+                e.key === replaceKey ? plans.map((p, i) => (i === 0 ? { ...p, sets: e.sets, superset: e.superset } : p)) : [e],
+              )
             : [...routine.exercises, ...plans],
         ),
       });
@@ -197,6 +206,21 @@ export function useLifting(): Lifting {
       addToWorkout,
       addToRoutine,
     }),
-    [unit, settings, program, routines, session, find, seed, startRoutine, start, update, finish, removeSession, addToWorkout, addToRoutine],
+    [
+      unit,
+      settings,
+      program,
+      routines,
+      session,
+      find,
+      seed,
+      startRoutine,
+      start,
+      update,
+      finish,
+      removeSession,
+      addToWorkout,
+      addToRoutine,
+    ],
   );
 }

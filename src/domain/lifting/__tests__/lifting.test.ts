@@ -44,7 +44,8 @@ const show = (sets: readonly { weightKg: number | null; reps: number | null }[])
   sets.map((s) => (s.weightKg === null ? '-' : `${Math.round(fromKg(s.weightKg, 'lb') * 100) / 100}x${s.reps}`)).join(' ');
 
 describe('double progression', () => {
-  const next = (w: number, reps: number[], rir: number | null = null, plan = bench) => show(nextTargets(plan, done(w, reps, rir), 'lb').sets);
+  const next = (w: number, reps: number[], rir: number | null = null, plan = bench) =>
+    show(nextTargets(plan, done(w, reps, rir), 'lb').sets);
   it('adds a rep to each set below the top', () => expect(next(225, [8, 8, 7, 6])).toBe('225x8 225x8 225x8 225x7'));
   it('adds 5 lb when every set tops the range', () => expect(next(225, [8, 8, 8, 8])).toBe('230x6 230x6 230x6 230x6'));
   it('adds 10 lb with 3 or more left on the last set', () => expect(next(225, [8, 8, 8, 8], 3)).toBe('235x6 235x6 235x6 235x6'));
@@ -67,7 +68,13 @@ describe('double progression', () => {
   it('uses 2.5 and 5 kg in kilograms', () => {
     const last: LiftSet[] = [8, 8, 8, 8].map((reps) => ({ weightKg: 100, reps, done: true }));
     expect(nextTargets(bench, last, 'kg').sets[0]!.weightKg).toBe(102.5);
-    expect(nextTargets(bench, last.map((s) => ({ ...s, rir: 3 })), 'kg').sets[0]!.weightKg).toBe(105);
+    expect(
+      nextTargets(
+        bench,
+        last.map((s) => ({ ...s, rir: 3 })),
+        'kg',
+      ).sets[0]!.weightKg,
+    ).toBe(105);
   });
   it('honours a custom step, and only adds reps without weight', () => {
     expect(next(100, [8, 8, 8, 8], null, { ...bench, stepKg: lb(2.5) })).toBe('102.5x6 102.5x6 102.5x6 102.5x6');
@@ -88,7 +95,12 @@ describe('warm-ups and plates', () => {
   it('gives 3 to the first big lift only, unless told otherwise', () => {
     const iso = planFor(ex('raise', { liftType: 'isolation', equipment: 'dumbbell' }), 'raise');
     expect(warmupCounts([iso, bench, bench])).toEqual([0, 3, 0]);
-    expect(warmupCounts([{ ...bench, warmups: 5 }, { ...bench, warmups: 1 }])).toEqual([5, 1]);
+    expect(
+      warmupCounts([
+        { ...bench, warmups: 5 },
+        { ...bench, warmups: 1 },
+      ]),
+    ).toEqual([5, 1]);
   });
   it('starts lifts without a bar at 30%', () =>
     expect(show(warmupSets(3, lb(100), { equipment: 'dumbbell' }, S, 'lb'))).toBe('30x10 60x5 85x3'));
@@ -188,7 +200,8 @@ describe('building and running a session', () => {
   const build = (plan: typeof bench, sessions: WorkoutSession[], block = null as Parameters<typeof buildExercises>[0]['block']) =>
     buildExercises({ plans: [plan], sessions, unit: 'lb', settings: S, block })[0]!.exercise;
 
-  it('fills in warm-ups and targets', () => expect(show(build(bench, past).sets)).toBe('45x10 135x5 190x3 225x8 225x8 225x8 225x7'));
+  it('fills in warm-ups and targets', () =>
+    expect(show(build(bench, past).sets)).toBe('45x10 135x5 190x3 225x8 225x8 225x8 225x7'));
   it('finds history logged by name before the library existed', () => {
     const old = [session('a', '2026-12-14', [{ name: ' Bench ', sets: done(200, [8, 8, 8, 8]) }])];
     expect(show(build(cold, old).sets)).toBe('205x6 205x6 205x6 205x6');

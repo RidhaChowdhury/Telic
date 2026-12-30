@@ -36,7 +36,13 @@ export function stepFor(plan: ExercisePlan, unit: WeightUnit): number {
  * last time, done or not, so a cut-short workout never earns a weight jump.
  * `cutShort` says so when the sets left undone are no longer in the list.
  */
-export function nextTargets(plan: ExercisePlan, last: readonly LiftSet[] | null, unit: WeightUnit, count = plan.sets, cutShort = false): Targets {
+export function nextTargets(
+  plan: ExercisePlan,
+  last: readonly LiftSet[] | null,
+  unit: WeightUnit,
+  count = plan.sets,
+  cutShort = false,
+): Targets {
   const planned = last ? workSets(last) : [];
   const done = planned.filter((s) => s.done && s.reps !== null);
   if (done.length === 0) {

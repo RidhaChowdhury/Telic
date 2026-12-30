@@ -1,6 +1,8 @@
 /** Words that say how a lift is loaded or set up, not which lift it is. */
 const SETUP = new Set(
-  'barbell dumbbell dumbbells kettlebell cable machine smith ez ez-bar bar band banded resistance loop plate loaded plate-loaded weighted bodyweight assisted seated standing lying lever trap the with on a'.split(' '),
+  'barbell dumbbell dumbbells kettlebell cable machine smith ez ez-bar bar band banded resistance loop plate loaded plate-loaded weighted bodyweight assisted seated standing lying lever trap the with on a'.split(
+    ' ',
+  ),
 );
 const FITS = 10;
 
@@ -8,7 +10,8 @@ const FITS = 10;
 const NEEDS_ANOTHER = new Set(['up', 'ups', 'hold']);
 
 /** "TRX" and "L-Sit" keep their capitals. */
-const small = (w: string) => (/^[A-Z]{2,}$/.test(w) ? w : /^[A-Z]-/.test(w) ? w.charAt(0) + w.slice(1).toLowerCase() : w.toLowerCase());
+const small = (w: string) =>
+  /^[A-Z]{2,}$/.test(w) ? w : /^[A-Z]-/.test(w) ? w.charAt(0) + w.slice(1).toLowerCase() : w.toLowerCase();
 
 const sentence = (words: readonly string[]) => {
   const s = words.map(small).join(' ');
@@ -17,7 +20,11 @@ const sentence = (words: readonly string[]) => {
 
 /** "Barbell Bench Press" -> ["Bench", "Bench press", "Barbell bench press"]: shortest first. */
 function options(name: string): string[] {
-  const all = name.replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const all = name
+    .replace(/\(.*?\)/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   if (all.length === 0) return [name];
   const core = all.filter((w) => !SETUP.has(w.toLowerCase()));
   const words = core.length ? core : all;

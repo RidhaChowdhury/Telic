@@ -141,8 +141,18 @@ export default function Food() {
           <Card>
             <TextField value={quick.name} onChangeText={(name) => setQuick({ ...quick, name })} placeholder="What was it?" />
             <Row gap="m" flexWrap="wrap">
-              <NumberField value={quick.kcal} onCommit={(kcal) => setQuick({ ...quick, kcal })} suffix="kcal" accessibilityLabel="Calories" />
-              <NumberField value={quick.protein} onCommit={(protein) => setQuick({ ...quick, protein })} suffix="g protein" accessibilityLabel="Protein" />
+              <NumberField
+                value={quick.kcal}
+                onCommit={(kcal) => setQuick({ ...quick, kcal })}
+                suffix="kcal"
+                accessibilityLabel="Calories"
+              />
+              <NumberField
+                value={quick.protein}
+                onCommit={(protein) => setQuick({ ...quick, protein })}
+                suffix="g protein"
+                accessibilityLabel="Protein"
+              />
             </Row>
             <Button
               title="Add"
@@ -154,7 +164,11 @@ export default function Food() {
             />
           </Card>
         ) : (
-          <Button title="Add calories by hand" kind="secondary" onPress={() => setQuick({ name: '', kcal: null, protein: null })} />
+          <Button
+            title="Add calories by hand"
+            kind="secondary"
+            onPress={() => setQuick({ name: '', kcal: null, protein: null })}
+          />
         )}
       </Column>
 

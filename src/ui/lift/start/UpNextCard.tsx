@@ -76,7 +76,9 @@ export function UpNextCard({
       <Label>{rest ? 'Today' : block ? `Week ${block.week} of ${block.weeks}` : 'Up next'}</Label>
       <Column gap="xs">
         <Text variant="tileValue">{rest ? 'Rest day' : next.routine.name}</Text>
-        <Text tone="muted">{rest ? `Next session: ${next.routine.name}` : block ? blockSessionLine(block, preview) : previewLine(preview)}</Text>
+        <Text tone="muted">
+          {rest ? `Next session: ${next.routine.name}` : block ? blockSessionLine(block, preview) : previewLine(preview)}
+        </Text>
         {rest ? (
           <Text variant="small" tone="muted">
             {previewLine(preview)}
@@ -89,7 +91,10 @@ export function UpNextCard({
             <Hairline />
             <Row paddingVertical="s" alignItems="center" gap="m">
               <Text flex={1}>{e.name}</Text>
-              <Text variant="strong" tone={rest ? 'muted' : 'ink'}>{`${plural(preview.counts[i]!, 'set')} · ${e.repMin} to ${e.repMax}`}</Text>
+              <Text
+                variant="strong"
+                tone={rest ? 'muted' : 'ink'}
+              >{`${plural(preview.counts[i]!, 'set')} · ${e.repMin} to ${e.repMax}`}</Text>
             </Row>
           </Column>
         ))}
@@ -97,7 +102,12 @@ export function UpNextCard({
       <Button title={`Start ${next.routine.name}`} kind={rest ? 'quiet' : 'primary'} testID="lift-start" onPress={onStart} />
       {onStartLighter ? (
         <Column gap="xs">
-          <Button title={`Start lighter ${next.routine.name}`} kind="secondary" testID="lift-start-lighter" onPress={onStartLighter} />
+          <Button
+            title={`Start lighter ${next.routine.name}`}
+            kind="secondary"
+            testID="lift-start-lighter"
+            onPress={onStartLighter}
+          />
           <Text variant="small" tone="muted">
             Today says Recover. Lighter is one set less on each lift. It does not change your next weights.
           </Text>

@@ -1,5 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -85,7 +94,10 @@ export function LiftBar({
   };
   const glide = (moves: [Animated.Value, number][], ms: number) => {
     if (still) moves.forEach(([v, to]) => v.setValue(to));
-    else Animated.parallel(moves.map(([v, to]) => Animated.timing(v, { toValue: to, duration: ms, easing: ease, useNativeDriver: false }))).start();
+    else
+      Animated.parallel(
+        moves.map(([v, to]) => Animated.timing(v, { toValue: to, duration: ms, easing: ease, useNativeDriver: false })),
+      ).start();
   };
 
   const place = () => {
@@ -98,9 +110,22 @@ export function LiftBar({
     const to = over ? h.from : landsAt(h.from, dx, h.widths);
     if (over && !h.over) {
       feel.passed();
-      glide([[x, TRASH_MIDDLE - h.part / 2], [y, -BAR.trashRaise], [scale, BAR.trashScale]], BAR.fadeMs);
+      glide(
+        [
+          [x, TRASH_MIDDLE - h.part / 2],
+          [y, -BAR.trashRaise],
+          [scale, BAR.trashScale],
+        ],
+        BAR.fadeMs,
+      );
     } else if (!over && h.over) {
-      glide([[y, -BAR.raise], [scale, BAR.raisedScale]], BAR.fadeMs);
+      glide(
+        [
+          [y, -BAR.raise],
+          [scale, BAR.raisedScale],
+        ],
+        BAR.fadeMs,
+      );
     }
     if (!over) {
       x.stopAnimation();
@@ -143,7 +168,13 @@ export function LiftBar({
     fade.setValue(1);
     feel.lifted();
     change({ key: units[from]![member]!.key, from, to: from, over: false, widths, part });
-    glide([[y, -BAR.raise], [scale, BAR.raisedScale]], BAR.fadeMs);
+    glide(
+      [
+        [y, -BAR.raise],
+        [scale, BAR.raisedScale],
+      ],
+      BAR.fadeMs,
+    );
     timers.current.frame = requestAnimationFrame(roll);
   };
 
@@ -156,11 +187,25 @@ export function LiftBar({
     live.current = null;
     if (h.over && !canceled) {
       feel.removed();
-      glide([[y, 0], [scale, BAR.dropScale], [fade, 0]], BAR.dropMs);
+      glide(
+        [
+          [y, 0],
+          [scale, BAR.dropScale],
+          [fade, 0],
+        ],
+        BAR.dropMs,
+      );
     } else {
       if (h.over || canceled) setHold({ ...h, over: false, to: h.from });
       const to = canceled ? h.from : h.to;
-      glide([[x, TABS_LEFT + landedLeft(h.widths, h.from, to) - scroll.current], [y, 0], [scale, 1]], BAR.slideMs);
+      glide(
+        [
+          [x, TABS_LEFT + landedLeft(h.widths, h.from, to) - scroll.current],
+          [y, 0],
+          [scale, 1],
+        ],
+        BAR.slideMs,
+      );
     }
     const land = () => {
       if (!canceled && h.over) onRemove(h.key);
@@ -187,7 +232,11 @@ export function LiftBar({
   });
 
   // Say what a sighted person sees: where the lift would land.
-  const spoken = !hold ? '' : hold.over ? `Over the trash. Let go to remove ${nameOf(units, hold.key)}` : `${nameOf(units, hold.key)}, place ${hold.to + 1} of ${units.length}`;
+  const spoken = !hold
+    ? ''
+    : hold.over
+      ? `Over the trash. Let go to remove ${nameOf(units, hold.key)}`
+      : `${nameOf(units, hold.key)}, place ${hold.to + 1} of ${units.length}`;
   useEffect(() => {
     if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
   }, [spoken]);
@@ -202,7 +251,8 @@ export function LiftBar({
       const view = barWidth.current - TABS_LEFT - BAR.padSide;
       if (live.current || view <= 0) return;
       const left = leftOf(widths, shown);
-      if (left < scroll.current || left + widths[shown]! > scroll.current + view) scroller.current?.scrollTo({ x: Math.max(0, left - space.xl), animated: !still });
+      if (left < scroll.current || left + widths[shown]! > scroll.current + view)
+        scroller.current?.scrollTo({ x: Math.max(0, left - space.xl), animated: !still });
     }, 50);
     return () => clearTimeout(id);
   }, [order, shown, still]);
@@ -224,7 +274,13 @@ export function LiftBar({
         }}
         style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.m - 2), backgroundColor: p.page }]}
       >
-        <AllOrTrash hold={hold ? nameOf(units, hold.key) : null} over={!!hold?.over} still={still} height={tab.height} onPress={onAll} />
+        <AllOrTrash
+          hold={hold ? nameOf(units, hold.key) : null}
+          over={!!hold?.over}
+          still={still}
+          height={tab.height}
+          onPress={onAll}
+        />
         <ScrollView
           ref={scroller}
           horizontal
@@ -248,7 +304,14 @@ export function LiftBar({
               hidden={hold?.from === i && !(hold.over && unit.length > 1)}
               onWidth={(w) => slots.current.set(idOf(unit), w)}
             >
-              <LiftUnit lifts={unit} band={band} hole={hold?.over && hold.from === i ? hold.key : null} part={hold?.part} onPress={press} onAction={onAction} />
+              <LiftUnit
+                lifts={unit}
+                band={band}
+                hole={hold?.over && hold.from === i ? hold.key : null}
+                part={hold?.part}
+                onPress={press}
+                onAction={onAction}
+              />
             </Slot>
           ))}
         </ScrollView>
@@ -275,11 +338,7 @@ export function LiftBar({
   );
 }
 
-const nameOf = (units: readonly (readonly BarLift[])[], key: string) =>
-  units
-    .flat()
-    .find((l) => l.key === key)
-    ?.name ?? '';
+const nameOf = (units: readonly (readonly BarLift[])[], key: string) => units.flat().find((l) => l.key === key)?.name ?? '';
 
 /** One unit's place in the row. It slides to make room and is back at zero the moment the order changes. */
 function Slot({
@@ -319,7 +378,19 @@ function Slot({
 }
 
 /** All lifts. While a lift is held, a trash can in the same spot and size, so nothing moves. */
-function AllOrTrash({ hold, over, still, height, onPress }: { hold: string | null; over: boolean; still: boolean; height: number; onPress: () => void }) {
+function AllOrTrash({
+  hold,
+  over,
+  still,
+  height,
+  onPress,
+}: {
+  hold: string | null;
+  over: boolean;
+  still: boolean;
+  height: number;
+  onPress: () => void;
+}) {
   const p = usePalette();
   const [can] = useState(() => new Animated.Value(0));
   const [grow] = useState(() => new Animated.Value(1));
@@ -334,7 +405,13 @@ function AllOrTrash({ hold, over, still, height, onPress }: { hold: string | nul
     if (still) grow.setValue(to);
     else Animated.timing(grow, { toValue: to, duration: BAR.fadeMs, easing: ease, useNativeDriver: false }).start();
   }, [grow, over, still]);
-  const face = { ...StyleSheet.absoluteFill, alignItems: 'center' as const, justifyContent: 'center' as const, gap: space.xs, borderRadius: radius.m };
+  const face = {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: space.xs,
+    borderRadius: radius.m,
+  };
   return (
     <Pressable
       onPress={held ? undefined : onPress}
@@ -352,7 +429,16 @@ function AllOrTrash({ hold, over, still, height, onPress }: { hold: string | nul
       <Animated.View
         pointerEvents="none"
         testID={held ? 'lift-trash' : undefined}
-        style={[face, { opacity: can, transform: [{ scale: grow }], backgroundColor: over ? p.ink : 'transparent', borderWidth: 1, borderColor: over ? p.ink : p.hairline }]}
+        style={[
+          face,
+          {
+            opacity: can,
+            transform: [{ scale: grow }],
+            backgroundColor: over ? p.ink : 'transparent',
+            borderWidth: 1,
+            borderColor: over ? p.ink : p.hairline,
+          },
+        ]}
       >
         <TrashCan open={over} color={over ? 'onInk' : 'ink'} />
         {over ? (

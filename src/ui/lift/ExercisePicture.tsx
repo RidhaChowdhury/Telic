@@ -13,7 +13,17 @@ const POSE_MS = 1100;
  * An exercise's picture. With `animate`, a lift with two poses alternates
  * between them, unless Reduce Motion is on. `pose` picks one of them. Custom exercises show an icon.
  */
-export function ExercisePicture({ exerciseId, size, animate, pose: fixed = 0 }: { exerciseId: string | undefined; size: number; animate?: boolean; pose?: number }) {
+export function ExercisePicture({
+  exerciseId,
+  size,
+  animate,
+  pose: fixed = 0,
+}: {
+  exerciseId: string | undefined;
+  size: number;
+  animate?: boolean;
+  pose?: number;
+}) {
   const p = usePalette();
   const still = useReduceMotion();
   const poses = exerciseImages(exerciseId);
@@ -38,7 +48,11 @@ export function ExercisePicture({ exerciseId, size, animate, pose: fixed = 0 }: 
         overflow: 'hidden',
       }}
     >
-      {source ? <Image source={source} style={{ width: size, height: size }} contentFit="contain" accessible={false} /> : <Icon icon={LiftIcon} color="muted" />}
+      {source ? (
+        <Image source={source} style={{ width: size, height: size }} contentFit="contain" accessible={false} />
+      ) : (
+        <Icon icon={LiftIcon} color="muted" />
+      )}
     </View>
   );
 }

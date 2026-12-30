@@ -135,9 +135,7 @@ export default function GoalStep() {
         <ListRow
           label="Under 18 or pregnant"
           detail="Optional. Turns off weight-loss targets."
-          trailing={
-            <Toggle value={guard} onChange={setGuard} label="Under 18 or pregnant" testID="onboarding-guard" />
-          }
+          trailing={<Toggle value={guard} onChange={setGuard} label="Under 18 or pregnant" testID="onboarding-guard" />}
           last
         />
       </Column>

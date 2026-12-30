@@ -23,7 +23,13 @@ const lift = (id: string): Exercise => ({
   primaryMuscles: [],
   secondaryMuscles: [],
 });
-const work = (w: number | null, reps: number | null, done = false): LiftSet => ({ weightKg: w === null ? null : lb(w), reps, done, kind: 'work', rir: null });
+const work = (w: number | null, reps: number | null, done = false): LiftSet => ({
+  weightKg: w === null ? null : lb(w),
+  reps,
+  done,
+  kind: 'work',
+  rir: null,
+});
 const exercise = (id: string, sets: LiftSet[], superset: string | null = null): LiftExercise => ({
   name: id,
   exerciseId: id,
@@ -115,7 +121,12 @@ describe('removeExercise', () => {
 });
 
 describe('superset links', () => {
-  const pair = () => session([exercise('a', [work(100, 8), work(100, 8)]), exercise('b', [work(50, 12), work(50, 12)]), exercise('c', [work(30, 12)])]);
+  const pair = () =>
+    session([
+      exercise('a', [work(100, 8), work(100, 8)]),
+      exercise('b', [work(50, 12), work(50, 12)]),
+      exercise('c', [work(30, 12)]),
+    ]);
 
   it('links an exercise with the next one', () => {
     const s = linkWithNext(pair(), 0);

@@ -38,14 +38,24 @@ export default function CreateExercise() {
     const id = `custom-${newId()}`;
     putExercise(buildExercise({ name, liftType, repMin: range[0], repMax: range[1], equipment, muscleId }, id));
     const back = { for: params.for, id: params.id, replace: params.replace, created: id };
-    router.dismissTo({ pathname: '/lift/picker', params: Object.fromEntries(Object.entries(back).filter(([, v]) => v !== undefined)) });
+    router.dismissTo({
+      pathname: '/lift/picker',
+      params: Object.fromEntries(Object.entries(back).filter(([, v]) => v !== undefined)),
+    });
   };
 
   return (
     <Screen>
       <Column gap="s">
         <Label>Name</Label>
-        <Field label="Name" placeholder="Incline cable fly" value={name} onChangeText={setName} onSubmit={save} testID="create-name" />
+        <Field
+          label="Name"
+          placeholder="Incline cable fly"
+          value={name}
+          onChangeText={setName}
+          onSubmit={save}
+          testID="create-name"
+        />
         {shown ? (
           <Text variant="small" testID="create-error" role="alert">
             {shown}
@@ -74,8 +84,22 @@ export default function CreateExercise() {
       <Column gap="s">
         <Label>Rep range</Label>
         <Card>
-          <Stepper label="Fewest reps" value={range[0]} min={1} max={range[1]} onChange={(v) => v !== null && setRange([v, range[1]])} testID="create-rep-min" />
-          <Stepper label="Most reps" value={range[1]} min={range[0]} max={99} onChange={(v) => v !== null && setRange([range[0], v])} testID="create-rep-max" />
+          <Stepper
+            label="Fewest reps"
+            value={range[0]}
+            min={1}
+            max={range[1]}
+            onChange={(v) => v !== null && setRange([v, range[1]])}
+            testID="create-rep-min"
+          />
+          <Stepper
+            label="Most reps"
+            value={range[1]}
+            min={range[0]}
+            max={99}
+            onChange={(v) => v !== null && setRange([range[0], v])}
+            testID="create-rep-max"
+          />
         </Card>
       </Column>
 

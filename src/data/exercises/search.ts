@@ -81,7 +81,12 @@ interface Entry {
   readonly groups: ReadonlySet<MuscleGroup>;
 }
 
-const split = (s: string) => s.toLowerCase().replace(/'/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+const split = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/'/g, '')
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
 
 // One entry per exercise object, built the first time it is searched.
 const entries = new WeakMap<Exercise, Entry>();
@@ -164,7 +169,16 @@ export function searchExercises(query: string, all: readonly Exercise[], opts: S
     }
     if (tier < 0) continue;
     const r = recent.get(exercise.id);
-    const cls = words.length && entry.key === joined ? 0 : words.length && entry.key.startsWith(joined) ? 1 : r !== undefined ? 2 : exercise.liftType === 'compound' ? 3 : 4;
+    const cls =
+      words.length && entry.key === joined
+        ? 0
+        : words.length && entry.key.startsWith(joined)
+          ? 1
+          : r !== undefined
+            ? 2
+            : exercise.liftType === 'compound'
+              ? 3
+              : 4;
     hits.push({ e: exercise, tier, cls, recent: r ?? Infinity });
   }
   hits.sort(
@@ -203,7 +217,8 @@ export function similarLifts(
     return same * 2 - (own.length - same);
   };
   const shared = (e: Exercise) =>
-    e.primaryMuscles.filter((m) => lift.primaryMuscles.includes(m)).length * 2 + e.secondaryMuscles.filter((m) => lift.secondaryMuscles.includes(m)).length;
+    e.primaryMuscles.filter((m) => lift.primaryMuscles.includes(m)).length * 2 +
+    e.secondaryMuscles.filter((m) => lift.secondaryMuscles.includes(m)).length;
   const rank = (e: Exercise) => [
     recent.has(e.id) ? 0 : 1,
     loaded && LIGHT.test(e.equipment) ? 1 : 0,
@@ -234,7 +249,9 @@ export interface RecentLift {
 export function recentLifts(sessions: readonly WorkoutSession[]): RecentLift[] {
   const seen = new Set<string>();
   const out: RecentLift[] = [];
-  const finished = sessions.filter((s) => s.kind === 'lift' && s.endedAt !== null).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  const finished = sessions
+    .filter((s) => s.kind === 'lift' && s.endedAt !== null)
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   for (const s of finished) {
     for (const e of s.exercises) {
       if (!e.exerciseId || seen.has(e.exerciseId) || !workSets(e.sets).some((x) => x.done)) continue;

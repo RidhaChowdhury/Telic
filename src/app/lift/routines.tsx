@@ -66,16 +66,30 @@ export default function Routines() {
                   if (name === 'moveDown') reorder(i, i + 1);
                   if (name === 'delete') setAsking(r.id);
                 }}
-                style={{ flex: 1, minHeight: size.tap + space.s, justifyContent: 'center', paddingLeft: HANDLE_WIDTH, paddingVertical: space.s }}
+                style={{
+                  flex: 1,
+                  minHeight: size.tap + space.s,
+                  justifyContent: 'center',
+                  paddingLeft: HANDLE_WIDTH,
+                  paddingVertical: space.s,
+                }}
               >
                 <Column gap={space.xs}>
-                  <Text variant="strong" textAlign="left">{r.name}</Text>
+                  <Text variant="strong" textAlign="left">
+                    {r.name}
+                  </Text>
                   <Text variant="small" tone="muted" textAlign="left">
                     {counts(r)}
                   </Text>
                 </Column>
               </Pressable>
-              <IconButton icon={DeleteIcon} label={`Delete ${r.name}`} color="muted" onPress={() => setAsking(r.id)} testID={`routine-delete-${i}`} />
+              <IconButton
+                icon={DeleteIcon}
+                label={`Delete ${r.name}`}
+                color="muted"
+                onPress={() => setAsking(r.id)}
+                testID={`routine-delete-${i}`}
+              />
             </Row>
             <Hairline />
           </Column>

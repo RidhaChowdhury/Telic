@@ -180,9 +180,7 @@ export function DirectiveCard({ directive }: { directive: Directive }) {
       <Label>{"Today's call"}</Label>
       <Text style={[type.title, { color: p.ink }]}>{directive.call}</Text>
       <Text style={[type.body, { color: p.ink }]}>{directive.training}</Text>
-      {directive.lines.length > 0 && (
-        <View style={{ height: 1, backgroundColor: p.hairline, marginVertical: space.xs }} />
-      )}
+      {directive.lines.length > 0 && <View style={{ height: 1, backgroundColor: p.hairline, marginVertical: space.xs }} />}
       {directive.lines.map((l, i) => (
         <Line key={l.id} line={l} index={i} />
       ))}

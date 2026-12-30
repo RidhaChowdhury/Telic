@@ -18,7 +18,12 @@ describe('Open Food Facts mapping', () => {
   });
 
   it('scales per-100 g by the serving weight', () => {
-    const f = fromOff({ code: '9', product_name: 'Rice', serving_quantity: '50', nutriments: { 'energy-kcal_100g': 360, proteins_100g: 7 } });
+    const f = fromOff({
+      code: '9',
+      product_name: 'Rice',
+      serving_quantity: '50',
+      nutriments: { 'energy-kcal_100g': 360, proteins_100g: 7 },
+    });
     expect(f?.perServing.kcal).toBe(180);
     expect(f?.perServing.proteinG).toBe(3.5);
   });

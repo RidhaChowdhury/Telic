@@ -2,14 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import type { WorkoutSession } from '@/domain/log';
-import {
-  expandRoutine,
-  formatSeconds,
-  KM_PER_MI,
-  pacePerKm,
-  ROUTINES,
-  routineSeconds,
-} from '@/domain/workout';
+import { expandRoutine, formatSeconds, KM_PER_MI, pacePerKm, ROUTINES, routineSeconds } from '@/domain/workout';
 import { useLog } from '@/state/LogContext';
 import { openSession } from '@/state/logStore';
 import { useToday } from '@/state/useToday';
@@ -177,7 +170,10 @@ export default function Workout() {
 
   const finish = () => {
     const end = new Date();
-    const run = session.run && session.run.durationSec === null ? { ...session.run, durationSec: Math.round(elapsedSec(session, end.getTime())) } : session.run;
+    const run =
+      session.run && session.run.durationSec === null
+        ? { ...session.run, durationSec: Math.round(elapsedSec(session, end.getTime())) }
+        : session.run;
     putSession({ ...session, run, endedAt: end.toISOString() });
     router.back();
   };

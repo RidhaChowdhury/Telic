@@ -6,7 +6,9 @@ describe('timer notice', () => {
   });
 
   it('names what is off', () => {
-    expect(timerNoticeText({ alertsOff: true, countdownOff: false })).toBe('Rest alerts are off. Turn them on in iPhone Settings.');
+    expect(timerNoticeText({ alertsOff: true, countdownOff: false })).toBe(
+      'Rest alerts are off. Turn them on in iPhone Settings.',
+    );
     expect(timerNoticeText({ alertsOff: false, countdownOff: true })).toBe('Lock Screen countdown is off in iPhone Settings.');
     expect(timerNoticeText({ alertsOff: true, countdownOff: true })).toContain('Rest alerts and the Lock Screen countdown');
   });

@@ -12,7 +12,9 @@ const ORDER: readonly Metric[] = ['e1rm', 'heaviest', 'volume'];
 export function MetricTabs({ value, onChange }: { value: Metric; onChange: (m: Metric) => void }) {
   const p = usePalette();
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: p.tone, borderWidth: 1, borderColor: p.hairline, borderRadius: radius.m }}>
+    <View
+      style={{ flexDirection: 'row', backgroundColor: p.tone, borderWidth: 1, borderColor: p.hairline, borderRadius: radius.m }}
+    >
       {ORDER.map((m) => {
         const on = m === value;
         return (

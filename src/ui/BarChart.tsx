@@ -39,7 +39,18 @@ const weekday = (key: string) =>
  * to read it in the headline (the native stand-in for a hover tooltip). Missing
  * days are left as bare track, never drawn as zero.
  */
-export function BarChart({ data, min, max, format, references = [], height = size.control * 2, accessibilityLabel, summary, empty, lead }: Props) {
+export function BarChart({
+  data,
+  min,
+  max,
+  format,
+  references = [],
+  height = size.control * 2,
+  accessibilityLabel,
+  summary,
+  empty,
+  lead,
+}: Props) {
   const lastWithValue = [...data].reverse().find((d) => d.value !== null);
   const [selected, setSelected] = useState<string | null>(null);
   const shown = data.find((d) => d.day === selected) ?? lastWithValue;

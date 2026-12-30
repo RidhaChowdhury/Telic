@@ -72,7 +72,12 @@ export default function ImportWorkouts() {
         <Screen>
           <Card testID="import-nothing-new">
             <Text variant="title">Nothing new</Text>
-            <Text>{alreadyImported === 1 ? 'The workout in this file is' : `All ${count(alreadyImported, 'workout')} in this file are`} already in Telic.</Text>
+            <Text>
+              {alreadyImported === 1
+                ? 'The workout in this file is'
+                : `All ${count(alreadyImported, 'workout')} in this file are`}{' '}
+              already in Telic.
+            </Text>
           </Card>
           <Button title="Done" testID="import-close" onPress={() => router.back()} />
         </Screen>
@@ -86,8 +91,12 @@ export default function ImportWorkouts() {
           <Text tone="muted">
             {dayText(sessions[0]!.day)} to {dayText(sessions[sessions.length - 1]!.day)} · {count(sets, 'set')}
           </Text>
-          {alreadyImported > 0 ? <Text tone="muted">{count(alreadyImported, 'workout')} already in Telic, left as is.</Text> : null}
-          {skippedRows > 0 ? <Text tone="muted">{count(skippedRows, 'row')} without reps skipped, like cardio and timed holds.</Text> : null}
+          {alreadyImported > 0 ? (
+            <Text tone="muted">{count(alreadyImported, 'workout')} already in Telic, left as is.</Text>
+          ) : null}
+          {skippedRows > 0 ? (
+            <Text tone="muted">{count(skippedRows, 'row')} without reps skipped, like cardio and timed holds.</Text>
+          ) : null}
         </Card>
         {routines.length > 0 ? (
           <Card>
@@ -122,8 +131,8 @@ export default function ImportWorkouts() {
       <Card>
         <Text variant="title">From MacroFactor</Text>
         <Text tone="muted">
-          In MacroFactor, open More, then Data Management, Data Export and Granular Export. Choose Workout Log, export it, and save it to
-          Files.
+          In MacroFactor, open More, then Data Management, Data Export and Granular Export. Choose Workout Log, export it, and
+          save it to Files.
         </Text>
         <Text tone="muted">Telic reads the file on this phone. You see what it found before anything is added.</Text>
       </Card>

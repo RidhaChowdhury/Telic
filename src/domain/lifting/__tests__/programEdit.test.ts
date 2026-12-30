@@ -31,7 +31,10 @@ const ex = (id: string, over: Partial<Exercise> = {}): Exercise => ({
   secondaryMuscles: [],
   ...over,
 });
-const plan = (id: string, sets: number, over: Partial<ExercisePlan> = {}): ExercisePlan => ({ ...planFor(ex(id), id, sets), ...over });
+const plan = (id: string, sets: number, over: Partial<ExercisePlan> = {}): ExercisePlan => ({
+  ...planFor(ex(id), id, sets),
+  ...over,
+});
 
 const names = ['A', 'B', 'C', 'D'];
 const routines: Routine[] = names.map((id, order) => ({ id, name: id, order, exercises: [plan(id, 3)] }));
@@ -97,9 +100,12 @@ describe('removeDay', () => {
   it('does not end the week when something is still to do, or nothing is left', () => {
     const open = program({ kind: 'block', days: ['A', 'B', 'C'], block: { weeks: 6, week: 2, done: [0] } });
     expect(removeDay(open, 2).block!.week).toBe(2);
-    expect(removeDay(program({ kind: 'block', days: ['A'], position: 0, block: { weeks: 6, week: 2, done: [] } }), 0).block!.week).toBe(2);
+    expect(
+      removeDay(program({ kind: 'block', days: ['A'], position: 0, block: { weeks: 6, week: 2, done: [] } }), 0).block!.week,
+    ).toBe(2);
   });
-  it('can empty a program', () => expect(removeDay(program({ days: ['A'], position: 0 }), 0)).toMatchObject({ days: [], position: 0 }));
+  it('can empty a program', () =>
+    expect(removeDay(program({ days: ['A'], position: 0 }), 0)).toMatchObject({ days: [], position: 0 }));
   it('ignores a day that is not there', () => {
     const p = program();
     expect(removeDay(p, 9)).toBe(p);
@@ -193,7 +199,8 @@ describe('estimateMinutes', () => {
 
 describe('sessionPreview', () => {
   const push: Routine = { id: 'push', name: 'Push', order: 0, exercises: [4, 3, 3, 3, 2, 2].map((n, i) => plan(`l${i}`, n)) };
-  const inBlock = (week: number): Program => program({ kind: 'block', days: ['push'], position: 0, block: { weeks: 6, week, done: [] } });
+  const inBlock = (week: number): Program =>
+    program({ kind: 'block', days: ['push'], position: 0, block: { weeks: 6, week, done: [] } });
   it('counts the base sets outside a block', () => {
     expect(sessionPreview(push, program(), S)).toMatchObject({ lifts: 6, sets: 17, counts: [4, 3, 3, 3, 2, 2] });
     expect(sessionPreview(push, null, S).sets).toBe(17);

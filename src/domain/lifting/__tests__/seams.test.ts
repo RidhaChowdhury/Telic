@@ -24,7 +24,13 @@ const plan = (id: string, sets: number, over: Partial<ExercisePlan> = {}, liftTy
   sets,
   ...over,
 });
-const set = (w: number, reps: number, done: boolean, kind: 'work' | 'warmup' = 'work'): LiftSet => ({ weightKg: lb(w), reps, done, kind, rir: null });
+const set = (w: number, reps: number, done: boolean, kind: 'work' | 'warmup' = 'work'): LiftSet => ({
+  weightKg: lb(w),
+  reps,
+  done,
+  kind,
+  rir: null,
+});
 const lift = (p: ExercisePlan, sets: LiftSet[]): LiftExercise => ({ name: p.name, exerciseId: p.exerciseId, plan: p, sets });
 const session = (exercises: LiftExercise[], over: Partial<WorkoutSession> = {}): WorkoutSession => ({
   id: 's',
@@ -41,7 +47,16 @@ const session = (exercises: LiftExercise[], over: Partial<WorkoutSession> = {}):
   ...over,
 });
 const routine = (id: string, plans: ExercisePlan[]): Routine => ({ id, name: id, order: 0, exercises: plans });
-const program = (over: Partial<Program>): Program => ({ id: 'p', name: 'P', kind: 'rotation', days: ['r', 'q'], position: 0, lastDay: null, block: null, ...over });
+const program = (over: Partial<Program>): Program => ({
+  id: 'p',
+  name: 'P',
+  kind: 'rotation',
+  days: ['r', 'q'],
+  position: 0,
+  lastDay: null,
+  block: null,
+  ...over,
+});
 const ended = { endedAt: '2026-12-21T17:00:00.000Z' };
 
 it('asks about a set added during the workout', () => {
@@ -58,7 +73,9 @@ describe('a lift swapped after one of its four sets', () => {
     expect(next.exercise.sets.at(-1)!.weightKg).toBeCloseTo(lb(225));
   });
   it('is one swap, not removed sets and a new lift', () => {
-    expect(routineChanges(s, routine('r', [plan('bench', 4)]))).toEqual([expect.objectContaining({ kind: 'swapped', key: 'bench' })]);
+    expect(routineChanges(s, routine('r', [plan('bench', 4)]))).toEqual([
+      expect.objectContaining({ kind: 'swapped', key: 'bench' }),
+    ]);
   });
 });
 
@@ -81,31 +98,48 @@ it('warms up first in a superset, then alternates and rests after the pair', () 
 });
 
 it('makes a set that is opened again the current one', () => {
-  const s = session([
-    lift(plan('bench', 2), [set(225, 8, true), set(225, 8, true)]),
-    lift(plan('row', 2), [set(135, 8, true), set(135, 8, false)]),
-  ], { lastSet: { exercise: 1, set: 0 } });
+  const s = session(
+    [
+      lift(plan('bench', 2), [set(225, 8, true), set(225, 8, true)]),
+      lift(plan('row', 2), [set(135, 8, true), set(135, 8, false)]),
+    ],
+    { lastSet: { exercise: 1, set: 0 } },
+  );
   const open = reopenSet(s, { exercise: 0, set: 1 });
   expect(currentSet(open)).toEqual({ exercise: 0, set: 1 });
   expect(currentSet(finishSet(open, { exercise: 0, set: 1 }, DEFAULT_LIFTING, NOW))).toEqual({ exercise: 1, set: 1 });
 });
 
-it('does not skip a day when the open workout\'s routine was deleted', () => {
+it("does not skip a day when the open workout's routine was deleted", () => {
   const s = session([lift(plan('bench', 1), [set(225, 8, true)])]);
   const left = program({ days: ['q'] });
   expect(finishSession(s, [left], [routine('q', [plan('row', 1)])], NOW).program).toBeNull();
 });
 
-it('names the next block week\'s sets, and the deload', () => {
+it("names the next block week's sets, and the deload", () => {
   const r = routine('r', [plan('bench', 4)]);
   const at = (week: number, sets: number) =>
-    session([lift(plan('bench', sets), Array.from({ length: sets }, () => set(225, 7, true)))], {
-      ...ended,
-      program: { programId: 'p', routineId: 'r', dayIndex: 0, week, deload: false },
-    });
+    session(
+      [
+        lift(
+          plan('bench', sets),
+          Array.from({ length: sets }, () => set(225, 7, true)),
+        ),
+      ],
+      {
+        ...ended,
+        program: { programId: 'p', routineId: 'r', dayIndex: 0, week, deload: false },
+      },
+    );
   const block = (week: number) => program({ kind: 'block', block: { weeks: 6, week, done: [] } });
   const build = (week: number) =>
-    buildExercises({ plans: r.exercises, sessions: [at(week, 4)], unit: 'lb', settings: DEFAULT_LIFTING, block: { weeks: 6, week: week + 1, done: [] } })[0]!;
+    buildExercises({
+      plans: r.exercises,
+      sessions: [at(week, 4)],
+      unit: 'lb',
+      settings: DEFAULT_LIFTING,
+      block: { weeks: 6, week: week + 1, done: [] },
+    })[0]!;
   for (const week of [1, 5]) {
     const planned = build(week).exercise.sets.filter((x) => x.kind !== 'warmup').length;
     const s = at(week, 4);

@@ -76,7 +76,12 @@ describe('formatTimeRange', () => {
 
 describe('nextForMain', () => {
   it('names the first big compound and its next target', () => {
-    const curl: LiftExercise = { name: 'Curl', exerciseId: 'curl', plan: plan('curl', 3, { liftType: 'isolation' }), sets: [done(30, 12)] };
+    const curl: LiftExercise = {
+      name: 'Curl',
+      exerciseId: 'curl',
+      plan: plan('curl', 3, { liftType: 'isolation' }),
+      sets: [done(30, 12)],
+    };
     const s = lift([curl, benchEx(4, 8)]);
     const n = nextForMain(s, [s], 'lb', DEFAULT_LIFTING);
     expect(n?.name).toBe('Bench');
@@ -92,7 +97,9 @@ describe('nextForMain', () => {
     const deload = lift([{ ...benchEx(2, 8), sets: [done(200, 8), done(200, 8)] }], {
       program: { programId: 'p', routineId: 'r', dayIndex: 0, week: 6, deload: true },
     });
-    expect(nextForMain(deload, [normal, deload], 'lb', DEFAULT_LIFTING, routine(plan('bench', 4)))?.text).toBe('225 × 8, 8, 8, 8');
+    expect(nextForMain(deload, [normal, deload], 'lb', DEFAULT_LIFTING, routine(plan('bench', 4)))?.text).toBe(
+      '225 × 8, 8, 8, 8',
+    );
   });
 });
 
@@ -101,7 +108,12 @@ describe('routineChanges', () => {
   const session = (lat: number, extra: LiftExercise[] = []) =>
     lift([
       benchEx(4),
-      { name: 'lateral', exerciseId: 'lateral', plan: plan('lateral', 3, { liftType: 'isolation' }), sets: Array.from({ length: lat }, () => done(20, 12)) },
+      {
+        name: 'lateral',
+        exerciseId: 'lateral',
+        plan: plan('lateral', 3, { liftType: 'isolation' }),
+        sets: Array.from({ length: lat }, () => done(20, 12)),
+      },
       ...extra,
     ]);
 
@@ -117,12 +129,28 @@ describe('routineChanges', () => {
 
   it('does not count a block week built with more sets than the routine', () => {
     // The routine says 3; week 3 of a block built 4, and the user did all 4.
-    const built = lift([{ name: 'lateral', exerciseId: 'lateral', plan: plan('lateral', 4, { liftType: 'isolation' }), sets: Array.from({ length: 4 }, () => done(20, 12)) }, benchEx(4)]);
+    const built = lift([
+      {
+        name: 'lateral',
+        exerciseId: 'lateral',
+        plan: plan('lateral', 4, { liftType: 'isolation' }),
+        sets: Array.from({ length: 4 }, () => done(20, 12)),
+      },
+      benchEx(4),
+    ]);
     expect(routineChanges(built, base)).toEqual([]);
   });
 
   it('sees an extra set on top of the block build, and keeps it relative to the routine', () => {
-    const built = lift([{ name: 'lateral', exerciseId: 'lateral', plan: plan('lateral', 4, { liftType: 'isolation' }), sets: Array.from({ length: 5 }, () => done(20, 12)) }, benchEx(4)]);
+    const built = lift([
+      {
+        name: 'lateral',
+        exerciseId: 'lateral',
+        plan: plan('lateral', 4, { liftType: 'isolation' }),
+        sets: Array.from({ length: 5 }, () => done(20, 12)),
+      },
+      benchEx(4),
+    ]);
     const c = routineChanges(built, base);
     expect(c).toEqual([{ kind: 'sets', key: 'lateral', name: 'lateral', delta: 1 }]);
     expect(applyChanges(base, c).exercises.find((p) => p.key === 'lateral')?.sets).toBe(4);
@@ -147,7 +175,12 @@ describe('routineChanges', () => {
   });
 
   it('ignores an added lift that was never done', () => {
-    const idle: LiftExercise = { name: 'Fly', exerciseId: 'fly', plan: plan('fly', 3), sets: [{ weightKg: null, reps: null, done: false, kind: 'work' }] };
+    const idle: LiftExercise = {
+      name: 'Fly',
+      exerciseId: 'fly',
+      plan: plan('fly', 3),
+      sets: [{ weightKg: null, reps: null, done: false, kind: 'work' }],
+    };
     expect(routineChanges(session(3, [idle]), base)).toEqual([]);
   });
 
@@ -262,7 +295,6 @@ describe('isFresh', () => {
   });
 });
 
-
 describe('changes to the last set and the rest', () => {
   const r = () => routine(plan('bench', 4));
 
@@ -276,7 +308,9 @@ describe('changes to the last set and the rest', () => {
     expect(kept.exercises[0]!.lastSet).toBe('failure');
     expect(routineChanges(s, kept)).toEqual([]);
     expect(routineChanges(lift([benchEx()]), kept)).toMatchObject([{ kind: 'lastSet', style: null }]);
-    expect(applyChanges(kept, [{ kind: 'lastSet', key: 'bench', name: 'bench', style: null }]).exercises[0]).not.toHaveProperty('lastSet');
+    expect(applyChanges(kept, [{ kind: 'lastSet', key: 'bench', name: 'bench', style: null }]).exercises[0]).not.toHaveProperty(
+      'lastSet',
+    );
   });
 
   it('asks about a new rest', () => {
@@ -294,11 +328,14 @@ describe('changes to the last set and the rest', () => {
 });
 
 describe('liftResults', () => {
-  const last = () => lift([benchEx(4, 7)], { id: 's0', startedAt: '2026-12-14T17:15:00.000Z', endedAt: '2026-12-14T18:21:00.000Z' });
+  const last = () =>
+    lift([benchEx(4, 7)], { id: 's0', startedAt: '2026-12-14T17:15:00.000Z', endedAt: '2026-12-14T18:21:00.000Z' });
 
   it('says what was done, what changed and what is next', () => {
     const s = lift([benchEx(4, 8)]);
-    expect(liftResults(s, [last(), s], 'lb', DEFAULT_LIFTING)).toEqual([{ name: 'Bench', did: '225 × 8, 8, 8, 8', next: '230 × 6, 6, 6, 6', change: '+4 reps' }]);
+    expect(liftResults(s, [last(), s], 'lb', DEFAULT_LIFTING)).toEqual([
+      { name: 'Bench', did: '225 × 8, 8, 8, 8', next: '230 × 6, 6, 6, 6', change: '+4 reps' },
+    ]);
   });
 
   it('compares the weight first, and leaves out lifts that were not done', () => {

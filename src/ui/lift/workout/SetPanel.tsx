@@ -1,7 +1,19 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, type TextInputInstance } from 'react-native';
 
-import { formatGoal, formatPlates, formatRest, formatSet, inUnit, isBarbell, setLabel, stepperStep, type LiftingSettings, type PanelState, type SetRef } from '@/domain/lifting';
+import {
+  formatGoal,
+  formatPlates,
+  formatRest,
+  formatSet,
+  inUnit,
+  isBarbell,
+  setLabel,
+  stepperStep,
+  type LiftingSettings,
+  type PanelState,
+  type SetRef,
+} from '@/domain/lifting';
 import { toKg, type LiftSet, type WeightUnit, type WorkoutSession } from '@/domain/log';
 import type { Band } from '@/domain/types';
 import { BandBlock, BandPill, Button, Card, Column, Icon, RestIcon, Row, Stepper, Text } from '@/ui/kit';
@@ -98,7 +110,11 @@ export function SetPanel({
       const { next, after } = state;
       const here = next?.exercise === shown;
       const logged = loggedLine(session, after, unit, after.exercise !== shown || state.logged.length > 1);
-      const title = !next ? 'End the rest' : here ? `Start ${setName(session.exercises[next.exercise]!, next.set).toLowerCase()}` : `Go to ${name(next.exercise)}`;
+      const title = !next
+        ? 'End the rest'
+        : here
+          ? `Start ${setName(session.exercises[next.exercise]!, next.set).toLowerCase()}`
+          : `Go to ${name(next.exercise)}`;
       return (
         <Frame
           band={null}
@@ -111,7 +127,13 @@ export function SetPanel({
             />
           }
         >
-          <LoggedLine text={logged.text} action="Undo" label={logged.undo} onPress={() => actions.undoDone(after)} testID="set-undo" />
+          <LoggedLine
+            text={logged.text}
+            action="Undo"
+            label={logged.undo}
+            onPress={() => actions.undoDone(after)}
+            testID="set-undo"
+          />
           <Row alignItems="center" gap="s" flexWrap="wrap">
             <Pressable
               onPress={actions.openRest}
@@ -133,8 +155,18 @@ export function SetPanel({
                 {formatRest(clock?.left ?? 0)}
               </Text>
             </Pressable>
-            <RestButton title="−15" label="Take 15 seconds off the rest" testID="rest-minus" onPress={() => actions.shiftRest(-REST_STEP)} />
-            <RestButton title="+15" label="Add 15 seconds to the rest" testID="rest-plus" onPress={() => actions.shiftRest(REST_STEP)} />
+            <RestButton
+              title="−15"
+              label="Take 15 seconds off the rest"
+              testID="rest-minus"
+              onPress={() => actions.shiftRest(-REST_STEP)}
+            />
+            <RestButton
+              title="+15"
+              label="Add 15 seconds to the rest"
+              testID="rest-plus"
+              onPress={() => actions.shiftRest(REST_STEP)}
+            />
             {pill}
           </Row>
           {clock ? <RestProgress clock={clock} /> : null}
@@ -149,7 +181,11 @@ export function SetPanel({
           foot={
             <>
               {state.next ? (
-                <Button title={`Go to ${name(state.next.exercise)}`} onPress={() => actions.start(state.next!.exercise)} testID="lift-next" />
+                <Button
+                  title={`Go to ${name(state.next.exercise)}`}
+                  onPress={() => actions.start(state.next!.exercise)}
+                  testID="lift-next"
+                />
               ) : (
                 <Button title="Finish workout" onPress={actions.finish} testID="workout-finish-bottom" />
               )}
@@ -167,7 +203,11 @@ export function SetPanel({
           band={null}
           foot={
             state.next ? (
-              <Button title={`Go to ${name(state.next.exercise)}`} onPress={() => actions.start(state.next!.exercise)} testID="lift-next" />
+              <Button
+                title={`Go to ${name(state.next.exercise)}`}
+                onPress={() => actions.start(state.next!.exercise)}
+                testID="lift-next"
+              />
             ) : (
               <Button title="Finish workout" onPress={actions.finish} testID="workout-finish-bottom" />
             )
@@ -196,7 +236,12 @@ function Head({ title, pill }: { title: string; pill: ReactNode }) {
 function Frame({ band, children, foot }: { band: Band | null; children: ReactNode; foot: ReactNode }) {
   const inside = (
     <>
-      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: space.s }} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
+      <ScrollView
+        style={{ flexGrow: 0, flexShrink: 1 }}
+        contentContainerStyle={{ gap: space.s }}
+        keyboardShouldPersistTaps="handled"
+        alwaysBounceVertical={false}
+      >
         {children}
       </ScrollView>
       {foot}
@@ -272,7 +317,13 @@ function DoSet({
   }, [needReps]);
   const barbell = isBarbell(exercise.plan ?? { equipment: '' });
   const plates = formatPlates(exercise, now.weightKg, settings, unit);
-  const note = set.dropping ? 'Drop: go on without rest' : set.style === 'failure' ? 'To failure' : set.style === 'drop' ? 'Drop set' : null;
+  const note = set.dropping
+    ? 'Drop: go on without rest'
+    : set.style === 'failure'
+      ? 'To failure'
+      : set.style === 'drop'
+        ? 'Drop set'
+        : null;
   const firstPart = formatSet(set, unit);
   const spoken = `${setName(exercise, at.set).toLowerCase()} of ${exercise.name}`;
   return (
@@ -287,7 +338,13 @@ function DoSet({
           testID="set-undo"
         />
       ) : set.reopened ? (
-        <LoggedLine text="This set was logged" action="Not done" label={`Not done. Takes ${spoken} out of the log`} onPress={() => actions.undoDone(at)} testID="set-not-done" />
+        <LoggedLine
+          text="This set was logged"
+          action="Not done"
+          label={`Not done. Takes ${spoken} out of the log`}
+          onPress={() => actions.undoDone(at)}
+          testID="set-not-done"
+        />
       ) : null}
       <Head title={[setLabel(exercise, at.set), note].filter(Boolean).join(' · ')} pill={pill} />
       <Text variant="label">Weight, {unit}</Text>
@@ -300,10 +357,20 @@ function DoSet({
         testID="set-weight"
       />
       <Text variant="label">Reps</Text>
-      <Stepper large={roomy} label="Reps" value={now.reps} step={1} onChange={(v) => actions.reps(at, v)} inputRef={reps} testID="set-reps" />
+      <Stepper
+        large={roomy}
+        label="Reps"
+        value={now.reps}
+        step={1}
+        onChange={(v) => actions.reps(at, v)}
+        inputRef={reps}
+        testID="set-reps"
+      />
       {/* One line is always held for the plates and last time, so Done does not move while the weight changes. */}
       <Row minHeight={type.h2.lineHeight} justifyContent="space-between" columnGap="m" flexWrap="wrap">
-        <Text variant="label">{barbell ? (plates ?? (now.weightKg === null ? 'Set a weight to see the plates' : 'Lighter than the bar')) : ''}</Text>
+        <Text variant="label">
+          {barbell ? (plates ?? (now.weightKg === null ? 'Set a weight to see the plates' : 'Lighter than the bar')) : ''}
+        </Text>
         {last && !set.dropping ? <Text variant="label">Last {last}</Text> : null}
       </Row>
       {needReps ? (
