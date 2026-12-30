@@ -1,0 +1,10 @@
+# No row for a sleep stage in what is on the screen now.
+appId: com.telic.ios
+---
+- assertNotVisible:
+    id: 'recovery-core'
+- assertNotVisible:
+    id: 'recovery-deep'
+- assertNotVisible:
+    id: 'recovery-rem'
+- assertNotVisible: '(Core|Deep|REM)([^a-z].*)?'

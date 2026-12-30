@@ -1,0 +1,21 @@
+# One morning with the score SCORE: the band says WORD. Needs LOOK too, for the names of the pictures.
+appId: com.telic.ios
+---
+- runFlow:
+    file: nights.yml
+    env:
+      STATE: score-${SCORE}
+- runFlow: recovery-link.yml
+- extendedWaitUntil:
+    visible:
+      id: 'recovery-score'
+      text: '(.*[^0-9])?${SCORE}([^0-9].*)?'
+    timeout: 30000
+- assertVisible:
+    id: 'recovery-band'
+    text: '(.*[^a-z])?${WORD}([^a-z].*)?'
+- waitForAnimationToEnd
+- takeScreenshot: screens/rec-014-${LOOK}-${SCORE}-top
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: screens/rec-014-${LOOK}-${SCORE}-rest

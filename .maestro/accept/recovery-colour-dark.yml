@@ -1,0 +1,7 @@
+# REC-014, dark: no band has colour, and the word says which one it is. recovery-colour-dark.after.sh measures the
+# pictures. The phone was set to dark by recovery-colour-dark.before.sh.
+appId: com.telic.ios
+name: REC-014, Recovery has no colour, dark
+---
+# [REC-014] 44 says Recover, 45 says Maintain and 75 says Push.
+- runFlow: { file: sub/recovery-colours.yml, env: { LOOK: 'dark' } }

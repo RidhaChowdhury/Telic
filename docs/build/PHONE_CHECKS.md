@@ -24,3 +24,9 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## Recovery
+
+The flows in `.maestro/accept/` slide a finger over the days. This is the part they cannot do.
+
+- [REC-007] The VoiceOver part. With at least 14 mornings with a score, turn on VoiceOver, open Recovery, go to the bars of the past days and swipe up, then down. Each swipe goes one day further and back, VoiceOver says the date and the score, and the score, the date and all three reasons on the page are of that day.

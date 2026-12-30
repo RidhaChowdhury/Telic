@@ -1,0 +1,43 @@
+# REC-007: sliding across the past days. Each of the last 14 mornings has its own HRV, sleep and resting heart rate
+# (sub/nights/state.js), so what the page shows can only belong to one of them. VoiceOver's half is in PHONE_CHECKS.md.
+appId: com.telic.ios
+name: REC-007, sliding across the past days
+---
+- runFlow: { file: sub/nights.yml, env: { STATE: 'days' } }
+- runFlow: sub/recovery-link.yml
+- extendedWaitUntil:
+    visible:
+      id: 'recovery-hrv'
+      text: '(.*[^0-9])?39 (ms|milliseconds).*'
+    timeout: 30000
+- runFlow: sub/read-recovery.yml
+- runScript: sub/nights/day.js
+- assertTrue: ${output.ago === 0 && output.wrong == ''}
+- takeScreenshot: screens/rec-007-1-today
+
+# [REC-007] The finger goes from the middle of the days to near the left edge: the page is about the first days shown.
+# The score, the date and all three reasons are of that same day.
+- swipe:
+    from:
+      id: 'recovery-days'
+    direction: LEFT
+    duration: 1500
+- waitForAnimationToEnd
+- runFlow: sub/read-recovery.yml
+- runScript: sub/nights/day.js
+- takeScreenshot: screens/rec-007-2-first-days
+- assertTrue: ${output.ago >= 10 && output.ago <= 13}
+- assertTrue: ${output.wrong == ''}
+
+# [REC-007] From the middle to near the right edge: the last days, again with everything of that same day.
+- swipe:
+    from:
+      id: 'recovery-days'
+    direction: RIGHT
+    duration: 1500
+- waitForAnimationToEnd
+- runFlow: sub/read-recovery.yml
+- runScript: sub/nights/day.js
+- takeScreenshot: screens/rec-007-3-last-days
+- assertTrue: ${output.ago >= 0 && output.ago <= 2}
+- assertTrue: ${output.wrong == ''}

@@ -1,0 +1,47 @@
+# REC-006 and REC-005: a night without stages, and no night at all. Everything else about the morning is there.
+appId: com.telic.ios
+name: REC-005 and REC-006, Recovery without stages and without sleep
+---
+# [REC-006] Sleep without stages, as an iPhone or an older watch saves it: the time asleep shows.
+- runFlow: { file: sub/nights.yml, env: { STATE: 'no-stages' } }
+- runFlow: sub/recovery-link.yml
+- extendedWaitUntil:
+    visible:
+      id: 'recovery-sleep'
+      text: '(.*[^0-9])?6 ?h(ours)? ?0?2.*'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: 'recovery-asleep'
+    direction: DOWN
+- assertVisible:
+    id: 'recovery-asleep'
+    text: '(.*[^0-9])?6 ?h(ours)? ?0?2.*'
+
+# [REC-006] The rows for core, deep and REM are not there: not at 0, and not as a dash.
+- runFlow: sub/no-stage-rows.yml
+- scroll
+- runFlow: sub/no-stage-rows.yml
+- takeScreenshot: screens/rec-006-no-stages
+
+# [REC-005] No sleep was recorded last night: sleep says Not recorded, and the other two still have their values.
+- runFlow: { file: sub/nights.yml, env: { STATE: 'no-sleep' } }
+- runFlow: sub/recovery-link.yml
+- extendedWaitUntil:
+    visible:
+      id: 'recovery-sleep'
+      text: '.*not recorded.*'
+    timeout: 30000
+- assertVisible:
+    id: 'recovery-hrv'
+    text: '(.*[^0-9])?39 (ms|milliseconds).*'
+- assertVisible:
+    id: 'recovery-heart'
+    text: '(.*[^0-9])?60 (bpm|beats).*'
+
+# [REC-005] Nowhere on the page is it 0 hours of sleep, or a night that was 8 hours short.
+- runFlow: sub/no-zero-sleep.yml
+- takeScreenshot: screens/rec-005-no-sleep
+- scroll
+- runFlow: sub/no-zero-sleep.yml
+- takeScreenshot: screens/rec-005-no-sleep-below

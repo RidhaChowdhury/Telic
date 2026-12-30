@@ -1,0 +1,7 @@
+# Recovery at 44, 45 and 75, with its word, and a picture of the top and of the rest of the page. LOOK is light or dark.
+# The flow's .after.sh then looks for colour in the pictures.
+appId: com.telic.ios
+---
+- runFlow: { file: recovery-at.yml, env: { SCORE: '44', WORD: 'Recover' } }
+- runFlow: { file: recovery-at.yml, env: { SCORE: '45', WORD: 'Maintain' } }
+- runFlow: { file: recovery-at.yml, env: { SCORE: '75', WORD: 'Push' } }

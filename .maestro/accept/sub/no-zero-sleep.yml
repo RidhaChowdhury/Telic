@@ -1,0 +1,5 @@
+# No sleep of 0, and no night that was 8 hours short, in what is on the screen now. "of 8h 00m", the target, is allowed.
+appId: com.telic.ios
+---
+- assertNotVisible: '(.*[^0-9])?0 ?(h|hours?|min|minutes)([^a-z].*)?'
+- assertNotVisible: '(.*[^0-9])?8 ?h(ours)?( ?00 ?m)? short.*'

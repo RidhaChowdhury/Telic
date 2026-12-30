@@ -1,0 +1,7 @@
+# REC-014, light: no band has colour, and the word says which one it is. recovery-colour.after.sh measures the pictures.
+# How the page looks as a whole is compared with the canvas by design-checker, from the same pictures.
+appId: com.telic.ios
+name: REC-014, Recovery has no colour, light
+---
+# [REC-014] 44 says Recover, 45 says Maintain and 75 says Push.
+- runFlow: { file: sub/recovery-colours.yml, env: { LOOK: 'light' } }

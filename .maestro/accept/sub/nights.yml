@@ -1,0 +1,23 @@
+# Fills the simulator's Apple Health with the made-up nights called STATE (nights/state.js), then opens Telic on Today.
+# The flow's .before.sh has installed the app that saves them.
+appId: com.telic.ios
+---
+- runScript:
+    file: nights/state.js
+    env:
+      STATE: ${STATE}
+- launchApp:
+    appId: com.example.nights
+    arguments:
+      NIGHTS: ${output.nights}
+- extendedWaitUntil:
+    visible: 'Health Access|Nights (not )?saved.*'
+    timeout: 60000
+# Asked once for each simulator.
+- runFlow: ../../sub/health-sheet.yml
+- extendedWaitUntil:
+    visible: 'Nights (not )?saved.*'
+    timeout: 60000
+- takeScreenshot: screens/nights-${STATE}
+- assertVisible: 'Nights saved'
+- runFlow: ../../sub/open.yml

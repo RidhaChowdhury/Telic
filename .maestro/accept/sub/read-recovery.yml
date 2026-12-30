@@ -1,0 +1,23 @@
+# Copies the score, the scale, the three reasons and the day from Recovery, and lets nights/read.js understand them.
+# On the canvas all of them are on the first screen, so nothing is scrolled: this also works on another day than today.
+appId: com.telic.ios
+---
+- copyTextFrom:
+    id: 'recovery-score'
+- evalScript: ${output.scoreText = maestro.copiedText}
+- copyTextFrom:
+    id: 'recovery-scale'
+- evalScript: ${output.scaleText = maestro.copiedText}
+- copyTextFrom:
+    id: 'recovery-hrv'
+- evalScript: ${output.hrvText = maestro.copiedText}
+- copyTextFrom:
+    id: 'recovery-sleep'
+- evalScript: ${output.sleepText = maestro.copiedText}
+- copyTextFrom:
+    id: 'recovery-heart'
+- evalScript: ${output.heartText = maestro.copiedText}
+- copyTextFrom:
+    id: 'recovery-day'
+- evalScript: ${output.dayText = maestro.copiedText}
+- runScript: nights/read.js

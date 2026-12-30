@@ -1,0 +1,62 @@
+# REC-002: from the call block on Today to Recovery, and why the score is what it is. An invented person:
+# usually 52 ms, 55 bpm and 8 hours, so a usual score of 72. This morning 39 ms, 60 bpm and 6h 02m.
+appId: com.telic.ios
+name: REC-002, Recovery from the call block
+---
+- runFlow: { file: sub/nights.yml, env: { STATE: 'low' } }
+
+# [REC-002] A tap on the call block opens Recovery, with this morning's readings.
+- tapOn:
+    id: 'daily-call'
+- extendedWaitUntil:
+    visible:
+      id: 'recovery-hrv'
+      text: '(.*[^0-9])?39 (ms|milliseconds).*'
+    timeout: 30000
+- runFlow: sub/read-recovery.yml
+- takeScreenshot: screens/rec-002-recovery
+
+# [REC-002] The score is there, low, with its word and the usual one beside it.
+- assertTrue: ${output.score >= 10 && output.score <= 30}
+- assertVisible:
+    id: 'recovery-band'
+    text: '(.*[^a-z])?recover([^a-z].*)?'
+- assertVisible:
+    id: 'recovery-line'
+    text: '.*usual 72([^0-9].*)?'
+
+# [REC-002] The scale has a mark at usual. The picture is for the eye, its spoken sentence has both numbers.
+- assertTrue: ${output.scaleSays == 'score and usual'}
+
+# [REC-002] The three reasons, each with its value and what it is measured against.
+- assertVisible:
+    id: 'recovery-hrv'
+    text: '.*usual[^0-9]*52([^0-9].*)?'
+- assertVisible:
+    id: 'recovery-sleep'
+    text: '(.*[^0-9])?8 ?h.*'
+- assertVisible:
+    id: 'recovery-heart'
+    text: '.*usual[^0-9]*55([^0-9].*)?'
+- assertTrue: ${output.hrv == 39 && output.sleep == 362 && output.heart == 60}
+
+# [REC-002] Each reason has its points: how far it moved the score from the usual one. All three are worse than usual,
+# and together they make up the difference, as on the canvas: 16 is 71 - 28 - 17 - 10. Rounding may cost 2.
+- assertTrue: ${output.hrvPoints < 0 && output.sleepPoints < 0 && output.heartPoints < 0}
+- assertTrue: ${Math.abs(output.hrvPoints + output.sleepPoints + output.heartPoints - (output.score - 72)) <= 2}
+
+# [REC-006] The other way round: sleep that has stages shows them. recovery-missing.yml looks for the same three rows.
+- scrollUntilVisible:
+    element:
+      id: 'recovery-rem'
+    direction: DOWN
+- assertVisible:
+    id: 'recovery-core'
+    text: '(?=.*Core).*3 ?h(ours)? ?31.*'
+- assertVisible:
+    id: 'recovery-deep'
+    text: '(?=.*Deep).*48.*'
+- assertVisible:
+    id: 'recovery-rem'
+    text: '(?=.*REM).*1 ?h(our)? ?43.*'
+- takeScreenshot: screens/rec-002-night
