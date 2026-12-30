@@ -88,7 +88,7 @@ For the owner. Each has what will be built if no answer comes. Say only where yo
 For the lead. The missing files, the order and the ids in the wrong task were settled in `docs/tasks.json` on December 30: nothing was taken out, and the longest chain is still 14 tasks. Left:
 
 - Drawings that are not in the picture folder: Food-Scan, Food-Scan-Denied, Food-Scan-Live, Food-Scan-Found, Food-Scan-Miss, Food-Day-Health, Sheet-1-Logged, Sheet-1-All, Sheet-1-Workout, Sheet-1-Large, Recovery-Scrub, Recovery-NoHealth, Recovery-NoSleep and Recovery-NoStages. Export them from the canvas before S3-03, S3-05, S3-06 and S4-05 start.
-- S4-04: `today-forget` and `today-target` need pages of S5-02. S3-04 changed `src/app/food/**`, so S3-05 has to look at `hand.tsx` as it is then.
+- S4-04: `today-forget` and `today-target` need pages of S5-02. S3-04 writes `src/app/food/hand.tsx` first, and S3-05 then adds the barcode to it.
 - S4-08: the switch for RPE or RIR is a setting. The page belongs to S5-02, so S4-08 only reads it.
 - The new flows are many: by a guess 40 minutes more on `daily`, 20 on `history`, 30 on `workout`, 40 on `coach`, where each Mac has 90. The parts have to be split before the first walk that has them all. `.github/workflows/ios-smoke.yml` is a rule file, so more parts need the owner's yes.
 - None of the new flows has run on a Mac yet. Expect the first walk of each to find mistakes in the flow itself. The Swift helper of S4-05 has never been compiled.

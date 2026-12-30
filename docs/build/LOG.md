@@ -150,8 +150,8 @@ The lead adds a few lines after every round, newest last.
 - Acceptance tests for nine more tasks are written and pushed: S2-08, S3-03, S3-04, S4-02, S4-03, S4-05, S4-06, S5-04, S6-01. Their questions are in BLOCKED.md, each with what will be built if nobody answers.
 - The disk was full for a while. Packages in finished working copies were removed, nothing else.
 
-## December 30, 2026, 3:00 PM Houston: six more test sets, and a better plan
+## December 30, 2026, 2:45 PM Houston: six more test sets, and a better plan
 
 - Acceptance tests for S3-05, S3-06, S4-04, S4-07, S4-08 and S4-12 are written and pushed. None of their flows has run on a Mac.
-- Reading all questions together showed gaps in the plan: 14 tasks lacked files, 3 ids stood in the wrong task, and some screens waited for others without saying so. Settled in `docs/tasks.json`. All 439 ids are still there, no dependency was removed, and the longest chain is still 14 tasks.
+- Reading all questions together showed gaps in the plan: 12 tasks lacked files, 3 ids stood in the wrong task, and some screens waited for others without saying so. Settled in `docs/tasks.json`. All 439 ids are still there, no dependency was removed, and the longest chain is still 14 tasks.
 - Nothing has landed since S2-01. The reason is one thing: S2-02 needs the owner's yes for the walk's script.
