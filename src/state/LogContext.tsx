@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { backendConfigured, pullEntries, pushChanges, putConsents } from '@/data/api';
+import { backendConfigured, getConsents, pullEntries, pushChanges, putConsents } from '@/data/api';
 import { createLogPersistence } from '@/data/logPersistence';
 import { dayKey } from '@/domain/dates';
 import {
@@ -19,17 +19,7 @@ import {
 import type { Exercise, LiftingSettings, Program, Routine } from '@/domain/lifting';
 
 import { BACKUP_WORDING } from './backup';
-import {
-  BACKUP_KINDS,
-  EMPTY_LOG,
-  isEmptyLog,
-  logReducer,
-  newId,
-  stateFromEntries,
-  type Entitlement,
-  type LogAction,
-  type LogState,
-} from './logStore';
+import { BACKUP_KINDS, EMPTY_LOG, logReducer, newId, type Entitlement, type LogAction, type LogState } from './logStore';
 import { runSync } from './syncRun';
 
 const SAVE_DELAY_MS = 400;
@@ -60,7 +50,7 @@ interface LogApi {
   answerBackup: (granted: boolean) => void;
   setEntitlement: (e: Entitlement) => void;
   sync: () => Promise<void>;
-  /** After sign-in on a fresh install: pull this person's data back. Never overwrites local logs. */
+  /** After sign-in: bring back what this person backed up. Added to this phone's log, never in place of it. */
   restoreFromServer: () => Promise<'restored' | 'nothing' | 'failed'>;
   syncError: string | null;
 }
@@ -119,7 +109,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
     if (!backendConfigured() || syncing.current) return;
     syncing.current = true;
     try {
-      await runSync(() => latest.current, dispatch, { putConsents, pushChanges });
+      await runSync(() => latest.current, dispatch, { putConsents, getConsents, pushChanges });
       setSyncError(null);
     } catch (e) {
       setSyncError(e instanceof Error ? e.message : String(e));
@@ -137,12 +127,11 @@ export function LogProvider({ children }: { children: ReactNode }) {
   }, [ready, state.rev, retries, syncError, sync]);
 
   const restoreFromServer = useCallback(async () => {
-    if (!backendConfigured() || !isEmptyLog(latest.current)) return 'nothing';
+    if (!backendConfigured()) return 'nothing';
     try {
       const entries = await pullEntries();
-      if (entries.length === 0 || !isEmptyLog(latest.current)) return 'nothing';
-      // The server holds a copy, so the backup line must not say that everything is only on this iPhone.
-      dispatch({ type: 'load', state: { ...stateFromEntries(entries, latest.current), lastSyncAt: new Date().toISOString() } });
+      if (entries.length === 0) return 'nothing';
+      dispatch({ type: 'restore', entries, at: new Date().toISOString() });
       return 'restored';
     } catch {
       return 'failed';

@@ -88,6 +88,15 @@ export async function putConsents(
   return ((await res.json()) as Partial<z.infer<typeof Me>>).consents ?? [];
 }
 
+/** Every answer the server holds for this person, from all their phones. Empty for a phone it never met. */
+export async function getConsents(): Promise<readonly z.infer<typeof Consent>[]> {
+  const t = await savedToken();
+  if (!t) return [];
+  const res = await fetch(`${API_URL}/v1/me`, { headers: headers(t) });
+  if (!res.ok) throw new Error(`Consent check failed: ${res.status}`);
+  return ((await res.json()) as Partial<z.infer<typeof Me>>).consents ?? [];
+}
+
 /** Pushes changes the person said yes to; resolves with what the server took and what it handed back. */
 export async function pushChanges(
   changes: readonly Change[],

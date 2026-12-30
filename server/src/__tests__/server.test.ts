@@ -275,6 +275,22 @@ describe('sign in with Apple', () => {
     expect(await a.held()).toEqual({ 'food:1': { k: 1 } });
   });
 
+  it('a change the old server made stands, so the first person never gets what the second wrote', async () => {
+    const [a, b, again] = [await newPhone(db), await newPhone(db), await newPhone(db)];
+    await a.signIn('sub-a');
+    const second = (await b.signIn('sub-b')).body.account;
+    await b.answer('food', true, NINE);
+    // The old server only moves `account_id`, and then takes what the phone sends.
+    db.rows("UPDATE devices SET account_id = ? WHERE account_id = (SELECT id FROM accounts WHERE apple_sub = 'sub-a')", second);
+    db.rows(
+      "INSERT INTO entries (device_id, id, kind, body, updated_at) SELECT id, 'food:b', 'food', '{}', ? FROM devices WHERE account_id <> person_id",
+      TEN,
+    );
+    expect(await a.held()).toEqual({ 'food:b': {} });
+    await again.signIn('sub-a');
+    expect(await again.held()).toEqual({});
+  });
+
   it('with a bad token is a bad request, not a reason to throw the phone token away', async () => {
     const a = await newPhone(db);
     expect((await a.send('POST', '/v1/auth/apple', { identityToken: 'a.b.c', name: null })).status).toBe(400);

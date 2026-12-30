@@ -13,6 +13,8 @@ type ConsentRow = z.infer<typeof Consent>;
 export interface SyncApi {
   /** Resolves with the answers the server holds now. `mayRegister`: may this phone make itself known for it? */
   putConsents: (consents: readonly ConsentRow[], mayRegister: boolean) => Promise<readonly ConsentRow[]>;
+  /** The answers the server holds now, told nothing. */
+  getConsents: () => Promise<readonly ConsentRow[]>;
   pushChanges: (
     changes: readonly { id: string; deleted: boolean; body: unknown }[],
   ) => Promise<{ accepted: readonly string[]; invalid: readonly { id: string; reason: string }[] }>;
@@ -22,6 +24,8 @@ export interface SyncApi {
  * Sends what has a yes. Answers go first: records follow only once the server knows them. The state is
  * read again before every call, so a no given meanwhile stops the rest and a new change is picked up.
  * With nothing agreed and nothing taken back it makes no call at all.
+ *
+ * It asks first what was answered on the person's other phones: a no there deleted what this one had sent.
  */
 export async function runSync(
   get: () => LogState,
@@ -32,6 +36,9 @@ export async function runSync(
   /** Sent in this run, by revision. What the server refused waits for the next run instead of going round. */
   const tried = new Map<string, number | undefined>();
   const toldAgain = new Set<ConsentKind>();
+  const start = get();
+  if (Object.keys(start.consentOutbox).length === 0 && Object.keys(start.consents).some((k) => hasYes(start, k as ConsentKind)))
+    dispatch({ type: 'consents/synced', sent: {}, answers: await api.getConsents() });
   for (;;) {
     const s = get();
     const waiting = Object.keys(s.consentOutbox) as ConsentKind[];

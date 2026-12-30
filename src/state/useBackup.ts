@@ -18,6 +18,8 @@ const time = (iso: string) => new Date(iso).toLocaleString('en-US', { dateStyle:
 export function useBackup(): {
   line: string;
   agreed: boolean;
+  /** An earlier version backed up without asking, and that copy may still be on the server. `stop` deletes it. */
+  older: boolean;
   busy: boolean;
   error: string | null;
   /** True once the yes is stored. False when it was cancelled or did not work; then nothing is stored. */
@@ -43,7 +45,7 @@ export function useBackup(): {
         setError(NOT_LINKED);
         return false;
       }
-      // Before the yes: a new phone would otherwise send its default profile over the good copy.
+      // Before the yes: this phone sends everything it has after it, and would write over the good copy.
       if ((await restoreFromServer()) === 'failed') {
         setError(NOT_RESTORED);
         return false;
@@ -63,5 +65,7 @@ export function useBackup(): {
     answerBackup(false);
   }, [answerBackup]);
 
-  return { line: backupLine(state, syncError !== null, time), agreed: backupAgreed(state), busy, error, agree, stop };
+  const agreed = backupAgreed(state);
+  const older = !agreed && state.lastSyncAt !== null;
+  return { line: backupLine(state, syncError !== null, time), agreed, older, busy, error, agree, stop };
 }

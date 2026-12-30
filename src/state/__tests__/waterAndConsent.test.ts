@@ -6,7 +6,6 @@ import {
   carryWater,
   EMPTY_LOG,
   hydrate,
-  isEmptyLog,
   logReducer,
   stateFromEntries,
   syncable,
@@ -63,9 +62,8 @@ describe('water counted by an older build', () => {
 });
 
 describe('drinks', () => {
-  it('are removed one at a time, and one drink is enough to not be a new phone', () => {
+  it('are removed one at a time', () => {
     const s = run(EMPTY_LOG, drink('a'), drink('b', 300));
-    expect(isEmptyLog(s)).toBe(false);
     expect(waterOn(logReducer(s, { type: 'water/remove', id: 'b' }), DAY)).toBe(250);
   });
 });
@@ -96,11 +94,10 @@ describe('yes and no', () => {
     expect(ids(logReducer(s, say(true, 11)))).toEqual([]);
   });
 
-  it('takes over a newer no from another phone, but not a yes', () => {
+  it('takes over a no from another phone, but not a yes', () => {
     const s = logReducer(used, say(true, 10));
     const answers = [
       { kind: 'food' as const, granted: false, at: '2026-12-16T11:00:00.000Z', wording: 'x' },
-      { kind: 'body' as const, granted: false, at: '2026-12-16T09:00:00.000Z', wording: 'x' },
       { kind: 'coach' as const, granted: true, at: '2026-12-16T11:00:00.000Z', wording: 'x' },
     ];
     const after = logReducer(s, { type: 'consents/synced', sent: s.consentOutbox, answers });
@@ -119,6 +116,10 @@ function phone(start: LogState, over: Partial<SyncApi> = {}) {
     putConsents: async (rows, mayRegister) => {
       calls.push(`consents ${rows.every((r) => r.granted)} ${mayRegister}`);
       return rows;
+    },
+    getConsents: async () => {
+      calls.push('ask');
+      return [];
     },
     pushChanges: async (changes) => {
       calls.push(`push ${changes.length}`);

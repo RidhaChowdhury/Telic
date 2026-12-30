@@ -24,7 +24,7 @@ export async function callerOf(db: D1Database, tokenHash: string, now: string): 
     .first<{ id: string; person_id: string | null; account_id: string | null; apple_sub: string | null }>();
   if (!phone) return null;
   if (phone.account_id && phone.apple_sub && phone.account_id !== phone.person_id) {
-    return signIn(db, { device: phone.id, person: phone.person_id }, { sub: phone.apple_sub, name: null }, now);
+    return signIn(db, { device: phone.id, person: phone.person_id }, { sub: phone.apple_sub, name: null }, now, true);
   }
   if (phone.person_id) return { device: phone.id, person: phone.person_id };
   await db.batch([
@@ -43,12 +43,15 @@ export async function callerOf(db: D1Database, tokenHash: string, now: string): 
  *
  * What a phone sent stays with the row it was sent under. So a phone that changes from one Apple ID to another gets
  * a new row: with the old one it would hand the first person's log to the second, and take it from the first.
+ * `already`: the old server made the change, and the second person has read and written under that row since. Then it
+ * stays theirs, or the first person would get what the second one wrote.
  */
 export async function signIn(
   db: D1Database,
   from: { device: string; person: string | null },
   who: { sub: string; name: string | null },
   now: string,
+  already = false,
 ): Promise<Caller> {
   const known = await db
     .prepare('SELECT id FROM accounts WHERE apple_sub = ?1 UNION SELECT id FROM people WHERE apple_sub = ?1 LIMIT 1')
@@ -63,7 +66,7 @@ export async function signIn(
   const nameless = before !== null && before.apple_sub === null;
   const person = known?.id ?? (nameless && from.person ? from.person : crypto.randomUUID());
   const joins = nameless && from.person !== null && from.person !== person;
-  const leaves = before !== null && !nameless && from.person !== person;
+  const leaves = !already && before !== null && !nameless && from.person !== person;
   const device = leaves ? crypto.randomUUID() : from.device;
   const token = leaves
     ? await db.prepare('SELECT token_hash FROM devices WHERE id = ?').bind(from.device).first<{ token_hash: string }>()

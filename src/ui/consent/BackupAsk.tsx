@@ -6,7 +6,7 @@ import { BACKUP_TEXT as T } from './backupText';
 
 /** The one question before anything is backed up. After a yes it is also where to stop. */
 export function BackupAsk({ onClose }: { onClose: () => void }) {
-  const { line, agreed, busy, error, agree, stop } = useBackup();
+  const { line, agreed, older, busy, error, agree, stop } = useBackup();
 
   const onAgree = async () => {
     if (await agree()) onClose();
@@ -46,6 +46,9 @@ export function BackupAsk({ onClose }: { onClose: () => void }) {
           <Button title={T.agree} onPress={() => void onAgree()} disabled={busy} testID="consent-agree" />
           {/* Off while the yes is on its way, or a no here would be answered with a backup. */}
           <Button title={T.notNow} kind="secondary" onPress={onClose} disabled={busy} testID="consent-not-now" />
+          {older ? (
+            <Button title="Delete the older copy" kind="secondary" onPress={stop} disabled={busy} testID="consent-delete-older" />
+          ) : null}
         </Column>
       )}
     </Column>

@@ -3,11 +3,7 @@
 appId: com.telic.ios
 name: Offline, back up afterwards
 ---
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
+- runFlow: ../sub/open.yml
 - pressKey: Home
 - launchApp:
     stopApp: false

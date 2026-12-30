@@ -4,18 +4,7 @@
 appId: com.telic.ios
 name: Offline, log a whole workout
 ---
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
-    optional: true
-# An unanswered Health sheet opens again at launch.
-- runFlow: ../sub/health-sheet.yml
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
+- runFlow: ../sub/open.yml
 - tapOn:
     id: 'log-button'
 - tapOn:

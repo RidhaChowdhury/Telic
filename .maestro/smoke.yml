@@ -195,11 +195,7 @@ name: Slice 0, onboarding and every main screen
 - takeScreenshot: screens/09-food
 
 # Ask why opens the coach.
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
+- runFlow: sub/open.yml
 - scrollUntilVisible:
     element:
       id: 'ask-why'
@@ -210,11 +206,7 @@ name: Slice 0, onboarding and every main screen
 - takeScreenshot: screens/10-coach
 
 # Onboarding is remembered: a relaunch goes straight to Today.
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
+- runFlow: sub/open.yml
 - assertNotVisible:
     id: 'onboarding-skip-signin'
 
@@ -228,6 +220,7 @@ name: Slice 0, onboarding and every main screen
     visible: 'Never shown, only a wait'
     timeout: 12000
     optional: true
+- runFlow: sub/health-sheet.yml
 - tapOn: 'You, tab.*'
 - scrollUntilVisible:
     element: 'Account\. Data sources.*'
