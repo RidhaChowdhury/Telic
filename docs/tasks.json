@@ -235,7 +235,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-07",
       "model": "sonnet",
       "owner": true,
-      "status": "doing",
+      "status": "done",
       "notes": "The owner said yes on December 29. Name telic-api-staging, database telic-staging. GitHub makes both with the token it has. No live data is ever copied to it."
     },
     {
