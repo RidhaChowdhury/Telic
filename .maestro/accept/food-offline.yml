@@ -1,0 +1,73 @@
+# FOOD-011: with no signal a plain food is found and logged, and one line says that the phone is offline.
+# food-offline.before.sh makes the Telic server unreachable, and food-offline.after.sh brings it back. If the flow fails,
+# the server stays away, so this one is the last flow of the part "history": the offline step after it cleans up.
+# Finding foods the person typed or logged before, by name and by barcode, is proven in tests/acceptance/food.
+appId: com.telic.ios
+name: FOOD-011, find and log a food with no signal
+---
+- runFlow: ../sub/open.yml
+
+# Given no signal, when food search opens.
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-food'
+- extendedWaitUntil:
+    visible:
+      id: 'food-search-field'
+    timeout: 10000
+- tapOn:
+    id: 'food-search-field'
+- inputText: 'egg'
+
+# [FOOD-011] A plain food that is on the phone is found.
+- extendedWaitUntil:
+    visible:
+      id: 'food-result'
+      text: '(?i)(.*\W)?eggs?(\W.*)?[0-9]+ (kcal|calories).*'
+      index: 0
+    timeout: 10000
+- takeScreenshot: screens/food-offline-1-found
+
+# [FOOD-011] It can be logged: the + of its row becomes a check.
+- tapOn:
+    id: 'food-result-add'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'food-result-logged'
+    timeout: 10000
+
+# [FOOD-011] One line says that the phone is offline.
+- scrollUntilVisible:
+    element:
+      id: 'food-offline'
+    direction: DOWN
+- assertVisible:
+    id: 'food-offline'
+    text: 'Offline\. Brands and restaurants need a connection\.'
+- takeScreenshot: screens/food-offline-2-line
+
+# The log is saved a moment after a change, so a short wait comes before the app is opened again.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+
+# [FOOD-011] After a new start, still with no signal, the logged food is among the person's own before anything is typed.
+- runFlow: ../sub/open.yml
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-food'
+- extendedWaitUntil:
+    visible:
+      id: 'food-search-field'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'food-result'
+      text: '(?i)(.*\W)?eggs?(\W.*)?'
+      index: 0
+    timeout: 10000
+- takeScreenshot: screens/food-offline-3-own

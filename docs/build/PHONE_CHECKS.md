@@ -24,3 +24,8 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## Food on the phone
+
+- [FOOD-011] Log a packaged food by its barcode, then turn on airplane mode and open Telic from closed. Search its name: it is found. Type "egg": it is found and the + logs it. One line says "Offline. Brands and restaurants need a connection." Scan the same package again: it is found. Turn airplane mode off and type another letter: brands come in under the rows, and no row jumps.
+- [FOOD-038] In another food app that saves to Apple Health, allow it to write food and log one there. In Telic, allow reading food and open Food day: the food is there once, as from Apple Health, with the same calories, protein, carbs and fat as in the other app. Tap it and hold it: nothing lets you change or remove it. Then log a food in Telic: it is in the day once, also after you close and open Telic.
