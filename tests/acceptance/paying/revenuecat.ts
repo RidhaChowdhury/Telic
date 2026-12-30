@@ -11,7 +11,10 @@ export interface Purchase {
   readonly product: 'pro_monthly' | 'pro_yearly';
   /** Paid until here. */
   readonly until: string;
+  /** When the time that is now paid for was bought. A renewal moves it. */
   readonly boughtAt?: string;
+  /** When it was bought for the first time. Apple keeps this through renewals and breaks. Left out: the same moment. */
+  readonly firstBoughtAt?: string;
   readonly cancelledAt?: string;
   readonly refundedAt?: string;
   /** Apple could not take the money. `graceUntil` is Apple's extra time, when there is any. */
@@ -51,7 +54,7 @@ const customer = (id: string, bought: Purchase | undefined, now: Date) => {
               auto_resume_date: null,
               billing_issues_detected_at: seconds(bought.billingIssueAt),
               is_sandbox: false,
-              original_purchase_date: dates?.purchase_date,
+              original_purchase_date: seconds(bought.firstBoughtAt) ?? dates?.purchase_date,
               ownership_type: 'PURCHASED',
               period_type: 'normal',
               refunded_at: seconds(bought.refundedAt),
@@ -72,6 +75,8 @@ export class RevenueCat {
   trouble: Trouble | null = null;
   /** The person ids we were asked about, in order. */
   readonly asked: string[] = [];
+  /** Everything that was sent to RevenueCat, also what it did not answer. */
+  readonly requests: { method: string; url: string; body: string }[] = [];
   private readonly customers = new Map<string, Purchase>();
 
   /** From now on this is what RevenueCat knows about a person. Null: nothing was ever bought. */
@@ -80,7 +85,8 @@ export class RevenueCat {
     else this.customers.delete(person);
   }
 
-  answer(request: Request): Response {
+  async answer(request: Request): Promise<Response> {
+    this.requests.push({ method: request.method, url: request.url, body: await request.clone().text() });
     if (this.trouble === 'no connection') throw new TypeError('fetch failed');
     if (this.trouble === 'an error') return Response.json({ code: 7110, message: 'Internal server error.' }, { status: 500 });
     if (request.headers.get('Authorization') !== `Bearer ${REVENUECAT_KEY}`)

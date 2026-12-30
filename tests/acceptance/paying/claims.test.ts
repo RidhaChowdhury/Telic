@@ -1,6 +1,8 @@
+import { format } from 'node:util';
+
 import type { Purchase } from './revenuecat';
-import { message } from './revenuecat';
-import { CLOSED, HOOK_SECRET, OPEN, PAID_ROUTES, PayingServer, type PayingPhone } from './server';
+import { message, REVENUECAT_KEY } from './revenuecat';
+import { clockAt, CLOSED, HOOK_SECRET, LIMITS, OPEN, PAID_ROUTES, PayingServer, type PayingPhone } from './server';
 
 /** PAY-010. A changed app can send anything. Only what RevenueCat says about this person opens a paid part. */
 const YEARLY: Purchase = { product: 'pro_yearly', until: '2027-12-30T17:55:00.000Z' };
@@ -178,10 +180,161 @@ describe('a purchase made before signing in', () => {
     expect(await server.paidParts(phone)).toEqual(OPEN);
   });
 
+  /** RevenueCat goes on under the id it was bought with: signing in to us moves nothing there. */
+  describe('is still theirs afterwards', () => {
+    const MONTHLY: Purchase = { product: 'pro_monthly', until: '2027-01-30T17:55:00.000Z' };
+    let boughtAs: string;
+
+    beforeEach(async () => {
+      await server.useEveryTry(await server.signedInPhone('000000.test'));
+      boughtAs = server.person(phone);
+      await server.buys(phone, MONTHLY);
+      await server.signIn(phone, '000000.test');
+    });
+
+    it('[PAY-010] when the phone asks to look again', async () => {
+      const answer = await phone.send('POST', '/v1/plan/refresh');
+      expect(answer).toMatchObject({ status: 200, body: { plan: 'pro', state: 'active', renewsAt: MONTHLY.until } });
+      expect(await server.paidParts(phone)).toEqual(OPEN);
+    });
+
+    it('[PAY-010] when it renews, and RevenueCat says so under the id it was bought with', async () => {
+      const renewed = { ...MONTHLY, until: '2027-02-28T17:55:00.000Z' };
+      clockAt('2027-01-30T17:50:00.000Z');
+      await server.changesUnder(boughtAs, 'RENEWAL', renewed);
+      clockAt('2027-02-10T18:00:00.000Z');
+      expect(await server.me(phone)).toMatchObject({ plan: 'pro', state: 'active', renewsAt: renewed.until });
+      expect(await server.paidParts(phone)).toEqual(OPEN);
+    });
+
+    it('[PAY-010] when it renews, and the message about it was lost', async () => {
+      server.revenueCat.knows(boughtAs, { ...MONTHLY, until: '2027-02-28T17:55:00.000Z' });
+      clockAt('2027-02-10T18:00:00.000Z');
+      expect(await server.paidParts(phone)).toEqual(OPEN);
+    });
+
+    it('[PAY-004] until it is refunded under the id it was bought with: then every paid part closes', async () => {
+      clockAt('2027-01-05T09:05:00.000Z');
+      const refunded = { ...MONTHLY, refundedAt: '2027-01-05T09:00:00.000Z' };
+      await server.changesUnder(boughtAs, 'CANCELLATION', refunded, { cancel_reason: 'CUSTOMER_SUPPORT' });
+      expect(await server.paidParts(phone)).toEqual(CLOSED);
+    });
+  });
+
+  it('[PAY-010] opens the paid parts when the server first hears of it after the sign in', async () => {
+    await server.useEveryTry(await server.signedInPhone('000000.test'));
+    server.revenueCat.knows(server.person(phone), YEARLY);
+    await server.signIn(phone, '000000.test');
+    await phone.send('POST', '/v1/plan/refresh');
+    expect(await server.paidParts(phone)).toEqual(OPEN);
+  });
+
+  it('[PAY-010] opens the paid parts for somebody whose own plan ended earlier', async () => {
+    const before = await server.subscriber('000000.test', { ...YEARLY, until: '2027-01-29T18:00:00.000Z' });
+    clockAt('2027-01-29T18:05:00.000Z');
+    const ended = { ...YEARLY, until: '2027-01-29T18:00:00.000Z', cancelledAt: '2027-01-10T09:00:00.000Z' };
+    await server.changes(before, 'EXPIRATION', ended, { expiration_reason: 'UNSUBSCRIBE' });
+    clockAt('2027-03-01T09:00:00.000Z');
+    const again: Purchase = { product: 'pro_monthly', until: '2027-04-01T08:55:00.000Z', boughtAt: '2027-03-01T08:55:00.000Z' };
+    await server.buys(phone, again);
+    await server.signIn(phone, '000000.test');
+    expect(await server.me(phone)).toMatchObject({ plan: 'pro', state: 'active', productId: 'pro_monthly' });
+    expect(await server.paidParts(phone)).toEqual(OPEN);
+    await phone.send('POST', '/v1/plan/refresh');
+    expect(await server.paidParts(phone)).toEqual(OPEN);
+  });
+
   it('[PAY-010] a phone without one does not take the plan away from the person it joins', async () => {
     await server.subscriber('000000.test', YEARLY);
     await phone.send('POST', '/v1/plan/refresh');
     await server.signIn(phone, '000000.test');
     expect(await server.paidParts(phone)).toEqual(OPEN);
+  });
+});
+
+describe('a phone that changes from the Apple ID of a payer to another one', () => {
+  let payers: PayingPhone;
+
+  beforeEach(async () => {
+    payers = await server.signedInPhone('000000.test');
+    phone = await server.subscriber('000000.test', YEARLY);
+    await server.useEveryTry(await server.signedInPhone('000001.test'));
+    await server.signIn(phone, '000001.test');
+  });
+
+  it('[PAY-010] opens nothing for the second person, also after it asked to look again', async () => {
+    expect(await server.me(phone)).toMatchObject({ plan: 'free' });
+    expect(await server.paidParts(phone)).toEqual(CLOSED);
+    await phone.send('POST', '/v1/plan/refresh');
+    expect(await server.paidParts(phone)).toEqual(CLOSED);
+  });
+
+  it('[PAY-010] leaves the plan with the first person, on their other phone', async () => {
+    expect(await server.paidParts(payers)).toEqual(OPEN);
+  });
+});
+
+describe('what goes out while the server finds out who has paid', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  /** ARCHITECTURE C17: RevenueCat sees an account id and purchases, and nothing else about anybody. */
+  it('[PAY-010] RevenueCat is asked about the person id, and is sent nothing else', async () => {
+    await server.buys(phone, YEARLY);
+    await phone.send('POST', '/v1/plan/refresh');
+    clockAt(YEARLY.until);
+    await server.paidParts(phone);
+    const question = { method: 'GET', url: `https://api.revenuecat.com/v1/subscribers/${server.person(phone)}`, body: '' };
+    const sent = server.revenueCat.requests;
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent).toEqual(sent.map(() => question));
+  });
+
+  /** The rule of DATA-012, here for what only these addresses see: a message can carry an email address and the secret. */
+  it('[PAY-010] the log holds no secret, no token and no email address, also when something goes wrong', async () => {
+    const log: string[] = [];
+    for (const level of ['debug', 'log', 'info', 'warn', 'error'] as const)
+      jest.spyOn(console, level).mockImplementation((...said: unknown[]) => void log.push(format(...said)));
+    const email = 'somebody@telic.test';
+    const told = message('INITIAL_PURCHASE', server.person(phone), YEARLY, {
+      subscriber_attributes: { $email: { value: email, updated_at_ms: Date.now() } },
+    });
+    server.revenueCat.knows(server.person(phone), YEARLY);
+    server.revenueCat.trouble = 'an error';
+    await server.tell(told);
+    server.revenueCat.trouble = 'no connection';
+    await server.tell(told);
+    await phone.send('POST', '/v1/plan/refresh');
+    server.revenueCat.trouble = null;
+    await server.tell({ ...told, event: { ...told.event, id: undefined } });
+    await server.tell(told, `Bearer ${HOOK_SECRET}x`);
+    expect((await server.tell(told)).status).toBe(200);
+    const secrets = [email, HOOK_SECRET, REVENUECAT_KEY, phone.token];
+    expect(log.filter((line) => secrets.some((secret) => line.includes(secret)))).toEqual([]);
+  });
+});
+
+/** docs/ENV_SETUP.md: with a zero or a missing field the server refuses paid calls, so a forgotten value costs nothing. */
+describe('a server where a limit was forgotten refuses also somebody who pays, and calls no model', () => {
+  beforeEach(() => server.buys(phone, YEARLY));
+
+  const both = ['coach', 'photo'] as const;
+  const FORGOTTEN: [string, string | undefined, readonly ('coach' | 'photo')[]][] = [
+    ['all of PLAN_LIMITS', undefined, both],
+    ...(
+      [
+        ['messagesADay', ['coach']],
+        ['photosADay', ['photo']],
+        ['stopADayMicroUsd', both],
+      ] as const
+    ).flatMap(([field, stops]): [string, string, readonly ('coach' | 'photo')[]][] => [
+      [`${field}, left out`, JSON.stringify({ ...LIMITS, [field]: undefined }), stops],
+      [`${field}, still zero`, JSON.stringify({ ...LIMITS, [field]: 0 }), stops],
+    ]),
+  ];
+
+  it.each(FORGOTTEN)('[PAY-010] %s', async (_, limits, stops) => {
+    server.settings = { ...server.settings, PLAN_LIMITS: limits };
+    for (const what of stops) expect(await server.isOpen(phone, what)).not.toBe('open');
+    expect(server.others).toEqual([]);
   });
 });

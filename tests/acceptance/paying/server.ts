@@ -76,9 +76,13 @@ const all = (word: string) => Object.fromEntries(PAID_ROUTES.map(([route]) => [r
 export const OPEN = all('open');
 export const CLOSED = all('plan_required');
 
-/** `open` says only that the plan does not stop it: what the coach or the photo reader then answers is another task. */
-function word({ status, body }: Answer): string {
-  if ([200, 501, 502, 503].includes(status)) return 'open';
+/**
+ * `open` says only that the plan does not stop it: what the coach or the photo reader then answers is another task. 501
+ * is what stands there until they are built. 502 and 503 count only when a model was asked, and then it was the model
+ * that did not answer. Without one the server turned the person away itself.
+ */
+function word({ status, body }: Answer, modelWasAsked: boolean): string {
+  if ([200, 501].includes(status) || (modelWasAsked && [502, 503].includes(status))) return 'open';
   const no = ApiError.safeParse(body);
   if (!no.success) return `${status} in a shape that is not in the contract`;
   return status === 402 ? no.data.error : `${status} ${no.data.error}`;
@@ -94,7 +98,7 @@ export const clockAt = (iso: string) => jest.setSystemTime(new Date(iso));
 export class PayingServer {
   readonly db: TestD1 = emptyD1();
   readonly revenueCat = new RevenueCat();
-  /** Every other address the server asked. A model would be here. Apple's keys for signing in are left out. */
+  /** Every model and every other address the server asked. Left out: Apple's keys for signing in, and RevenueCat. */
   readonly others: string[] = [];
   settings: Record<string, string | undefined> = { ...SETTINGS };
   private made = 0;
@@ -118,7 +122,14 @@ export class PayingServer {
     jest.useRealTimers();
   }
 
-  private env = () => ({ ...this.settings, DB: this.db.forOneCall() });
+  /** The model that Cloudflare runs is no address but a connection. It does not answer either. */
+  private readonly cloudflaresModel = {
+    run: async (model: string) => {
+      this.others.push(model);
+      throw new Error('Not in tests');
+    },
+  };
+  private env = () => ({ ...this.settings, DB: this.db.forOneCall(), AI: this.cloudflaresModel });
 
   async call(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<Answer> {
     const later: Promise<unknown>[] = [];
@@ -174,10 +185,14 @@ export class PayingServer {
     await entitlement().countAnswer(this.env(), { person: this.person(phone), what, id, outcome, now: new Date().toISOString() });
   }
 
-  async triesLeft(phone: PayingPhone) {
+  async offer(phone: PayingPhone) {
     const answer = await phone.send('GET', '/v1/plan');
     if (answer.status !== 200) throw new Error(`GET /v1/plan answered ${answer.status}: ${JSON.stringify(answer.body)}`);
-    const { messagesLeft, photosLeft } = PlanOffer.parse(answer.body);
+    return PlanOffer.parse(answer.body);
+  }
+
+  async triesLeft(phone: PayingPhone) {
+    const { messagesLeft, photosLeft } = await this.offer(phone);
     return { messagesLeft, photosLeft };
   }
 
@@ -194,8 +209,12 @@ export class PayingServer {
   }
 
   /** RevenueCat knows something new about a person, and tells the server. */
-  async changes(phone: PayingPhone, type: MessageType, bought: Purchase, more?: Record<string, unknown>): Promise<Message> {
-    const person = this.person(phone);
+  changes(phone: PayingPhone, type: MessageType, bought: Purchase, more?: Record<string, unknown>): Promise<Message> {
+    return this.changesUnder(this.person(phone), type, bought, more);
+  }
+
+  /** The same, for the person id a purchase was made under. That is an older one when somebody signed in after buying. */
+  async changesUnder(person: string, type: MessageType, bought: Purchase, more?: Record<string, unknown>): Promise<Message> {
     this.revenueCat.knows(person, bought);
     const told = message(type, person, bought, more);
     const answer = await this.tell(told);
@@ -225,23 +244,21 @@ export class PayingServer {
     return Me.parse(answer.body);
   }
 
-  /** Sends one new message, or one new photo. */
-  use(phone: PayingPhone, what: What) {
-    const route = PAID_ROUTES.find(([, paid]) => paid === what)?.[0] ?? '';
-    return this.useRoute(phone, route, what);
-  }
-  private useRoute(phone: PayingPhone, route: string, what: What) {
+  /** Sends one new message, or one new photo, and says what came of it. */
+  private async tries(phone: PayingPhone, route: string, what: What) {
     const [method = '', path = ''] = route.split(' ');
-    return phone.send(method, path, BODIES[what](`${what}-${(this.made += 1)}`));
+    const askedBefore = this.others.length;
+    const answer = await phone.send(method, path, this.body(what));
+    return word(answer, this.others.length > askedBefore);
   }
-  async isOpen(phone: PayingPhone, what: What) {
-    return word(await this.use(phone, what));
+  isOpen(phone: PayingPhone, what: What) {
+    return this.tries(phone, PAID_ROUTES.find(([, paid]) => paid === what)?.[0] ?? '', what);
   }
 
   /** What each paid address says to this phone: compare with OPEN or CLOSED. */
   async paidParts(phone: PayingPhone) {
     const said: Record<string, string> = {};
-    for (const [route, what] of PAID_ROUTES) said[route] = word(await this.useRoute(phone, route, what));
+    for (const [route, what] of PAID_ROUTES) said[route] = await this.tries(phone, route, what);
     return said;
   }
 

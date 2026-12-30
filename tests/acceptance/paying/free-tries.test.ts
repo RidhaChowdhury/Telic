@@ -71,6 +71,19 @@ describe('what uses up a free try', () => {
   });
 });
 
+describe('answers while somebody pays', () => {
+  it('[PAY-013] use up no free try: those they had left are there when the plan has ended', async () => {
+    const bought = { product: 'pro_monthly', until: '2027-01-30T17:55:00.000Z' } as const;
+    await server.answered(phone, 'coach');
+    await server.buys(phone, bought);
+    await server.answered(phone, 'coach');
+    await server.answered(phone, 'photo');
+    clockAt('2027-01-30T18:00:00.000Z');
+    await server.changes(phone, 'EXPIRATION', bought, { expiration_reason: 'UNSUBSCRIBE' });
+    expect(await server.triesLeft(phone)).toEqual({ messagesLeft: 2, photosLeft: 2 });
+  });
+});
+
 describe('the last free try', () => {
   const use = async (what: What, times: number) => {
     for (let n = 0; n < times; n += 1) await server.answered(phone, what);
@@ -134,6 +147,23 @@ describe('what does not start the count again', () => {
     expect(await server.triesLeft(again)).toEqual(NONE);
     expect(await server.isOpen(again, 'coach')).toBe('plan_required');
     expect(await server.isOpen(again, 'photo')).toBe('plan_required');
+  });
+
+  it('[PAY-013] the app installed again with none left, and new tries used before signing in', async () => {
+    await server.useEveryTry(await server.signedInPhone(APPLE_ID));
+    await server.answered(phone, 'coach');
+    await server.answered(phone, 'photo');
+    await server.signIn(phone, APPLE_ID);
+    expect(await server.triesLeft(phone)).toEqual(NONE);
+    expect(await server.isOpen(phone, 'coach')).toBe('plan_required');
+    expect(await server.isOpen(phone, 'photo')).toBe('plan_required');
+  });
+
+  it('[PAY-013] two messages before the app was installed again and two after it: all three are used', async () => {
+    const before = await server.signedInPhone(APPLE_ID);
+    for (const one of [before, before, phone, phone]) await server.answered(one, 'coach');
+    await server.signIn(phone, APPLE_ID);
+    expect(await server.triesLeft(phone)).toEqual({ messagesLeft: 0, photosLeft: 2 });
   });
 
   it('[PAY-013] signing in for the first time', async () => {

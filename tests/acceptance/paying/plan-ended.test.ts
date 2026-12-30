@@ -210,9 +210,21 @@ describe('messages from RevenueCat that come late, twice or never', () => {
   });
 });
 
-describe('the end came while RevenueCat could not be reached', () => {
+describe('the end came and no message did', () => {
+  it.each([null, 'no connection', 'an error'] as const)(
+    '[PAY-004] two months later the phone is told that the plan has ended, before anything paid was asked for (trouble: %s)',
+    async (trouble) => {
+      server.revenueCat.knows(server.person(phone), { ...MONTHLY, cancelledAt: '2027-01-10T09:00:00.000Z' });
+      server.revenueCat.trouble = trouble;
+      clockAt('2027-03-29T18:00:00.000Z');
+      expect(await server.me(phone)).toMatchObject({ plan: 'free', state: 'expired' });
+    },
+  );
+});
+
+describe.each(['no connection', 'an error'] as const)('the end came while RevenueCat answered with %s', (trouble) => {
   beforeEach(() => {
-    server.revenueCat.trouble = 'no connection';
+    server.revenueCat.trouble = trouble;
   });
 
   it('[PAY-004] before the end, nobody has to be asked: paid parts are open', async () => {
@@ -234,7 +246,7 @@ describe('the end came while RevenueCat could not be reached', () => {
   it('[PAY-004] a plan that is known to have ended is not opened by it', async () => {
     server.revenueCat.trouble = null;
     await ends(ENDS[2]![1]);
-    server.revenueCat.trouble = 'no connection';
+    server.revenueCat.trouble = trouble;
     clockAt('2027-01-06T09:00:00.000Z');
     expect(await server.paidParts(phone)).toEqual(CLOSED);
   });
