@@ -1,0 +1,103 @@
+import { forgetRefused } from './consents';
+import { LATER_ANSWER, type Caller, type D1Database } from './d1';
+
+/** A phone's first need for the server makes a nameless person. */
+export async function register(db: D1Database, tokenHash: string, adult: boolean, now: string): Promise<void> {
+  const device = crypto.randomUUID();
+  const person = crypto.randomUUID();
+  await db.batch([
+    db.prepare('INSERT INTO people (id, adult, created_at, seen_at) VALUES (?1, ?2, ?3, ?3)').bind(person, adult ? 1 : null, now),
+    db
+      .prepare('INSERT INTO devices (id, token_hash, created_at, person_id, seen_at) VALUES (?1, ?2, ?3, ?4, ?3)')
+      .bind(device, tokenHash, now, person),
+  ]);
+}
+
+/** Who is asking. A phone the old server registered or signed in after migration 0002 gets its person here. */
+export async function callerOf(db: D1Database, tokenHash: string, now: string): Promise<Caller | null> {
+  const phone = await db
+    .prepare(
+      `SELECT d.id, d.person_id, d.account_id, a.apple_sub
+       FROM devices d LEFT JOIN accounts a ON a.id = d.account_id WHERE d.token_hash = ?`,
+    )
+    .bind(tokenHash)
+    .first<{ id: string; person_id: string | null; account_id: string | null; apple_sub: string | null }>();
+  if (!phone) return null;
+  if (phone.account_id && phone.apple_sub && phone.account_id !== phone.person_id) {
+    const person = await signIn(db, { device: phone.id, person: phone.person_id }, { sub: phone.apple_sub, name: null }, now);
+    return { device: phone.id, person };
+  }
+  if (phone.person_id) return { device: phone.id, person: phone.person_id };
+  await db.batch([
+    db
+      .prepare('INSERT INTO people (id, created_at, seen_at) VALUES (?1, ?2, ?2) ON CONFLICT (id) DO NOTHING')
+      .bind(phone.id, now),
+    db.prepare('UPDATE devices SET person_id = ?1 WHERE id = ?1 AND person_id IS NULL').bind(phone.id),
+  ]);
+  return { device: phone.id, person: phone.id };
+}
+
+/**
+ * Names the nameless person of this phone, or joins the phone to the person who has this Apple ID. What was
+ * answered on this phone comes along, and the later answer counts. `accounts` is written too, so the old
+ * server still knows the person if it has to come back.
+ */
+export async function signIn(
+  db: D1Database,
+  from: { device: string; person: string | null },
+  who: { sub: string; name: string | null },
+  now: string,
+): Promise<string> {
+  const known = await db
+    .prepare('SELECT id FROM accounts WHERE apple_sub = ?1 UNION SELECT id FROM people WHERE apple_sub = ?1 LIMIT 1')
+    .bind(who.sub)
+    .first<{ id: string }>();
+  const before = from.person
+    ? await db
+        .prepare('SELECT id, adult, apple_sub FROM people WHERE id = ?')
+        .bind(from.person)
+        .first<{ adult: number | null; apple_sub: string | null }>()
+    : null;
+  const nameless = before !== null && before.apple_sub === null;
+  const person = known?.id ?? (nameless && from.person ? from.person : crypto.randomUUID());
+  const joins = nameless && from.person !== null && from.person !== person;
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO accounts (id, apple_sub, name, created_at) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT (id) DO UPDATE SET name = coalesce(excluded.name, accounts.name)`,
+      )
+      .bind(person, who.sub, who.name, now),
+    db
+      .prepare(
+        `INSERT INTO people (id, apple_sub, name, adult, created_at, seen_at)
+         VALUES (?1, ?2, (SELECT name FROM accounts WHERE id = ?1), ?3, ?4, ?4)
+         ON CONFLICT (id) DO UPDATE SET apple_sub = excluded.apple_sub, name = coalesce(excluded.name, people.name),
+           adult = coalesce(people.adult, excluded.adult), seen_at = excluded.seen_at`,
+      )
+      .bind(person, who.sub, before?.adult ?? null, now),
+    ...(joins
+      ? [
+          db
+            .prepare(
+              `INSERT INTO consents (person_id, kind, granted, at, wording)
+               SELECT ?1, kind, granted, at, wording FROM consents WHERE person_id = ?2
+               ${LATER_ANSWER}`,
+            )
+            .bind(person, from.person),
+        ]
+      : []),
+    db.prepare('UPDATE devices SET person_id = ?1, account_id = ?1 WHERE id = ?2').bind(person, from.device),
+    ...(joins
+      ? [
+          db
+            .prepare(
+              'DELETE FROM people WHERE id = ?1 AND apple_sub IS NULL AND NOT EXISTS (SELECT 1 FROM devices WHERE person_id = ?1)',
+            )
+            .bind(from.person),
+        ]
+      : []),
+    ...forgetRefused(db, person),
+  ]);
+  return person;
+}

@@ -1,0 +1,120 @@
+# DATA-002: the screen that asks before anything is backed up, and saying no to it.
+# Apple's sign-in cannot be finished on a simulator, so "Agree and sign in with Apple" is only looked at.
+# That nothing is sent without a yes is proven in tests/acceptance/data.
+appId: com.telic.ios
+name: DATA-002, asked before backup, and no is fine
+---
+- runFlow: sub/today.yml
+
+# Given backup was never asked: Account says so in words.
+- tapOn: 'You, tab.*'
+- scrollUntilVisible:
+    element: 'Account\. Data sources.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Account\. Data sources.*'
+- scrollUntilVisible:
+    element:
+      id: 'account-backup'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(.*\W)?Not backed up\. Everything is on this iPhone\..*'
+    direction: DOWN
+- takeScreenshot: screens/backup-1-account
+
+# [DATA-002] One screen names what is kept, where, what never happens and what is asked separately.
+# Under each heading one word from the drawing (Settings-Account), so a heading with nothing under it fails.
+- tapOn:
+    id: 'account-backup'
+- extendedWaitUntil:
+    visible:
+      id: 'consent-backup'
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'What is kept.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?i).*(food).*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Where.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?i).*(server).*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Never.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?i).*(selling|sold|sell).*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Asked separately.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?i).*(photos).*'
+    direction: DOWN
+- takeScreenshot: screens/backup-2-asked
+- scrollUntilVisible:
+    element:
+      id: 'consent-agree'
+    direction: DOWN
+- assertVisible:
+    id: 'consent-agree'
+    text: 'Agree and sign in with Apple'
+- scrollUntilVisible:
+    element:
+      id: 'consent-not-now'
+    direction: DOWN
+- assertVisible:
+    id: 'consent-not-now'
+    text: 'Not now'
+
+# [DATA-002] Not now goes back to Account, which still says nothing is backed up.
+- tapOn:
+    id: 'consent-not-now'
+- extendedWaitUntil:
+    notVisible:
+      id: 'consent-backup'
+    timeout: 10000
+- scrollUntilVisible:
+    element: '(.*\W)?Not backed up\. Everything is on this iPhone\..*'
+    direction: DOWN
+- takeScreenshot: screens/backup-3-not-now
+
+# [DATA-002] After a no, water can still be logged and Today shows it.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: sub/today.yml
+- evalScript: ${output.more = output.water + 16}
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-water'
+- extendedWaitUntil:
+    visible:
+      id: 'water-sheet'
+    timeout: 10000
+- assertVisible:
+    id: 'water-add'
+    text: 'Add 16 oz'
+- tapOn:
+    id: 'water-add'
+- extendedWaitUntil:
+    notVisible:
+      id: 'water-sheet'
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'today-water'
+    direction: DOWN
+- assertVisible:
+    id: 'today-water'
+    text: '(.*[^0-9])?${output.more} oz of [0-9]+ oz.*'
+- takeScreenshot: screens/backup-4-still-logs
