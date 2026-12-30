@@ -485,7 +485,7 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S2-02"
+        "S2-01", "S2-02"
       ],
       "reads": [
         "docs/SCHEMA.md"
@@ -601,7 +601,6 @@
         "src/ui/settings/privacy/**",
         "src/state/export.ts",
         "src/data/api.ts",
-        "src/data/api/**",
         "src/state/syncRun.ts",
         "src/state/backup.ts",
         "src/state/LogContext.tsx",
