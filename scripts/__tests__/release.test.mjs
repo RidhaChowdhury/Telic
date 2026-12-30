@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { walkPassed } from '../release/github.mjs';
+import { flowFiles, matrix, problems, readParts } from '../ci/parts.mjs';
+import { walkParts, walkPassed } from '../release/github.mjs';
 import { countBuilds, mayBuild, mayMerge } from '../release/rule.mjs';
 
 const at = (iso) => new Date(iso);
@@ -59,4 +60,24 @@ test('a walk counts only when every part passed in the end', () => {
   assert.equal(walkPassed([...good, job('start', 'failure', '2')]), false);
   assert.equal(walkPassed([job('start', 'cancelled', '0'), ...good]), true);
   assert.equal(walkPassed([]), false);
+});
+
+test('a new part counts from its first flow, and none of the first three can be dropped', () => {
+  const job = (part, conclusion) => ({ name: `walk (${part})`, conclusion, completed_at: '1' });
+  const parts = [{ part: 'start', flows: ['a'] }, { part: 'daily', flows: ['b'] }, { part: 'coach', flows: [] }];
+  assert.deepEqual(walkParts(parts), ['start', 'workout', 'history', 'daily']);
+  const three = [job('start', 'success'), job('workout', 'success'), job('history', 'success')];
+  assert.equal(walkPassed(three, walkParts(parts)), false);
+  assert.equal(walkPassed([...three, job('daily', 'success')], walkParts(parts)), true);
+});
+
+test('every flow is on exactly one Mac', () => {
+  const parts = [{ part: 'start', flows: ['a', 'accept/b'], health: 'required' }, { part: 'coach', flows: [] }];
+  assert.deepEqual(problems(parts, ['a', 'accept/b']), []);
+  assert.match(problems(parts, ['a', 'accept/b', 'c'])[0], /c is on no Mac/);
+  assert.match(problems(parts, ['a'])[0], /does not exist/);
+  assert.match(problems([...parts, { part: 'new', flows: ['a'] }], ['a', 'accept/b'])[0], /twice/);
+  assert.match(problems([{ part: 'start', flows: ['a; rm -rf x'] }], ['a; rm -rf x'])[0], /may hold/);
+  assert.deepEqual(matrix(parts), { include: [{ part: 'start', flows: 'a accept/b', health: 'required' }] });
+  assert.deepEqual(problems(readParts(), flowFiles()), []);
 });

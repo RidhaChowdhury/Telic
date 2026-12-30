@@ -21,5 +21,5 @@ if (!file.includes('scripts/release/build-budget.mjs')) {
   console.error('No build. ios-smoke.yml does not check the build count yet (task S0-05).');
   process.exit(1);
 }
-startWalk(RELEASE_BRANCH, { phone: 'true' });
-console.log(`Started a walk of ${RELEASE_BRANCH} with a phone build after it.`);
+startWalk(RELEASE_BRANCH, { phone: 'true', phone_profile: 'production' });
+console.log(`Started a walk of ${RELEASE_BRANCH} with a TestFlight build for the owner's team after it.`);

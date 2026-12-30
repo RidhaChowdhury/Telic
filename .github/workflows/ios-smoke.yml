@@ -3,7 +3,7 @@
 #
 #   js     builds the JavaScript and names the native half (Linux, ~2 min)
 #   shell  compiles the native half, only when that half changed
-#   walk   puts the two together and runs the flows, split over three Macs
+#   walk   puts the two together and runs the flows, split over the Macs in .maestro/parts.json
 #   phone  after every flow passed, builds the installable app on Expo
 #
 # The app under test is the compiled shell with this commit's JavaScript put in.
@@ -23,9 +23,9 @@ on:
         type: boolean
         default: false
       phone_profile:
-        description: preview is the full app. The other leaves out the Lock Screen timer, if signing ever breaks
+        description: preview is the full app. production goes to TestFlight for the owner's team, from build/r1 only. The last leaves out the Lock Screen timer, if signing ever breaks
         type: choice
-        options: [preview, preview-no-new-signing]
+        options: [preview, production, preview-no-new-signing]
         default: preview
 
 permissions:
@@ -39,8 +39,8 @@ concurrency:
 env:
   CI: 1
   EXPO_NO_TELEMETRY: 1
-  # Same backend as the phone builds (eas.json), so the walk exercises sync.
-  EXPO_PUBLIC_API_URL: https://telic-api.ridha-pulse.workers.dev
+  # The walk signs up made-up people and backs up their logs, so a build branch talks to the test server.
+  EXPO_PUBLIC_API_URL: ${{ startsWith(github.head_ref || github.ref_name, 'build/') && 'https://telic-api-staging.ridha-pulse.workers.dev' || 'https://telic-api.ridha-pulse.workers.dev' }}
 
 jobs:
   js:
@@ -53,6 +53,7 @@ jobs:
       shell_run: ${{ steps.native.outputs.run }}
       app: ${{ steps.app.outputs.hash }}
       phone_built: ${{ steps.app.outputs.built }}
+      parts: ${{ steps.parts.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -67,11 +68,11 @@ jobs:
       - run: npm ci
 
       - name: Check that every flow has a Mac
+        id: parts
         run: |
-          for f in .maestro/wk*.yml; do
-            name=$(basename "$f" .yml)
-            grep -qE "flows:.*\b$name\b" .github/workflows/ios-smoke.yml || { echo "::error::$name is not in the walk's list of flows"; exit 1; }
-          done
+          matrix=$(node scripts/ci/parts.mjs)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "$matrix"
 
       # Artifacts can be read from any branch; caches cannot.
       - name: Find a compiled shell for this native half
@@ -181,16 +182,7 @@ jobs:
     timeout-minutes: 90 # up to 15 of them go to waiting for Apple Health
     strategy:
       fail-fast: false # one run shows everything that needs fixing
-      matrix:
-        include:
-          - part: start
-            flows: wk1-start wk1-program wk1-import wk7-routines
-          - part: workout
-            flows: wk2-workout wk6-rest wk2-lockscreen # last: after its lock presses iOS can report no app in front
-          - part: history
-            flows: wk3-picker wk4-history wk5-summary wk8-settings
-            offline: true
-            health: required # this Mac proves Apple Health; the others only have to get past it
+      matrix: ${{ fromJSON(needs.js.outputs.parts) }}
     name: walk (${{ matrix.part }})
     env:
       HEALTH: ${{ matrix.health || 'optional' }}
@@ -411,9 +403,29 @@ jobs:
               print(f'Could not read the Apple team ({e!r}); building without it.')
           PY
 
-      - name: Build the iPhone preview on Expo
+      # Checked before the count, so a build that could not be uploaded is not spent.
+      - name: Check that TestFlight can take it
+        if: steps.token.outputs.ready == 'true' && env.PHONE_PROFILE == 'production'
+        run: |
+          [ "$GITHUB_REF" = refs/heads/build/r1 ] || { echo "::error::TestFlight builds come from build/r1 only"; exit 1; }
+          id=$(node -p "require('./eas.json').submit.production.ios.ascAppId")
+          [[ "$id" =~ ^[0-9]+$ ]] || { echo "::error::eas.json has no App Store Connect app number (submit.production.ios.ascAppId). The owner makes the app record."; exit 1; }
+
+      # The owner's rule: January 3 to 8 only, 4 builds at most, counted by Expo itself.
+      # A build he starts outside it needs BUILD_YES, a repository variable only he sets, like build:2027-01-12.
+      - name: Check the date and the number of builds
         if: steps.token.outputs.ready == 'true'
-        run: npx -y eas-cli@latest build --platform ios --profile "$PHONE_PROFILE" --non-interactive --wait --json > build.json
+        env:
+          TELIC_OWNER_YES: ${{ vars.BUILD_YES }}
+        run: node scripts/release/build-budget.mjs
+
+      # production is also uploaded to TestFlight, where the owner's own team gets it. Sending anything
+      # to Apple's review, for outside testers or the App Store, is never part of this.
+      - name: Build for the iPhone on Expo
+        if: steps.token.outputs.ready == 'true'
+        run: |
+          upload=(); [ "$PHONE_PROFILE" = production ] && upload=(--auto-submit)
+          npx -y eas-cli@latest build --platform ios --profile "$PHONE_PROFILE" "${upload[@]}" --non-interactive --wait --json > build.json
 
       # An artifact, so every branch can see that this app already has a phone build.
       - name: Mark this app as built

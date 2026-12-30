@@ -12,7 +12,7 @@
         "image": "sdk-58"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://telic-api.ridha-pulse.workers.dev"
+        "EXPO_PUBLIC_API_URL": "https://telic-api-staging.ridha-pulse.workers.dev"
       }
     },
     "development-no-new-signing": {
@@ -58,6 +58,10 @@
     },
     "production": {
       "autoIncrement": true,
+      "ios": {
+        "image": "sdk-58",
+        "resourceClass": "default"
+      },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://telic-api.ridha-pulse.workers.dev"
       }
