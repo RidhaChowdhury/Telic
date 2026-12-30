@@ -66,3 +66,14 @@ The lead adds a few lines after every round, newest last.
 - The push and the walk wait for the owner (BLOCKED.md). Nothing has landed on `build/r1` since S0-05.
 - Not seen on iOS: S0-09, S0-10 and S1-01. The app with their packages compiles for the simulator, and that is all.
 - Next, once it may be pushed: the walk of `build/cand-3`, then S2-01 and S2-02, whose tests are written.
+
+## December 30, 2026, 2:50 AM Houston: `build/cand-4` replaces `build/cand-3`
+
+- `build/cand-3` (6f14338) was pushed after the owner's go. Walk 52708098915: water with the backup question, and the lifting start, passed on iOS. The other parts were still running when this was written.
+- It is not merged, whatever its walk says. A fresh check found two ways to lose a backup: a no given on a phone that never signed in erased the person's whole copy at sign in, and a second phone's yes made the first one send its old log over newer entries. Fixed on `build/cand-4`, with tests that run several phones against the real server code.
+- Also fixed there: deleting the copy asks a second time, a restore no longer puts old values back, an undone drink stays undone.
+- Seen on iOS, not in a browser: the big numbers lost the tops of their figures. Their line is higher now.
+- The deploy job refuses a test server that would take a live address. Walks use the live server only from `main` and `v1-slice-*`.
+- The App Store Connect app number is in `eas.json`. The compiled app stays the same.
+- Known and left: somebody whose phone the old server moved to another person can still see that phone's older entries, as today.
+- The tests of S2-03, S2-05 and S2-06 failed their own review and are being corrected, on local branches.
