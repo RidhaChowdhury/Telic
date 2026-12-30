@@ -26,4 +26,4 @@ APPLE_AUDIENCE = "com.telic.ios"
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "telic-staging"
-database_id = "REPLACE_WITH_STAGING_DATABASE_ID"
+database_id = "b43a2209-a547-4b2d-b975-82777939f207"

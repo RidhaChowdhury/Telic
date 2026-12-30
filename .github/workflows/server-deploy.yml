@@ -22,8 +22,9 @@ concurrency:
   group: server-deploy-${{ startsWith(github.ref, 'refs/heads/build/') && 'test' || 'live' }}
   cancel-in-progress: false
 
+# The token can change both servers, so only the steps that talk to Cloudflare get it, never a package's install.
 env:
-  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  WRANGLER: wrangler@4.177.0
   # Not a secret: the account the Worker lives in.
   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || '511e5729ede6eecda447d0da753234c7' }}
   WRANGLER_SEND_METRICS: 'false'
@@ -47,21 +48,15 @@ jobs:
         working-directory: .
         run: npm ci --ignore-scripts
 
-      # Finds telic-staging, or creates it the first time, and writes its id into wrangler.toml for this run only.
-      - name: Find or create the test database
-        run: |
-          find_id() { npx -y wrangler@4 d1 list --json | python3 -c "import json,sys; print(next((d['uuid'] for d in json.load(sys.stdin) if d['name']=='telic-staging'), ''))"; }
-          id=$(find_id)
-          if [ -z "$id" ]; then npx -y wrangler@4 d1 create telic-staging; id=$(find_id); fi
-          [ -n "$id" ] || { echo "::error::There is no telic-staging database"; exit 1; }
-          echo "telic-staging is $id"
-          sed -i "s/REPLACE_WITH_STAGING_DATABASE_ID/$id/" wrangler.toml
-
       - name: Apply the schema
-        run: npx -y wrangler@4 d1 execute telic-staging --env staging --remote --yes --file=schema.sql
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx -y "$WRANGLER" d1 execute telic-staging --env staging --remote --yes --file=schema.sql
 
       - name: Deploy the Worker
-        run: npx -y wrangler@4 deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx -y "$WRANGLER" deploy --env staging
 
       # A new address can take a minute. 401 is right: it is up, reads its database, and asks who you are.
       - name: Check that it answers
@@ -85,6 +80,8 @@ jobs:
 
       - name: Check for Cloudflare secrets
         id: secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::notice::Cloudflare secrets are not set yet, so the API was not deployed."
@@ -106,9 +103,13 @@ jobs:
       - name: Apply the schema
         if: steps.secrets.outputs.ready == 'true'
         working-directory: server
-        run: npx -y wrangler@4 d1 execute telic --env="" --remote --yes --file=schema.sql
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx -y "$WRANGLER" d1 execute telic --env="" --remote --yes --file=schema.sql
 
       - name: Deploy the Worker
         if: steps.secrets.outputs.ready == 'true'
         working-directory: server
-        run: npx -y wrangler@4 deploy --env=""
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx -y "$WRANGLER" deploy --env=""
