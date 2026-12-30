@@ -2,7 +2,7 @@ import { ApiError } from '@/contracts/api/errors';
 
 import { emptyD1, type TestD1 } from './d1';
 import { ask, newPhone, stopTheClock, type Phone } from './server';
-import { at, edit, push, readAll, removal, somebodyElse, twoPhones } from './two-phones';
+import { at, edit, push, readAll, readSince, removal, somebodyElse, twoPhones } from './two-phones';
 
 /**
  * DATA-009, on the server. A person has two phones. Both hold the same workout, sent at 08:00 as version 1: a session
@@ -189,6 +189,24 @@ describe('the rest of the workout', () => {
   });
 });
 
+describe('a phone that asks again from where it stopped reading', () => {
+  it('[DATA-009] gets an older edit and a removal that arrived since, and nothing it already has', async () => {
+    await push(second, edit(SQUAT_1, squat(0, 110), at('10:00'), 1));
+    const { cursor } = await readAll(second);
+    // The first phone was offline, so its changes arrive now, with edit times from before what the second has read.
+    await push(first, edit(SQUAT_2, squat(1, 90), at('09:00'), 1), removal(SQUAT_3, at('09:05'), 1));
+    const since = await readSince(second, cursor);
+    expect(since.bodies).toEqual({ [SQUAT_2]: squat(1, 90) });
+    expect(since.deleted).toEqual([SQUAT_3]);
+  });
+
+  it('[DATA-009] gets nothing when nothing changed', async () => {
+    const { cursor } = await readAll(second);
+    const since = await readSince(second, cursor);
+    expect([since.bodies, since.deleted]).toEqual([{}, []]);
+  });
+});
+
 describe('whose set it is', () => {
   it('[DATA-009] a later edit by another person never touches it, even with the same id', async () => {
     const stranger = await somebodyElse(db);
@@ -212,5 +230,20 @@ describe('whose set it is', () => {
     expect(answer.status).toBe(401);
     expect(ApiError.parse(answer.body).error).toBe('unauthorized');
     expect(db.tablesHolding('nobody.0')).toEqual([]);
+  });
+
+  it.each(['/v1/entries', '/v1/entries?since=0&limit=500'])(
+    '[DATA-009] a phone nobody has signed in on may not read with %s',
+    async (path) => {
+      const answer = await (await newPhone(db)).send('GET', path);
+      expect(answer.status).toBe(401);
+      expect(ApiError.parse(answer.body).error).toBe('unauthorized');
+    },
+  );
+
+  it('[DATA-009] a call without a token may not read', async () => {
+    const answer = await ask(db, 'GET', '/v1/entries');
+    expect(answer.status).toBe(401);
+    expect(ApiError.parse(answer.body).error).toBe('unauthorized');
   });
 });

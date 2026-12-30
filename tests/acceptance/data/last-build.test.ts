@@ -190,16 +190,64 @@ describe('the same workout sent again by the last build', () => {
     expect(await wholeWorkout(old)).toEqual(corrected);
     expect((await readAsNewBuild(updated)).bodies['set:w1.squat.1']).toEqual(setOf('squat', 1, { ...TOP, weightKg: 105 }));
   });
+});
 
-  it('[DATA-009] with a set taken out, has one set less, and other phones are told which record went', async () => {
-    const shorter = withSquats(WARM_UP, DROP);
+/**
+ * A set keeps its id and its place number for good. The last build knows neither, so when a set is gone from the middle
+ * the server sees which ones are unchanged. If it counted places instead, the third set would become the second.
+ */
+describe('a set that the last build takes out from between two others', () => {
+  const SHORTER = withSquats(WARM_UP, DROP);
+  const { 'set:w1.squat.1': _gone, ...LEFT } = RECORDS;
+
+  beforeEach(async () => {
     await sendAsLastBuild(old, { 'session:w1': WORKOUT });
     laterAt('18:05');
-    await sendAsLastBuild(old, { 'session:w1': shorter });
-    expect(await wholeWorkout(old)).toEqual(shorter);
-    const held = await readAsNewBuild(updated);
-    expect(Object.keys(held.bodies).sort()).toEqual(['session:w1', 'set:w1.squat.0', 'set:w1.squat.1', 'set:w1.x2.0']);
-    expect(held.deleted).toEqual(['set:w1.squat.2']);
+    await sendAsLastBuild(old, { 'session:w1': SHORTER });
+  });
+
+  it('[DATA-009] is gone from the workout that build reads, and the others are not', async () => {
+    expect(await wholeWorkout(old)).toEqual(SHORTER);
+  });
+
+  it('[DATA-009] is the one a newer build is told to delete, and the others are as they were', async () => {
+    expect(await readAsNewBuild(updated)).toEqual({ bodies: LEFT, deleted: ['set:w1.squat.1'] });
+  });
+
+  it('[DATA-009] takes no other set with it when the shorter workout is sent again', async () => {
+    laterAt('18:10');
+    await sendAsLastBuild(old, { 'session:w1': SHORTER });
+    expect((await readAsNewBuild(updated)).bodies).toEqual(LEFT);
+  });
+
+  it('[DATA-009] does not make an edit on a newer build land on the wrong set, or twice', async () => {
+    laterAt('19:00');
+    await push(updated, edit('set:w1.squat.2', setOf('squat', 2, { ...DROP, weightKg: 105 }), at('18:30'), 0));
+    expect(await wholeWorkout(old)).toEqual(withSquats(WARM_UP, { ...DROP, weightKg: 105 }));
+  });
+
+  it('[DATA-009] leaves room for one added after it, which replaces none of the others', async () => {
+    const added = { weightKg: 80, reps: 12, done: true };
+    laterAt('18:10');
+    await sendAsLastBuild(old, { 'session:w1': withSquats(WARM_UP, DROP, added) });
+    expect(await wholeWorkout(old)).toEqual(withSquats(WARM_UP, DROP, added));
+    const { bodies } = await readAsNewBuild(updated);
+    expect(bodies).toMatchObject(LEFT);
+    expect(Object.values(bodies)).toHaveLength(Object.values(LEFT).length + 1);
+  });
+});
+
+describe('three sets that are alike', () => {
+  it('[DATA-009] are two, and one is told as deleted, when the last build takes one out', async () => {
+    await sendAsLastBuild(old, { 'session:w1': withSquats(TOP, TOP, TOP) });
+    laterAt('18:05');
+    await sendAsLastBuild(old, { 'session:w1': withSquats(TOP, TOP) });
+    expect(await wholeWorkout(old)).toEqual(withSquats(TOP, TOP));
+    const { bodies, deleted } = await readAsNewBuild(updated);
+    const left = Object.keys(bodies).filter((id) => id.startsWith('set:w1.squat.'));
+    expect(left).toHaveLength(2);
+    expect(deleted).toHaveLength(1);
+    expect([...left, ...deleted].sort()).toEqual(['set:w1.squat.0', 'set:w1.squat.1', 'set:w1.squat.2']);
   });
 });
 

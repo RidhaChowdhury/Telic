@@ -55,12 +55,17 @@ export async function push(phone: Phone, ...changes: Change[]) {
 }
 
 /** Everything the server holds for this phone's person, read from the start, as a restore does. */
-export async function readAll(phone: Phone) {
-  const answer = await phone.send('GET', '/v1/entries?since=0&limit=500');
+export const readAll = (phone: Phone) => readSince(phone, '0');
+
+/** What changed since a cursor, and the cursor to ask with next time. */
+export async function readSince(phone: Phone, since: string) {
+  const answer = await phone.send('GET', `/v1/entries?since=${encodeURIComponent(since)}&limit=500`);
   if (answer.status !== 200) throw new Error(`GET /v1/entries answered ${answer.status}: ${JSON.stringify(answer.body)}`);
-  const { entries, deleted = [], more = false } = PullResponse.parse(answer.body);
+  const { entries, deleted = [], more = false, cursor } = PullResponse.parse(answer.body);
   if (more) throw new Error('These tests keep fewer records than fit in one page');
+  if (cursor === undefined) throw new Error('GET /v1/entries with `since` does not say where to go on from');
   return {
+    cursor,
     deleted,
     bodies: Object.fromEntries(entries.map((e) => [e.id, e.body])),
     versions: Object.fromEntries(entries.map((e) => [e.id, e.version])),

@@ -3,7 +3,7 @@ import { Me } from '@/contracts/api/payloads';
 import { onlyApple, realNetwork, signIn } from './apple';
 import { emptyD1, type TestD1 } from './d1';
 import { newPhone, stopTheClock, type Phone } from './server';
-import { at, edit, push, readAll } from './two-phones';
+import { at, edit, push, readAll, readSince } from './two-phones';
 
 /**
  * A person has a backup from their first phone. Their second phone has not signed in yet, so its answers are about that
@@ -48,6 +48,34 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+/**
+ * Builds before release 1 sent records without a sign-in, and migration 0002 copied them to `records`. So the phone that
+ * has not signed in can have some of its own on the server.
+ */
+function sentBeforeSigningIn(id: string, body: object, editedAt: string) {
+  const [own] = db.rows(
+    'SELECT d.id AS device, p.id AS person FROM devices d JOIN people p ON p.id = d.person_id WHERE p.apple_sub IS NULL',
+  );
+  const saved = JSON.stringify(body);
+  db.rows(
+    "INSERT INTO entries (device_id, id, kind, body, updated_at) VALUES (?, ?, 'food', ?, ?)",
+    own?.device,
+    id,
+    saved,
+    editedAt,
+  );
+  db.rows(
+    `INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, device_id, received_at)
+     VALUES (?1, ?2, 'food', 1, ?3, 1, ?4, ?5, ?3)`,
+    own?.person,
+    id,
+    editedAt,
+    saved,
+    own?.device,
+  );
+}
+const SOUP = { ...PORRIDGE, id: 'f9', item: { ...PORRIDGE.item, name: 'Lentil soup' } };
+
 /** The person's stored answer to one question, as this phone is told. */
 const answerTo = async (phone: Phone, kind: string) =>
   Me.parse((await phone.send('GET', '/v1/me')).body).consents.find((c) => c.kind === kind);
@@ -69,29 +97,39 @@ describe('a no given on a phone before it signed in', () => {
   });
 
   it('[DATA-004] deletes the copy that phone had sent itself, which never reaches the backup', async () => {
-    // Builds before release 1 sent food without a sign-in, and migration 0002 copied it to `records`.
-    const soup = JSON.stringify({ ...PORRIDGE, id: 'f9', item: { ...PORRIDGE.item, name: 'Lentil soup' } });
-    const [own] = db.rows(
-      'SELECT d.id AS device, p.id AS person FROM devices d JOIN people p ON p.id = d.person_id WHERE p.apple_sub IS NULL',
-    );
-    db.rows(
-      "INSERT INTO entries (device_id, id, kind, body, updated_at) VALUES (?, 'food:f9', 'food', ?, ?)",
-      own?.device,
-      soup,
-      at('06:00'),
-    );
-    db.rows(
-      `INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, device_id, received_at)
-       VALUES (?1, 'food:f9', 'food', 1, ?2, 1, ?3, ?4, ?2)`,
-      own?.person,
-      at('06:00'),
-      soup,
-      own?.device,
-    );
+    sentBeforeSigningIn('food:f9', SOUP, at('06:00'));
     await second.answer('food', false, at('09:00'));
     await signIn(second, APPLE_ID);
     expect(db.tablesHolding('Lentil soup')).toEqual([]);
     expect(await readAll(second)).toMatchObject({ bodies: BACKUP, deleted: [] });
+  });
+});
+
+describe('what a phone had sent before it signed in, with a yes', () => {
+  beforeEach(() => second.answer('food', true, at('09:00')));
+
+  it('[DATA-008] is added to the backup, and both phones read it', async () => {
+    sentBeforeSigningIn('food:f9', SOUP, at('06:00'));
+    await signIn(second, APPLE_ID);
+    expect((await readAll(second)).bodies).toEqual({ ...BACKUP, 'food:f9': SOUP });
+    expect((await readAll(first)).bodies).toEqual({ ...BACKUP, 'food:f9': SOUP });
+  });
+
+  it('[DATA-008] is new to the first phone, also when that asks only for what changed since it last read', async () => {
+    sentBeforeSigningIn('food:f9', SOUP, at('06:00'));
+    const { cursor } = await readAll(first);
+    await signIn(second, APPLE_ID);
+    expect((await readSince(first, cursor)).bodies).toMatchObject({ 'food:f9': SOUP });
+  });
+
+  it.each([
+    ['the backup’s, if that is the later edit', '07:30', PORRIDGE],
+    ['that phone’s, if that is the later edit', '08:30', { ...PORRIDGE, quantity: 2 }],
+  ])('[DATA-009] is one record with the backup’s of the same id: %s', async (_, clock, winner) => {
+    sentBeforeSigningIn('food:f1', { ...PORRIDGE, quantity: 2 }, at(clock));
+    await signIn(second, APPLE_ID);
+    expect((await readAll(second)).bodies).toEqual({ ...BACKUP, 'food:f1': winner });
+    expect((await readAll(first)).bodies).toEqual({ ...BACKUP, 'food:f1': winner });
   });
 });
 
