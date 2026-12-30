@@ -18,6 +18,8 @@ export interface D1Database {
 export interface Caller {
   readonly device: string;
   readonly person: string;
+  /** With Apple. Only then may a phone back up or read a backup. */
+  readonly signedIn: boolean;
 }
 
 /**

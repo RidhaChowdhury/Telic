@@ -41,7 +41,7 @@ export async function ask(db: TestD1, method: string, path: string, body?: unkno
   const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-Telic-App': '1.0.0 (1)' };
   if (token) headers.Authorization = `Bearer ${token}`;
   const init = body === undefined ? { method, headers } : { method, headers, body: JSON.stringify(body) };
-  const res = await server.fetch(new Request(`https://telic.test${path}`, init), { DB: db });
+  const res = await server.fetch(new Request(`https://telic.test${path}`, init), { DB: db.forOneCall() });
   const text = await res.text();
   try {
     return { status: res.status, body: JSON.parse(text) };
@@ -53,7 +53,11 @@ export async function ask(db: TestD1, method: string, path: string, body?: unkno
 export async function newPhone(db: TestD1): Promise<Phone> {
   const made = await ask(db, 'POST', '/v1/devices', { adult: true });
   if (made.status !== 201) throw new Error(`POST /v1/devices answered ${made.status}, not 201`);
-  const { token } = made.body as { token: string };
+  return phoneWith(db, (made.body as { token: string }).token);
+}
+
+/** A phone that got this token from the server before. */
+export function phoneWith(db: TestD1, token: string): Phone {
   return {
     send: (method, path, body) => ask(db, method, path, body, token),
     answer: (kind, granted, at, wording = '2026-12-30') =>

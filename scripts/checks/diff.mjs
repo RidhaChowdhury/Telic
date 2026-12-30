@@ -6,8 +6,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { baseRef, currentTask, git, rootOf } from '../../.claude/hooks/context.mjs';
-import { ACCEPTANCE_FILES, RULE_FILES } from '../../.claude/hooks/policy.mjs';
+import { ACCEPTANCE_FILES, LISTED_ONLY, RULE_FILES } from '../../.claude/hooks/policy.mjs';
 import { matches } from '../tasks/globs.mjs';
+import { ancestors } from '../tasks/lib.mjs';
 import { frozenChanged, isMigration } from './migrations.mjs';
 
 const any = (globs, path) => globs.some((g) => matches(g, path));
@@ -28,9 +29,15 @@ const LINES = [
 const WORDS = [[/injury risk|cheat (day|meal)|no excuses|\blazy\b|\bguilt(y)?\b|bad food|earned? your (food|meal|calories)/i, 'wording the guardrails ban']];
 const SECRETS = /sk-ant-[\w-]{10,}|gh[pousr]_\w{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|sk_live_\w+|AuthKey_\w+\.p8/;
 
+/** What the unlanded tasks this one is built on may change: their commits are in this branch too, and were checked on their own. */
+const under = (d, owner) => (d.task?.under ?? []).filter((t) => !owner || t.owner).flatMap((t) => t.files);
+const outside = (d, path) => d.lane && d.task && !any([...d.task.files, ...under(d), ...ACCEPTANCE_FILES, ...FREE], path);
+/** Files a builder added to its task. Allowed, and said aloud so the lead sees where two tasks may meet. */
+export const widened = (d) => d.changed.map((c) => c.path).filter((p) => outside(d, p) && !any(LISTED_ONLY, p));
+
 /**
  * @param {{ changed: {path:string, added:string[]}[], tracked: string[], drawn: Set<string>, commits: {sha:string, author:string, message:string, files:string[]}[],
- *           migrations: {path:string, before:string|null, after:string|null}[], todo: {before:string[]|null, now:string[]}, task: {id:string, files:string[], owner?:boolean}|null, lane: boolean }} d
+ *           migrations: {path:string, before:string|null, after:string|null}[], todo: {before:string[]|null, now:string[]}, task: {id:string, files:string[], owner?:boolean, under?:{files:string[], owner?:boolean}[]}|null, lane: boolean }} d
  * @returns {string[]} problems, empty when all is well
  */
 export function problems(d) {
@@ -52,8 +59,8 @@ export function problems(d) {
   }
 
   for (const { path, added } of d.changed) {
-    if (d.lane && !d.task?.owner && any(RULE_FILES, path)) out.push(`${path}: a rule file changed in a normal task`);
-    if (d.lane && d.task && !any([...d.task.files, ...ACCEPTANCE_FILES, ...FREE], path)) out.push(`${path}: not in the files of ${d.task.id}`);
+    if (d.lane && !d.task?.owner && any(RULE_FILES, path) && !any(under(d, true), path)) out.push(`${path}: a rule file changed in a normal task`);
+    if (outside(d, path) && any(LISTED_ONLY, path)) out.push(`${path}: not in the files of ${d.task.id}`);
     for (const line of added) {
       if (SECRETS.test(line)) out.push(`${path}: looks like a key or secret`);
       if (!CODE.test(path)) continue;
@@ -81,9 +88,12 @@ function addedLines(diff) {
 
 /** Lane branches are named after their task: build/s3-02. */
 function taskOf(root, branch) {
-  const id = /^build\/([su]\d-\d{2})\b/i.exec(branch)?.[1]?.toUpperCase();
-  if (!id) return currentTask(root);
-  return JSON.parse(readFileSync(`${root}/docs/tasks.json`, 'utf8')).tasks.find((t) => t.id === id) ?? null;
+  const id = /^build\/([su]\d-\d{2})\b/i.exec(branch)?.[1]?.toUpperCase() ?? currentTask(root)?.id;
+  const { tasks } = JSON.parse(readFileSync(`${root}/docs/tasks.json`, 'utf8'));
+  const task = tasks.find((t) => t.id === id);
+  if (!task) return null;
+  const before = ancestors(tasks).get(id);
+  return { ...task, under: tasks.filter((t) => before.has(t.id) && t.status === 'passed') };
 }
 
 export function collect(root) {
@@ -126,7 +136,9 @@ export function collect(root) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const found = problems(collect(rootOf(process.cwd())));
+  const seen = collect(rootOf(process.cwd()));
+  const found = problems(seen);
+  if (widened(seen).length) console.log(`Not foreseen in ${seen.task.id}, and changed: ${widened(seen).join(', ')}`);
   for (const p of found) console.error(p);
   console.log(found.length ? `${found.length} problem(s)` : 'Nothing in this change breaks a guardrail.');
   process.exit(found.length ? 1 : 0);

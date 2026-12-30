@@ -41,7 +41,7 @@ async function registeredToken(): Promise<string | null> {
   const saved = await savedToken();
   if (saved || !backendConfigured()) return saved;
   const res = await fetch(`${API_URL}/v1/devices`, { method: 'POST', headers: headers() });
-  if (!res.ok) throw new Error(`Register failed: ${res.status}`);
+  if (!res.ok) throw new Error(`Could not register this phone: ${res.status}`);
   const { token: t } = (await res.json()) as { token: string };
   await AsyncStorage.setItem(TOKEN_KEY, t);
   return t;
@@ -84,7 +84,7 @@ export async function putConsents(
     headers: headers(t),
     body: JSON.stringify({ consents }),
   });
-  if (!res.ok) throw new Error(`Consent failed: ${res.status}`);
+  if (!res.ok) throw new Error(`Could not save your answer: ${res.status}`);
   return ((await res.json()) as Partial<z.infer<typeof Me>>).consents ?? [];
 }
 
@@ -93,7 +93,7 @@ export async function getConsents(): Promise<readonly z.infer<typeof Consent>[]>
   const t = await savedToken();
   if (!t) return [];
   const res = await fetch(`${API_URL}/v1/me`, { headers: headers(t) });
-  if (!res.ok) throw new Error(`Consent check failed: ${res.status}`);
+  if (!res.ok) throw new Error(`Could not check your answers: ${res.status}`);
   return ((await res.json()) as Partial<z.infer<typeof Me>>).consents ?? [];
 }
 
@@ -105,7 +105,7 @@ export async function pushChanges(
   const t = await registeredToken();
   if (!t) return { accepted: [], invalid: [] };
   const res = await fetch(`${API_URL}/v1/entries`, { method: 'POST', headers: headers(t), body: JSON.stringify({ changes }) });
-  if (!res.ok) throw new Error(`Sync failed: ${res.status}`);
+  if (!res.ok) throw new Error(`Could not back up: ${res.status}`);
   const { accepted, invalid = [] } = (await res.json()) as z.infer<typeof PushResponse>;
   return { accepted, invalid };
 }
@@ -120,7 +120,7 @@ async function pull(): Promise<Pulled> {
   const t = await savedToken();
   if (!t) return { entries: [] };
   const res = await fetch(`${API_URL}/v1/entries`, { headers: headers(t) });
-  if (!res.ok) throw new Error(`Restore failed: ${res.status}`);
+  if (!res.ok) throw new Error(`Could not restore: ${res.status}`);
   return (await res.json()) as Pulled;
 }
 

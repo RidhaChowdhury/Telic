@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { drawings, problems } from '../checks/diff.mjs';
+import { drawings, problems, widened } from '../checks/diff.mjs';
 
 const base = { changed: [], tracked: [], drawn: drawings(null), commits: [], migrations: [], todo: { before: null, now: [] }, task: null, lane: false };
 const add = (path, ...added) => ({ ...base, changed: [{ path, added }] });
@@ -40,9 +40,16 @@ test('commits are the owner\'s, and tests are written apart', () => {
 test('a lane stays in its files', () => {
   const lane = (path, over = {}) => ({ ...add(path), lane: true, task: { id: 'S3-01', files: ['src/domain/food/**'], ...over } });
   clean(lane('src/domain/food/a.ts'));
-  has(lane('src/ui/a.tsx'), /not in the files of S3-01/);
+  clean(lane('src/ui/a.tsx'));
+  assert.deepEqual(widened(lane('src/ui/a.tsx')), ['src/ui/a.tsx']);
+  for (const p of ['package.json', 'scripts/ci/flow.sh']) has(lane(p), /not in the files of S3-01/);
   has(lane('eslint.config.js', { files: ['eslint.config.js'] }), /rule file/);
   clean(lane('eslint.config.js', { files: ['eslint.config.js'], owner: true }));
+  const on = (over) => ({ under: [{ files: ['scripts/ci/**', 'eslint.config.js'], ...over }] });
+  clean(lane('scripts/ci/flow.sh', on()));
+  has(lane('package.json', on()), /not in the files of S3-01/);
+  has(lane('eslint.config.js', on()), /rule file/);
+  clean(lane('eslint.config.js', on({ owner: true })));
 });
 
 test('a deleted or changed migration is found', () => {

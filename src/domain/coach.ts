@@ -129,7 +129,7 @@ export function coach(history: readonly DayMetrics[], results: readonly Recovery
     lines.push({
       id: 'streak-low',
       priority: 'critical',
-      text: 'Third low day in a row. This is not a bad night, it is a trend. Cut training volume in half until you are out of Recover.',
+      text: 'Third low day in a row. One poor night is normal, three are a trend. Cut training volume in half until you are out of Recover.',
     });
   }
 
@@ -138,7 +138,7 @@ export function coach(history: readonly DayMetrics[], results: readonly Recovery
     lines.push({
       id: 'load-spike',
       priority: 'warn',
-      text: `Training load this week is ${load.ratio.toFixed(1)}x your 4-week average (${Math.round(load.acuteMin)} min vs ${Math.round(load.chronicWeeklyMin)}). Injury risk climbs past 1.5x. Back off.`,
+      text: `Training load this week is ${load.ratio.toFixed(1)}x your 4-week average (${Math.round(load.acuteMin)} min vs ${Math.round(load.chronicWeeklyMin)}). That is a big jump. Keep the next few days easy.`,
     });
   } else if (r.band === 'push' && history.slice(-4, -1).every((d) => d.workoutMin === 0) && history.length >= 4) {
     lines.push({
