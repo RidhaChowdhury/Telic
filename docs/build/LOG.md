@@ -1,3 +1,13 @@
 # Build log
 
 The lead adds a few lines after every round, newest last.
+
+## December 29, 2026, 11:30 PM Houston: 6 of 10 set-up tasks done, on a session branch
+
+- **Not on `build/r1`.** The overnight prompt did not reach this session, and it may push only `claude/zealous-shannon-hwovfo`. `build/r1` can start from that branch as it is.
+- Done and proven with `tasks prove`: S0-01, 02, 03, 04, 06, 08. S0-07 is next and needs the owner's word (BLOCKED.md).
+- `verify`: 12 of 14 gates exist and pass. `safety` comes with S2-01, `accept` with S0-09.
+- Nothing ran on GitHub or on a Mac. `checks.yml` has not run once.
+- `npm run looks` found 49 faults in today's app. They are listed in `scripts/looks/known.json` and do not fail the gate: chart bars 7 points wide and faint chart labels (Progress), cut-off names (Food), and at large text a word broken in two (Today) and cut-off words (goal setup, workout). No task fixes them yet. Nothing but review stops that list from growing.
+- S0-02 formatted 112 files in a commit of its own.
+- Out of date: `docs/ARCHITECTURE.md` still says the boundary rules move in S0-06. They have.
