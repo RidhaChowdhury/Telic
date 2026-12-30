@@ -42,6 +42,7 @@ export function decide(
       for (const consent of own.keys()) needs.add(consent);
     }
     const stored = draft.get(id);
+    let again = false;
     if (whole !== undefined) layWorkout(draft, id, whole, now, random);
     else if (stored || !deleted) {
       const verdict = judge(change, stored, now);
@@ -50,6 +51,7 @@ export function decide(
         stale.push({ id, version, editedAt, deleted: body === null, body });
         continue;
       }
+      again = !verdict.take;
       const removedAt = verdict.take && !deleted && kind === 'set' ? workoutRemovedAt(draft, change.body as OneSet) : null;
       if (verdict.take && removedAt !== null && removedAt >= verdict.editedAt) {
         // Its workout was removed after this edit, on a phone that did not know the set. The answer says it is gone too.
@@ -61,8 +63,9 @@ export function decide(
       if (verdict.take)
         draft.put({ id, kind, version: verdict.version, editedAt: verdict.editedAt, body: deleted ? null : change.body });
     }
-    // Also with a newer build, which may not name the sets, or not have them all.
-    if (kind === 'session' && deleted) emptySets(draft, id, clampEdit(change.editedAt, now));
+    // Also with a newer build, which may not name the sets, or not have them all. Sent twice, it says nothing about a
+    // set that was edited since.
+    if (kind === 'session' && deleted && !again) emptySets(draft, id, clampEdit(change.editedAt, now));
     // Something the server never had is gone already, and it notes nothing about it.
     accepted.push(id);
     const held = draft.get(id);

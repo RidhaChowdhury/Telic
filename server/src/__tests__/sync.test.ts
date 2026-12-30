@@ -72,6 +72,22 @@ describe('a workout that is removed', () => {
     const { body } = await sync(a, edit('set:w.row.0', set('w.row.0', 50), ELEVEN), edit('session:w', session('w'), ELEVEN, 2));
     expect(body.accepted).toEqual(['set:w.row.0', 'session:w']);
   });
+
+  it('is not removed again by the same removal, sent twice because the answer got lost', async () => {
+    const a = await training();
+    await sync(a, edit('session:w', session('w'), NINE));
+    await sync(a, edit('session:w', null, TEN, 1));
+    await sync(a, edit('set:w.row.0', set('w.row.0', 50), ELEVEN));
+    expect((await sync(a, edit('session:w', null, TEN, 1))).body.accepted).toEqual(['session:w']);
+    expect(await a.send('GET', '/v1/entries?since=0')).toMatchObject({ body: { entries: [{ id: 'set:w.row.0' }] } });
+  });
+
+  it('takes sets with it that came before the workout did', async () => {
+    const a = await training();
+    await sync(a, edit('set:w.row.0', set('w.row.0', 66.6), NINE));
+    await sync(a, edit('session:w', null, TEN));
+    expect(db.tablesHolding('66.6')).toEqual([]);
+  });
 });
 
 describe('a change to the plan, which has whole records inside', () => {
