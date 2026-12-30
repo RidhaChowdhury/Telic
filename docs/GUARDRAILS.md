@@ -79,7 +79,7 @@ If behind on January 6, cut in this order, already approved: **coach memory, coa
 | `tests/acceptance/**`, `.maestro/accept/**`, `.maestro/parts.json` | the `acceptance-writer` agent |
 | `.claude/**`, `CLAUDE.md`, `AGENTS.md`, this file | the owner, in a session he is in |
 | `.github/workflows/**`, `.eas/**`, `eas.json`, `app.config.ts` | same |
-| `eslint.config.js`, `jest.config.js`, `tsconfig.json`, `scripts/verify.mjs`, and `scripts/` for lint, checks, tasks and release | same |
+| `eslint.config.js`, `jest.config.js`, `tsconfig.json`, `scripts/verify.mjs`, and `scripts/` for lint, checks, tasks, release and the walk (`scripts/ci/`) | same |
 | `docs/tasks.json`, `docs/acceptance.json`, `docs/PRD.md` | the lead session, never a lane |
 | `package.json`, `package-lock.json` | one task at a time, listed in the plan |
 | shipped migrations | nobody |

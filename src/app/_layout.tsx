@@ -49,8 +49,22 @@ function RootStack() {
           sheetAllowedDetents: 'fitToContents',
           sheetGrabberVisible: true,
           headerShown: false,
+          contentStyle: { backgroundColor: p.sheet },
         }}
       />
+      {/* Opened from the + sheet, which stays underneath so Back returns to it. */}
+      <Stack.Screen
+        name="add/water"
+        options={{
+          title: 'Water',
+          presentation: 'formSheet',
+          sheetAllowedDetents: 'fitToContents',
+          sheetGrabberVisible: true,
+          headerShown: false,
+          contentStyle: { backgroundColor: p.sheet },
+        }}
+      />
+      <Stack.Screen name="consent/[kind]" options={{ title: 'Back up', presentation: 'modal' }} />
       <Stack.Screen name="settings/[area]" options={{ title: '' }} />
     </Stack>
   );

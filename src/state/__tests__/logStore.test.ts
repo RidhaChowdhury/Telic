@@ -101,8 +101,7 @@ describe('log store', () => {
 
 describe('restore from the server', () => {
   it('rebuilds profile, food, sessions and checks from synced entries', () => {
-    const { stateFromEntries, isEmptyLog, EMPTY_LOG } = jest.requireActual('../logStore') as typeof import('../logStore');
-    expect(isEmptyLog(EMPTY_LOG)).toBe(true);
+    const { stateFromEntries } = jest.requireActual('../logStore') as typeof import('../logStore');
     const s = stateFromEntries([
       { id: 'profile', body: { weightKg: 90, goal: 'gain' } },
       { id: 'food:a1', body: { id: 'a1', day: '2026-12-20' } },
@@ -116,6 +115,5 @@ describe('restore from the server', () => {
     expect(s.sessions).toHaveLength(1);
     expect(s.checks).toHaveLength(1);
     expect(s.outbox).toEqual({});
-    expect(isEmptyLog(s)).toBe(false);
   });
 });

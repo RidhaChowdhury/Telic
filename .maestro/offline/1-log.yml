@@ -1,20 +1,10 @@
 # WK-2: with no connection a full workout logs. The workflow makes the Telic
 # server unreachable before this flow, and brings it back before 2-backup.yml.
+# 1-log.before.sh makes this a phone that agreed to back up.
 appId: com.telic.ios
 name: Offline, log a whole workout
 ---
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
-    optional: true
-# An unanswered Health sheet opens again at launch.
-- runFlow: ../sub/health-sheet.yml
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
+- runFlow: ../sub/open.yml
 - tapOn:
     id: 'log-button'
 - tapOn:
@@ -61,9 +51,13 @@ name: Offline, log a whole workout
     centerElement: true
 - tapOn: 'Account\. Data sources.*'
 - scrollUntilVisible:
-    element: '(?i)telic server.*'
+    element:
+      id: 'account-backup'
     direction: DOWN
 - extendedWaitUntil:
-    visible: '(?i).*error.*'
+    visible:
+      id: 'account-backup'
+      text: '(.*\W)?Backup did not go through\..*'
     timeout: 40000
+- assertNotVisible: '(?i).*last backup.*'
 - takeScreenshot: screens/offline-2-not-backed-up

@@ -1,0 +1,14 @@
+# Opens Telic on Today. If iOS did not save the Health answers, Apple's sheet comes up again at launch and covers it.
+appId: com.telic.ios
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+    optional: true
+- runFlow: health-sheet.yml
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
