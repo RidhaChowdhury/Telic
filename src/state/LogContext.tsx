@@ -18,7 +18,7 @@ import {
 
 import type { Exercise, LiftingSettings, Program, Routine } from '@/domain/lifting';
 
-import { BACKUP_WORDING } from './backup';
+import { answersTold, BACKUP_WORDING } from './backup';
 import { BACKUP_KINDS, drinkAt, EMPTY_LOG, logReducer, newId, type Entitlement, type LogAction, type LogState } from './logStore';
 import { runRestore, runSync } from './syncRun';
 
@@ -105,20 +105,23 @@ export function LogProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [ready]);
 
-  const syncing = useRef(false);
+  const syncing = useRef<Promise<void> | null>(null);
   const [retries, setRetries] = useState(0);
-  const sync = useCallback(async () => {
-    if (!backendConfigured() || syncing.current) return;
-    syncing.current = true;
-    try {
-      await runSync(() => latest.current, dispatch, { putConsents, getConsents, knownIds, pushChanges });
-      setSyncError(null);
-    } catch (e) {
-      setSyncError(e instanceof Error ? e.message : String(e));
-      setRetries((n) => n + 1);
-    } finally {
-      syncing.current = false;
-    }
+  /** One at a time. Asked for while one runs, it is that one. */
+  const sync = useCallback((): Promise<void> => {
+    if (!backendConfigured()) return Promise.resolve();
+    syncing.current ??= runSync(() => latest.current, dispatch, { putConsents, getConsents, knownIds, pushChanges })
+      .then(
+        () => setSyncError(null),
+        (e: unknown) => {
+          setSyncError(e instanceof Error ? e.message : String(e));
+          setRetries((n) => n + 1);
+        },
+      )
+      .finally(() => {
+        syncing.current = null;
+      });
+    return syncing.current;
   }, [dispatch]);
 
   // Back up a moment after the last change, and keep trying while there is no connection.
@@ -132,11 +135,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
     return backendConfigured() ? runRestore(pullEntries, dispatch) : 'nothing';
   }, [dispatch]);
 
-  const tellAnswers = useCallback(async () => {
-    const waiting = () => Object.keys(latest.current.consentOutbox).length > 0;
-    if (waiting()) await sync();
-    return !waiting();
-  }, [sync]);
+  const tellAnswers = useCallback(() => answersTold(() => Object.keys(latest.current.consentOutbox).length > 0, sync), [sync]);
 
   const answerBackup = useCallback(
     (granted: boolean) => {
