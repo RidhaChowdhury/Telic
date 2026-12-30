@@ -4,8 +4,9 @@ import { entryNutrients } from '@/domain/log';
 import { food, OLIVE_OIL, POPCORN, YOGURT } from './food';
 
 /**
- * The amount in the food panel. `value` is the number on screen, in `unit`: 'serving' (here a cup), 'g' or 'oz'.
- * `quantity` is what a FoodEntry keeps, always in servings.
+ * The amount in the food panel. `value` is the number on screen, in `unit`: 'serving' (the food's own unit, here a
+ * cup), 'g' or 'oz'. `quantity` is what a FoodEntry keeps, always in servings. A food may offer more units, such as
+ * a container, in any order.
  */
 const OZ_IN_G = 28.3495;
 const kcal = (item: typeof YOGURT, amount: { quantity: number }) => entryNutrients({ item, quantity: amount.quantity }).kcal;
@@ -69,14 +70,16 @@ describe('an amount typed in grams or ounces', () => {
   });
 });
 
-describe('a food nobody weighed', () => {
-  it('[FOOD-005] grams and ounces are offered only when the weight is known', () => {
-    expect(foodUnits(YOGURT)).toEqual(['serving', 'g', 'oz']);
-    expect(foodUnits(food('Burrito bowl', '1 bowl', null, { kcal: 705 }))).toEqual(['serving']);
+describe('which units a food offers', () => {
+  it('[FOOD-005] grams and ounces are offered, beside its own unit, when the weight is known', () => {
+    expect(foodUnits(YOGURT)).toEqual(expect.arrayContaining(['serving', 'g', 'oz']));
   });
 
-  it('[FOOD-005] a weight of 0 counts as not known', () => {
-    expect(foodUnits(food('Green tea', '1 cup', 0, { kcal: 0 }))).toEqual(['serving']);
+  it.each([null, 0])('[FOOD-005] with a weight of %s, its own unit is offered, and grams and ounces are not', (grams) => {
+    const units = foodUnits(food('Burrito bowl', '1 bowl', grams, { kcal: 705 }));
+    expect(units).toContain('serving');
+    expect(units).not.toContain('g');
+    expect(units).not.toContain('oz');
   });
 
   it.each([null, 0])('[FOOD-005] with a weight of %s, asking for grams leaves the amount as it was', (grams) => {
