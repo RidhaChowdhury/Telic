@@ -13,6 +13,7 @@ import {
   settle,
   twoPhones,
   weights,
+  withNewSet,
   withoutSet,
   workout,
   type Phone,
@@ -197,6 +198,78 @@ describe('a set removed on one phone and changed on the other', () => {
   });
 });
 
+describe('a set added to a workout that both phones have', () => {
+  it('[DATA-009] two phones that each add one without signal both end up with both', async () => {
+    await edits(first, '09:00', (p) => withNewSet(p.log, 'w1', 'Squat', 110));
+    await edits(second, '10:00', (p) => withNewSet(p.log, 'w1', 'Squat', 120));
+    setClock(at('11:00'));
+    await settle(first, second);
+    // Which of the two comes first is not laid down. It is the same on both phones.
+    for (const phone of [first, second])
+      expect([...weights(phone.log, 'w1', 'Squat')!].sort((a, b) => a! - b!)).toEqual([100, 100, 100, 110, 120]);
+    await expectTheSame();
+  });
+
+  it('[DATA-009] comes after the others, and takes the place of none, when the first set was removed before', async () => {
+    const session = workout('w2', at('08:30'), { Press: [40, 45, 50] });
+    await edits(first, '08:30', () => ({ type: 'session/put', session }));
+    await edits(first, '09:00', (p) => withoutSet(p.log, 'w2', 'Press', 0));
+    await edits(first, '09:01', (p) => withNewSet(p.log, 'w2', 'Press', 55));
+    await first.open();
+    expect(weights(first.log, 'w2', 'Press')).toEqual([45, 50, 55]);
+    await settle(first, second);
+    expect(weights(second.log, 'w2', 'Press')).toEqual([45, 50, 55]);
+    await expectTheSame();
+  });
+
+  it('[DATA-009] is not mistaken for the last set, which was removed here and changed on the other phone', async () => {
+    await edits(first, '09:00', (p) => withoutSet(p.log, 'w1', 'Row', 1));
+    await edits(first, '09:01', (p) => withNewSet(p.log, 'w1', 'Row', 70));
+    await edits(second, '10:00', (p) => lifted(p.log, 'w1', 'Row', 1, 65));
+    setClock(at('11:00'));
+    await settle(first, second);
+    for (const phone of [first, second])
+      expect([...weights(phone.log, 'w1', 'Row')!].sort((a, b) => a! - b!)).toEqual([60, 65, 70]);
+    await expectTheSame();
+  });
+
+  it('[DATA-009] the sets that were there keep their id and their place number, whatever is removed or added', async () => {
+    const named = () =>
+      first
+        .records('set')
+        .filter((s) => s.deleted === 0 && (s.body as { weightKg: number }).weightKg >= 100)
+        .map((s) => ({ id: s.id, order: (s.body as { order: number }).order }))
+        .sort((a, b) => a.order - b.order);
+    const before = named();
+    expect(before).toHaveLength(3);
+    await edits(first, '09:00', (p) => withoutSet(p.log, 'w1', 'Squat', 0));
+    expect(named()).toEqual(before.slice(1));
+    await edits(first, '09:01', (p) => withNewSet(p.log, 'w1', 'Squat', 110));
+    const after = named();
+    expect(after.slice(0, 2)).toEqual(before.slice(1));
+    expect(before.map((s) => s.id)).not.toContain(after[2]?.id);
+  });
+});
+
+describe('a phone with a wrong clock', () => {
+  it.each([
+    ['made without having seen it', false],
+    ['made after reading it', true],
+  ])('[DATA-009] an edit from a clock that runs years ahead loses to a later one %s', async (_, seen) => {
+    setClock('2031-01-01T00:00:00.000Z');
+    await first.does(lifted(first.log, 'w1', 'Squat', 0, 105));
+    setClock(at('09:00'));
+    await first.sync();
+    if (seen) await second.sync();
+    await edits(second, '10:00', (p) => lifted(p.log, 'w1', 'Squat', 0, 110));
+    setClock(at('11:00'));
+    await settle(second, first);
+    expect(weights(first.log, 'w1', 'Squat')).toEqual([110, 100, 100]);
+    expect(weights(second.log, 'w1', 'Squat')).toEqual([110, 100, 100]);
+    await expectTheSame();
+  });
+});
+
 describe('one record changed as a whole', () => {
   it('[DATA-009] the later profile wins on both phones', async () => {
     await edits(first, '09:00', () => ({ type: 'profile', patch: { heightCm: 171 } }));
@@ -240,31 +313,58 @@ describe('a phone that was away', () => {
     await expectTheSame();
   });
 
-  it('[DATA-009] a new phone of the same person ends up with the same log', async () => {
+  it('[DATA-009] a new phone of the same person ends up with the same log, and changes nothing on the others', async () => {
     await edits(first, '09:00', () => drink('d1', at('09:00'), 500));
+    await first.does(
+      { type: 'profile', patch: { heightCm: 171, weightKg: 64, goal: 'gain' } },
+      { type: 'prefs', prefs: { ...first.log.prefs, onSkippedWorkout: 'adjust' } },
+      { type: 'lifting', patch: { askEffort: !first.log.lifting.askEffort, warmupRestSec: 45 } },
+    );
     await settle(first, second);
+    const { profile, prefs, lifting } = first.log;
     setClock(at('10:00'));
     const third = await phoneWithBackup(db);
-    await settle(third);
-    expect(setsOf(third.log, 'w1')).toEqual(setsOf(first.log, 'w1'));
+    await settle(third, first, second);
+    expect(heldBy(third)).toEqual(heldBy(first));
     expect(waterOn(third.log, DAY)).toBe(500);
+    for (const { log } of [first, second, third])
+      expect({ profile: log.profile, prefs: log.prefs, lifting: log.lifting }).toEqual({ profile, prefs, lifting });
+    await expectTheSame();
   });
 });
 
 describe('what this version does not know', () => {
-  it('[DATA-009] a field written by a newer app is kept, also when a set beside it is changed here', async () => {
-    const set = first.records('set').find((r) => (r.body as { exerciseKey: string; order: number }).order === 0)!;
+  const setAt = (phone: Phone, id: string) => phone.records('set').find((r) => r.id === id)?.body;
+
+  /** A phone with a newer app adds a field to the first squat at 09:00, and both phones read it. */
+  async function withFieldFromANewerApp() {
+    const set = first.records('set').find((r) => {
+      const { order, weightKg } = r.body as { order: number; weightKg: number };
+      return order === 0 && weightKg === 100;
+    })!;
     const newer = { ...(set.body as object), fromALaterApp: { tempo: '3-1-1' } };
     setClock(at('09:00'));
-    const change = { id: `set:${set.id}`, deleted: false, editedAt: at('09:00'), baseVersion: set.version, body: newer };
     const withNewerApp = await newPhone(db);
     await withNewerApp.signIn('000000.test');
+    const change = { id: `set:${set.id}`, deleted: false, editedAt: at('09:00'), baseVersion: set.version, body: newer };
     await withNewerApp.network.push(change);
     await settle(first, second);
+    return { id: set.id, newer };
+  }
+
+  it('[DATA-009] a field written by a newer app is kept when a set beside it is changed here', async () => {
+    const { id, newer } = await withFieldFromANewerApp();
     await edits(second, '10:00', (p) => lifted(p.log, 'w1', 'Squat', 1, 90));
     await settle(second, first);
-    expect(first.records('set').find((r) => r.id === set.id)?.body).toEqual(newer);
-    expect(second.records('set').find((r) => r.id === set.id)?.body).toEqual(newer);
+    expect([setAt(first, id), setAt(second, id)]).toEqual([newer, newer]);
+  });
+
+  it('[DATA-009] a field written by a newer app is kept when that same set is changed here', async () => {
+    const { id, newer } = await withFieldFromANewerApp();
+    await edits(second, '10:00', (p) => lifted(p.log, 'w1', 'Squat', 0, 105));
+    await settle(second, first);
+    const changed = { ...newer, weightKg: 105 };
+    expect([setAt(first, id), setAt(second, id)]).toEqual([changed, changed]);
   });
 });
 
@@ -275,28 +375,93 @@ describe('two phones used at random', () => {
     return seed / 2_147_483_648;
   };
 
-  it.each([1, 2, 3, 4, 5, 6])(
-    '[DATA-009] end up the same after 40 changes with signal that comes and goes (run %i)',
+  /**
+   * What a person would write down with a pen: for each set, drink and height, the last thing done to it on either
+   * phone. No weight is used twice, so the weight a phone shows says which set it is.
+   */
+  class Notebook {
+    height = 0;
+    readonly drinks = new Map<string, number | null>();
+    private readonly sets = new Map<string, number | null>();
+    private readonly setWith = new Map<number, string>();
+
+    set(name: string, weight: number) {
+      this.sets.set(name, weight);
+      this.setWith.set(weight, name);
+    }
+    change(from: number, to: number) {
+      this.set(this.setWith.get(from)!, to);
+    }
+    remove(weight: number) {
+      this.sets.set(this.setWith.get(weight)!, null);
+    }
+    get weights() {
+      return [...this.sets.values()].filter((w) => w !== null).sort((a, b) => a - b);
+    }
+  }
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+    '[DATA-009] end up the same, with the last change to each thing, after 60 turns with signal that comes and goes (run %i)',
     async (run) => {
       const next = dice(run);
       const pick = (n: number) => Math.floor(next() * n);
-      for (let i = 0; i < 40; i++) {
+      const noted = new Notebook();
+      await first.does({ type: 'session/put', session: workout('w2', at('08:30'), { Press: [1, 2, 3] }) });
+      [1, 2, 3].forEach((kg) => noted.set(`set ${kg}`, kg));
+      await settle(first, second);
+      expect(weights(second.log, 'w2', 'Press')).toEqual([1, 2, 3]);
+
+      for (let i = 0; i < 60; i++) {
         const now = new Date(Date.parse(at('09:00')) + i * 60_000).toISOString();
         setClock(now);
         const phone = [first, second][pick(2)]!;
-        const squats = weights(phone.log, 'w1', 'Squat')?.length ?? 0;
-        const drinks = phone.log.water;
-        const turn = pick(6);
-        if (turn === 0) await phone.sync();
-        else if (turn === 1 && squats > 0) await phone.does(lifted(phone.log, 'w1', 'Squat', pick(squats), 50 + i));
-        else if (turn === 2 && squats > 1) await phone.does(withoutSet(phone.log, 'w1', 'Squat', pick(squats)));
-        else if (turn === 3 && drinks.length > 0) await phone.does({ type: 'water/remove', id: drinks[pick(drinks.length)]!.id });
-        else if (turn === 4) await phone.does({ type: 'profile', patch: { heightCm: 150 + i } });
-        else await phone.does(drink(`d${i}`, now, 100 + i));
+        const sets = weights(phone.log, 'w2', 'Press')!.map(Number);
+        // Picked by weight: two sets added on two phones may stand in either order.
+        const picked = [...sets].sort((a, b) => a - b)[pick(sets.length)]!;
+        const turn = pick(8);
+        if (turn <= 1) {
+          // No signal, signal but the answer to one call gets lost, or all is well.
+          const signal = pick(4);
+          const lost = pick(3);
+          let calls = 0;
+          phone.network.offline = signal === 0;
+          phone.network.losesAnswer = () => signal === 1 && calls++ === lost;
+          await phone.sync().catch(() => undefined);
+          phone.network.offline = false;
+          phone.network.losesAnswer = () => false;
+        } else if (turn === 2 && sets.length > 0) {
+          await phone.does(lifted(phone.log, 'w2', 'Press', sets.indexOf(picked), 50 + i));
+          noted.change(picked, 50 + i);
+        } else if (turn === 3 && sets.length > 1) {
+          await phone.does(withoutSet(phone.log, 'w2', 'Press', sets.indexOf(picked)));
+          noted.remove(picked);
+        } else if (turn === 4) {
+          await phone.does(withNewSet(phone.log, 'w2', 'Press', 50 + i));
+          noted.set(`set of turn ${i}`, 50 + i);
+        } else if (turn === 5 && phone.log.water.length > 0) {
+          const { id } = phone.log.water[pick(phone.log.water.length)]!;
+          await phone.does({ type: 'water/remove', id });
+          noted.drinks.set(id, null);
+        } else if (turn === 6) {
+          await phone.does({ type: 'profile', patch: { heightCm: 150 + i } });
+          noted.height = 150 + i;
+        } else {
+          await phone.does(drink(`d${i}`, now, 100 + i));
+          noted.drinks.set(`d${i}`, 100 + i);
+        }
       }
       setClock(at('12:00'));
       await settle(first, second);
       await expectTheSame();
+      expect(
+        weights(first.log, 'w2', 'Press')!
+          .map(Number)
+          .sort((a, b) => a - b),
+      ).toEqual(noted.weights);
+      expect(new Map(first.log.water.map((w) => [w.id, w.ml]))).toEqual(
+        new Map([...noted.drinks].filter(([, ml]) => ml !== null)),
+      );
+      expect(first.log.profile.heightCm).toBe(noted.height);
     },
   );
 });

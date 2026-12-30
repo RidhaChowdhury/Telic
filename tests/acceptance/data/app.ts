@@ -16,7 +16,8 @@ import { PhoneDatabase } from './expo-sqlite';
  * for the iPhone is only what lies under the app: expo-sqlite, its small stores, the network and Apple's keys. Each
  * phone loads the app's modules anew, so two phones share nothing, and `reopen` is a real cold start.
  *
- * From the app it uses: createLogPersistence (load, save), logReducer, runSync, and the functions of src/data/api.
+ * From the app it uses: createLogPersistence (load, save), logReducer, runSync and runRestore, and the functions of
+ * src/data/api, handed over whole. src/state/__tests__/twoPhones.test.ts holds the same names.
  */
 const SERVER = 'https://telic.test';
 // Every phone loads the whole app, and some hold a thousand records.
@@ -149,11 +150,16 @@ function smallStores() {
   return { asyncStorage: { __esModule: true as const, default: asyncStorage, ...asyncStorage }, secureStore };
 }
 
-interface App {
-  readonly api: typeof import('@/data/api');
+type Api = typeof import('@/data/api');
+interface Sync {
+  readonly runSync: (get: () => LogState, dispatch: (a: LogAction) => void, api: Api) => Promise<void>;
+  /** What the app does between signing in and storing a yes: it brings back what the server keeps. */
+  readonly runRestore?: (pull: Api['pullEntries'], dispatch: (a: LogAction) => void) => Promise<string>;
+}
+interface App extends Sync {
+  readonly api: Api;
   readonly createLogPersistence: (typeof import('@/data/logPersistence'))['createLogPersistence'];
   readonly logReducer: (typeof import('@/state/logStore'))['logReducer'];
-  readonly runSync: (typeof import('@/state/syncRun'))['runSync'];
 }
 
 /** A row of the phone's `records` table (docs/SCHEMA.md, section 5), with its JSON read. */
@@ -202,6 +208,7 @@ export class Phone {
   /** A cold start: the app is loaded anew and reads what the phone kept. */
   async open() {
     inHand = this;
+    this.saving = Promise.resolve();
     process.env.EXPO_PUBLIC_API_URL = SERVER;
     jest.isolateModules(() => {
       for (const part of ['expo-sqlite', 'expo-secure-store', '@react-native-async-storage/async-storage'] as const)
@@ -212,9 +219,9 @@ export class Phone {
       jest.doMock('@/data/db/client', () => ofThisPhone('@/data/db/client'));
       const { createLogPersistence } = jest.requireActual<typeof import('@/data/logPersistence')>('@/data/logPersistence');
       const { logReducer } = jest.requireActual<typeof import('@/state/logStore')>('@/state/logStore');
-      const { runSync } = jest.requireActual<typeof import('@/state/syncRun')>('@/state/syncRun');
-      const api = jest.requireActual<typeof import('@/data/api')>('@/data/api');
-      this.app = { api, createLogPersistence, logReducer, runSync };
+      const { runSync, runRestore } = jest.requireActual<Sync>('@/state/syncRun');
+      const api = jest.requireActual<Api>('@/data/api');
+      this.app = { api, createLogPersistence, logReducer, runSync, runRestore };
     });
     this.persistence = this.app.createLogPersistence();
     this.held = await this.persistence.load();
@@ -285,6 +292,24 @@ export class Phone {
     return this.does({ type: 'consent', kinds, granted, at: new Date().toISOString(), wording: '2026-12-30' });
   }
 
+  /** A yes to backup with the steps of the app, in its order: signed in, then what the server keeps comes back, then the yes. */
+  async agrees(appleId: string, kinds: readonly ConsentKind[] = BACKUP) {
+    await this.signIn(appleId);
+    const { runRestore, api } = this.app;
+    if (runRestore && (await this.online(() => runRestore(api.pullEntries, this.dispatch))) === 'failed')
+      throw new Error('What the server keeps did not come back');
+    await this.answer(true, kinds);
+  }
+
+  /** An older build registered this phone without asking, and kept the token in AsyncStorage. */
+  async wasRegistered() {
+    const { token } = (await this.network.ask('POST', '/v1/devices', { adult: true })) as { token: string };
+    const { setItem } = this.under['@react-native-async-storage/async-storage'] as {
+      setItem(key: string, value: string): Promise<void>;
+    };
+    await setItem('telic.device-token.v1', token);
+  }
+
   /** The phone's own table, in one order. */
   records(kind?: string): PhoneRecord[] {
     return this.database
@@ -326,11 +351,10 @@ export const newPhone = (db: TestD1) => new Phone(db).open();
 /** Sets the clock of every phone and of the server. */
 export const setClock = (iso: string) => jest.setSystemTime(new Date(iso));
 
-/** A phone of this person, signed in, that agreed to back up before anything was logged. */
+/** A phone of this person, signed in, that agreed to back up before anything was logged on it. */
 export async function phoneWithBackup(db: TestD1) {
   const phone = await newPhone(db);
-  await phone.signIn('000000.test');
-  await phone.answer(true);
+  await phone.agrees('000000.test');
   await settle(phone);
   return phone;
 }
@@ -415,6 +439,10 @@ export const lifted = (log: LogState, session: string, lift: string, set: number
 /** Takes one set away. */
 export const withoutSet = (log: LogState, session: string, lift: string, set: number) =>
   withSets(log, session, lift, (sets) => sets.filter((_, i) => i !== set));
+
+/** Does one more set after the last one. Like every set a screen makes today, it comes without an id. */
+export const withNewSet = (log: LogState, session: string, lift: string, weightKg: number) =>
+  withSets(log, session, lift, (sets) => [...sets, { weightKg, reps: 5, done: true }]);
 
 /** The weights of one lift, in order, as the phone shows them. */
 export const weights = (log: LogState, session: string, lift: string) =>

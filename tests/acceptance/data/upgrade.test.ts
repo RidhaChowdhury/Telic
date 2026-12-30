@@ -2,19 +2,22 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { IsoTime, RecordId } from '@/contracts/common';
+import { WorkoutSession } from '@/contracts/entities/training';
 import { checkBody, isKind, RECORDS, type RecordKind } from '@/contracts/records';
 import type { Change } from '@/contracts/sync';
 import { waterOn } from '@/state/logStore';
 
-import { BACKUP, newPhone, Phone, setClock, settle, setsOf } from './app';
+import { BACKUP, heldBy, lifted, newPhone, Phone, phoneWithBackup, setClock, settle, setsOf, weights } from './app';
 import { emptyD1, type TestD1 } from './d1';
 import { stopTheClock } from './server';
 
 /**
- * QUAL-008: a phone with the last build's database gets this build. phone-v1.sql says what is in it and what had not
- * been sent yet. The update is installed at 08:00 on December 16.
+ * QUAL-008: a phone with an older build's database gets this build. There are two starting phones: phone-v1.sql is the
+ * last build, and phone-r1.sql the one before it, which knew no consents. The top of each file says what is in it and
+ * what had not been sent yet. The update is installed at 08:00 on December 16.
  */
 const LAST_BUILD = readFileSync(join(__dirname, 'phone-v1.sql'), 'utf8');
+const BUILD_BEFORE = readFileSync(join(__dirname, 'phone-r1.sql'), 'utf8');
 const POUND = 0.45359237;
 
 interface OldSet {
@@ -51,11 +54,14 @@ function keptBy(phone: Phone) {
   };
 }
 
-/** A phone with the last build on it. `edit` changes its database first. */
-function phoneWithLastBuild(db: TestD1, edit = '') {
+/** A phone with an older build on it. `edit` changes its database first. */
+function phoneWithBuild(file: string, edit = '') {
   const phone = new Phone(db);
-  phone.database.file.exec(LAST_BUILD + edit);
-  return { phone, kept: keptBy(phone) };
+  phone.database.file.exec(file + edit);
+  const kept = keptBy(phone);
+  // A test may not ask for a workout to survive that no build could have written.
+  kept.workouts.forEach((w) => WorkoutSession.parse(w));
+  return { phone, kept };
 }
 
 const hasRecords = (phone: Phone) =>
@@ -67,13 +73,15 @@ async function open(phone: Phone) {
   return phone;
 }
 
-async function updated(edit = '') {
-  const { phone, kept } = phoneWithLastBuild(db, edit);
+async function updated(edit = '', file = LAST_BUILD) {
+  const { phone, kept } = phoneWithBuild(file, edit);
   await open(phone);
   return { phone, kept };
 }
 
-const bodies = (phone: Phone, kind: string) => phone.records(kind).map((r) => r.body);
+/** What is still there. A removed record keeps an empty row until the server has heard. */
+const live = (phone: Phone, kind?: string) => phone.records(kind).filter((r) => r.deleted === 0);
+const bodies = (phone: Phone, kind: string) => live(phone, kind).map((r) => r.body);
 const byId = <T extends { readonly id: string }>(list: readonly T[]) => [...list].sort((a, b) => (a.id < b.id ? -1 : 1));
 
 let db: TestD1;
@@ -182,11 +190,11 @@ describe('what the person had logged', () => {
         day(i, d) AS (SELECT i, date('2026-12-13', '-' || (2 * i) || ' days') FROM n)
       INSERT INTO workout_sessions SELECT 'old-' || i, d, d || 'T17:00:00.000Z', d || 'T18:00:00.000Z', json_object(
         'id', 'old-' || i, 'kind', 'lift', 'title', 'Workout ' || i, 'day', d, 'startedAt', d || 'T17:00:00.000Z', 'endedAt', d || 'T18:00:00.000Z',
-        'run', NULL, 'mobility', NULL, 'notes', '', 'exercises', (
-          SELECT json_group_array(json_object('name', 'Lift ' || l.value, 'sets', (
+        'run', NULL, 'mobility', NULL, 'notes', '', 'exercises', json((
+          SELECT json_group_array(json_object('name', 'Lift ' || l.value, 'sets', json((
             SELECT json_group_array(json_object('weightKg', 20 + s.value, 'reps', 5 + l.value, 'done', json('true'))) FROM json_each('[0,1,2,3]') s
-          ))) FROM json_each('[0,1,2,3,4]') l
-        )) FROM day;`);
+          )))) FROM json_each('[0,1,2,3,4]') l
+        ))) FROM day;`);
     const old = phone.log.sessions.filter((s) => s.id.startsWith('old-'));
     expect(old).toHaveLength(365);
     expect(
@@ -232,7 +240,7 @@ describe('how it is kept now', () => {
 
   it('[QUAL-008] every record has the shape the contract asks for, so the server can take it', async () => {
     const { phone } = await updated();
-    const wrong = phone.records().flatMap((r) => {
+    const wrong = live(phone).flatMap((r) => {
       if (!isKind(r.kind)) return [`${r.kind}: not a kind`];
       const kind: RecordKind = RECORDS[r.kind];
       const body = r.body as Record<string, unknown>;
@@ -246,6 +254,20 @@ describe('how it is kept now', () => {
       ];
     });
     expect(wrong).toEqual([]);
+  });
+
+  it('[QUAL-008] a food removed before the update, which the server has not heard of, is an empty row that waits', async () => {
+    const { phone } = await updated();
+    expect(phone.records('food').filter((r) => r.deleted === 1)).toEqual([
+      expect.objectContaining({ id: 'f-gone', body: null, dirty: 1 }),
+    ]);
+  });
+
+  it('[QUAL-008] no record says that it was changed at the time of the update', async () => {
+    // The last thing done on this phone was a set at 22:10 the evening before.
+    const { phone } = await updated();
+    const later = phone.records().filter((r) => r.edited_at > '2026-12-15T22:10:00.000Z');
+    expect(later.map((r) => `${r.kind}:${r.id} ${r.edited_at}`)).toEqual([]);
   });
 
   it('[QUAL-008] the old tables stay under their new names, so the move can be undone', async () => {
@@ -290,7 +312,7 @@ describe('after the update', () => {
   });
 
   it('[QUAL-008] with no space left on the phone nothing is changed, and it works once there is space', async () => {
-    const { phone, kept } = phoneWithLastBuild(db);
+    const { phone, kept } = phoneWithBuild(LAST_BUILD);
     const before = phone.database.dump();
     phone.database.full(true);
     await phone.open().catch(() => undefined);
@@ -302,9 +324,112 @@ describe('after the update', () => {
     expect(byId(phone.log.food)).toEqual(kept.food);
     expect(byId(phone.log.water)).toEqual(kept.water);
   });
+
+  /** Opens the app on a phone that is full, so the update fails. False when the app does not get as far as a log. */
+  async function openedWhileFull() {
+    const { phone } = phoneWithBuild(LAST_BUILD);
+    phone.database.full(true);
+    const opened = await phone.open().then(
+      () => true,
+      () => false,
+    );
+    return { phone, opened };
+  }
+
+  it('[QUAL-008] when the update fails, the app does not come up as if nothing had ever been logged', async () => {
+    const { phone, opened } = await openedWhileFull();
+    // Either there is no log to show, or the log says that something is wrong. With which words is still open.
+    if (opened) expect(phone.log).not.toEqual((await newPhone(db)).log);
+    phone.database.full(false);
+    await open(phone);
+    expect(phone.log.food).toHaveLength(3);
+  });
+
+  it('[QUAL-008] what the app shows as logged after a failed update is still there after the next good start', async () => {
+    const { phone, opened } = await openedWhileFull();
+    const entry = { id: 'd-new', day: '2026-12-16', at: '2026-12-16T08:01:00.000Z', ml: 300, vessel: null };
+    const taken =
+      opened &&
+      (await phone.does({ type: 'water/add', entry }).then(
+        () => true,
+        () => false,
+      ));
+    const shown = taken && phone.log.water.some((w) => w.id === 'd-new');
+    phone.database.full(false);
+    await open(phone);
+    // To refuse the drink is right too: the app then neither shows it nor keeps it.
+    expect(phone.log.water.some((w) => w.id === 'd-new')).toBe(shown);
+  });
 });
 
-/** An updated phone, and the server as its last build left it at 12:30 on December 15: workouts whole, with their sets inside. */
+describe('a phone with the build before that, which kept water on the check and knew no consents', () => {
+  const updatedOld = () => updated('', BUILD_BEFORE);
+
+  it('[QUAL-008] every food, workout, set, routine, program and own exercise is still there', async () => {
+    const { phone, kept } = await updatedOld();
+    expect([kept.food.length, kept.workouts.length]).toEqual([2, 2]);
+    expect(byId(phone.log.food)).toEqual(byId(kept.food));
+    expect(byId(phone.log.sessions)).toMatchObject(kept.workouts);
+    expect(live(phone, 'set')).toHaveLength(3);
+    expect(phone.log.routines).toEqual(kept.routines);
+    expect(phone.log.programs).toEqual(kept.programs);
+    expect(phone.log.customExercises).toEqual(kept.customExercises);
+  });
+
+  it('[QUAL-008] the profile and the lifting settings are as the person left them', async () => {
+    const { phone, kept } = await updatedOld();
+    expect([phone.log.profile, phone.log.lifting]).toEqual([kept.profile, kept.lifting]);
+  });
+
+  it('[QUAL-008] its water is one drink on each of its days, and the checks keep how the person felt', async () => {
+    const { phone } = await updatedOld();
+    expect(bodies(phone, 'water')).toEqual([
+      expect.objectContaining({ day: '2026-12-14', ml: 750 }),
+      expect.objectContaining({ day: '2026-12-15', ml: 500 }),
+    ]);
+    expect(phone.log.checks.map((c) => [c.day, c.feel, c.waterMl]).sort()).toEqual([
+      ['2026-12-14', 4, 0],
+      ['2026-12-15', null, 0],
+    ]);
+  });
+
+  it('[QUAL-008] nobody has said yes on it, and it still knows that a copy went to the server', async () => {
+    const { phone } = await updatedOld();
+    expect(phone.log.consents).toEqual({});
+    expect(phone.database.rows('SELECT kind FROM consents')).toEqual([]);
+    expect(phone.log.lastSyncAt).toBe('2026-12-15T12:30:30.000Z');
+  });
+
+  it('[QUAL-008] it sends nothing until there is a yes, though the last build registered it and sent everything', async () => {
+    const { phone } = phoneWithBuild(BUILD_BEFORE);
+    await phone.wasRegistered();
+    await open(phone);
+    await phone.sync();
+    expect(phone.network.calls).toEqual([]);
+    expect(phone.waiting()).toContain('food:g-soup');
+  });
+
+  it('[QUAL-008] after a yes everything reaches the server, what had not been sent and the water too', async () => {
+    const { phone } = phoneWithBuild(BUILD_BEFORE);
+    await phone.wasRegistered();
+    await open(phone);
+    await phone.agrees('000000.test');
+    await settle(phone);
+    const held = await heldFor(phone);
+    for (const kind of ['food', 'session', 'set', 'check', 'water', 'routine', 'program', 'exercise'])
+      expect([kind, held.filter((id) => id.startsWith(`${kind}:`))]).toEqual([
+        kind,
+        live(phone, kind).map((r) => `${kind}:${r.id}`),
+      ]);
+    expect(phone.waiting()).toEqual([]);
+  });
+});
+
+/**
+ * An updated phone, and the server as its last build left it at 12:30 on December 15: workouts whole, with their sets
+ * inside, and no edit times. This needs a server that still takes what the last build sends (records.ts, `inUse`:
+ * "its name and old shape must keep working"). A server that refuses it stops these tests with "was refused".
+ */
 async function withOldBackup() {
   const { phone, kept } = await updated();
   setClock('2026-12-15T12:30:30.000Z');
@@ -357,8 +482,7 @@ async function heldFor(phone: Phone) {
 /** The person's next phone, where nothing was ever logged. */
 async function nextPhone() {
   const phone = await newPhone(db);
-  await phone.signIn('000000.test');
-  await phone.answer(true, ['training', 'food', 'body']);
+  await phone.agrees('000000.test', ['training', 'food', 'body']);
   return phone;
 }
 
@@ -401,6 +525,7 @@ describe('the backup after the update', () => {
   });
 
   it('[QUAL-008] a set corrected before the update is not put back by the older copy in the backup', async () => {
+    // No build kept the time of the correction. What is known: it was not in the backup yet.
     const { phone } = await withOldBackup();
     await settle(phone);
     expect(setsOf(phone.log, 's-legs')?.[0]?.sets[1]).toEqual([140 * POUND, 5, true]);
@@ -416,5 +541,80 @@ describe('the backup after the update', () => {
     expect(byId(phone.log.sessions)).toMatchObject(kept.workouts);
     expect(other.records('set')).toHaveLength(14);
     expect(phone.records('set')).toHaveLength(14);
+  });
+
+  it('[QUAL-008] a new phone of the same person holds the same, and the profile is still what the person had typed', async () => {
+    const { phone, kept } = await withOldBackup();
+    await settle(phone);
+    const other = await nextPhone();
+    await settle(other, phone);
+    // Checks are not backed up: the last answer to that was no.
+    const backedUp = (p: Phone) => heldBy(p).filter((r) => r.kind !== 'check');
+    expect(backedUp(other)).toEqual(backedUp(phone));
+    expect([phone.log.profile, other.log.profile]).toEqual([kept.profile, kept.profile]);
+    expect([phone.log.lifting, other.log.lifting]).toEqual([kept.lifting, kept.lifting]);
+  });
+
+  it('[QUAL-008] two phones that held the same workouts and both get the update have every set once', async () => {
+    const { phone, kept } = await withOldBackup();
+    const { phone: tablet } = await updated();
+    await tablet.signIn('000000.test');
+    await settle(phone, tablet);
+    for (const p of [phone, tablet]) {
+      expect(byId(p.log.sessions)).toMatchObject(kept.workouts);
+      expect(live(p, 'set')).toHaveLength(14);
+    }
+  });
+});
+
+describe('what another phone changed the evening before the update', () => {
+  /** The other phone has this build already. It reads the backup at 22:55 and makes one change at 23:00. */
+  async function afterChangeElsewhere(change: (other: Phone) => Parameters<Phone['does']>[0]) {
+    const { phone } = await withOldBackup();
+    setClock('2026-12-15T22:55:00.000Z');
+    const other = await nextPhone();
+    await settle(other);
+    setClock('2026-12-15T23:00:00.000Z');
+    await other.does(change(other));
+    await other.sync();
+    setClock('2026-12-16T08:00:00.000Z');
+    await settle(phone, other);
+    return [phone, other];
+  }
+
+  it('[QUAL-008] a food it removed does not come back from the phone that was updated later', async () => {
+    const phones = await afterChangeElsewhere(() => ({ type: 'food/remove', id: 'f-oats' }));
+    for (const p of phones) expect(byId(p.log.food).map((f) => f.id)).toEqual(['f-bar', 'f-late']);
+  });
+
+  it('[QUAL-008] a set it corrected keeps the correction', async () => {
+    const phones = await afterChangeElsewhere((p) => lifted(p.log, 's-import', 'Tricep Pushdown (V bar)', 0, 22.5));
+    for (const p of phones) expect(weights(p.log, 's-import', 'Tricep Pushdown (V bar)')).toEqual([22.5]);
+  });
+
+  it('[QUAL-008] a routine it renamed keeps the new name', async () => {
+    const phones = await afterChangeElsewhere((p) => ({
+      type: 'routine/put',
+      routine: { ...p.log.routines.find((r) => r.id === 'r-legs')!, name: 'Legs' },
+    }));
+    for (const p of phones) expect(p.log.routines.find((r) => r.id === 'r-legs')?.name).toBe('Legs');
+  });
+
+  it('[QUAL-008] a height it corrected stays', async () => {
+    const phones = await afterChangeElsewhere(() => ({ type: 'profile', patch: { heightCm: 172 } }));
+    for (const p of phones) expect(p.log.profile.heightCm).toBe(172);
+  });
+
+  it('[QUAL-008] an empty check, which no build gave a time, loses to one filled in elsewhere, however early', async () => {
+    const check = { day: '2026-12-15', viewedAt: '2026-12-15T07:00:00.000Z', feel: 5, waterMl: 0 };
+    setClock('2026-12-15T07:00:00.000Z');
+    const other = await phoneWithBackup(db);
+    await other.does({ type: 'check/put', check });
+    await other.sync();
+    setClock('2026-12-16T08:00:00.000Z');
+    const { phone } = await updated("DELETE FROM kv WHERE key IN ('consents', 'consentOutbox', 'lastSyncAt');");
+    await phone.agrees('000000.test');
+    await settle(phone, other);
+    for (const p of [phone, other]) expect(p.log.checks.find((c) => c.day === '2026-12-15')?.feel).toBe(5);
   });
 });
