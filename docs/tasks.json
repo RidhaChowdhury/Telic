@@ -420,7 +420,8 @@
         "src/domain/safety/**",
         "src/domain/nutrition.ts",
         "src/domain/coach.ts",
-        "src/domain/__tests__/**"
+        "src/domain/__tests__/**",
+        "src/contracts/safety.ts"
       ],
       "accept": [
         "SAFE-001",
@@ -436,7 +437,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-01",
       "model": "opus",
-      "notes": "Tests go in tests/acceptance/safety and are written first.",
+      "notes": "Tests go in tests/acceptance/safety and are written first. The server may share only src/contracts with the app (rule B8). Keep the body part ids and the red flag list in src/contracts/safety.ts and read them from src/domain/safety, so the coach on the server uses the same ones.",
       "status": "todo",
       "reads": [
         "docs/GUARDRAILS.md"
@@ -1069,7 +1070,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-08",
       "model": "opus",
       "status": "todo",
-      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID."
+      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID. Read in the code, not seen on a phone: settle() in useSettled.ts acts at once when Keyboard.isVisible() is false. That is so with a Bluetooth keyboard, and while the keyboard is still sliding up, and a field saves only when its blur arrives, so Done or Finish can miss the last edit. Wait for the field's own blur instead, with a test for both."
     },
     {
       "id": "S4-09",
@@ -1117,7 +1118,9 @@
         "src/app/import.tsx",
         "src/ui/import/**",
         "src/data/import/**",
-        "src/domain/lifting/importLog.ts"
+        "src/domain/lifting/importLog.ts",
+        "server/src/routes/exercises.ts",
+        "server/src/services/exercises/**"
       ],
       "accept": [
         "IMP-001",
@@ -1131,7 +1134,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-10",
       "model": "sonnet",
-      "notes": "kg is assumed today when a file has no unit. That is one of the bugs.",
+      "notes": "kg is assumed today when a file has no unit. That is one of the bugs. POST /v1/exercises/match is this task's too: the contract has it and no other task did. Until there is an AI key, unsure names are asked on the phone.",
       "status": "todo"
     },
     {
@@ -1533,7 +1536,8 @@
       "needs": [
         "an Anthropic key in Cloudflare"
       ],
-      "status": "todo"
+      "status": "todo",
+      "notes": "Red flags and body parts come from src/contracts/safety.ts (S2-01), not a second list. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06."
     },
     {
       "id": "S6-04",
@@ -1674,7 +1678,7 @@
       "needs": [
         "a RevenueCat account"
       ],
-      "notes": "Build against recorded webhooks until the account is there. Free tries are counted on the server for the token in the phone's keychain, never by a RevenueCat id.",
+      "notes": "Build against recorded webhooks until the account is there. Free tries are counted on the server for the token in the phone's keychain, never by a RevenueCat id. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06.",
       "status": "todo"
     },
     {
