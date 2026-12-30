@@ -329,7 +329,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S0-09",
       "model": "sonnet",
-      "status": "todo",
+      "status": "done",
       "notes": "acceptance-writer writes tests/acceptance/lifting. The lead adds the ids as comments in the .maestro flows, in a commit of its own. The LIFT-142 test found a real fault: an added set that was also made a drop set offered only the set. The fix is in summary.ts, in a commit of its own. Writing the LIFT-138 flow found another: the picker of an empty workout opened again after leaving and coming back."
     },
     {
@@ -357,7 +357,7 @@
       "model": "opus",
       "owner": true,
       "notes": "Apply docs/build/patches/S0-10.patch to app.config.ts, then: npx expo install react-native-purchases@~11.1.1 expo-image-picker expo-image-manipulator expo-background-task expo-task-manager expo-updates expo-observe expo-age-range expo-location expo-build-properties expo-asset; npx expo install --fix; npm install zustand; npm install -D sharp. Add the script \"pictures\": node scripts/pictures/build.mjs --approved --missing --size 640 --thumb 168 --out assets/exercises. No Release 1.2 packages and no speech module. Prove it with npx expo-doctor (20 of 20) and one walk that compiles. react-native-purchases stays on 11: from 12 it installs only through Swift Package Manager, and Expo still builds this app with CocoaPods (its README). Move to 12 or later when the whole app moves.",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "S1-01",
@@ -411,7 +411,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S1-01",
       "model": "opus",
       "notes": "The lead builds this alone. No lane starts until it has passed a walk. Today, Recovery and the + sheet must show the same total, the backup row lives in Account settings, and a new route needs a picture, so those files are in the list. Water is kept in the kv table until S2-03 makes the records table. The server gets migrations 0001 and 0002 and refuses a kind without a yes. S2-02 does the rest of the server. Built on build/s1-01 before S0-09 and S0-10 had passed their walk, because the owner asked for more speed on December 30. You and onboarding say something about backup that is no longer true, and the offline flow needs a phone that has said yes, so those files are in the list.",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "S2-01",
