@@ -247,7 +247,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-08",
       "model": "sonnet",
       "owner": true,
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "S0-09",
