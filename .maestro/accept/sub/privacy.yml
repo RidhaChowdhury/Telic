@@ -1,0 +1,13 @@
+# From any tab: You, then Privacy and data.
+appId: com.telic.ios
+---
+- tapOn: 'You, tab.*'
+- scrollUntilVisible:
+    element: 'Privacy and data.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Privacy and data.*'
+- scrollUntilVisible:
+    element:
+      id: 'send-training'
+    direction: DOWN

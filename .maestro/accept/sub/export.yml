@@ -1,0 +1,27 @@
+# Opens the app, makes the file in one format and waits for Apple's share sheet. Needs FORMAT: CSV or JSON.
+appId: com.telic.ios
+---
+- runFlow: today.yml
+- runFlow: privacy.yml
+- scrollUntilVisible:
+    element:
+      id: 'privacy-export'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'privacy-export'
+- extendedWaitUntil:
+    visible:
+      id: 'export-make'
+    timeout: 10000
+- assertVisible:
+    id: 'export-make'
+    text: 'Make the file'
+- tapOn: '(.*\W)?${FORMAT}'
+- takeScreenshot: screens/export-1-${FORMAT}
+- tapOn:
+    id: 'export-make'
+- extendedWaitUntil:
+    visible: 'AirDrop|Messages|Copy|Save to Files|Edit Actions.*'
+    timeout: 30000
+- takeScreenshot: screens/export-2-${FORMAT}-share

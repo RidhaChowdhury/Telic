@@ -1,0 +1,34 @@
+# DATA-007: what Delete everything says before anything is deleted. Nobody on a simulator has a subscription, so this is
+# the screen without one. What it says with one is proven in tests/acceptance/data/delete-and-apple.test.ts.
+appId: com.telic.ios
+name: DATA-007, what Delete everything says
+---
+- runFlow: sub/today.yml
+- evalScript: ${output.before = output.water}
+- runFlow: sub/privacy.yml
+- scrollUntilVisible:
+    element:
+      id: 'privacy-delete'
+    direction: DOWN
+    centerElement: true
+
+# [DATA-007] Delete opens a screen that also says what happens to Apple Health.
+- tapOn:
+    id: 'privacy-delete'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-delete'
+    timeout: 10000
+- scrollUntilVisible:
+    element: '(?i).*Apple Health.*'
+    direction: DOWN
+- takeScreenshot: screens/delete-1-no-plan
+
+# [DATA-007] Without a subscription it does not say that Apple keeps billing.
+- assertNotVisible: '(?i).*\bbill(s|ed|ing)?\b.*'
+- assertNotVisible:
+    id: 'delete-cancel-plan'
+
+# [DATA-007] Opening the screen deletes nothing.
+- runFlow: sub/today.yml
+- assertTrue: ${output.water == output.before}

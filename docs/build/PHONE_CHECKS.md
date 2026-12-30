@@ -24,3 +24,9 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## Privacy and data
+
+- [DATA-007] With an active subscription (a sandbox one will do), open You, Privacy and data, Delete everything. It says that Apple keeps billing until you cancel. Tap the link: Apple's own page with your subscriptions opens. Come back: nothing was deleted.
+- [DATA-008] On a phone that backs up, write down today's water and how many workouts you have. On a new install, sign in with the same Apple account to restore: the water and the number of workouts are the same. Do it again and turn on airplane mode half way: it says in one line that it stopped, and with signal again it carries on. Cancel Apple's sheet: it says in one line that you were not signed in.
+- [DATA-011] Turn on airplane mode, on an install that never signed in. Open You, Privacy and data, Export everything, pick CSV, tap Make the file and save it to Files. Open the zip: there is a file for each kind you logged, and the last drink and the last workout are in them. Do it again with JSON.
