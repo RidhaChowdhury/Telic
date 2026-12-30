@@ -1630,7 +1630,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S6-04",
       "model": "fable",
       "status": "todo",
-      "notes": "No microphone button in Release 1: the keyboard's own dictation does it (ARCHITECTURE C37). urgentHelp in src/contracts/safety.ts is not connected to anything yet. Run it against many real sentences before a screen uses it."
+      "notes": "No microphone button in Release 1: the keyboard's own dictation does it (ARCHITECTURE C37). urgentHelp in src/contracts/safety.ts is not connected to anything yet. The list alone is not enough: on sentences its author had not seen it caught about 7 of 10 cries for help, so the check on the server has to catch the rest, and help stays one tap away on the coach screen. When a word is added, no part of a sentence may cancel another part: only whole harmless sentences are skipped. Test with new sentences from somebody else each time."
     },
     {
       "id": "S6-05",
