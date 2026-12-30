@@ -8,7 +8,7 @@
       "offline": true,
       "health": "required"
     },
-    { "part": "daily", "flows": [] },
+    { "part": "daily", "flows": ["accept/water", "accept/backup"] },
     { "part": "coach", "flows": [] }
   ]
 }
