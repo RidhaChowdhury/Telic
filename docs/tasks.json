@@ -618,7 +618,7 @@
       "needs": [
         "the Sign in with Apple key"
       ],
-      "notes": "Build against a recorded Apple answer until the key is there.",
+      "notes": "Build against a recorded Apple answer until the key is there. There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account.",
       "status": "todo"
     },
     {
@@ -1448,7 +1448,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S5-06",
       "model": "sonnet",
-      "status": "todo"
+      "status": "todo",
+      "notes": "There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account."
     },
     {
       "id": "S6-01",
