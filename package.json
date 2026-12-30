@@ -65,12 +65,13 @@
     "postinstall": "node scripts/fetch-exercises.mjs",
     "start": "expo start --dev-client",
     "web": "expo start --web",
-    "test": "jest",
-    "typecheck": "tsc --noEmit",
-    "build:dev": "npx eas-cli@latest build --platform ios --profile development",
-    "build:prod": "npx eas-cli@latest build --platform ios --profile production",
-    "submit:ios": "npx eas-cli@latest submit --platform ios --profile production --latest",
-    "lint": "expo lint"
+    "test": "jest --selectProjects unit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p server/tsconfig.json",
+    "lint": "expo lint --max-warnings 0",
+    "verify": "node scripts/verify.mjs",
+    "tasks": "node scripts/tasks/tasks.mjs",
+    "release:merge": "node scripts/release/merge.mjs",
+    "release:build": "node scripts/release/build.mjs"
   },
   "private": true
 }

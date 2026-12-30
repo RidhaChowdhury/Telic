@@ -1,12 +1,21 @@
 // Fixed zone so date-boundary tests behave the same on Windows, macOS and CI.
-process.env.TZ = "UTC";
+process.env.TZ = 'UTC';
 
-/** Domain logic only: pure TypeScript, no React Native runtime. */
-module.exports = {
+const base = {
   preset: 'ts-jest',
   testEnvironment: 'node',
-  roots: ['<rootDir>/src', '<rootDir>/server/src'],
-  testMatch: ['**/*.test.ts'],
   moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
   transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: { strict: true, esModuleInterop: true, types: ['jest', 'node'], module: 'commonjs', target: 'es2022' } }] },
+};
+
+/** No React Native runtime here: rules, storage and server only. Screens are proven by `npm run looks` and the walk. */
+module.exports = {
+  collectCoverageFrom: ['src/domain/**/*.ts', '!**/__tests__/**'],
+  // Where the rules stood when this was set. Raise it, never lower it.
+  coverageThreshold: { global: { lines: 95, branches: 85 } },
+  projects: [
+    { ...base, displayName: 'unit', roots: ['<rootDir>/src', '<rootDir>/server/src'], testMatch: ['**/*.test.ts'] },
+    { ...base, displayName: 'acceptance', roots: ['<rootDir>/tests/acceptance'], testMatch: ['**/*.test.ts'], testPathIgnorePatterns: ['/safety/'] },
+    { ...base, displayName: 'safety', roots: ['<rootDir>/tests/acceptance'], testMatch: ['**/safety/**/*.test.ts'] },
+  ],
 };
