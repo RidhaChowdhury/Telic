@@ -38,6 +38,6 @@ gh api "repos/RidhaChowdhury/Telic/actions/runs/<id>/jobs" -q '.jobs[] | [.name,
 
 Never make a step optional, longer or looser to get a green tick. If the flow is wrong, say so and hand it to `acceptance-writer`.
 
-**Then look.** Download the `screens-*` files and open every picture. A green tick with an ugly or half-empty screen is a failure. Give the pictures to `design-checker`.
+**Then look.** Download the `screens-*` files and open the picture of every screen that changed. A green tick with an ugly or half-empty screen is a failure. Give the pictures to `design-checker`.
 
-**Write it down** in `docs/build/LOG.md`: branch, commit, run id, result, what was seen.
+**Write it down** in one line of `docs/build/LOG.md`: branch, commit, run id, result, and what was wrong if anything was.

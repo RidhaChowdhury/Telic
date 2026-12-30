@@ -22,6 +22,10 @@ name = "telic-api-staging"
 
 [env.staging.vars]
 APPLE_AUDIENCE = "com.telic.ios"
+# These two together let a walk sign its simulator in as somebody made up (src/walk.ts). They may never stand in [vars]:
+# a test reads this file and fails.
+ENVIRONMENT = "staging"
+WALK_SIGN_IN = "1"
 
 [[env.staging.d1_databases]]
 binding = "DB"

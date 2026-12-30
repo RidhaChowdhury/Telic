@@ -40,7 +40,7 @@
         "needs": { "type": "array", "items": { "type": "string" }, "description": "What only the owner can give" },
         "cut": { "type": "integer", "enum": [1, 2, 3, 4], "description": "Place in the owner's cut order for January 6" },
         "notes": { "type": "string" },
-        "status": { "type": "string", "enum": ["todo", "doing", "done", "blocked", "later"] }
+        "status": { "type": "string", "enum": ["todo", "doing", "passed", "done", "blocked", "later"], "description": "passed: checks and review are through, and it waits to land" }
       }
     }
   }

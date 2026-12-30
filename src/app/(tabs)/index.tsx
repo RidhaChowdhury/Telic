@@ -78,7 +78,7 @@ function TrainTile({ session }: { session: PlannedSession }) {
   );
 }
 
-function EatTile({ food }: { food: TodayView['plan']['food'] }) {
+function EatTile({ food, noFood }: Pick<TodayView['plan'], 'food' | 'noFood'>) {
   return (
     <Card flex={1} gap={0}>
       <Text variant="label">Eat</Text>
@@ -108,7 +108,9 @@ function EatTile({ food }: { food: TodayView['plan']['food'] }) {
             borderRadius="m"
           >
             <Text variant="label" textAlign="center">
-              Add weight and height to get a target
+              {noFood === 'under_18'
+                ? 'Calorie targets start the year after you turn 18'
+                : 'Add weight and height to get a target'}
             </Text>
           </Column>
         </Pressable>
@@ -144,7 +146,7 @@ function DailyCall({ view, reading }: { view: TodayView; reading: boolean }) {
       <Recovery view={view} reading={reading} />
       <Row gap="gap">
         <TrainTile session={plan.session} />
-        <EatTile food={plan.food} />
+        <EatTile food={plan.food} noFood={plan.noFood} />
       </Row>
       <Column>
         <PlanRow lead="Session" text={plan.session.detail} />

@@ -79,7 +79,8 @@ If behind on January 6, cut in this order, already approved: **coach memory, coa
 | `tests/acceptance/**`, `.maestro/accept/**`, `.maestro/parts.json` | the `acceptance-writer` agent |
 | `.claude/**`, `CLAUDE.md`, `AGENTS.md`, this file | the owner, in a session he is in |
 | `.github/workflows/**`, `.eas/**`, `eas.json`, `app.config.ts` | same |
-| `eslint.config.js`, `jest.config.js`, `tsconfig.json`, `scripts/verify.mjs`, and `scripts/` for lint, checks, tasks, release and the walk (`scripts/ci/`) | same |
+| `eslint.config.js`, `jest.config.js`, `tsconfig.json`, `scripts/verify.mjs`, `scripts/ci/same-server.sh`, and `scripts/` for lint, checks, tasks and release | same |
+| the rest of `scripts/ci/`, which prepares the simulator for a walk | the lead session. A builder only when its task lists it. Never to make a failing walk pass |
 | `docs/tasks.json`, `docs/acceptance.json`, `docs/PRD.md` | the lead session, never a lane |
 | `package.json`, `package-lock.json` | one task at a time, listed in the plan |
 | shipped migrations | nobody |
@@ -87,7 +88,11 @@ If behind on January 6, cut in this order, already approved: **coach memory, coa
 
 For the set-up tasks he can say yes for a day with `TELIC_OWNER_YES=rules:<date>`. It counts only while a task marked for the owner is running, so the same night cannot loosen a rule while it builds a feature. It ends at the end of that day.
 
-A lane that needs a file outside its task stops and says so. The lead session widens the task or makes a new one.
+A builder may change a file its task did not list, as long as no task under way has it. The check `guardrails` then names the file. It may not do that with `package.json`, the lock file, `scripts/ci/` or anything in the table above.
+
+A task may start as soon as the ones it waits for have passed every check and their review (`passed` in the plan). It merges their branches. It is `done` only once it has landed, and never before they are.
+
+The lead session may deploy the test server from a `build/*` branch, by a push or by hand. Emptying its database needs the owner.
 
 ## 5. Health safety
 
