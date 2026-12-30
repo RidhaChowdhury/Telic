@@ -12,6 +12,17 @@ The lead adds a few lines after every round, newest last.
 - S0-02 formatted 112 files in a commit of its own.
 - Out of date: `docs/ARCHITECTURE.md` still says the boundary rules move in S0-06. They have.
 
+## December 30, 2026, 12:20 AM Houston: S0-07 and S0-05 done, S0-10 waits for its walk
+
+- `build/r1` exists. The test server answers, and only `build/*` deploys to it. The live job skipped, as it should.
+- The deploy job runs numbered migrations once `server/migrations/` exists. Tried locally over today's tables, twice: the second run changed nothing. Not yet run on the test database.
+- The walk's list of parts is `.maestro/parts.json`, read by `scripts/checks/parts.mjs`.
+- Found: `expo-observe` counts a person as having agreed unless told otherwise. It is now locked off in `app.config.ts`. S2-08 opens it after a yes.
+- Found: `looks` photographed screens before they had drawn on a slow machine, so faults looked fixed. It now waits for the screen itself. All 49 known faults are back, none new, at full and half speed.
+- Found by the S0-09 tests: an added set that was also made a drop set kept only the set. Fixed on `build/cand-2` with a unit test.
+- One slip: the S0-07 follow-up was committed after a `verify` that had failed, because a pipe hid the exit code. The two failures came from S0-07 being open at that moment. `verify` passed right after, on the same commit.
+- Walk of `build/cand-1` (97ed414) is run 52689991928: compiled, screens under way.
+
 ## December 30, 2026, icons: Phosphor is the pick, not installed
 
 - The owner asked for a tastefully picked icon library. Lucide, Phosphor, Tabler and Iconoir were drawn side by side with Telic's ideas, font and colours.
