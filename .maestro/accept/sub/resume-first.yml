@@ -1,0 +1,28 @@
+# Opens the + sheet: Resume stands above every logger. Then taps it. Needs SHOT.
+# Today behind the sheet may say Resume too, so only the sheet is read.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'log-button'
+- extendedWaitUntil:
+    visible:
+      id: 'log-sheet'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: screens/${SHOT}
+- assertVisible:
+    text: '(?i)(.*\W)?resume(\W.*)?'
+    childOf:
+      id: 'log-sheet'
+    above:
+      id: 'log-food'
+- assertVisible:
+    text: '(?i)(.*\W)?resume(\W.*)?'
+    childOf:
+      id: 'log-sheet'
+    above:
+      id: 'log-water'
+- tapOn:
+    text: '(?i)(.*\W)?resume(\W.*)?'
+    childOf:
+      id: 'log-sheet'

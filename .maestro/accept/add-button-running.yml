@@ -1,0 +1,72 @@
+# LOG-013: the + while a workout or another session is running. Leaves neither open. The run stays in the log with no
+# distance, because it is finished and not thrown away.
+# The ring cannot be read by a script: design-checker looks at the pictures. What VoiceOver says changes with it.
+appId: com.telic.ios
+name: LOG-013, the + while something is running
+---
+# Given a workout is running, and the app was closed and opened again.
+- runFlow: ../sub/clean-lift.yml
+- runFlow: sub/empty-workout.yml
+- tapOn:
+    id: 'picker-cancel'
+- extendedWaitUntil:
+    visible: 'No lifts in this workout'
+    timeout: 10000
+# Leaving the app saves at once, so no wait is needed before it is closed.
+- pressKey: Home
+- waitForAnimationToEnd
+- stopApp
+- runFlow: ../sub/open.yml
+
+# [LOG-013] On every tab the + says that a workout is running. The pictures show the ring.
+- runFlow: { file: sub/plus-says.yml, env: { TAB: 'Progress', SAYS: 'Log\. Workout running', SHOT: 'running-1' } }
+- runFlow: { file: sub/plus-says.yml, env: { TAB: 'Coach', SAYS: 'Log\. Workout running', SHOT: 'running-1' } }
+- runFlow: { file: sub/plus-says.yml, env: { TAB: 'You', SAYS: 'Log\. Workout running', SHOT: 'running-1' } }
+- runFlow: { file: sub/plus-says.yml, env: { TAB: 'Today', SAYS: 'Log\. Workout running', SHOT: 'running-1' } }
+
+# [LOG-013] The sheet opens with Resume first, and it goes back to that workout.
+- runFlow: { file: sub/resume-first.yml, env: { SHOT: 'running-2-sheet' } }
+- extendedWaitUntil:
+    visible: 'No lifts in this workout'
+    timeout: 15000
+
+# [LOG-013] When the workout ends, the + says only Log again on every tab, and the sheet has no Resume.
+- runFlow: ../sub/discard.yml
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/plus-says.yml, env: { TAB: 'Progress', SAYS: 'Log', SHOT: 'running-3' } }
+- runFlow: { file: sub/plus-says.yml, env: { TAB: 'Coach', SAYS: 'Log', SHOT: 'running-3' } }
+- runFlow: { file: sub/plus-says.yml, env: { TAB: 'You', SAYS: 'Log', SHOT: 'running-3' } }
+- runFlow: { file: sub/plus-says.yml, env: { TAB: 'Today', SAYS: 'Log', SHOT: 'running-3' } }
+- tapOn:
+    id: 'log-button'
+- extendedWaitUntil:
+    visible:
+      id: 'log-sheet'
+    timeout: 10000
+- assertNotVisible:
+    text: '(?i)(.*\W)?resume(\W.*)?'
+    childOf:
+      id: 'log-sheet'
+
+# Given a run is running. The words for a session that is not a workout are not settled, so any that end in "running" do.
+- tapOn:
+    id: 'log-run'
+- extendedWaitUntil:
+    visible: 'Finish workout'
+    timeout: 10000
+- pressKey: Home
+- waitForAnimationToEnd
+- stopApp
+- runFlow: ../sub/open.yml
+
+# [LOG-013] It is not only for lifting: the + says that something is running, and Resume is first.
+- runFlow: { file: sub/plus-says.yml, env: { TAB: 'Today', SAYS: 'Log\. .+ running', SHOT: 'running-4' } }
+- runFlow: { file: sub/resume-first.yml, env: { SHOT: 'running-5-sheet' } }
+
+# [LOG-013] Finished: the + says only Log.
+- extendedWaitUntil:
+    visible: 'Finish workout'
+    timeout: 15000
+- tapOn: 'Finish workout'
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/plus-says.yml, env: { TAB: 'Today', SAYS: 'Log', SHOT: 'running-6' } }

@@ -24,3 +24,10 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## The bar and the +
+
+The flows in `.maestro/accept/` tap the + and measure it. This is the part they cannot do.
+
+- [LOG-011] Press the + and keep your thumb on it: you feel one light tap at once, the disc gets a little smaller and changes shade, and nothing opens yet. Let go: the sheet comes up, with no second tap felt. Do it again and slide off before you let go: nothing opens, and the disc is back as it was. Then turn on Reduce Motion in Settings, Accessibility, Motion: the disc changes shade and keeps its size.
+- [LOG-013] The listening part. Turn on VoiceOver and go to the +: it says Log, button. Start a workout, go back to Today and go to the + again: it says Log, Workout running, button. Finish the workout: it says Log again.
