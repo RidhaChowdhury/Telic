@@ -156,7 +156,7 @@ The needed ones go under `[secrets]` as `required` in `wrangler.toml`. A deploy 
 | Databases | `telic`, `telic-off` | `telic-staging`, `telic-off-staging` |
 | Address | `api.telicapp.com`. Until it exists, and for builds that have it inside: `telic-api.ridha-pulse.workers.dev` | `telic-api-staging.ridha-pulse.workers.dev` |
 | Used by | the App Store and TestFlight | simulator walks and development builds |
-| Deployed | by you, on GitHub | on each push to `build/r1` |
+| Deployed | by you, on GitHub, from `main` or a `v1-slice-*` branch only | on each push of server code to a `build/*` branch. The last one pushed is running |
 | Real people's data | yes | never |
 | Purchases | real | Apple's sandbox |
 | State | runs today | you said yes. Task S0-07 makes it |

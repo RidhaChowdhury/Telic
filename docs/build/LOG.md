@@ -29,3 +29,15 @@ The lead adds a few lines after every round, newest last.
 - Pick: Phosphor, regular, filled for the selected tab. It has a runner, swimmer, racket, glove and mountains, and a thinner line that suits Figtree. Free (MIT), no native code.
 - Against it: its weight icon is a pair of justice scales, so that one is drawn by hand. The canvas uses the present line style.
 - It needs a package that is not on the S0-10 list, so it waits for a yes (BLOCKED.md).
+
+## December 30, 2026, 1:05 AM Houston: review of `build/cand-2`, and a version to try
+
+- Ten agents reviewed `build/cand-2`: 15 findings, each confirmed by a second one. 14 are fixed. Left: a production build does not check that the live server has this release's code. It waits for the store build.
+- The live server deploys only from `main` and `v1-slice-*`, no longer from any branch by hand. The test job stops unless its settings name the test server and its database only. Ran once on the real test server.
+- A walk now fails when the test server runs another branch's code. A migration that was edited after it ran stops the deploy. Every flow file must be on a Mac, one Mac must prove Apple Health and one must log offline.
+- Updates: no request before the first run, and no crash text in one. The Health texts name everything that is read and written.
+- Lifting: an empty workout opened the picker again after leaving and coming back (LIFT-138). Fixed, seen in a browser only.
+- S0-09's five flows are on a fourth Mac, "daily". They have run in a browser, never on iOS.
+- Walk 52689991928 of `build/cand-1`: workout passed. History failed because iOS asked for Health access a second time after a relaunch, and it gets its one rerun.
+- The owner is awake and asked for something to try. The guard refused a hosted page, so the owner got the web build as one file. It is not in the repository.
+- The guard now and then takes a scratch file for a project file while a task is started. Stopping the task first is enough.

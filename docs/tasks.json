@@ -584,7 +584,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-06",
       "model": "opus",
-      "status": "todo"
+      "status": "todo",
+      "notes": "telic.db sits in Documents, so an iCloud backup of the phone would hold the whole log (read in expo-sqlite, not seen on a phone). Keep it out, or change the words \"Never iCloud\"."
     },
     {
       "id": "S2-07",
@@ -622,7 +623,9 @@
         "src/native/errors.ts",
         "src/native/errors.ios.ts",
         "src/state/errors.ts",
-        "server/src/services/log/**"
+        "server/src/services/log/**",
+        "src/native/updates.ts",
+        "src/native/updates.ios.ts"
       ],
       "accept": [
         "QUAL-010",
@@ -631,7 +634,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-08",
       "model": "sonnet",
       "status": "todo",
-      "notes": "expo-observe counts as agreed unless told otherwise. app.config.ts sets consent to not-granted, so nothing goes from the first launch, also before our code runs. Call Observe.setConsent('granted') only after the yes, and 'not-granted' when it is taken back. Test both by listening. app.config.ts replaces the crash text that expo-updates puts in its update request (Expo-Fatal-Error) with a fixed word. Keep it that way, and listen for it too."
+      "notes": "expo-observe counts as agreed unless told otherwise. app.config.ts sets consent to not-granted, so nothing goes from the first launch, also before our code runs. Call Observe.setConsent('granted') only after the yes, and 'not-granted' when it is taken back. Test both by listening. app.config.ts replaces the crash text that expo-updates puts in its update request (Expo-Fatal-Error) with a fixed word. Keep it that way, and listen for it too. The app also asks for an update itself, once the first run is over and it is opened again: nothing else does since checkAutomatically is NEVER."
     },
     {
       "id": "S3-01",
@@ -1059,7 +1062,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-08",
       "model": "opus",
-      "status": "todo"
+      "status": "todo",
+      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID."
     },
     {
       "id": "S4-09",
