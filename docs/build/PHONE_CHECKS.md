@@ -24,3 +24,7 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## Crash reports
+
+- [QUAL-010] On a TestFlight build, turn on App Privacy Report in Settings, Privacy & Security, and say no to crash reports in Telic. Use the app for a day, close it and open it again a few times. The report shows no `o.expo.dev` under Telic. Then switch crash reports on in You, Privacy and data, and open the app again later: `o.expo.dev` is there now.
