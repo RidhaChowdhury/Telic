@@ -184,3 +184,8 @@ The lead adds a few lines after every round, newest last.
 
 - The independent review failed the route: a phone that changed its Apple ID at the same moment as it signed out could get its ended token back. The walk of d69e4f2 (52851403933) was cancelled for it, 13 minutes in.
 - Fixed: the new row gets the token only when the same step has just taken it from the old one. Tests now run each call at every moment of the other, and all five wrong versions of the code fail them. 161 server tests pass.
+
+## December 30, 2026, 4:55 PM Houston: the second review of S2-02 passed
+
+- Walk 52854714352 runs on 6f73d40, with the fixed sign-out. The review of the fix passed: 600 timed tries and all 28 forced combinations, and no ended token came back.
+- Left for S2-07, none of it loses or shows data: two sign-ins of one phone at once can answer 401 though its token still works, and a refused sign-in still writes the person.
