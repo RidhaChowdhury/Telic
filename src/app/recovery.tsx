@@ -1,13 +1,14 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { formatClock, formatDuration } from '@/domain/dates';
-import { GLASS_ML } from '@/domain/log';
 import type { ComponentResult } from '@/domain/types';
 import { useHealth } from '@/state/HealthContext';
 import { useLog } from '@/state/LogContext';
 import { checkOn } from '@/state/logStore';
 import { useToday } from '@/state/useToday';
+import { useWater } from '@/state/useWater';
 import { Meter, ScoreBlock, Screen } from '@/ui/components';
 import { Button, Card, Column, Label, ListRow, Row, Section, Text } from '@/ui/kit';
 import { size } from '@/ui/tokens';
@@ -29,8 +30,7 @@ export default function Recovery() {
   const [now] = useState(() => new Date());
   const view = useToday('recovery', now);
   const check = checkOn(state, view.today);
-  const water = check?.waterMl ?? 0;
-  const target = view.profile.waterTargetMl;
+  const water = useWater();
 
   // Opening this screen counts as having seen recovery today, so the
   // morning second card moves on to food.
@@ -126,17 +126,19 @@ export default function Recovery() {
       <Section>
         <Label>Water</Label>
         <Card>
-          <Text variant="value">
-            {(water / 1000).toFixed(2)} of {(target / 1000).toFixed(1)} L
+          <Text variant="value" testID="recovery-water">
+            {water.ready ? water.progress : '--'}
           </Text>
-          <Meter value={water} max={target} />
+          <Meter value={water.share} max={1} />
           <Row gap="s">
             <Column flex={1}>
-              <Button compact title={`+ ${GLASS_ML} ml`} onPress={() => putCheck({ waterMl: water + GLASS_ML })} />
+              <Button compact title="Add water" onPress={() => router.push('/add/water')} testID="recovery-add-water" />
             </Column>
-            <Column flex={1}>
-              <Button title="Undo" kind="quiet" onPress={() => putCheck({ waterMl: Math.max(0, water - GLASS_ML) })} />
-            </Column>
+            {water.last ? (
+              <Column flex={1}>
+                <Button title={`Undo ${water.last.amount}`} kind="quiet" onPress={water.undo} testID="recovery-water-undo" />
+              </Column>
+            ) : null}
           </Row>
         </Card>
       </Section>

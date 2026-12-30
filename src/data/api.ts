@@ -1,4 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
+import type { z } from 'zod';
+
+import type { Me, PushResponse } from '@/contracts/api/payloads';
+import type { Consent } from '@/contracts/consent';
 
 /**
  * Client for the Telic backend (server/, Cloudflare Workers + D1).
@@ -10,17 +15,32 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * Every phone gets a random device token (POST /v1/devices). Sign in with
  * Apple then links the device to a person (POST /v1/auth/apple), so a new
  * phone signed in to the same Apple ID gets the same data back.
+ *
+ * A phone makes itself known only when somebody taps sign in, or for a sync
+ * they said yes to. Everything else uses the token it has, or does nothing.
  */
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
 const TOKEN_KEY = 'telic.device-token.v1';
 
 export const backendConfigured = () => API_URL.length > 0;
 
-async function token(): Promise<string | null> {
-  if (!backendConfigured()) return null;
-  const saved = await AsyncStorage.getItem(TOKEN_KEY);
-  if (saved) return saved;
-  const res = await fetch(`${API_URL}/v1/devices`, { method: 'POST' });
+/** Which build is asking. The server treats a call without it as one from before the backup question. */
+const APP = `${Constants.expoConfig?.version ?? '0'} (${Constants.platform?.ios?.buildNumber ?? '0'})`;
+const headers = (token?: string) => ({
+  'Content-Type': 'application/json',
+  'X-Telic-App': APP,
+  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+});
+
+async function savedToken(): Promise<string | null> {
+  return backendConfigured() ? AsyncStorage.getItem(TOKEN_KEY) : null;
+}
+
+/** Only for a tapped sign-in, or a sync with a stored yes. */
+async function registeredToken(): Promise<string | null> {
+  const saved = await savedToken();
+  if (saved || !backendConfigured()) return saved;
+  const res = await fetch(`${API_URL}/v1/devices`, { method: 'POST', headers: headers() });
   if (!res.ok) throw new Error(`Register failed: ${res.status}`);
   const { token: t } = (await res.json()) as { token: string };
   await AsyncStorage.setItem(TOKEN_KEY, t);
@@ -33,11 +53,11 @@ async function token(): Promise<string | null> {
  * Resolves false when there is no backend yet.
  */
 export async function linkAppleAccount(identityToken: string, name: string | null): Promise<boolean> {
-  const t = await token();
+  const t = await registeredToken();
   if (!t) return false;
   const res = await fetch(`${API_URL}/v1/auth/apple`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+    headers: headers(t),
     body: JSON.stringify({ identityToken, name }),
   });
   return res.ok;
@@ -49,36 +69,55 @@ export interface Change {
   readonly body: unknown;
 }
 
-/** Pushes changes; resolves with the ids the server accepted. */
-export async function pushChanges(changes: readonly Change[]): Promise<string[]> {
-  const t = await token();
-  if (!t || changes.length === 0) return [];
-  const res = await fetch(`${API_URL}/v1/entries`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
-    body: JSON.stringify({ changes }),
+/**
+ * Tells the server what the person said yes or no to, and resolves with every answer it holds. A phone
+ * the server never met has no copy there to take back, so without a yes it stays unknown.
+ */
+export async function putConsents(
+  consents: readonly z.infer<typeof Consent>[],
+  mayRegister: boolean,
+): Promise<readonly z.infer<typeof Consent>[]> {
+  const t = await (mayRegister ? registeredToken() : savedToken());
+  if (!t || consents.length === 0) return [];
+  const res = await fetch(`${API_URL}/v1/consents`, {
+    method: 'PUT',
+    headers: headers(t),
+    body: JSON.stringify({ consents }),
   });
-  if (!res.ok) throw new Error(`Sync failed: ${res.status}`);
-  const { accepted } = (await res.json()) as { accepted: string[] };
-  return accepted;
+  if (!res.ok) throw new Error(`Consent failed: ${res.status}`);
+  return ((await res.json()) as Partial<z.infer<typeof Me>>).consents ?? [];
 }
 
-/** Everything this person has synced, from every linked phone. Empty with no backend. */
+/** Pushes changes the person said yes to; resolves with what the server took and what it handed back. */
+export async function pushChanges(
+  changes: readonly Change[],
+): Promise<{ accepted: readonly string[]; invalid: NonNullable<z.infer<typeof PushResponse>['invalid']> }> {
+  if (changes.length === 0) return { accepted: [], invalid: [] };
+  const t = await registeredToken();
+  if (!t) return { accepted: [], invalid: [] };
+  const res = await fetch(`${API_URL}/v1/entries`, { method: 'POST', headers: headers(t), body: JSON.stringify({ changes }) });
+  if (!res.ok) throw new Error(`Sync failed: ${res.status}`);
+  const { accepted, invalid = [] } = (await res.json()) as z.infer<typeof PushResponse>;
+  return { accepted, invalid };
+}
+
+/** Everything this person has synced, from every linked phone. Empty with no backend, or when this phone never signed in. */
 export async function pullEntries(): Promise<{ id: string; body: unknown }[]> {
-  const t = await token();
+  const t = await savedToken();
   if (!t) return [];
-  const res = await fetch(`${API_URL}/v1/entries`, { headers: { Authorization: `Bearer ${t}` } });
+  const res = await fetch(`${API_URL}/v1/entries`, { headers: headers(t) });
   if (!res.ok) throw new Error(`Restore failed: ${res.status}`);
   return ((await res.json()) as { entries: { id: string; body: unknown }[] }).entries;
 }
 
-/** Coach chat is a Pro feature and stubbed in v1: the server answers 501. */
-export async function sendCoachMessage(text: string): Promise<{ reply: string } | { unavailable: true }> {
-  const t = await token().catch(() => null);
+/** Coach chat is a Pro feature and stubbed in v1: the server answers 501. Without a yes to the coach nothing is sent. */
+export async function sendCoachMessage(text: string, agreed: boolean): Promise<{ reply: string } | { unavailable: true }> {
+  if (!agreed) return { unavailable: true };
+  const t = await savedToken().catch(() => null);
   if (!t) return { unavailable: true };
   const res = await fetch(`${API_URL}/v1/coach/chat`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+    headers: headers(t),
     body: JSON.stringify({ text }),
   });
   if (!res.ok) return { unavailable: true };

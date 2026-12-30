@@ -1,0 +1,69 @@
+import type { z } from 'zod';
+
+import type { Consent, ConsentKind } from '@/contracts/consent';
+
+import { consentFor, hasYes, pendingChanges, syncableIds, type LogAction, type LogState } from './logStore';
+
+/** An import can add thousands of records; the server takes 500 at a time. */
+export const SYNC_BATCH = 200;
+
+type ConsentRow = z.infer<typeof Consent>;
+
+/** The calls a sync makes, so a test can stand in for the server. */
+export interface SyncApi {
+  /** Resolves with the answers the server holds now. `mayRegister`: may this phone make itself known for it? */
+  putConsents: (consents: readonly ConsentRow[], mayRegister: boolean) => Promise<readonly ConsentRow[]>;
+  pushChanges: (
+    changes: readonly { id: string; deleted: boolean; body: unknown }[],
+  ) => Promise<{ accepted: readonly string[]; invalid: readonly { id: string; reason: string }[] }>;
+}
+
+/**
+ * Sends what has a yes. Answers go first: records follow only once the server knows them. The state is
+ * read again before every call, so a no given meanwhile stops the rest and a new change is picked up.
+ * With nothing agreed and nothing taken back it makes no call at all.
+ */
+export async function runSync(
+  get: () => LogState,
+  dispatch: (a: LogAction) => void,
+  api: SyncApi,
+  now: () => string = () => new Date().toISOString(),
+): Promise<void> {
+  /** Sent in this run, by revision. What the server refused waits for the next run instead of going round. */
+  const tried = new Map<string, number | undefined>();
+  const toldAgain = new Set<ConsentKind>();
+  for (;;) {
+    const s = get();
+    const waiting = Object.keys(s.consentOutbox) as ConsentKind[];
+    if (waiting.length > 0) {
+      const rows = waiting.flatMap((kind) => {
+        const answer = s.consents[kind];
+        return answer ? [{ kind, ...answer }] : [];
+      });
+      const agreed = Object.keys(s.consents).some((k) => hasYes(s, k as ConsentKind));
+      const answers = await api.putConsents(rows, agreed);
+      dispatch({ type: 'consents/synced', sent: s.consentOutbox, answers });
+      continue;
+    }
+
+    const ids = syncableIds(s)
+      .filter((id) => tried.get(id) !== s.outbox[id])
+      .slice(0, SYNC_BATCH);
+    if (ids.length === 0) return;
+    const { accepted, invalid } = await api.pushChanges(pendingChanges(s, ids));
+    for (const id of ids) tried.set(id, s.outbox[id]);
+
+    const taken = new Set(accepted);
+    const sent = Object.fromEntries(Object.entries(s.outbox).filter(([id]) => taken.has(id)));
+    if (Object.keys(sent).length > 0) dispatch({ type: 'synced', sent, at: now() });
+
+    const unknown = new Set(
+      invalid.flatMap(({ id, reason }) => {
+        const kind = reason === 'no_consent' ? consentFor(id) : null;
+        return kind && !toldAgain.has(kind) ? [kind] : [];
+      }),
+    );
+    unknown.forEach((k) => toldAgain.add(k));
+    if (unknown.size > 0) dispatch({ type: 'consents/again', kinds: [...unknown] });
+  }
+}

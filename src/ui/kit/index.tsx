@@ -20,6 +20,7 @@ export { XStack as Row, YStack as Column };
 export * from './icons';
 export { Field, IconButton, Stepper, Toggle, ToggleRow } from './controls';
 export { useFontsReady } from './fonts';
+export { Keypad, type KeypadKey } from './keypad';
 export { Sheet, SheetRow } from './sheet';
 export { TrashCan } from './trashCan';
 export { BandBlock, ProgressSegments, Reading, RecoveryScale, StatTile } from './parts';
@@ -105,6 +106,7 @@ export function ListRow({
   chevron,
   last,
   trailing,
+  testID,
 }: {
   icon?: LucideIcon;
   lead?: string;
@@ -116,11 +118,13 @@ export function ListRow({
   chevron?: boolean;
   last?: boolean;
   trailing?: ReactNode;
+  testID?: string;
 }) {
   const body = (
     <XStack
       minHeight={size.row}
       alignItems="center"
+      testID={onPress ? undefined : testID}
       gap={lead ? 'gap' : 'm'}
       paddingVertical="s"
       borderBottomWidth={last ? 0 : 1}
@@ -154,6 +158,7 @@ export function ListRow({
   return (
     <Pressable
       onPress={onPress}
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={detail ? `${label}. ${detail}` : label}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}

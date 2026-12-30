@@ -1,0 +1,80 @@
+import { webcrypto } from 'node:crypto';
+
+import type { ConsentKind } from '../../../src/contracts/consent';
+import type { TestD1 } from '../../../tests/acceptance/data/d1';
+import worker from '../index';
+
+/** Phones that call the server, and an Apple that signs for them. Everybody here is invented. */
+const server = worker as unknown as { fetch(request: Request, env: unknown): Promise<Response> };
+
+const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const pair = webcrypto.subtle.generateKey(
+  { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+  true,
+  ['sign', 'verify'],
+);
+
+export const appleKeys = async () =>
+  Response.json({ keys: [{ ...(await webcrypto.subtle.exportKey('jwk', (await pair).publicKey)), kid: 'k' }] });
+
+async function appleToken(sub: string) {
+  const said = `${enc({ alg: 'RS256', kid: 'k' })}.${enc({ iss: 'https://appleid.apple.com', aud: 'com.telic.ios', exp: Date.now() / 1000 + 600, sub })}`;
+  const signature = await webcrypto.subtle.sign('RSASSA-PKCS1-v1_5', (await pair).privateKey, new TextEncoder().encode(said));
+  return `${said}.${Buffer.from(signature).toString('base64url')}`;
+}
+
+export interface Answer {
+  status: number;
+  body: {
+    token?: string;
+    account?: string;
+    error?: string;
+    consent?: string;
+    requestId?: string;
+    accepted?: string[];
+    invalid?: { id: string; reason: string; field: string | null }[];
+    entries?: { id: string; body: unknown }[];
+    consents?: { kind: string; granted: boolean; at: string }[];
+  };
+}
+
+export async function call(
+  db: unknown,
+  method: string,
+  path: string,
+  body?: unknown,
+  headers: Record<string, string> = {},
+): Promise<Answer> {
+  const init = body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) };
+  const res = await server.fetch(new Request(`https://telic.test${path}`, { method, headers, ...init }), {
+    DB: db,
+    VERSION: 'abc',
+  });
+  return { status: res.status, body: (await res.json()) as Answer['body'] };
+}
+
+/** `old` is a build from before release 1: it does not say which app it is. */
+export function phoneWith(db: TestD1, token: string, old = false) {
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, ...(old ? {} : { 'X-Telic-App': '1.0.0 (1)' }) };
+  const send = (method: string, path: string, body?: unknown) => call(db, method, path, body, headers);
+  return {
+    token,
+    send,
+    /** Null deletes. */
+    push: (records: Record<string, unknown>) =>
+      send('POST', '/v1/entries', {
+        changes: Object.entries(records).map(([id, body]) => ({ id, deleted: body === null, body })),
+      }),
+    answer: (kind: ConsentKind, granted: boolean, at: string) =>
+      send('PUT', '/v1/consents', { consents: [{ kind, granted, at, wording: '2026-12-30' }] }),
+    signIn: async (sub: string, name: string | null = null) =>
+      send('POST', '/v1/auth/apple', { identityToken: await appleToken(sub), name }),
+    held: async () =>
+      Object.fromEntries(((await send('GET', '/v1/entries')).body.entries ?? []).map((e) => [e.id, e.body] as const)),
+  };
+}
+
+export async function newPhone(db: TestD1, old = false) {
+  const made = await call(db, 'POST', '/v1/devices');
+  return phoneWith(db, made.body.token ?? '', old);
+}
