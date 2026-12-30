@@ -381,6 +381,77 @@
       "why": "Backup needs a signed-in person, and Apple's sign-in cannot be finished on a simulator"
     },
     {
+      "id": "S0-12",
+      "title": "Play the Maestro flows in a browser with Playwright, with made-up data",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-08",
+        "S0-05"
+      ],
+      "files": [
+        "scripts/flows/**",
+        "package.json",
+        "scripts/__tests__/flows.test.mjs"
+      ],
+      "accept": [],
+      "why": "A walk of an hour for each task holds everything up. Most flows need no iPhone",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-12",
+      "model": "opus",
+      "owner": true,
+      "status": "todo",
+      "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. npm run flows plays the same YAML files, unchanged, against the web build. A flow that cannot run there is on a list with its reason. It never passes a step it does not understand."
+    },
+    {
+      "id": "S0-13",
+      "title": "A lean walk for what only an iPhone can show, on one or two Macs",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-05",
+        "S0-11"
+      ],
+      "files": [
+        ".github/workflows/ios-smoke.yml",
+        "scripts/ci/**",
+        "scripts/checks/parts.mjs",
+        "scripts/__tests__/parts.test.mjs"
+      ],
+      "accept": [],
+      "why": "Five Macs each spend most of their time waiting and installing",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-13",
+      "model": "opus",
+      "owner": true,
+      "status": "todo",
+      "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. The full walk stays as it is and can still be started."
+    },
+    {
+      "id": "S0-14",
+      "title": "Land on the browser flows, and walk only what changed on the iPhone side",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-12",
+        "S0-13"
+      ],
+      "files": [
+        "scripts/release/**",
+        "scripts/verify.mjs",
+        "scripts/__tests__/release.test.mjs",
+        "docs/GUARDRAILS.md",
+        "docs/TEST_PLAN.md",
+        ".claude/skills/**",
+        "AGENTS.md"
+      ],
+      "accept": [],
+      "why": "The landing rule asks for the whole walk each time",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-14",
+      "model": "opus",
+      "owner": true,
+      "status": "todo",
+      "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. Before landing: every check, the browser flows, and the lean walk when the iPhone side changed. A walk of build/r1 each night. The full walk before a phone build."
+    },
+    {
       "id": "S1-01",
       "title": "Water, all the way: + sheet, amount, yes to backup, phone database, sync, test server, tests, walk",
       "release": "R1",
@@ -1667,7 +1738,8 @@
       "lane": "coach",
       "deps": [
         "S2-02",
-        "S2-01"
+        "S2-01",
+        "S0-12"
       ],
       "reads": [
         "docs/specs/coach.md",

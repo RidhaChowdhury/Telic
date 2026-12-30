@@ -124,6 +124,9 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S0-09** done | Put acceptance ids on the 44 workout checks that already exist, so they count and cannot be lost | S0-05 | 44 | sonnet |
 | **S0-10** done | Add every Release 1 package and permission text in one go, and compile once. _with the owner_ | S0-08, S0-05 |  | opus |
 | **S0-11** doing | The walk signs its simulator in on the test server, as somebody made up. _with the owner_ | S0-05, S0-07 |  | opus |
+| **S0-12**  | Play the Maestro flows in a browser with Playwright, with made-up data. _with the owner_ | S0-08, S0-05 |  | opus |
+| **S0-13**  | A lean walk for what only an iPhone can show, on one or two Macs. _with the owner_ | S0-05, S0-11 |  | opus |
+| **S0-14**  | Land on the browser flows, and walk only what changed on the iPhone side. _with the owner_ | S0-12, S0-13 |  | opus |
 
 ### Step 1. Walking skeleton, alone
 
@@ -190,7 +193,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
 | **S6-01**  | Coach rules without AI: something hurts, sick, back, travelling, short on time | S4-08, S2-01 | 5 | opus |
-| **S6-02**  | The 100 fixed coach questions, the rubric and npm run eval:coach, before the coach exists | S2-02, S2-01 | 2 | opus |
+| **S6-02**  | The 100 fixed coach questions, the rubric and npm run eval:coach, before the coach exists | S2-02, S2-01, S0-12 | 2 | opus |
 | **S6-03**  | Coach on the server: answers from your numbers, proposals, refusals, router, lighter model after heavy use, a daily guard against abuse. _needs an Anthropic key in Cloudflare_ | S6-02, S6-01, S7-01 | 15 | opus |
 | **S6-04**  | Coach tab: chat, quick changes, proposals you accept, help that works offline | S6-03, S2-05 | 12 | fable |
 | **S6-05**  | Monday check-in, first one free. _cut 3_ | S6-01, S5-03, S7-02 | 10 | opus |

@@ -189,3 +189,8 @@ The lead adds a few lines after every round, newest last.
 
 - Walk 52854714352 runs on 6f73d40, with the fixed sign-out. The review of the fix passed: 600 timed tries and all 28 forced combinations, and no ended token came back.
 - Left for S2-07, none of it loses or shows data: two sign-ins of one phone at once can answer 401 though its token still works, and a refused sign-in still writes the person.
+
+## December 30, 2026, 5:20 PM Houston: a faster way to land
+
+- The owner asked for a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. Three set-up tasks: S0-12, S0-13 and S0-14, by two builders and one reviewer.
+- Measured on today's walks: each of the five Macs spends 25 to 30 minutes on waiting for a Mac, unpacking, installing and the smoke flow, before its own flows start.
