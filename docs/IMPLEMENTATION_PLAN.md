@@ -123,7 +123,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S0-08** done | npm run looks: pictures of every screen from the web preview, light, dark and large text, with checks for cut-off text, small targets and missing labels. _with the owner_ | S0-06 |  | sonnet |
 | **S0-09** done | Put acceptance ids on the 44 workout checks that already exist, so they count and cannot be lost | S0-05 | 44 | sonnet |
 | **S0-10** done | Add every Release 1 package and permission text in one go, and compile once. _with the owner_ | S0-08, S0-05 |  | opus |
-| **S0-11**  | The walk signs its simulator in on the test server, as somebody made up. _with the owner_ | S0-05, S0-07 |  | opus |
+| **S0-11** doing | The walk signs its simulator in on the test server, as somebody made up. _with the owner_ | S0-05, S0-07 |  | opus |
 
 ### Step 1. Walking skeleton, alone
 
@@ -136,7 +136,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
 | **S2-01** done | Safety rules in one place: floors, loss limits, age, pregnancy, red flags and banned words. Remove the injury claim | S1-01 | 10 | opus |
-| **S2-02** blocked | Server base: migrations, routes from contracts, owner of each row, versions, stale writes refused, consent checked, safety limits | S1-01 | 3 | opus |
+| **S2-02** doing | Server base: migrations, routes from contracts, owner of each row, versions, stale writes refused, consent checked, safety limits | S1-01 | 3 | opus |
 | **S2-03**  | Phone base: migration 2, each set its own record, a changed mark on each record in place of the outbox, upgrade from version 1 | S2-01, S2-02 | 2 | opus |
 | **S2-04**  | One store with selectors. Fix every file on the boundary list and empty it | S2-01, S2-03 |  | opus |
 | **S2-05**  | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04 | 4 | fable |

@@ -161,3 +161,8 @@ The lead adds a few lines after every round, newest last.
 - Written and pushed: S4-09, S4-10, S4-11, S5-02. With these, every task up to S5-04 except S4-13 and S4-14 has its acceptance tests.
 - The plan got the files and the order they showed to be missing. The longest chain is now 15 tasks.
 - S2-02 still waits for the yes for the walk's script.
+
+## December 30, 2026, 3:35 PM Houston: the owner said go, S2-02 is walked
+
+- The owner approved the change to `scripts/ci/say-yes.sh`. It is S0-11, a set-up task with only that file and `.maestro/offline/2-backup.before.sh`.
+- Next: the walk of `build/cand-6`, landing, then S2-03 and S2-07 side by side.
