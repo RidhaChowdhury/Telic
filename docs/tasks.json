@@ -167,14 +167,16 @@
         "scripts/release/github.mjs",
         "scripts/release/build.mjs",
         "scripts/__tests__/release.test.mjs",
-        "scripts/checks/parts.mjs"
+        "scripts/checks/parts.mjs",
+        "scripts/checks/acceptance.mjs",
+        "scripts/__tests__/tasks.test.mjs"
       ],
       "accept": [],
       "why": "Holds the January 3 to 8 rule",
       "verify": "node scripts/tasks/tasks.mjs prove S0-05",
       "model": "opus",
       "owner": true,
-      "status": "done",
+      "status": "doing",
       "notes": "Apply docs/build/patches/S0-05.patch first. The rest is written out in IMPLEMENTATION_PLAN.md, section 4. Submitting for review is never part of it."
     },
     {
@@ -223,14 +225,16 @@
         "server/wrangler.toml",
         "server/package.json",
         "server/package-lock.json",
-        ".github/workflows/server-deploy.yml"
+        ".github/workflows/server-deploy.yml",
+        "scripts/checks/test-database.mjs",
+        "scripts/__tests__/test-database.test.mjs"
       ],
       "accept": [],
       "why": "Walks must not touch the live server",
       "verify": "node scripts/tasks/tasks.mjs prove S0-07",
       "model": "sonnet",
       "owner": true,
-      "status": "done",
+      "status": "doing",
       "notes": "The owner said yes on December 29. Name telic-api-staging, database telic-staging. GitHub makes both with the token it has. No live data is ever copied to it."
     },
     {
