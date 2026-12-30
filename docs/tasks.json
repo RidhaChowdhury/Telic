@@ -228,7 +228,10 @@
         ".github/workflows/server-deploy.yml",
         "scripts/checks/test-database.mjs",
         "scripts/__tests__/test-database.test.mjs",
-        "server/src/index.ts"
+        "server/src/index.ts",
+        ".claude/hooks/policy.mjs",
+        "scripts/__tests__/policy.test.mjs",
+        "docs/GUARDRAILS.md"
       ],
       "accept": [],
       "why": "Walks must not touch the live server",

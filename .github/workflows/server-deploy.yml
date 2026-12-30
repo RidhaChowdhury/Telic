@@ -76,6 +76,11 @@ jobs:
               sys.exit(f"::error::[env.staging] in server/wrangler.toml does not name the test server and its database only. {', '.join(bad)}")
           PY
 
+      # What the server is made of, so a walk can tell whose server answers it. Worked out here, without the token.
+      - name: Work out the version
+        working-directory: .
+        run: v=$(bash scripts/ci/same-server.sh version) && echo "VERSION=$v" >> "$GITHUB_ENV"
+
       - name: Empty the test database
         if: inputs.reset
         env:
@@ -96,8 +101,7 @@ jobs:
       - name: Deploy the Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        # The version is what the server is made of, so a walk can tell whose server answers it (scripts/ci/same-server.sh).
-        run: npx -y "$WRANGLER" deploy --env staging --var "VERSION:$(bash ../scripts/ci/same-server.sh version)"
+        run: npx -y "$WRANGLER" deploy --env staging --var "VERSION:$VERSION"
 
       # A new address can take a minute. 401 is right: it is up, reads its database, and asks who you are.
       - name: Check that it answers
@@ -141,6 +145,10 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: npm ci --ignore-scripts
 
+      - name: Work out the version
+        if: steps.secrets.outputs.ready == 'true'
+        run: v=$(bash scripts/ci/same-server.sh version) && echo "VERSION=$v" >> "$GITHUB_ENV"
+
       - name: Apply the schema
         if: steps.secrets.outputs.ready == 'true'
         working-directory: server
@@ -156,4 +164,4 @@ jobs:
         working-directory: server
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx -y "$WRANGLER" deploy --env="" --var "VERSION:$(bash ../scripts/ci/same-server.sh version)"
+        run: npx -y "$WRANGLER" deploy --env="" --var "VERSION:$VERSION"

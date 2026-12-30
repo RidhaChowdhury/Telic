@@ -115,7 +115,7 @@ test('files with an owner', () => {
   assert.equal(file('src/x.ts', { agent: 'acceptance-checker' }), 'deny');
   assert.equal(file('docs/tasks.json', coder), 'deny');
   assert.equal(file('docs/tasks.json'), 'ok');
-  for (const p of ['.claude/settings.json', 'AGENTS.md', '.github/workflows/ios-smoke.yml', 'app.config.ts', 'scripts/verify.mjs']) assert.equal(file(p), 'ask', p);
+  for (const p of ['.claude/settings.json', 'AGENTS.md', '.github/workflows/ios-smoke.yml', 'app.config.ts', 'scripts/verify.mjs', 'scripts/ci/same-server.sh']) assert.equal(file(p), 'ask', p);
   const yes = { env: { TELIC_OWNER_YES: 'rules:2026-12-30' }, task: { id: 'S0-03', owner: true, files: ['eslint.config.js'] } };
   assert.equal(file('eslint.config.js', { ...yes, task: null }), 'ask', 'the yes counts only on a set-up task');
   assert.equal(file('eslint.config.js', { ...yes, task: { id: 'S3-01', files: ['eslint.config.js'] } }), 'ask');

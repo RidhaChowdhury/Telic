@@ -57,4 +57,5 @@ The lead adds a few lines after every round, newest last.
 - Acceptance tests for S2-01, S2-02, S3-01 and S4-01 are written and reviewed, on local branches. Their questions for the owner come into BLOCKED.md with those branches.
 - `build/water-try` is the phone half of S1-01 before its review, only for an early build by the owner. Never merge it. Backup must stay off on it: it has the faults above.
 - Read in the code, not seen on a phone: Done can miss the last edit with a Bluetooth keyboard. It is in S4-08's notes.
-- Packages first compiled for iPhone in run 52702170255, still running.
+- The new packages compile for iPhone: run 52702170255, `shell` passed at 1:54 AM. Its walk was stopped, because `build/cand-3` replaces it and reuses that app.
+- The deploy job works out its version before any step holds the Cloudflare token, and `scripts/ci/` is now among the rule files.
