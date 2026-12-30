@@ -33,7 +33,8 @@ export type Verdict =
   | { readonly take: false; readonly why: 'stale'; readonly version: number };
 
 /** A phone whose clock runs ahead must not win for ever: its edit time is cut to the server's. */
-export const clampEdit = (editedAt: string | undefined, now: string) => (editedAt === undefined || editedAt > now ? now : editedAt);
+export const clampEdit = (editedAt: string | undefined, now: string) =>
+  editedAt === undefined || editedAt > now ? now : editedAt;
 
 export function judge(change: Pick<Change, 'editedAt' | 'baseVersion'>, stored: Stored | null, now: string): Verdict {
   const editedAt = clampEdit(change.editedAt, now);
@@ -41,6 +42,9 @@ export function judge(change: Pick<Change, 'editedAt' | 'baseVersion'>, stored: 
   if (change.editedAt !== undefined && editedAt === stored.editedAt) return { take: false, why: 'same', version: stored.version };
   const made = change.baseVersion ?? stored.version;
   // Nobody wrote in between: accept, even if this phone's clock runs behind.
-  if (made >= stored.version) return { take: true, version: stored.version + 1, editedAt: editedAt > stored.editedAt ? editedAt : stored.editedAt };
-  return editedAt > stored.editedAt ? { take: true, version: stored.version + 1, editedAt } : { take: false, why: 'stale', version: stored.version };
+  if (made >= stored.version)
+    return { take: true, version: stored.version + 1, editedAt: editedAt > stored.editedAt ? editedAt : stored.editedAt };
+  return editedAt > stored.editedAt
+    ? { take: true, version: stored.version + 1, editedAt }
+    : { take: false, why: 'stale', version: stored.version };
 }

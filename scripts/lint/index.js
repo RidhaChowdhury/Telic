@@ -12,7 +12,7 @@ const root = path.resolve(__dirname, '..', '..');
 const TESTS = ['**/__tests__/**', '**/*.test.ts', '**/*.test.tsx'];
 const todoFile = path.join(root, 'docs/build/boundary-todo.json');
 const todo = fs.existsSync(todoFile) ? JSON.parse(fs.readFileSync(todoFile, 'utf8')) : [];
-/** Comes from docs/contracts/lint and moves here with the contracts (S0-06). */
+/** What may import what (docs/ARCHITECTURE.md). */
 const boundaries = fs.existsSync(path.join(__dirname, 'boundaries.js')) ? require('./boundaries')({ root }) : [];
 
 module.exports = [

@@ -1,10 +1,10 @@
-# Made by docs/contracts/scripts/docs.ts from src/api/endpoints.ts. Do not edit.
+# Made by scripts/contracts/docs.ts from src/contracts/api/endpoints.ts. Do not edit.
 openapi: 3.1.1
 info:
   title: Telic API
   version: 1.0.0
   summary: Backup, coach, food and entitlement for the Telic iPhone app
-  description: Made from docs/contracts/src/api. Do not edit by hand.
+  description: Made from src/contracts/api. Do not edit by hand.
 servers:
   - url: https://telic-api.ridha-pulse.workers.dev
     description: Live today, and kept as long as an installed app uses it

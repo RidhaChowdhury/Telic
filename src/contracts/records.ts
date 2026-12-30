@@ -7,8 +7,28 @@ import { Bottle, FoodEntry, OwnFood, WaterEntry } from './entities/food';
 import { Medicine, MedicineLog, ProgressPhoto, Route } from './entities/later';
 import { Gym } from './entities/places';
 import { FigureLook, LearnedPrefs, Profile, SettingValue, SportList } from './entities/profile';
-import { BodyMeasure, DaySummary, FoodTarget, GoalRecord, HealthWorkout, Night, RecoveryCheck, Reminder, Situation } from './entities/recovery';
-import { DayChoice, Exercise, LiftingSettings, PlannedSession, Program, Routine, SessionRecord, SetRecord, WeekPattern } from './entities/training';
+import {
+  BodyMeasure,
+  DaySummary,
+  FoodTarget,
+  GoalRecord,
+  HealthWorkout,
+  Night,
+  RecoveryCheck,
+  Reminder,
+  Situation,
+} from './entities/recovery';
+import {
+  DayChoice,
+  Exercise,
+  LiftingSettings,
+  PlannedSession,
+  Program,
+  Routine,
+  SessionRecord,
+  SetRecord,
+  WeekPattern,
+} from './entities/training';
 
 /**
  * Every record Telic keeps, on the phone and on the server. One table on each side holds them all
@@ -38,11 +58,28 @@ const k = <T extends Record<string, RecordKind>>(kinds: T) => kinds;
 export const RECORDS = k({
   profile: { schema: Profile, feature: 'ONB', release: 'R1', consent: 'body', coach: true, single: true, inUse: true },
   prefs: { schema: LearnedPrefs, feature: 'TODAY', release: 'R1', consent: 'training', coach: true, single: true, inUse: true },
-  lifting: { schema: LiftingSettings, feature: 'LIFT', release: 'R1', consent: 'training', coach: true, single: true, inUse: true },
+  lifting: {
+    schema: LiftingSettings,
+    feature: 'LIFT',
+    release: 'R1',
+    consent: 'training',
+    coach: true,
+    single: true,
+    inUse: true,
+  },
   sports: { schema: SportList, feature: 'SPORT', release: 'R1', consent: 'training', coach: true, single: true },
   setting: { schema: SettingValue, feature: 'SET', release: 'R1', consent: 'training', coach: true },
 
-  session: { schema: SessionRecord, feature: 'LIFT', release: 'R1', consent: 'training', coach: true, day: 'day', at: 'startedAt', inUse: true },
+  session: {
+    schema: SessionRecord,
+    feature: 'LIFT',
+    release: 'R1',
+    consent: 'training',
+    coach: true,
+    day: 'day',
+    at: 'startedAt',
+    inUse: true,
+  },
   set: { schema: SetRecord, feature: 'LIFT', release: 'R1', consent: 'training', coach: true, parent: 'sessionId' },
   routine: { schema: Routine, feature: 'PLAN', release: 'R1', consent: 'training', coach: true, inUse: true },
   program: { schema: Program, feature: 'PLAN', release: 'R1', consent: 'training', coach: true, inUse: true },
@@ -53,7 +90,15 @@ export const RECORDS = k({
   reminder: { schema: Reminder, feature: 'COACH', release: 'R1', consent: 'training', coach: true, day: 'day' },
   situation: { schema: Situation, feature: 'COACH', release: 'R1', consent: 'training', coach: true, day: 'from' },
   change: { schema: PlanChange, feature: 'COACH', release: 'R1', consent: 'training', coach: true, at: 'at' },
-  health_workout: { schema: HealthWorkout, feature: 'SPORT', release: 'R1', consent: 'training', coach: true, day: 'day', at: 'start' },
+  health_workout: {
+    schema: HealthWorkout,
+    feature: 'SPORT',
+    release: 'R1',
+    consent: 'training',
+    coach: true,
+    day: 'day',
+    at: 'start',
+  },
 
   food: { schema: FoodEntry, feature: 'FOOD', release: 'R1', consent: 'food', coach: true, day: 'day', at: 'at', inUse: true },
   own_food: { schema: OwnFood, feature: 'FOOD', release: 'R1', consent: 'food', coach: true },
@@ -77,7 +122,16 @@ export const RECORDS = k({
   route: { schema: Route, feature: 'RUN', release: 'R1.2', consent: 'location', coach: false },
   photo: { schema: ProgressPhoto, feature: 'PROG', release: 'LATER', consent: 'photos', coach: false, day: 'day', at: 'at' },
   medicine: { schema: Medicine, feature: 'GLP', release: 'HELD', consent: 'medicine', coach: false },
-  medicine_log: { schema: MedicineLog, feature: 'GLP', release: 'HELD', consent: 'medicine', coach: false, day: 'day', at: 'at', parent: 'medicineId' },
+  medicine_log: {
+    schema: MedicineLog,
+    feature: 'GLP',
+    release: 'HELD',
+    consent: 'medicine',
+    coach: false,
+    day: 'day',
+    at: 'at',
+    parent: 'medicineId',
+  },
 });
 
 export type Kind = keyof typeof RECORDS;

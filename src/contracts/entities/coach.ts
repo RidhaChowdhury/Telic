@@ -9,15 +9,34 @@ export const CoachPrefs = z
   .object({
     enabled: z.boolean(),
     /** `blocked`: asks for something a safety rule forbids. Kept and shown, never sent to the model. */
-    instructions: list(z.object({ id: RecordId, text: z.string().min(1).max(200), on: z.boolean(), blocked: ShortText.nullable() }), 10),
+    instructions: list(
+      z.object({ id: RecordId, text: z.string().min(1).max(200), on: z.boolean(), blocked: ShortText.nullable() }),
+      10,
+    ),
     memoryEnabled: z.boolean(),
     /** ask = shows a card and waits. The default for everything. A goal never changes without a tap. */
     may: z.object({ foodLog: May, session: May, week: May, foodTarget: May, reminders: May, goal: z.enum(['ask', 'never']) }),
-    see: z.object({ recovery: z.boolean(), training: z.boolean(), food: z.boolean(), body: z.boolean(), places: z.boolean(), cycle: z.boolean(), photos: z.boolean() }),
+    see: z.object({
+      recovery: z.boolean(),
+      training: z.boolean(),
+      food: z.boolean(),
+      body: z.boolean(),
+      places: z.boolean(),
+      cycle: z.boolean(),
+      photos: z.boolean(),
+    }),
     tone: z.enum(['direct', 'plain', 'warm']),
     length: z.enum(['short', 'regular', 'detailed']),
     numbers: z.boolean(),
-    reach: z.object({ enabled: z.boolean(), maxPerDay: z.number().int().min(1).max(3), morning: z.boolean(), session: z.boolean(), weekly: z.boolean(), offTrack: z.boolean(), food: z.boolean() }),
+    reach: z.object({
+      enabled: z.boolean(),
+      maxPerDay: z.number().int().min(1).max(3),
+      morning: z.boolean(),
+      session: z.boolean(),
+      weekly: z.boolean(),
+      offTrack: z.boolean(),
+      food: z.boolean(),
+    }),
     keepHistory: z.enum(['forever', '1y', '90d']),
   })
   .meta({ id: 'CoachPrefs' });
@@ -81,7 +100,7 @@ export const PlanChange = z
     status: z.enum(['waiting', 'applied', 'put-back', 'declined', 'failed', 'overtaken', 'expired']),
     decidedAt: IsoTime.nullable(),
     putBackAt: IsoTime.nullable(),
-    /** Whole records, checked with the same contracts as any other change. Null body = delete. */
+    /** Whole records, checked with the same contracts as every other change. Null body = delete. */
     after: list(Written, 60),
     /** The same records before the change. Null body = it did not exist. */
     before: list(Written, 60),
@@ -104,7 +123,10 @@ export const CoachMessage = z
     facts: list(z.tuple([ShortText, ShortText]).readonly(), 30).optional(),
     /** How it was written, or that the coach wrote first. */
     origin: z.enum(['typed', 'voice', 'chip', 'reach']).nullable(),
-    reach: z.object({ kind: ShortText, place: Count.max(3) }).nullable().optional(),
+    reach: z
+      .object({ kind: ShortText, place: Count.max(3) })
+      .nullable()
+      .optional(),
     /** Who answered. rules = no model at all. */
     tier: z.enum(['full', 'lighter', 'rules']).nullable(),
     status: z.enum(['sent', 'queued', 'failed', 'stopped']),
@@ -114,4 +136,6 @@ export const CoachMessage = z
   .meta({ id: 'CoachMessage' });
 
 /** What the turns that no longer fit came to. Rewritten every 20 messages. */
-export const CoachSummary = z.object({ throughMessageId: RecordId, text: z.string().max(2400), madeAt: IsoTime }).meta({ id: 'CoachSummary' });
+export const CoachSummary = z
+  .object({ throughMessageId: RecordId, text: z.string().max(2400), madeAt: IsoTime })
+  .meta({ id: 'CoachSummary' });

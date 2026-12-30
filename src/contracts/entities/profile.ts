@@ -39,7 +39,17 @@ export const SportAim = z
 
 /** Your sports, main one first. One record, because its order is the point. From sports/SPEC.md. */
 export const SportList = z
-  .object({ sports: list(z.object({ id: SportId, name: z.string().min(1).max(24), aim: SportAim.nullable(), /** 0 Monday to 6 Sunday: days the plan never moves */ fixedDays: list(z.number().int().min(0).max(6), 7) }), 12) })
+  .object({
+    sports: list(
+      z.object({
+        id: SportId,
+        name: z.string().min(1).max(24),
+        aim: SportAim.nullable(),
+        /** 0 Monday to 6 Sunday: days the plan never moves */ fixedDays: list(z.number().int().min(0).max(6), 7),
+      }),
+      12,
+    ),
+  })
   .meta({ id: 'SportList' });
 
 /** What the rule-based coach learned by asking. The AI coach has its own CoachPrefs. */
@@ -52,7 +62,11 @@ export const LearnedPrefs = z
   .meta({ id: 'LearnedPrefs' });
 
 /** One changed setting. The keys, types and defaults are in settings.ts. */
-export const SettingValue = z.object({ value: z.union([z.string().max(500), z.number(), z.boolean(), list(z.union([z.string().max(200), z.number()]), 100)]) }).meta({ id: 'SettingValue' });
+export const SettingValue = z
+  .object({
+    value: z.union([z.string().max(500), z.number(), z.boolean(), list(z.union([z.string().max(200), z.number()]), 100)]),
+  })
+  .meta({ id: 'SettingValue' });
 
 /**
  * How the figure looks. Release 1.2. Skin and headwear can suggest ethnicity or religion, so this is
@@ -64,6 +78,24 @@ export const FigureLook = z
     /** plain = a standard shape for the height. Forced when weight is hidden or in pregnancy. */
     shape: z.enum(['mine', 'plain']),
     withFriends: z.boolean(),
-    look: z.partialRecord(z.enum(['skin', 'hair', 'hairColor', 'beard', 'cover', 'glasses', 'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoeColor', 'aid', 'eyes']), ShortText.nullable()),
+    look: z.partialRecord(
+      z.enum([
+        'skin',
+        'hair',
+        'hairColor',
+        'beard',
+        'cover',
+        'glasses',
+        'top',
+        'topColor',
+        'bottom',
+        'bottomColor',
+        'shoes',
+        'shoeColor',
+        'aid',
+        'eyes',
+      ]),
+      ShortText.nullable(),
+    ),
   })
   .meta({ id: 'FigureLook' });

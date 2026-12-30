@@ -46,9 +46,11 @@
     "react-native-view-shot": "6.1.1",
     "react-native-web": "^0.21.4",
     "react-native-worklets": "0.13.3",
-    "tamagui": "^3.3.3"
+    "tamagui": "^3.3.3",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@redocly/cli": "2.99.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.20.8",
@@ -59,7 +61,9 @@
     "jest": "~30.5.2",
     "prettier": "^3.10.3",
     "ts-jest": "^29.4.15",
-    "typescript": "~6.0.3"
+    "tsx": "4.21.0",
+    "typescript": "~6.0.3",
+    "yaml": "2.8.2"
   },
   "scripts": {
     "postinstall": "node scripts/fetch-exercises.mjs",
@@ -71,7 +75,9 @@
     "verify": "node scripts/verify.mjs",
     "tasks": "node scripts/tasks/tasks.mjs",
     "release:merge": "node scripts/release/merge.mjs",
-    "release:build": "node scripts/release/build.mjs"
+    "release:build": "node scripts/release/build.mjs",
+    "contracts:check": "tsx scripts/contracts/check.ts && tsx scripts/contracts/docs.ts && redocly lint docs/openapi.yaml --config docs/contracts/redocly.yaml",
+    "contracts:write": "tsx scripts/contracts/docs.ts --write"
   },
   "private": true
 }

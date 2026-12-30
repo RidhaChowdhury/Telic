@@ -57,7 +57,9 @@ const exerciseHead = {
 /** In memory, and in backups made before sets had records of their own. */
 export const LiftExercise = z.object({ ...exerciseHead, sets: list(LiftSet, 60) }).meta({ id: 'LiftExercise' });
 
-export const Split = z.object({ distanceKm: z.number().min(0), sec: z.number().min(0), avgHr: z.number().min(20).max(260).nullable() }).meta({ id: 'Split' });
+export const Split = z
+  .object({ distanceKm: z.number().min(0), sec: z.number().min(0), avgHr: z.number().min(20).max(260).nullable() })
+  .meta({ id: 'Split' });
 
 export const RunLog = z
   .object({
@@ -99,11 +101,20 @@ export const SportLog = z
     climbM: z.number().min(0).max(20000).nullable().optional(),
     poolM: z.number().min(5).max(100).nullable().optional(),
     laps: Count.nullable().optional(),
-    rounds: z.object({ done: Count.max(100), onSec: Count.max(3600), offSec: Count.max(3600) }).nullable().optional(),
-    climbs: list(z.object({ grade: z.string().max(12), scale: z.enum(['v', 'font', 'yds', 'french']), sent: z.boolean(), at: IsoTime }), 200).optional(),
+    rounds: z
+      .object({ done: Count.max(100), onSec: Count.max(3600), offSec: Count.max(3600) })
+      .nullable()
+      .optional(),
+    climbs: list(
+      z.object({ grade: z.string().max(12), scale: z.enum(['v', 'font', 'yds', 'french']), sent: z.boolean(), at: IsoTime }),
+      200,
+    ).optional(),
     /** Swim or row pieces, ticked one by one. */
     pieces: list(z.object({ label: ShortText, meters: Count.max(50_000), done: z.boolean() }), 100).optional(),
-    score: z.object({ us: Count.max(999), them: Count.max(999) }).nullable().optional(),
+    score: z
+      .object({ us: Count.max(999), them: Count.max(999) })
+      .nullable()
+      .optional(),
     /** Rounds of a workout, ski runs. */
     count: Count.max(1000).nullable().optional(),
     result: ShortText.nullable().optional(),
@@ -122,7 +133,14 @@ const sessionHead = {
   mobility: MobilityProgress.nullable(),
   notes: NoteText,
   program: z
-    .object({ programId: Key.nullable(), routineId: Key, dayIndex: Count.nullable(), week: Count.nullable(), deload: z.boolean(), lighter: z.boolean().optional() })
+    .object({
+      programId: Key.nullable(),
+      routineId: Key,
+      dayIndex: Count.nullable(),
+      week: Count.nullable(),
+      deload: z.boolean(),
+      lighter: z.boolean().optional(),
+    })
     .nullable()
     .optional(),
   /** Kept on the session so a rest survives the app being closed. */
@@ -130,7 +148,11 @@ const sessionHead = {
   lastSet: z.object({ exercise: Count, set: Count }).nullable().optional(),
   upNext: Key.nullable().optional(),
   health: z
-    .object({ status: z.enum(['saved', 'linked', 'declined', 'failed']), workoutId: z.string().max(64).nullable(), kcal: Kcal.nullable() })
+    .object({
+      status: z.enum(['saved', 'linked', 'declined', 'failed']),
+      workoutId: z.string().max(64).nullable(),
+      kcal: Kcal.nullable(),
+    })
     .nullable()
     .optional(),
   changesAnswered: z.boolean().optional(),
@@ -173,7 +195,9 @@ export const Exercise = z
   })
   .meta({ id: 'Exercise' });
 
-export const Routine = z.object({ id: RecordId, name: ShortText, exercises: list(ExercisePlan, 60), order: z.number() }).meta({ id: 'Routine' });
+export const Routine = z
+  .object({ id: RecordId, name: ShortText, exercises: list(ExercisePlan, 60), order: z.number() })
+  .meta({ id: 'Routine' });
 
 export const Program = z
   .object({
@@ -251,7 +275,21 @@ export const WeekPattern = z
   .object({
     mode: z.enum(['weekdays', 'cycle']),
     days: z
-      .array(list(z.object({ sportId: SportId, title: ShortText, style: ShortText.nullable(), minutes: Count.max(1440).nullable(), distanceKm: z.number().min(0).max(1000).nullable(), grade: z.string().max(12).nullable(), routineId: Key.nullable(), fixed: z.boolean() }), 6))
+      .array(
+        list(
+          z.object({
+            sportId: SportId,
+            title: ShortText,
+            style: ShortText.nullable(),
+            minutes: Count.max(1440).nullable(),
+            distanceKm: z.number().min(0).max(1000).nullable(),
+            grade: z.string().max(12).nullable(),
+            routineId: Key.nullable(),
+            fixed: z.boolean(),
+          }),
+          6,
+        ),
+      )
       .min(2)
       .max(14)
       .readonly(),

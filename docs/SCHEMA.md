@@ -1,6 +1,6 @@
 # Data
 
-The parts between "made by" marks come from `docs/contracts`. Change the contract, then run `npm run docs`. If this page and the code disagree, the code wins.
+The parts between "made by" marks come from `src/contracts` and `docs/contracts/db`. Change the contract, then run `npm run contracts:write`. If this page and the code disagree, the code wins.
 
 ## 1. The shape of it
 

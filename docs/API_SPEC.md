@@ -1,6 +1,6 @@
 # Server API
 
-The full machine-readable version is `openapi.yaml`, made from `docs/contracts/src/api`. The lists below are made from the same place.
+The full machine-readable version is `openapi.yaml`, made from `src/contracts/api`. The lists below are made from the same place.
 
 ## 1. Rules for every call
 

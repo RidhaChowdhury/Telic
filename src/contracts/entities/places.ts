@@ -5,7 +5,13 @@ import { DayKey, RecordId, ShortText, WeightUnit, list } from '../common';
 /** From gyms/SPEC.md. Added by hand in release 1; the public list comes later and only fills `listedId`. */
 export const PlaceKind = z.enum(['gym', 'home', 'work', 'hotel', 'park', 'pool', 'wall', 'track', 'court']);
 
-const PairCount = z.number().int().min(1).max(8).nullable().meta({ description: 'Pairs. Null = plenty. A size that is not listed is not there' });
+const PairCount = z
+  .number()
+  .int()
+  .min(1)
+  .max(8)
+  .nullable()
+  .meta({ description: 'Pairs. Null = plenty. A size that is not listed is not there' });
 const Size = z.number().positive().max(100);
 
 /** A machine, rack, bench or anything else in the fixed equipment list. */
@@ -38,11 +44,17 @@ export const Gym = z
     /** Set for a place used on a trip: the last day it counts. */
     visitingUntil: DayKey.nullable(),
     /** What other loggers read: pool length, lap length, climbing grades. */
-    facts: z.object({ len: z.enum(['25yd', '25m', '50m']).nullable(), lap: z.enum(['200m', '400m']).nullable(), grade: z.enum(['v', 'font']).nullable() }),
+    facts: z.object({
+      len: z.enum(['25yd', '25m', '50m']).nullable(),
+      lap: z.enum(['200m', '400m']).nullable(),
+      grade: z.enum(['v', 'font']).nullable(),
+    }),
     /** 0 = there is none. */
     bars: z.object({ barbell: z.number().min(0).max(100), trap: z.number().min(0).max(100), ez: z.number().min(0).max(100) }),
     plates: list(z.object({ size: Size, pairs: PairCount }), 20),
-    dumbbells: z.object({ top: z.number().min(2).max(200), step: z.number().positive().max(10), missing: list(z.number(), 60) }).nullable(),
+    dumbbells: z
+      .object({ top: z.number().min(2).max(200), step: z.number().positive().max(10), missing: list(z.number(), 60) })
+      .nullable(),
     pieces: list(Piece, 80),
     /** Plates that stay at one bench, rack or machine. They win over the place's own. */
     spotPlates: list(z.object({ spot: ShortText, sizes: list(Size, 20) }), 40),

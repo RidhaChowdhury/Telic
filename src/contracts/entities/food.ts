@@ -77,5 +77,12 @@ export const WaterEntry = z
   .meta({ id: 'WaterEntry' });
 
 export const Bottle = z
-  .object({ id: RecordId, name: ShortText, shape: ShortText, ml: z.number().min(100).max(5000), color: ShortText, catalogId: ShortText.nullable() })
+  .object({
+    id: RecordId,
+    name: ShortText,
+    shape: ShortText,
+    ml: z.number().min(100).max(5000),
+    color: ShortText,
+    catalogId: ShortText.nullable(),
+  })
   .meta({ id: 'Bottle' });

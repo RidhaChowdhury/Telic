@@ -102,7 +102,8 @@ export const GoalRecord = z
   .meta({ id: 'GoalRecord' });
 
 /** The highest of resting energy, 1,500 kcal for men and 1,200 for women. Sex unknown: the higher one. */
-export const leastKcal = (b: { sex: 'male' | 'female' | null; restingKcal: number | null }) => Math.max(b.sex === 'female' ? 1200 : 1500, b.restingKcal ?? 0);
+export const leastKcal = (b: { sex: 'male' | 'female' | null; restingKcal: number | null }) =>
+  Math.max(b.sex === 'female' ? 1200 : 1500, b.restingKcal ?? 0);
 
 /**
  * The day's food target. It carries what its floor was worked out from, so the phone and the server
@@ -136,4 +137,12 @@ export const Situation = z
   .meta({ id: 'Situation' });
 
 /** A reminder the person asked for. It is one of the day's three notifications. */
-export const Reminder = z.object({ id: RecordId, text: z.string().min(1).max(60), day: DayKey, time: ClockTime, state: z.enum(['set', 'sent', 'cancelled']) }).meta({ id: 'Reminder' });
+export const Reminder = z
+  .object({
+    id: RecordId,
+    text: z.string().min(1).max(60),
+    day: DayKey,
+    time: ClockTime,
+    state: z.enum(['set', 'sent', 'cancelled']),
+  })
+  .meta({ id: 'Reminder' });

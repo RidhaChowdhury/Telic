@@ -3,5 +3,5 @@ rules:
   info-license: off
   no-unused-components: error
   operation-4xx-response: error
-  # The live session answers 101, because it becomes a WebSocket. scripts/check.ts checks every success answer.
+  # The live session answers 101, because it becomes a WebSocket. scripts/contracts/check.ts checks every success answer.
   operation-2xx-response: off

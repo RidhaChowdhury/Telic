@@ -9,11 +9,11 @@ import Database from 'better-sqlite3';
 import { stringify } from 'yaml';
 import { z } from 'zod';
 
-import { LATER, MIGRATIONS } from '../db/phone/migrations';
-import { PHONE_TABLES, SERVER_TABLES, type TableNote } from '../db/tables';
-import * as C from '../src';
+import { LATER, MIGRATIONS } from '../../docs/contracts/db/phone/migrations';
+import { PHONE_TABLES, SERVER_TABLES, type TableNote } from './tables';
+import * as C from '../../src/contracts';
 
-const HERE = path.resolve(import.meta.dirname, '..');
+const HERE = path.resolve('docs/contracts');
 const DOCS = path.resolve(HERE, '..');
 const write = process.argv.includes('--write');
 type Json = Record<string, unknown>;
@@ -75,7 +75,7 @@ function openapi(): string {
   const used = new Set((Object.values(C.ENDPOINTS) as C.Endpoint[]).map((e) => e.feature));
   const doc = {
     openapi: '3.1.1',
-    info: { title: 'Telic API', version: '1.0.0', summary: 'Backup, coach, food and entitlement for the Telic iPhone app', description: 'Made from docs/contracts/src/api. Do not edit by hand.' },
+    info: { title: 'Telic API', version: '1.0.0', summary: 'Backup, coach, food and entitlement for the Telic iPhone app', description: 'Made from src/contracts/api. Do not edit by hand.' },
     servers: [{ url: 'https://telic-api.ridha-pulse.workers.dev', description: 'Live today, and kept as long as an installed app uses it' }, { url: 'https://api.telicapp.com', description: 'Ours, from the first public build on' }],
     tags: [...used].sort().map((name) => ({ name, description: `Criteria ${name}-* in acceptance.json` })),
     paths,
@@ -87,7 +87,7 @@ function openapi(): string {
       schemas: usedSchemas(paths),
     },
   };
-  return `# Made by docs/contracts/scripts/docs.ts from src/api/endpoints.ts. Do not edit.\n${stringify(doc, { lineWidth: 0, aliasDuplicateObjects: false })}`;
+  return `# Made by scripts/contracts/docs.ts from src/contracts/api/endpoints.ts. Do not edit.\n${stringify(doc, { lineWidth: 0, aliasDuplicateObjects: false })}`;
 }
 /** Only what an endpoint reaches, plus the record bodies that travel inside /v1/entries. */
 function usedSchemas(paths: unknown) {

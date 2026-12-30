@@ -7,7 +7,7 @@ import type { z } from 'zod';
 import type { Exercise, LiftingSettings, Program, Routine } from '@/domain/lifting/types';
 import type { CoachPrefs, FoodEntry, Profile, RecoveryCheck, WorkoutSession } from '@/domain/log';
 
-import type * as C from '../src';
+import type * as C from '../../src/contracts';
 
 type Fits<Old, Schema extends z.ZodType> = [Old] extends [z.input<Schema>] ? true : { does_not_fit: Old };
 const yes = <T extends true>(): T => true as T;

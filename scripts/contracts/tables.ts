@@ -1,4 +1,4 @@
-import type { Release } from '../src/common';
+import type { Release } from '../../src/contracts/common';
 
 /** What each table is for, how long it is kept, and what it may never hold. A table missing here fails the check. */
 export interface TableNote {
