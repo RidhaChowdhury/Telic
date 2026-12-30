@@ -1,0 +1,242 @@
+# LIFT-120, 128, 129, 132 and the second half of 135: changing today's workout, and leaving it without saving.
+# Leaves no workout open and logs nothing, so the routine it starts is still the next one afterwards.
+appId: com.telic.ios
+name: Accept, changing today's workout
+---
+- runFlow: ../sub/clean-lift.yml
+
+# Start the next routine, whichever it is, and note what its first lift asks for.
+# lift-start is the button of the next routine. In a program that is only a list, lift-start-0 is the first one.
+- scrollUntilVisible:
+    element:
+      id: 'lift-start(-0)?'
+    direction: UP
+- tapOn:
+    id: 'lift-start(-0)?'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-menu-0'
+    timeout: 15000
+- tapOn:
+    id: 'exercise-menu-0'
+- copyTextFrom:
+    id: 'menu-sets'
+- evalScript: ${output.sets = maestro.copiedText}
+- copyTextFrom:
+    id: 'menu-warmups'
+- evalScript: ${output.warmups = maestro.copiedText}
+- copyTextFrom:
+    id: 'menu-rest'
+- evalScript: ${output.rest = maestro.copiedText}
+
+# Change all five: a set more, a warm-up more, 15 seconds more rest, a drop set at the end, a superset with the next lift.
+- tapOn:
+    id: 'menu-sets-plus'
+- tapOn:
+    id: 'menu-warmups-plus'
+- tapOn:
+    id: 'menu-rest-plus'
+- tapOn: 'Drop set'
+- scrollUntilVisible:
+    element:
+      id: 'menu-superset'
+    direction: DOWN
+- tapOn:
+    id: 'menu-superset'
+# Today's workout has them all.
+- assertVisible:
+    id: 'menu-unlink'
+- takeScreenshot: screens/accept-changing-1-more
+- copyTextFrom:
+    id: 'menu-sets'
+- assertTrue: ${Number(maestro.copiedText) === Number(output.sets) + 1}
+- evalScript: ${output.setsToday = maestro.copiedText}
+- copyTextFrom:
+    id: 'menu-warmups'
+- assertTrue: ${Number(maestro.copiedText) === Number(output.warmups) + 1}
+- copyTextFrom:
+    id: 'menu-rest'
+- assertTrue: ${maestro.copiedText != output.rest}
+- tapOn:
+    id: 'sheet-close'
+- assertVisible:
+    id: 'lift-tab-0'
+    text: '.*, superset with .*'
+- scrollUntilVisible:
+    element: 'Set ${output.setsToday}, .*Drop set.*'
+    direction: DOWN
+- runFlow: ../sub/discard.yml
+
+# The same routine again. It was never changed: its first lift asks for what it asked for before.
+- scrollUntilVisible:
+    element:
+      id: 'lift-start(-0)?'
+    direction: UP
+- tapOn:
+    id: 'lift-start(-0)?'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-menu-0'
+    timeout: 15000
+- tapOn:
+    id: 'exercise-menu-0'
+- takeScreenshot: screens/accept-changing-2-next-time
+# [LIFT-132]
+- copyTextFrom:
+    id: 'menu-sets'
+- assertTrue: ${maestro.copiedText == output.sets}
+- copyTextFrom:
+    id: 'menu-warmups'
+- assertTrue: ${maestro.copiedText == output.warmups}
+- copyTextFrom:
+    id: 'menu-rest'
+- assertTrue: ${maestro.copiedText == output.rest}
+- assertVisible:
+    id: 'menu-superset'
+- assertNotVisible:
+    id: 'menu-unlink'
+- tapOn:
+    id: 'sheet-close'
+- scrollUntilVisible:
+    element: 'Set ${output.sets}, .*'
+    direction: DOWN
+- assertNotVisible: '.*Drop set.*'
+- assertNotVisible:
+    id: 'lift-tab-0'
+    text: '.*, superset with .*'
+- runFlow: ../sub/discard.yml
+
+# Three lifts of its own for the rest of this flow: Front Squat, Arnold Press, Concentration Curl.
+- runFlow: sub/empty-workout.yml
+- runFlow: sub/three-lifts.yml
+
+# All lifts: a tap on a lift jumps to it.
+- tapOn:
+    id: 'workout-all'
+- assertVisible:
+    id: 'all-lift-0'
+    text: 'Front Squat\. .*You are here'
+- tapOn:
+    id: 'all-lift-2'
+# [LIFT-129]
+- assertNotVisible:
+    id: 'sheet-all'
+- assertVisible:
+    id: 'exercise-name-2'
+    text: 'Concentration Curl\. Open its history'
+
+# More, on the last of the three. Move earlier puts it second, and its page stays.
+- tapOn:
+    id: 'exercise-menu-2'
+- scrollUntilVisible:
+    element:
+      id: 'menu-move-up'
+      text: 'Move earlier\. Now 3 of 3'
+    direction: DOWN
+- assertNotVisible:
+    id: 'menu-move-down'
+- tapOn:
+    id: 'menu-move-up'
+- assertVisible: 'Move earlier\. Now 2 of 3'
+- tapOn:
+    id: 'sheet-close'
+# [LIFT-120]
+- assertVisible:
+    id: 'exercise-name-1'
+    text: 'Concentration Curl\. Open its history'
+- assertVisible:
+    id: 'lift-tab-1'
+    text: 'Concentration Curl, .*'
+- assertVisible:
+    id: 'lift-tab-2'
+    text: 'Arnold Press, .*'
+# Move later puts it last again.
+- tapOn:
+    id: 'exercise-menu-1'
+- scrollUntilVisible:
+    element:
+      id: 'menu-move-down'
+      text: 'Move later\. Now 2 of 3'
+    direction: DOWN
+- tapOn:
+    id: 'menu-move-down'
+- tapOn:
+    id: 'sheet-close'
+# [LIFT-120]
+- assertVisible:
+    id: 'exercise-name-2'
+    text: 'Concentration Curl\. Open its history'
+- assertVisible:
+    id: 'lift-tab-1'
+    text: 'Arnold Press, .*'
+- assertVisible:
+    id: 'lift-tab-2'
+    text: 'Concentration Curl, .*'
+
+# More: Remove takes the lift out, with no question and no drag.
+- tapOn:
+    id: 'exercise-menu-2'
+- scrollUntilVisible:
+    element:
+      id: 'menu-remove'
+    direction: DOWN
+- tapOn:
+    id: 'menu-remove'
+- takeScreenshot: screens/accept-changing-3-removed
+# [LIFT-128]
+- assertVisible: 'Concentration Curl removed'
+- assertNotVisible:
+    id: 'lift-tab-2'
+- assertNotVisible: 'Concentration Curl, .*'
+- assertVisible:
+    id: 'lift-tab-0'
+    text: 'Front Squat, .*'
+- assertVisible:
+    id: 'lift-tab-1'
+    text: 'Arnold Press, .*'
+
+# All lifts: Add a lift puts a new one last, and comes back to the list.
+- tapOn:
+    id: 'workout-all'
+- assertNotVisible:
+    id: 'all-lift-2'
+- tapOn:
+    id: 'workout-add-exercise'
+- runFlow:
+    file: ../sub/pick.yml
+    env:
+      Q: 'cable front raise'
+      ROW: 'cable-front-raise'
+- tapOn:
+    id: 'picker-add'
+# [LIFT-129]
+- assertVisible:
+    id: 'all-lift-2'
+    text: 'Cable Front Raise\. .*'
+- assertVisible:
+    id: 'workout-discard'
+    text: 'Discard workout'
+- takeScreenshot: screens/accept-changing-4-all-lifts
+- tapOn:
+    id: 'sheet-close'
+- assertVisible:
+    id: 'lift-tab-2'
+    text: 'Cable Front Raise, .*'
+
+# Nothing is logged. Finish offers to leave without saving, and that leaves: nothing is open and nothing was saved.
+- tapOn:
+    id: 'workout-finish'
+- assertVisible: 'Nothing logged yet'
+- assertNotVisible:
+    id: 'workout-finish-anyway'
+- takeScreenshot: screens/accept-changing-5-nothing-logged
+# [LIFT-135]
+- tapOn: 'Leave without saving'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-all-routines'
+    timeout: 15000
+- assertNotVisible:
+    id: 'lift-resume'
+- assertNotVisible:
+    id: 'summary-done'

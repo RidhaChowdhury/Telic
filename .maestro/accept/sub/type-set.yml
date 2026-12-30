@@ -1,0 +1,18 @@
+# Types a weight and reps into the panel and closes the keyboard. Needs W and R.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'set-weight'
+- eraseText
+- inputText: ${W}
+- tapOn:
+    id: 'set-reps'
+- eraseText
+- inputText: ${R}
+- tapOn: 'Weight, .*'
+- assertVisible:
+    id: 'set-weight'
+    text: ${W}
+- assertVisible:
+    id: 'set-reps'
+    text: ${R}

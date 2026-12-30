@@ -1,0 +1,11 @@
+# One control: it is there, says SAYS, and is at least 44 points wide and tall. Needs ID and SAYS.
+# Maestro has no "at least", so this asks for 244 give or take 201: 43 to 445. The 1 point is Maestro's own rounding,
+# and 445 is wider than the phone.
+appId: com.telic.ios
+---
+- assertVisible:
+    id: ${ID}
+    text: ${SAYS}
+    width: 244
+    height: 244
+    tolerance: 201
