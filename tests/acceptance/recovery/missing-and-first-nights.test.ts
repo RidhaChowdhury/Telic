@@ -69,6 +69,21 @@ describe('the first nights', () => {
     expect(line(history(nights), null)).toBe(`Recovery · ${nights} of 7 nights`);
   });
 
+  it('[REC-003] a last night with only sleep does not make a score out of 3 nights', () => {
+    // Three nights with the watch, then a night without it. The phone still knows the sleep.
+    const days = history(3, { hrv: null, restingHr: null });
+
+    expect(score(days)).toMatchObject({ score: null, band: null });
+    expect(line(days, null)).toBe('Recovery · 3 of 7 nights');
+  });
+
+  it('[REC-003] still says 3 of 7 nights when nothing was recorded last night', () => {
+    const days = history(3, NOTHING);
+
+    expect(score(days)).toMatchObject({ score: null, band: null });
+    expect(line(days, null)).toBe('Recovery · 3 of 7 nights');
+  });
+
   it('[REC-003] shows what last night gave, with no usual beside it', () => {
     const { hrv, restingHr, sleep } = score(history(3)).components;
 
