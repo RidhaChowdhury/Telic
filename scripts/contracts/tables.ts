@@ -1,4 +1,17 @@
+import fs from 'node:fs';
+
 import type { Release } from '../../src/contracts/common';
+
+/** The server's SQL. What ships is in `server/`, drafts are in `docs/contracts/`. */
+export const SERVER_SQL = {
+  migrations: 'server/migrations',
+  later: 'docs/contracts/db/server/later',
+  /** Open Food Facts moves when S3-02 builds the food search. */
+  off: ['server/migrations-off', 'docs/contracts/db/server/off'].find((d) => fs.existsSync(d)) ?? 'server/migrations-off',
+};
+export type SqlDir = keyof typeof SERVER_SQL;
+export const sqlFiles = (dir: SqlDir) => fs.readdirSync(SERVER_SQL[dir]).filter((f) => f.endsWith('.sql')).sort();
+export const readSql = (dir: SqlDir, file: string) => fs.readFileSync(`${SERVER_SQL[dir]}/${file}`, 'utf8');
 
 /** What each table is for, how long it is kept, and what it may never hold. A table missing here fails the check. */
 export interface TableNote {

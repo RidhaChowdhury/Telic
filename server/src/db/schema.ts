@@ -1,11 +1,16 @@
 import { sql } from 'drizzle-orm';
 import { check, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
-/** Must describe exactly what db/server/migrations leaves in D1. scripts/check.ts compares the two. */
+/** Must describe exactly what server/migrations leaves in D1. scripts/contracts/check.ts compares the two. */
 const bool = (name: string) => integer(name, { mode: 'boolean' });
 
 /** Before release 1. Still written by the old Worker until the new one is live, then dropped. */
-export const accounts = sqliteTable('accounts', { id: text('id').primaryKey(), appleSub: text('apple_sub').notNull().unique(), name: text('name'), createdAt: text('created_at').notNull() });
+export const accounts = sqliteTable('accounts', {
+  id: text('id').primaryKey(),
+  appleSub: text('apple_sub').notNull().unique(),
+  name: text('name'),
+  createdAt: text('created_at').notNull(),
+});
 
 export const people = sqliteTable('people', {
   id: text('id').primaryKey(),
@@ -36,7 +41,7 @@ export const devices = sqliteTable(
   (t) => [index('devices_account').on(t.accountId), index('devices_person').on(t.personId)],
 );
 
-/** Before release 1. Its newest rows were copied to `records`. */
+/** Before release 1. Its newest rows were copied to `records`, and nothing writes to it any more. */
 export const entries = sqliteTable(
   'entries',
   {
@@ -52,7 +57,11 @@ export const entries = sqliteTable(
   (t) => [primaryKey({ columns: [t.deviceId, t.id] })],
 );
 
-export const syncClock = sqliteTable('sync_clock', { id: integer('id').primaryKey().notNull(), seq: integer('seq').notNull() }, () => [check('one_row', sql`id = 1`)]);
+export const syncClock = sqliteTable(
+  'sync_clock',
+  { id: integer('id').primaryKey().notNull(), seq: integer('seq').notNull() },
+  () => [check('one_row', sql`id = 1`)],
+);
 
 export const records = sqliteTable(
   'records',
@@ -69,10 +78,28 @@ export const records = sqliteTable(
     deviceId: text('device_id'),
     receivedAt: text('received_at').notNull(),
   },
-  (t) => [primaryKey({ columns: [t.personId, t.id] }), index('records_seq').on(t.personId, t.seq, t.id), index('records_kind').on(t.personId, t.kind), check('records_body', sql`deleted = 1 OR body IS NOT NULL`)],
+  (t) => [
+    primaryKey({ columns: [t.personId, t.id] }),
+    index('records_seq').on(t.personId, t.seq, t.id),
+    index('records_kind').on(t.personId, t.kind),
+    index('records_session')
+      .on(t.personId, sql`json_extract(body, '$.sessionId')`)
+      .where(sql`kind = 'set'`),
+    check('records_body', sql`deleted = 1 OR body IS NOT NULL`),
+  ],
 );
 
-export const consents = sqliteTable('consents', { personId: personId(), kind: text('kind').notNull(), granted: bool('granted').notNull(), at: text('at').notNull(), wording: text('wording').notNull() }, (t) => [primaryKey({ columns: [t.personId, t.kind] })]);
+export const consents = sqliteTable(
+  'consents',
+  {
+    personId: personId(),
+    kind: text('kind').notNull(),
+    granted: bool('granted').notNull(),
+    at: text('at').notNull(),
+    wording: text('wording').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.personId, t.kind] })],
+);
 
 export const entitlements = sqliteTable(
   'entitlements',
@@ -95,19 +122,44 @@ export const entitlements = sqliteTable(
   (t) => [index('entitlements_ends').on(t.endsAt)],
 );
 
-export const hookEvents = sqliteTable('hook_events', { id: text('id').primaryKey(), type: text('type').notNull(), receivedAt: text('received_at').notNull() });
+export const hookEvents = sqliteTable('hook_events', {
+  id: text('id').primaryKey(),
+  type: text('type').notNull(),
+  receivedAt: text('received_at').notNull(),
+});
 
 export const usage = sqliteTable(
   'usage',
-  { personId: personId(), what: text('what', { enum: ['coach', 'photo', 'ai_micro_usd'] }).notNull(), period: text('period').notNull(), used: integer('used').notNull().default(0) },
+  {
+    personId: personId(),
+    what: text('what', { enum: ['coach', 'photo', 'ai_micro_usd'] }).notNull(),
+    period: text('period').notNull(),
+    used: integer('used').notNull().default(0),
+  },
   (t) => [primaryKey({ columns: [t.personId, t.what, t.period] })],
 );
 
-export const counted = sqliteTable('counted', { personId: personId(), id: text('id').notNull(), at: text('at').notNull() }, (t) => [primaryKey({ columns: [t.personId, t.id] }), index('counted_at').on(t.at)]);
+export const counted = sqliteTable(
+  'counted',
+  { personId: personId(), id: text('id').notNull(), at: text('at').notNull() },
+  (t) => [primaryKey({ columns: [t.personId, t.id] }), index('counted_at').on(t.at)],
+);
 
-export const spendDays = sqliteTable('spend_days', { day: text('day').primaryKey(), microUsd: integer('micro_usd').notNull().default(0) });
+export const spendDays = sqliteTable('spend_days', {
+  day: text('day').primaryKey(),
+  microUsd: integer('micro_usd').notNull().default(0),
+});
 
-export const counts = sqliteTable('counts', { day: text('day').notNull(), name: text('name').notNull(), detail: text('detail').notNull().default(''), times: integer('times').notNull() }, (t) => [primaryKey({ columns: [t.day, t.name, t.detail] })]);
+export const counts = sqliteTable(
+  'counts',
+  {
+    day: text('day').notNull(),
+    name: text('name').notNull(),
+    detail: text('detail').notNull().default(''),
+    times: integer('times').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.name, t.detail] })],
+);
 
 export const coachTurns = sqliteTable(
   'coach_turns',
@@ -138,7 +190,13 @@ export const coachTurns = sqliteTable(
 
 export const coachRefusals = sqliteTable(
   'coach_refusals',
-  { personId: personId(), /** Tool and the thing it would change, never the wording */ target: text('target').notNull(), reason: text('reason', { enum: ['person', 'rule', 'check'] }).notNull(), times: integer('times').notNull().default(1), lastAt: text('last_at').notNull() },
+  {
+    personId: personId(),
+    /** Tool and the thing it would change, never the wording */ target: text('target').notNull(),
+    reason: text('reason', { enum: ['person', 'rule', 'check'] }).notNull(),
+    times: integer('times').notNull().default(1),
+    lastAt: text('last_at').notNull(),
+  },
   (t) => [primaryKey({ columns: [t.personId, t.target] })],
 );
 
@@ -185,7 +243,28 @@ export const foods = sqliteTable(
     popularity: real('popularity').notNull().default(0),
     checkedAt: text('checked_at').notNull(),
   },
-  (t) => [uniqueIndex('foods_barcode').on(t.barcode).where(sql`barcode IS NOT NULL`)],
+  (t) => [
+    uniqueIndex('foods_barcode')
+      .on(t.barcode)
+      .where(sql`barcode IS NOT NULL`),
+  ],
 );
 
-export const schema = { accounts, people, devices, entries, syncClock, records, consents, entitlements, hookEvents, usage, counted, spendDays, coachTurns, coachRefusals, decisionLog, foods };
+export const schema = {
+  accounts,
+  people,
+  devices,
+  entries,
+  syncClock,
+  records,
+  consents,
+  entitlements,
+  hookEvents,
+  usage,
+  counted,
+  spendDays,
+  coachTurns,
+  coachRefusals,
+  decisionLog,
+  foods,
+};
