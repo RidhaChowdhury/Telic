@@ -1,0 +1,9 @@
+# Build a plan: on to the next step, whose question is TITLE.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'builder-continue'
+- extendedWaitUntil:
+    visible: ${TITLE}
+    timeout: 5000
+- waitForAnimationToEnd

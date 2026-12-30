@@ -1,0 +1,115 @@
+# PLAN-002, 003 and 004: Build a plan, from Lift to an active plan. plan-build.before.sh gives Telic somebody with no plan.
+# The rules for every number of days are in tests/acceptance/plan. Leaves that plan active, and no workout open.
+appId: com.telic.ios
+name: PLAN-002, 003 and 004, Build a plan
+---
+# Given there is no plan, and Location is refused.
+- launchApp:
+    permissions:
+      location: never
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+    optional: true
+- runFlow: ../sub/health-sheet.yml
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-build-plan'
+    timeout: 15000
+- tapOn:
+    id: 'lift-build-plan'
+- extendedWaitUntil:
+    visible: 'How long is a lifting day\?'
+    timeout: 10000
+
+# [PLAN-002] Every day that is not a lifting day is tapped. There are 6 at most, so the seventh does nothing.
+- runFlow: { file: sub/plan-tap-week.yml, env: { TAP: 'false' } }
+- assertVisible: '6 lifting days.*'
+- takeScreenshot: screens/plan-build-1-six
+
+# [PLAN-002] Every lifting day is tapped. There are 2 at least, so the last two stay.
+- runFlow: { file: sub/plan-tap-week.yml, env: { TAP: 'true' } }
+- assertVisible: '2 lifting days.*'
+- takeScreenshot: screens/plan-build-2-two
+
+# [PLAN-002] A tap switches Monday to lifting, and another tap switches it back.
+- assertNotVisible:
+    id: 'builder-day-0'
+    text: 'Monday, lifting.*'
+- tapOn:
+    id: 'builder-day-0'
+- assertVisible:
+    id: 'builder-day-0'
+    text: 'Monday, lifting.*'
+- assertVisible: '3 lifting days.*Mon.*'
+- tapOn:
+    id: 'builder-day-0'
+- assertNotVisible:
+    id: 'builder-day-0'
+    text: 'Monday, lifting.*'
+- assertVisible: '2 lifting days.*'
+- tapOn:
+    id: 'builder-day-0'
+
+# When all five steps are answered, with No gym, no kit as the place. Nothing asks for Location again.
+- runFlow: { file: sub/plan-next.yml, env: { TITLE: 'What is it mostly for\?' } }
+- runFlow: { file: sub/plan-next.yml, env: { TITLE: 'Where do you train\?' } }
+- tapOn:
+    id: 'builder-place-none'
+- takeScreenshot: screens/plan-build-3-no-kit
+- runFlow: { file: sub/plan-next.yml, env: { TITLE: 'Play favorites' } }
+# The last question is only asked when Apple Health has no lifting.
+- tapOn:
+    id: 'builder-continue'
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: 'Lifted before\?'
+    commands:
+      - tapOn:
+          id: 'builder-past-some'
+      - tapOn:
+          id: 'builder-continue'
+
+# [PLAN-003] There are up to 3 plans, and one of them fits the week best.
+- extendedWaitUntil:
+    visible:
+      id: 'builder-option-0'
+    timeout: 10000
+- assertNotVisible:
+    id: 'builder-option-3'
+- assertVisible: '.*Fits your week best.*'
+- assertNotVisible:
+    text: '.*Fits your week best.*'
+    index: 1
+- takeScreenshot: screens/plan-build-4-result
+
+# [PLAN-003] The chosen one is the active plan: it opens, and Lift offers it and no longer asks to build one.
+- tapOn:
+    id: 'builder-option-0'
+- tapOn:
+    id: 'builder-build'
+- extendedWaitUntil:
+    visible:
+      id: 'plan-day-0'
+    timeout: 10000
+- takeScreenshot: screens/plan-build-5-plan
+- runFlow: sub/lift-open.yml
+- assertVisible:
+    id: 'lift-start'
+- assertNotVisible:
+    id: 'lift-build-plan'
+
+# [PLAN-004] What it starts with needs only a person and a floor.
+- assertVisible: '.*[0-9]+ sets of [0-9]+ to [0-9]+ reps.*'
+- assertNotVisible: '(?i).*(barbell|dumbbell|kettlebell|cable|machine|bench|smith|pulldown|leg press|pull.?up|chin.?up|band).*[0-9]+ sets of.*'
+- takeScreenshot: screens/plan-build-6-lift

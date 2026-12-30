@@ -1,0 +1,167 @@
+# PLAN-007, 008, 009 and 012: the plan and one day of it. plan-page.before.sh gives Telic somebody whose plan is Upper, Lower,
+# rest, rest, with Upper today. Lower is squat 3 × 6 to 8 and leg press 3 × 8 to 12. Leaves no workout open.
+appId: com.telic.ios
+name: PLAN-007, 008, 009 and 012, the plan and a day of it
+---
+# Given the plan is open, and shows Upper, which is next.
+- runFlow: sub/plan-open.yml
+- assertVisible: '.*Bench Press.*'
+- takeScreenshot: screens/plan-page-1-upper
+
+# [PLAN-007] Lower is tapped in the bar: the page shows Lower.
+- tapOn:
+    id: 'plan-day-1'
+- extendedWaitUntil:
+    visible: '.*Leg Press.*'
+    timeout: 5000
+- assertVisible: '.*Back Squat.*'
+- assertNotVisible: '.*Bench Press.*'
+- takeScreenshot: screens/plan-page-2-lower
+
+# [PLAN-007] Its second lift is tapped: the day opens at that lift.
+- tapOn:
+    id: 'plan-lift-1'
+- extendedWaitUntil:
+    visible:
+      id: 'plan-lift-name'
+      text: 'Leg Press.*'
+    timeout: 5000
+- waitForAnimationToEnd
+
+# Given leg press has 3 sets of 8 to 12.
+- assertVisible:
+    id: 'plan-set-2'
+- assertNotVisible:
+    id: 'plan-set-3'
+- copyTextFrom:
+    id: 'plan-reps'
+- evalScript: ${output.before = maestro.copiedText}
+- assertTrue: ${/8 to 12/.test(output.before)}
+
+# When a set is added, the range is changed by dragging its upper end, and rest and a note are changed too.
+- tapOn:
+    id: 'plan-add-set'
+- assertVisible:
+    id: 'plan-set-3'
+- swipe:
+    from:
+      id: 'plan-rep-max'
+    direction: LEFT
+    duration: 1000
+- waitForAnimationToEnd
+- copyTextFrom:
+    id: 'plan-reps'
+- evalScript: ${output.range = maestro.copiedText}
+- assertTrue: ${output.range != output.before}
+- tapOn:
+    id: 'plan-more'
+- extendedWaitUntil:
+    visible:
+      id: 'plan-rest'
+    timeout: 5000
+- copyTextFrom:
+    id: 'plan-rest'
+- evalScript: ${output.restBefore = maestro.copiedText}
+- tapOn:
+    id: 'plan-rest-plus'
+- copyTextFrom:
+    id: 'plan-rest'
+- evalScript: ${output.rest = maestro.copiedText}
+- assertTrue: ${output.rest != output.restBefore}
+- tapOn:
+    id: 'plan-note'
+- inputText: 'Feet high'
+- tapOn:
+    id: 'sheet-close'
+- takeScreenshot: screens/plan-page-3-changed
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+
+# [PLAN-008] After a restart the fourth set and the new range are still there.
+- stopApp
+- runFlow: sub/plan-open.yml
+- tapOn:
+    id: 'plan-day-1'
+- tapOn:
+    id: 'plan-lift-1'
+- extendedWaitUntil:
+    visible:
+      id: 'plan-lift-name'
+      text: 'Leg Press.*'
+    timeout: 5000
+- waitForAnimationToEnd
+- assertVisible:
+    id: 'plan-set-3'
+- assertNotVisible:
+    id: 'plan-set-4'
+- copyTextFrom:
+    id: 'plan-reps'
+- assertTrue: ${maestro.copiedText == output.range}
+- takeScreenshot: screens/plan-page-4-restarted
+
+# [PLAN-009] Remove from this day takes leg press off the day.
+- tapOn:
+    id: 'plan-more'
+- scrollUntilVisible:
+    element:
+      id: 'plan-remove-lift'
+    direction: DOWN
+- assertVisible:
+    id: 'plan-remove-lift'
+    text: 'Remove from this day'
+- tapOn:
+    id: 'plan-remove-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'plan-undo'
+    timeout: 5000
+- assertNotVisible:
+    id: 'plan-lift-name'
+    text: 'Leg Press.*'
+- takeScreenshot: screens/plan-page-5-removed
+
+# [PLAN-009] Undo brings it back with its sets, its rest and its note.
+- tapOn:
+    id: 'plan-undo'
+- extendedWaitUntil:
+    visible:
+      id: 'plan-lift-name'
+      text: 'Leg Press.*'
+    timeout: 5000
+- waitForAnimationToEnd
+- assertVisible:
+    id: 'plan-set-3'
+- copyTextFrom:
+    id: 'plan-reps'
+- assertTrue: ${maestro.copiedText == output.range}
+- tapOn:
+    id: 'plan-more'
+- extendedWaitUntil:
+    visible:
+      id: 'plan-rest'
+    timeout: 5000
+- copyTextFrom:
+    id: 'plan-rest'
+- assertTrue: ${maestro.copiedText == output.rest}
+- assertVisible: '.*Feet high.*'
+- takeScreenshot: screens/plan-page-6-back
+
+# [PLAN-012] Start on Lower opens the workout with the lifts of Lower, though Upper is next: squat 3 sets and leg press 4.
+- runFlow: sub/plan-open.yml
+- tapOn:
+    id: 'plan-day-1'
+- extendedWaitUntil:
+    visible: '.*Back Squat.*'
+    timeout: 5000
+- tapOn:
+    id: 'plan-start'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-name-0'
+      text: 'Barbell Back Squat.*'
+    timeout: 15000
+- assertVisible: '0 of 7 sets'
+- takeScreenshot: screens/plan-page-7-workout
+- runFlow: ../sub/discard.yml

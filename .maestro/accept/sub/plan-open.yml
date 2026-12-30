@@ -1,0 +1,21 @@
+# Opens Telic on Today, then the plan by its address, /plan. Ends on the plan, with its bar of days.
+appId: com.telic.ios
+---
+- runFlow: ../../sub/open.yml
+- openLink: telic://plan
+# iOS may ask first whether to open Telic.
+- extendedWaitUntil:
+    visible:
+      id: 'plan-day-0'
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: 'Open'
+    commands:
+      - tapOn: 'Open'
+- extendedWaitUntil:
+    visible:
+      id: 'plan-day-0'
+    timeout: 15000
+- waitForAnimationToEnd

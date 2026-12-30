@@ -10,7 +10,15 @@
     },
     {
       "part": "daily",
-      "flows": ["accept/lift-doing", "accept/lift-changing", "accept/lift-sheets", "accept/lift-leaving", "accept/lift-summary"]
+      "flows": [
+        "accept/lift-doing",
+        "accept/lift-changing",
+        "accept/lift-sheets",
+        "accept/lift-leaving",
+        "accept/lift-summary",
+        "accept/plan-build",
+        "accept/plan-page"
+      ]
     },
     { "part": "coach", "flows": ["accept/water", "accept/backup"] }
   ]

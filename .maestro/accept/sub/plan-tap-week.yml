@@ -1,0 +1,11 @@
+# Build a plan, step 1: taps every weekday from Monday on that is a lifting day (TAP: true), or every one that is not (false).
+appId: com.telic.ios
+---
+- runFlow: { file: plan-tap-day.yml, env: { N: '0', DAY: 'Monday', LIFTS: '${TAP}' } }
+- runFlow: { file: plan-tap-day.yml, env: { N: '1', DAY: 'Tuesday', LIFTS: '${TAP}' } }
+- runFlow: { file: plan-tap-day.yml, env: { N: '2', DAY: 'Wednesday', LIFTS: '${TAP}' } }
+- runFlow: { file: plan-tap-day.yml, env: { N: '3', DAY: 'Thursday', LIFTS: '${TAP}' } }
+- runFlow: { file: plan-tap-day.yml, env: { N: '4', DAY: 'Friday', LIFTS: '${TAP}' } }
+- runFlow: { file: plan-tap-day.yml, env: { N: '5', DAY: 'Saturday', LIFTS: '${TAP}' } }
+- runFlow: { file: plan-tap-day.yml, env: { N: '6', DAY: 'Sunday', LIFTS: '${TAP}' } }
+- waitForAnimationToEnd

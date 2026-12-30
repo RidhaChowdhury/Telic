@@ -1,0 +1,21 @@
+# Build a plan, step 1: taps the weekday with number N, 0 for Monday, called DAY, if it is a lifting day (LIFTS: true) or not (false).
+appId: com.telic.ios
+---
+- runFlow:
+    when:
+      true: ${LIFTS == 'true'}
+      visible:
+        id: 'builder-day-${N}'
+        text: '${DAY}, lifting.*'
+    commands:
+      - tapOn:
+          id: 'builder-day-${N}'
+- runFlow:
+    when:
+      true: ${LIFTS == 'false'}
+      notVisible:
+        id: 'builder-day-${N}'
+        text: '${DAY}, lifting.*'
+    commands:
+      - tapOn:
+          id: 'builder-day-${N}'
