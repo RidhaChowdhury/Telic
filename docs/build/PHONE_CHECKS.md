@@ -24,3 +24,10 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## Exercise pictures
+
+The tests read which picture is chosen and that its file is in the app. They cannot say whether a picture is right, or look at every screen.
+
+- [LIFT-022] Someone who lifts, about 20 seconds for each lift. Look at the start and the finish of every lift drawn so far, next to its name and main muscle: the grip, the stance, the equipment and the red muscle are right, and nobody would get hurt copying it. Say right or wrong for each. Then, in the app: a lift that was right shows its own picture, and one that was wrong or not looked at shows only its equipment.
+- [LIFT-020] In the list of lifts, make one of your own with the equipment Cable. In the list, in the workout, in How to and on its history page you see the same cable station: no empty tile, and no picture of another lift. Do it in light and in dark.
