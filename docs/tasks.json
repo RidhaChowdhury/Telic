@@ -392,7 +392,9 @@
         "src/app/(tabs)/you.tsx",
         "src/app/onboarding/index.tsx",
         "src/app/coach.tsx",
-        "scripts/ci/**"
+        "scripts/ci/flow.sh",
+        "scripts/ci/say-yes.sh",
+        "scripts/ci/nothing-sent.sh"
       ],
       "accept": [
         "WATER-001",
