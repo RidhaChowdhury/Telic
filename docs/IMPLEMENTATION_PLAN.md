@@ -166,9 +166,9 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S4-06**  | Water, weight and creatine | S2-05, S3-04, S5-01 | 8 | sonnet |
 | **S4-07**  | Any sport as a session, and mobility | S4-03, S2-05, S4-04, S4-06, S7-01 | 7 | sonnet |
 | **S4-08**  | Lifting: start, history, records, picker, own lifts, RIR | S4-03, S2-05 | 17 | opus |
-| **S4-09**  | Plan builder and plan pages | S4-08, S5-04 | 15 | opus |
-| **S4-10**  | Bring in workouts from other apps, and fix the known mismatches | S4-08 | 8 | sonnet |
-| **S4-11**  | Progress | S4-01, S4-06, S2-05 | 7 | sonnet |
+| **S4-09**  | Plan builder and plan pages | S4-08, S5-04, S4-07 | 15 | opus |
+| **S4-10**  | Bring in workouts from other apps, and fix the known mismatches | S4-08, S2-08 | 8 | sonnet |
+| **S4-11**  | Progress | S4-01, S4-06, S2-05, S5-04 | 7 | sonnet |
 | **S4-12**  | Notifications: three a day at most, quiet hours, asked at the right moment | S4-03, S4-04, S2-08 | 6 | sonnet |
 | **S4-13**  | Places and their equipment, added by hand | S4-08 | 11 | sonnet |
 | **S4-14**  | Our own exercise pictures for the lifts that were approved, their equipment for the rest. RepDB's pictures leave the app. _needs a person who lifts to look at the pictures_ | S4-08 | 3 | sonnet |
@@ -178,7 +178,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
 | **S5-01**  | Settings rules: every key once, defaults, search, what changed, later edit wins | S2-04, S2-02, S2-06 | 5 | fable |
-| **S5-02**  | Settings hub and pages | S5-01, S2-06 | 12 | fable |
+| **S5-02**  | Settings hub and pages | S5-01, S2-06, S5-04, S4-05, S4-08 | 12 | fable |
 | **S5-03**  | Goal rules: energy, pace, floors, holds | S2-04 | 7 | opus |
 | **S5-04**  | Goal setup | S5-03, S2-05 | 9 | fable |
 | **S5-05**  | First run: adults only, Health, what was found, sports | S2-06, S4-02, S5-04 | 23 | opus |

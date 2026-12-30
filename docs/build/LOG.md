@@ -155,3 +155,9 @@ The lead adds a few lines after every round, newest last.
 - Acceptance tests for S3-05, S3-06, S4-04, S4-07, S4-08 and S4-12 are written and pushed. None of their flows has run on a Mac.
 - Reading all questions together showed gaps in the plan: 12 tasks lacked files, 3 ids stood in the wrong task, and some screens waited for others without saying so. Settled in `docs/tasks.json`. All 439 ids are still there, no dependency was removed, and the longest chain is still 14 tasks.
 - Nothing has landed since S2-01. The reason is one thing: S2-02 needs the owner's yes for the walk's script.
+
+## December 30, 2026, 3:25 PM Houston: tests for four more tasks
+
+- Written and pushed: S4-09, S4-10, S4-11, S5-02. With these, every task up to S5-04 except S4-13 and S4-14 has its acceptance tests.
+- The plan got the files and the order they showed to be missing. The longest chain is now 15 tasks.
+- S2-02 still waits for the yes for the walk's script.

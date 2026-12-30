@@ -1167,7 +1167,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-08",
       "model": "opus",
       "status": "todo",
-      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID. Read in the code, not seen on a phone: settle() in useSettled.ts acts at once when Keyboard.isVisible() is false. That is so with a Bluetooth keyboard, and while the keyboard is still sliding up, and a field saves only when its blur arrives, so Done or Finish can miss the last edit. Wait for the field's own blur instead, with a test for both. Seen on iOS, walk 52708098915 against the drawings: in a workout Finish and the set panel stand 8 points from the edge, the rest 16; the Lock Screen activity loses its top line and the bottoms of its three buttons, perhaps because Apple's own question stood over it. LIFT-006 is proven in S6-01, which has the rules for something that hurts. Keep accept/lift-hurting out of .maestro/parts.json until then: the acceptance-writer changes that file."
+      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID. Read in the code, not seen on a phone: settle() in useSettled.ts acts at once when Keyboard.isVisible() is false. That is so with a Bluetooth keyboard, and while the keyboard is still sliding up, and a field saves only when its blur arrives, so Done or Finish can miss the last edit. Wait for the field's own blur instead, with a test for both. Seen on iOS, walk 52708098915 against the drawings: in a workout Finish and the set panel stand 8 points from the edge, the rest 16; the Lock Screen activity loses its top line and the bottoms of its three buttons, perhaps because Apple's own question stood over it. LIFT-006 is proven in S6-01, which has the rules for something that hurts. Keep accept/lift-hurting out of .maestro/parts.json until then: the acceptance-writer changes that file. The full-screen rest timer has a control with testID rest-settings (SET-016). The row Bring in older workouts is always in History (IMP-007)."
     },
     {
       "id": "S4-09",
@@ -1176,13 +1176,16 @@
       "lane": "app",
       "deps": [
         "S4-08",
-        "S5-04"
+        "S5-04",
+        "S4-07"
       ],
       "files": [
         "src/app/plan-builder/**",
         "src/app/plan/**",
         "src/ui/plan/**",
-        "src/domain/training/**"
+        "src/domain/training/**",
+        "src/contracts/entities/training.ts",
+        "docs/SCHEMA.md"
       ],
       "accept": [
         "PLAN-001",
@@ -1204,7 +1207,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-09",
       "model": "opus",
       "status": "todo",
-      "notes": "GOAL-020: the goal opens this builder. Keep accept/goal-to-plan out of .maestro/parts.json until then: the acceptance-writer changes that file."
+      "notes": "GOAL-020: the goal opens this builder. Keep accept/goal-to-plan out of .maestro/parts.json until then: the acceptance-writer changes that file. The contract needs an effort target and a note on a planned lift. One rule spaces a week, suggestWeek in src/domain/training. S5-04 comes first, so move its rule there and do not write a second."
     },
     {
       "id": "S4-10",
@@ -1212,7 +1215,8 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S4-08"
+        "S4-08",
+        "S2-08"
       ],
       "files": [
         "src/app/import.tsx",
@@ -1220,7 +1224,12 @@
         "src/data/import/**",
         "src/domain/lifting/importLog.ts",
         "server/src/routes/exercises.ts",
-        "server/src/services/exercises/**"
+        "server/src/services/exercises/**",
+        "src/state/import.ts",
+        "src/data/exercises/match.ts",
+        "src/app/lift/import.tsx",
+        "server/src/index.ts",
+        ".maestro/wk1-import.yml"
       ],
       "accept": [
         "IMP-001",
@@ -1234,7 +1243,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-10",
       "model": "sonnet",
-      "notes": "kg is assumed today when a file has no unit. That is one of the bugs. POST /v1/exercises/match is this task's too: the contract has it and no other task did. Until there is an AI key, unsure names are asked on the phone.",
+      "notes": "kg is assumed today when a file has no unit. That is one of the bugs. POST /v1/exercises/match is this task's too: the contract has it and no other task did. Until there is an AI key, unsure names are asked on the phone. No real export of another app was at hand for the tests. A file whose columns are not known opens Check the columns. Without an answer from the server a lift is kept as the person's own.",
       "status": "todo"
     },
     {
@@ -1245,7 +1254,8 @@
       "deps": [
         "S4-01",
         "S4-06",
-        "S2-05"
+        "S2-05",
+        "S5-04"
       ],
       "files": [
         "src/app/(tabs)/progress.tsx",
@@ -1266,7 +1276,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-11",
       "model": "sonnet",
       "status": "todo",
-      "notes": "Proves the weight on Progress for WATER-011, with accept/weight-progress."
+      "notes": "Proves the weight on Progress for WATER-011, with accept/weight-progress. The path to a goal comes from S5-03 and the goal record from S5-04. The row Weekly check-in is left out until S6-05."
     },
     {
       "id": "S4-12",
@@ -1410,7 +1420,10 @@
       "lane": "settings",
       "deps": [
         "S5-01",
-        "S2-06"
+        "S2-06",
+        "S5-04",
+        "S4-05",
+        "S4-08"
       ],
       "reads": [
         "docs/specs/settings.md",
@@ -1436,7 +1449,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S5-02",
       "model": "fable",
-      "notes": "Seen on iOS, walk 52708098915 against the drawings: Account has the backup question at the top and a switch row under Backup, today a row at the bottom opens a sheet with no grabber; the off switch in src/ui/kit/controls.tsx has a dark thumb and reads as disabled; 'Not in this build' and 'Purchases are not built yet' are placeholder words. 'What is kept' has to name Apple Health once that is backed up.",
+      "notes": "Seen on iOS, walk 52708098915 against the drawings: Account has the backup question at the top and a switch row under Backup, today a row at the bottom opens a sheet with no grabber; the off switch in src/ui/kit/controls.tsx has a dark thumb and reads as disabled; 'Not in this build' and 'Purchases are not built yet' are placeholder words. 'What is kept' has to name Apple Health once that is backed up. The old rows on You go only when S5-06 lands. S2-06's testIDs stay, new rows are named settings-<key>.",
       "status": "todo"
     },
     {
