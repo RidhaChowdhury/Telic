@@ -5,7 +5,8 @@
  *   deny  never allowed, or there is one proper way and this is not it
  *   ask   needs the owner's yes. With nobody there (TELIC_UNATTENDED=1) this becomes a deny
  *
- * ctx: { branch, now, env, agent, task, shipped(path), ahead?(), rel?(path), at?(folder) }
+ * ctx: { branch, now, env, agent, task, others?, shipped(path), ahead?(), rel?(path), at?(folder) }
+ *   others are the tasks under way beside this one.
  *   ahead lists the files changed since the release branch on GitHub.
  *   rel turns a path in a command into one from the repository root, or null when it is outside.
  *   at gives the ctx of another folder, for "cd lane && ..." and "git -C lane ...".
@@ -33,6 +34,12 @@ export const RULE_FILES = [
   '.claude/**', 'CLAUDE.md', 'AGENTS.md', 'docs/GUARDRAILS.md', '.github/workflows/**', '.eas/**', 'eas.json', 'app.config.ts',
   'eslint.config.js', 'jest.config.js', 'tsconfig.json', 'server/tsconfig.json', 'scripts/ci/**', 'scripts/lint/**', 'scripts/release/**', 'scripts/checks/**', 'scripts/tasks/**', 'scripts/verify.mjs', '.gitignore', '.npmrc',
 ];
+/** The scripts that only bring the simulated phone into a state. The lead changes these alone, a builder only when its task lists them. Every other script of the walk decides whether it passes, so it is a rule file. */
+const TEST_SETUP = ['scripts/ci/say-yes.sh', 'scripts/ci/empty-app.sh'];
+export const isRuleFile = (path) => any(RULE_FILES, path) && !any(TEST_SETUP, path);
+/** A builder may add a file its task did not foresee, but never one of these. */
+export const LISTED_ONLY = [...TEST_SETUP, 'package.json', 'package-lock.json'];
+export const LEAD_ONLY = ['docs/tasks.json', 'docs/acceptance.json', 'docs/PRD.md'];
 export const ACCEPTANCE_FILES = ['tests/acceptance/**', '.maestro/accept/**', '.maestro/parts.json'];
 const NEVER_FILES = [
   [['ios/**', 'android/**'], 'It is generated. Change app.config.ts or a config plugin.'],
@@ -62,12 +69,15 @@ export function checkFile(path, ctx, next) {
     if (before !== null && frozenChanged(path, before, next === undefined ? null : next)) return deny(`${path}: a shipped migration never changes. Add a new one after it.`);
   }
   // His yes for the rules counts only on a set-up task, so the same night cannot loosen a rule while building a feature.
-  if (any(RULE_FILES, path) && !(ctx.task?.owner && ownerYes('rules', ctx.now, ctx.env))) return ask(`${path} is one of the rules. It changes only with the owner present (docs/GUARDRAILS.md, section 4).`);
-  if (['docs/tasks.json', 'docs/acceptance.json', 'docs/PRD.md'].includes(path) && ctx.agent) return deny(`Only the lead session changes ${path}. Put the change in your report.`);
+  if (isRuleFile(path) && !(ctx.task?.owner && ownerYes('rules', ctx.now, ctx.env))) return ask(`${path} is one of the rules. It changes only with the owner present (docs/GUARDRAILS.md, section 4).`);
+  if (LEAD_ONLY.includes(path) && ctx.agent) return deny(`Only the lead session changes ${path}. Put the change in your report.`);
 
   if (any(ALWAYS_OPEN, path)) return null;
   if (ctx.agent === 'implementer' && !ctx.task) return deny('Say which task this is first: node scripts/tasks/tasks.mjs start <id>');
-  if (ctx.task && !any(ctx.task.files, path)) return deny(`${path} is not in the files of ${ctx.task.id}. Stop and report it, so the lead can widen the task or add one.`);
+  if (ctx.task && any(ctx.task.files, path)) return null;
+  const busy = ctx.task && ctx.others?.find((t) => any(t.files, path));
+  if (busy) return deny(`${path} belongs to ${busy.id}, which is under way. Do the rest of your task and report what you need from it.`);
+  if (ctx.agent && any(LISTED_ONLY, path)) return deny(`${path} is not in the files of ${ctx.task?.id ?? 'a task you are on'}. Report it, so the lead can add it.`);
   return null;
 }
 
@@ -165,8 +175,10 @@ function checkGit(raw, ctx) {
     if (sub === 'pull' && (words.length === 0 || words.every((w) => w === ctx.branch))) return null;
     if (ctx.branch === RELEASE_BRANCH) return deny(ONE_WAY_MERGE);
     if (!/^(build|claude)\//.test(ctx.branch)) return ask(`Merging into ${ctx.branch || 'this branch'} needs the owner.`);
-    // Bringing the release branch into a lane is an update, not a merge of finished work.
-    if (fromRelease || sub === 'rebase' || sub === 'cherry-pick') return null;
+    // Bringing the release branch into a lane is an update, not a merge of finished work. So is one task's
+    // branch coming into another's, which builds on it before it has landed. Putting a candidate together follows the dates.
+    const lanes = /^build\/s\d-\d{2}\b/.test(ctx.branch) && words.length > 0 && words.every((w) => /^(origin\/)?build\/s\d-\d{2}\b[\w.-]*$/.test(w));
+    if (fromRelease || (sub === 'merge' && lanes) || sub === 'rebase' || sub === 'cherry-pick') return null;
     const rule = mayMerge(ctx.now, ctx.env);
     return rule.ok ? null : ask(rule.reason);
   }
@@ -199,6 +211,15 @@ function checkPush(rest, ctx, has) {
   return null;
 }
 
+/** The deploy workflow on a build/* branch reaches the test server only, as a push of that branch does. Nothing else may be sent along: `reset` empties the database. */
+function deploysTestServer(args) {
+  const [, ...rest] = args;
+  const path = rest.filter((a) => /^\/?repos\//.test(a));
+  const fields = rest.filter((a, i) => /^(-f|--raw-field)$/.test(rest[i - 1] ?? ''));
+  const known = rest.every((a, i) => path.includes(a) || /^(-X|--method|-f|--raw-field)$/.test(a) || (/^(-X|--method)$/.test(rest[i - 1] ?? '') && a === 'POST') || fields.includes(a));
+  return known && path.length === 1 && /^\/?repos\/RidhaChowdhury\/Telic\/actions\/workflows\/server-deploy\.yml\/dispatches$/.test(path[0]) && fields.length === 1 && /^ref=build\/[\w.-]+$/.test(fields[0]);
+}
+
 function checkGh(args) {
   const text = args.join(' ');
   const [area, verb] = args;
@@ -213,6 +234,7 @@ function checkGh(args) {
     if (method === 'GET') return null;
     if (/\/merge(s)?\b|\/git\/refs/.test(text)) return deny(ONE_WAY_MERGE);
     if (/ios-smoke\.yml\/dispatches|\/runs\/\d+\/(rerun|rerun-failed-jobs|cancel)\b/.test(text)) return /phone|--input/.test(text) && !/phone\]?=false/.test(text) ? deny(ONE_WAY_BUILD) : null;
+    if (deploysTestServer(args)) return null;
     return ask('This changes something on GitHub.');
   }
   if (['secret', 'variable', 'release', 'ruleset', 'repo', 'pr', 'issue', 'gist', 'environment'].includes(area) && !['list', 'view', 'status', 'diff', 'checks', 'clone', 'checkout'].includes(verb))

@@ -26,6 +26,9 @@ export function schemaErrors(schema, value, at = '', root = schema) {
   return out;
 }
 
+/** passed: every check and the review passed on its branch, and it waits to land. Others may build on it already. */
+export const settled = (t) => t?.status === 'done' || t?.status === 'passed';
+
 const RELEASES = ['R1', 'R1.1', 'R1.2', 'LATER', 'HELD'];
 
 /** Acceptance ids and the release each ships in, from docs/acceptance.json, which docs/PRD.md repeats for people. */
@@ -90,7 +93,8 @@ export function checkPlan(plan, { schema, prd, allowPending = false }) {
       if (!dep) errors.push(`${t.id} depends on ${d}, which does not exist.`);
       else {
         if (RELEASES.indexOf(dep.release) > RELEASES.indexOf(t.release)) errors.push(`${t.id} (${t.release}) depends on ${d}, which ships later (${dep.release}).`);
-        if (['done', 'doing'].includes(t.status) && dep.status !== 'done') errors.push(`${t.id} is ${t.status}, but ${d} is not done.`);
+        if (t.status === 'done' && dep.status !== 'done') errors.push(`${t.id} is done, but ${d} is not done.`);
+        if (['doing', 'passed'].includes(t.status) && !settled(dep)) errors.push(`${t.id} is ${t.status}, but ${d} has not passed.`);
       }
     }
   const cycle = findCycle(tasks);
@@ -130,7 +134,7 @@ export function checkPlan(plan, { schema, prd, allowPending = false }) {
 
 /** Tasks that can start now, earliest step first, leaving out any that share files with work under way. */
 export function ready(tasks) {
-  const done = new Set(tasks.filter((t) => t.status === 'done').map((t) => t.id));
+  const done = new Set(tasks.filter(settled).map((t) => t.id));
   const busy = tasks.filter((t) => t.status === 'doing');
   const clash = (a, b) => a.files.some((x) => b.files.some((y) => overlap(x, y)));
   return tasks.filter((t) => t.status === 'todo' && t.deps.every((d) => done.has(d)) && !busy.some((b) => clash(t, b)));

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { drawings, problems } from '../checks/diff.mjs';
+import { collect, drawings, problems, widened } from '../checks/diff.mjs';
 
 const base = { changed: [], tracked: [], drawn: drawings(null), commits: [], migrations: [], todo: { before: null, now: [] }, task: null, lane: false };
 const add = (path, ...added) => ({ ...base, changed: [{ path, added }] });
@@ -40,9 +44,18 @@ test('commits are the owner\'s, and tests are written apart', () => {
 test('a lane stays in its files', () => {
   const lane = (path, over = {}) => ({ ...add(path), lane: true, task: { id: 'S3-01', files: ['src/domain/food/**'], ...over } });
   clean(lane('src/domain/food/a.ts'));
-  has(lane('src/ui/a.tsx'), /not in the files of S3-01/);
+  clean(lane('src/ui/a.tsx'));
+  assert.deepEqual(widened(lane('src/ui/a.tsx')), ['src/ui/a.tsx']);
+  for (const p of ['package.json', 'scripts/ci/say-yes.sh']) has(lane(p), /not in the files of S3-01/);
   has(lane('eslint.config.js', { files: ['eslint.config.js'] }), /rule file/);
   clean(lane('eslint.config.js', { files: ['eslint.config.js'], owner: true }));
+  has(lane('scripts/ci/flow.sh', { files: ['scripts/ci/**'] }), /rule file/);
+  for (const p of ['docs/tasks.json', 'docs/PRD.md', 'docs/acceptance.json']) has(lane(p, { files: ['docs/**'] }), /only the lead/);
+  has({ ...lane('src/ui/a.tsx'), others: [{ id: 'S2-05', files: ['src/ui/**'] }] }, /belongs to S2-05/);
+  for (const p of ['scripts/ci/flow.sh', 'docs/tasks.json', 'package.json']) {
+    clean({ ...lane(p), own: new Set() });
+    assert.equal(problems({ ...lane(p), own: new Set([p]) }).length, 1, p);
+  }
 });
 
 test('a deleted or changed migration is found', () => {
@@ -55,4 +68,33 @@ test('the list of old boundary breaks only shrinks', () => {
   clean({ ...base, todo: { before: null, now: ['a.ts', 'b.ts'] } });
   clean({ ...base, todo: { before: ['a.ts', 'b.ts'], now: ['a.ts'] } });
   has({ ...base, todo: { before: ['a.ts'], now: ['a.ts', 'c.ts'] } }, /only get shorter.*c\.ts/);
+});
+
+test('a branch built on passed work answers only for its own changes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'diff-'));
+  const run = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'pipe' });
+  const put = (p, text) => (mkdirSync(join(dir, dirname(p)), { recursive: true }), writeFileSync(join(dir, p), text));
+  const save = (m) => (run('add', '-A'), run('-c', 'user.name=R', '-c', 'user.email=r@example.com', 'commit', '-qm', m));
+  const task = (id, over) => ({ id, deps: [], files: [], status: 'doing', ...over });
+  const { GITHUB_REF_NAME: name } = process.env;
+  delete process.env.GITHUB_REF_NAME;
+  try {
+    run('init', '-q', '-b', 'build/r1');
+    put('docs/tasks.json', JSON.stringify({ tasks: [task('S1-01', { status: 'passed', files: ['scripts/ci/**'] }), task('S1-02', { deps: ['S1-01'], files: ['src/a/**'] })] }));
+    put('scripts/ci/flow.sh', 'one');
+    save('base');
+    run('update-ref', 'refs/remotes/origin/build/r1', 'HEAD');
+    put('scripts/ci/flow.sh', 'two');
+    save('passed work');
+    run('update-ref', 'refs/remotes/origin/build/s1-01', 'HEAD');
+    run('switch', '-qc', 'build/s1-02');
+    put('src/a/x.ts', 'export const x = 1;');
+    save('own work');
+    assert.deepEqual(problems(collect(dir)), []);
+    put('scripts/ci/flow.sh', 'three');
+    assert.match(problems(collect(dir)).join(), /flow\.sh: a rule file changed/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    if (name !== undefined) process.env.GITHUB_REF_NAME = name;
+  }
 });
