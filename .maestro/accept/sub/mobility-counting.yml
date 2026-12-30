@@ -1,0 +1,13 @@
+# On Mobility, running: waits until the hold is counting down. Before a new side there may be a few seconds to get into position,
+# with the whole time still on the screen. The whole time is in output.whole.
+appId: com.telic.ios
+---
+- extendedWaitUntil:
+    notVisible:
+      id: 'mobility-left'
+      text: '(.*[^0-9])?${output.wholeSays}([^0-9].*)?'
+    timeout: 20000
+- runFlow: mobility-left.yml
+- assertTrue:
+    condition: ${output.left > 0 && output.left < output.whole}
+    label: 'The hold is counting down'

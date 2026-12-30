@@ -1,0 +1,55 @@
+# SPORT-012, the part a simulator can show: the clock of a session comes from when it began and not from counting while the app
+# is open. The locked iPhone is in docs/build/PHONE_CHECKS.md.
+#
+# session-clock.before.sh leaves a session that began 20 minutes ago, on a whole minute. So the clock is right when the time it
+# was read, less what it shows, is a whole minute too. Reading takes a moment, so it has to fit between just before and just after.
+appId: com.telic.ios
+name: SPORT-012, the clock of a session after a while away
+---
+# Given a session that began 20 minutes ago, when the app is opened.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/resume-first.yml, env: { SHOT: 'session-clock-1-sheet' } }
+- extendedWaitUntil:
+    visible:
+      id: 'session-finish'
+    timeout: 15000
+
+# [SPORT-012] The clock is right to the second.
+- runFlow: sub/session-clock.yml
+- assertTrue:
+    condition: ${output.clock >= 1200 && output.clock < 2400}
+    label: 'It has run for a little over 20 minutes'
+- assertTrue:
+    condition: ${Math.floor((output.clockTo + 1 - output.clock) / 60) * 60 >= output.clockFrom - 1 - output.clock}
+    label: 'The clock is right to the second'
+- takeScreenshot: screens/session-clock-2
+
+# [SPORT-012] And it still is after half a minute behind another app.
+- pressKey: Home
+- extendedWaitUntil:
+    visible: 'Never shown, only half a minute that passes'
+    timeout: 30000
+    optional: true
+- evalScript: ${output.before = output.clock}
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: 'session-finish'
+    timeout: 15000
+- runFlow: sub/session-clock.yml
+- assertTrue:
+    condition: ${output.clock >= output.before + 29}
+    label: 'The clock went on behind the other app'
+- assertTrue:
+    condition: ${Math.floor((output.clockTo + 1 - output.clock) / 60) * 60 >= output.clockFrom - 1 - output.clock}
+    label: 'The clock is still right to the second'
+
+# Nothing is left running.
+- runFlow: sub/session-to-done.yml
+- tapOn:
+    id: 'session-done'
+- extendedWaitUntil:
+    notVisible:
+      id: 'session-done'
+    timeout: 10000

@@ -1,0 +1,14 @@
+# On a running session: Finish, and the page that asks how hard it was. Apple's Health sheet may come up once.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'session-finish'
+- extendedWaitUntil:
+    visible: 'Health Access'
+    timeout: 3000
+    optional: true
+- runFlow: ../../sub/health-sheet.yml
+- extendedWaitUntil:
+    visible:
+      id: 'session-done'
+    timeout: 15000

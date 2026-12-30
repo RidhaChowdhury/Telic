@@ -1,0 +1,9 @@
+# Opens the page of one planned session with its own link, wherever the app is, and waits for its Start. Needs ID.
+appId: com.telic.ios
+---
+- openLink: telic://session/${ID}
+- runFlow: say-open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'session-start'
+    timeout: 15000

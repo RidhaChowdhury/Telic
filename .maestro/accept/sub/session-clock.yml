@@ -1,0 +1,9 @@
+# On a running session: reads its clock into output.clock, in seconds. It was read between output.clockFrom and
+# output.clockTo, which are seconds of the Mac's own clock. A text without a time gives no number, so every check on it fails.
+appId: com.telic.ios
+---
+- evalScript: ${output.clockFrom = Date.now() / 1000}
+- copyTextFrom:
+    id: 'session-clock'
+- evalScript: ${output.clockTo = Date.now() / 1000}
+- evalScript: '${output.clock = (/([0-9]+:)*[0-9]+:[0-9]{2}/.exec(maestro.copiedText) || ["none"])[0].split(":").reduce((sum, n) => sum * 60 + Number(n), 0)}'

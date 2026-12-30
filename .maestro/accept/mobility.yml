@@ -1,0 +1,155 @@
+# MOB-001 and MOB-002: a mobility routine that runs by itself, and one that is paused. It waits for two holds of real time.
+# That the workout is in Apple Health (MOB-003) is in docs/build/PHONE_CHECKS.md.
+#
+# The testIDs of Mobility:
+#   mobility-name          the stretch that is on now
+#   mobility-side-left, mobility-side-right   its two sides. The one that is on is selected
+#   mobility-left          the time left in the hold, as 0:27. The spoken label has the figures too
+#   mobility-start         the button while nothing runs: Start
+#   mobility-pause         the same button while a hold runs: Pause
+#   mobility-finish        ends the routine early
+#   mobility-done          closes the page that comes after
+# The names of the stretches are not in here, so another routine may come first. Its first stretch has two sides.
+appId: com.telic.ios
+name: MOB-001 and MOB-002, a stretch that runs by itself
+---
+# Given a routine.
+- runFlow: ../sub/open.yml
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-mobility'
+- extendedWaitUntil:
+    visible:
+      id: 'mobility-start'
+    timeout: 15000
+- assertVisible: '(.*[^0-9])?1 of [0-9]+.*'
+- assertVisible:
+    id: 'mobility-side-left'
+    selected: true
+- copyTextFrom:
+    id: 'mobility-name'
+- evalScript: ${output.stretch = maestro.copiedText}
+- runFlow: sub/mobility-left.yml
+- evalScript: ${output.whole = output.left}
+- evalScript: ${output.wholeSays = output.leftSays}
+- takeScreenshot: screens/mobility-1-ready
+
+# [MOB-001] Nothing runs before Start is tapped.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 3000
+    optional: true
+- runFlow: sub/mobility-left.yml
+- assertTrue:
+    condition: ${output.left > 0 && output.left === output.whole}
+    label: 'The hold has not begun'
+
+# [MOB-001] Start is tapped: the first hold counts down. From here nothing is touched.
+- tapOn:
+    id: 'mobility-start'
+- runFlow: sub/mobility-counting.yml
+- assertVisible:
+    id: 'mobility-side-left'
+    selected: true
+- takeScreenshot: screens/mobility-2-left
+
+# [MOB-001] By itself it moves to the other side of the same stretch.
+- extendedWaitUntil:
+    visible:
+      id: 'mobility-side-right'
+      selected: true
+    timeout: 100000
+- assertVisible:
+    id: 'mobility-name'
+    text: ${output.stretch}
+- runFlow: sub/mobility-counting.yml
+- takeScreenshot: screens/mobility-3-right
+
+# [MOB-001] Then by itself to the next stretch, and it goes on.
+- extendedWaitUntil:
+    visible: '(.*[^0-9])?2 of [0-9]+.*'
+    timeout: 100000
+- assertNotVisible:
+    id: 'mobility-name'
+    text: ${output.stretch}
+- assertVisible:
+    id: 'mobility-pause'
+- copyTextFrom:
+    id: 'mobility-name'
+- evalScript: ${output.stretch = maestro.copiedText}
+- runFlow: sub/mobility-left.yml
+- evalScript: ${output.whole = output.left}
+- evalScript: ${output.wholeSays = output.leftSays}
+
+# Given that hold is counting down, when Pause is tapped.
+- runFlow: sub/mobility-counting.yml
+- tapOn:
+    id: 'mobility-pause'
+- extendedWaitUntil:
+    visible:
+      id: 'mobility-start'
+    timeout: 5000
+- runFlow: sub/mobility-left.yml
+- evalScript: ${output.paused = output.left}
+- takeScreenshot: screens/mobility-4-paused
+
+# [MOB-002] It stands still.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 3000
+    optional: true
+- runFlow: sub/mobility-left.yml
+- assertTrue:
+    condition: ${output.left > 0 && output.left === output.paused}
+    label: 'The hold stands still'
+
+# When the app is closed for 10 seconds.
+- stopApp
+- extendedWaitUntil:
+    visible: 'Never shown, only ten seconds that pass'
+    timeout: 10000
+    optional: true
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/resume-first.yml, env: { SHOT: 'mobility-5-sheet' } }
+
+# [MOB-002] It is still paused, at the same second of the same stretch.
+- extendedWaitUntil:
+    visible:
+      id: 'mobility-start'
+    timeout: 15000
+- assertVisible:
+    id: 'mobility-name'
+    text: ${output.stretch}
+- runFlow: sub/mobility-left.yml
+- assertTrue:
+    condition: ${output.left > 0 && output.left === output.paused}
+    label: 'It is paused at the same second'
+- takeScreenshot: screens/mobility-6-still-paused
+
+# [MOB-002] Start goes on from that second, not from the beginning of the hold.
+- tapOn:
+    id: 'mobility-start'
+- evalScript: ${output.whole = output.paused}
+- evalScript: ${output.wholeSays = output.leftSays}
+- runFlow: sub/mobility-counting.yml
+
+# Nothing is left running.
+- tapOn:
+    id: 'mobility-finish'
+- extendedWaitUntil:
+    visible: 'Health Access'
+    timeout: 3000
+    optional: true
+- runFlow: ../sub/health-sheet.yml
+- extendedWaitUntil:
+    visible:
+      id: 'mobility-done'
+    timeout: 15000
+- takeScreenshot: screens/mobility-7-done
+- tapOn:
+    id: 'mobility-done'
+- extendedWaitUntil:
+    notVisible:
+      id: 'mobility-done'
+    timeout: 10000

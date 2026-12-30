@@ -1,0 +1,39 @@
+# One planned session of any sport, opened, run for a moment and finished. Ends on the page that asks how hard it was.
+# Needs ID, NAME and SHOT.
+appId: com.telic.ios
+---
+# Given the session is planned for today, when it is opened.
+- runFlow: session-link.yml
+- takeScreenshot: screens/${SHOT}-1-ready
+
+# [SPORT-011] It has its own name and its steps.
+- assertVisible: '${NAME}.*'
+- assertVisible:
+    id: 'session-step'
+    index: 1
+- runFlow: no-pads.yml
+
+# [SPORT-011] While it runs there is a clock, and no pad.
+- tapOn:
+    id: 'session-start'
+- extendedWaitUntil:
+    visible:
+      id: 'session-finish'
+    timeout: 15000
+- assertVisible:
+    id: 'session-clock'
+    text: '(.*[^0-9:])?[0-9]+:[0-9]{2}([^0-9:].*)?'
+- assertVisible: '${NAME}.*'
+- runFlow: no-pads.yml
+- takeScreenshot: screens/${SHOT}-2-live
+
+# [SPORT-011] Finished, it asks for one effort from 1 to 10, and shows no pad's result.
+- runFlow: session-to-done.yml
+- scrollUntilVisible:
+    element:
+      id: 'session-effort-10'
+    direction: DOWN
+- assertVisible:
+    id: 'session-effort-1'
+- runFlow: no-pads.yml
+- takeScreenshot: screens/${SHOT}-3-done

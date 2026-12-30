@@ -21,6 +21,11 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 - [LIFT-136] The VoiceOver part. With VoiceOver on, open More, Taken?, Note, History, How to, All and Finish, and draw a Z with two fingers in each. Each sheet closes and nothing in the workout has changed.
 - [LIFT-143] The listening part. With VoiceOver on, swipe through a set, a rest and each sheet. Everything you can tap says what it does, and nothing on the screen behind an open sheet is read.
 
+## Any sport, and mobility
+
+- [SPORT-012] Start a session that is not lifting, put a clock with seconds next to the phone, and note both times. Lock the phone for 20 minutes, unlock it and open Telic: the session's clock has gone on by exactly the time that passed, to the second.
+- [MOB-003] With Apple Health connected, start Mobility from the + and do the whole routine, about 8 minutes, with the screen on. After the last hold the page says it is done, with the stretches and the minutes. Tap Done. In Health, Browse, Activity, Workouts there is one new workout, Flexibility, with those minutes. Open Telic again: there is still one in Health, and Today shows it once. Then turn off Workouts for Telic in Health, do one hold and tap Finish: the page does not say it was saved to Apple Health, and Today still shows it.
+
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.

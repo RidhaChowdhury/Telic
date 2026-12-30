@@ -1,0 +1,9 @@
+# On any page of a session: nothing to log a climb, a length, a round or a point, and nothing that says it will come.
+# The words are those of the drawing `Session`. Release 1 has the steps, a clock and effort.
+appId: com.telic.ios
+---
+- assertNotVisible: 'Fell|Sent|Pick a grade.*|(Easier|Harder) grade.*'
+- assertNotVisible: 'of [0-9,]+ (yd|m)'
+- assertNotVisible: '(.*[^A-Za-z])?Round [0-9]+ of [0-9]+.*|(End|Start) round.*|Last round'
+- assertNotVisible: 'Them|.*[Aa]dd one|[Tt]ake one back.*'
+- assertNotVisible: '(?is).*(coming soon|later update|next update|future update|not in this build|not available yet).*' # not a placeholder: this looks for one

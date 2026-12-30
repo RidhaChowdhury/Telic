@@ -1,0 +1,125 @@
+# SPORT-008: a sport that was typed by hand, from Today and back to Today. session.before.sh plans 45 minutes of Slackline.
+# session.after.sh then reads in the log that its minutes and its effort are saved.
+#
+# The testIDs of a session, in this flow and in the other session-* flows:
+#   session-step       a step on the page before the start, read as one: "Warm up, 10 min"
+#   session-start      Start on that page
+#   session-clock      the running time, as 0:42 or 1:02:05. The spoken label has the figures too
+#   session-finish     ends a running session, and opens the page that asks how hard it was
+#   session-minutes    the minutes there: "45 min"
+#   session-effort-1 to session-effort-10
+#   session-used       holds the lines of "What it used"
+#   session-done       closes that page
+# telic://session/<id> takes the id of a planned session and opens its page.
+appId: com.telic.ios
+name: SPORT-008, any sport from Today and back
+---
+# Given Slackline is planned for today, when it is started from Today.
+- runFlow: ../sub/open.yml
+- scrollUntilVisible:
+    element: 'Start Slackline.*'
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: screens/session-1-today
+- tapOn: 'Start Slackline.*'
+- extendedWaitUntil:
+    visible:
+      id: 'session-start|session-finish'
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: 'session-start'
+    commands:
+      - tapOn:
+          id: 'session-start'
+- extendedWaitUntil:
+    visible:
+      id: 'session-finish'
+    timeout: 15000
+- assertVisible: 'Slackline.*'
+- runFlow: sub/session-clock.yml
+- evalScript: ${output.first = output.clock}
+- evalScript: ${output.firstFrom = output.clockFrom}
+- evalScript: ${output.firstTo = output.clockTo}
+
+# And left for 60 seconds.
+- extendedWaitUntil:
+    visible: 'Never shown, only a minute that passes'
+    timeout: 60000
+    optional: true
+
+# [SPORT-008] The clock went on by itself, as long as the time that passed.
+- runFlow: sub/session-clock.yml
+- assertTrue:
+    condition: ${output.clock - output.first >= output.clockFrom - output.firstTo - 1 && output.clock - output.first <= output.clockTo - output.firstFrom + 1}
+    label: 'The clock counted the time that passed'
+- takeScreenshot: screens/session-2-running
+
+# When it is finished, with an effort of 6.
+- runFlow: sub/session-to-done.yml
+- scrollUntilVisible:
+    element:
+      id: 'session-minutes'
+    direction: DOWN
+- copyTextFrom:
+    id: 'session-minutes'
+- evalScript: ${output.minutes = parseInt((/([0-9]+) min/.exec(maestro.copiedText) || ['', '0'])[1], 10)}
+
+# [SPORT-008] It says how long it was.
+- assertTrue:
+    condition: ${output.minutes >= 1 && output.minutes <= Math.ceil((output.clock + 30) / 60)}
+    label: 'The minutes are those of the clock'
+- scrollUntilVisible:
+    element:
+      id: 'session-effort-6'
+    direction: DOWN
+- tapOn:
+    id: 'session-effort-6'
+- assertVisible:
+    id: 'session-effort-6'
+    selected: true
+- takeScreenshot: screens/session-3-done
+
+# [SPORT-008] Done goes back to Today, where it was started.
+- tapOn:
+    id: 'session-done'
+- runFlow: ../sub/health-sheet.yml
+- extendedWaitUntil:
+    notVisible:
+      id: 'session-done'
+    timeout: 10000
+- assertVisible:
+    text: 'Today, tab.*'
+    selected: true
+
+# [SPORT-008] It is in Today so far, under its own name and with its minutes.
+- scrollUntilVisible:
+    element:
+      text: '(?s).*Slackline(.*[^0-9])?${output.minutes} min.*'
+      below: 'Today so far'
+    direction: DOWN
+- takeScreenshot: screens/session-4-so-far
+
+# The log is saved a moment after a change: wait before the app is closed.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+
+# [SPORT-008] It is in its own history after a restart: under Last times, on the page of the next Slackline.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/session-link.yml, env: { ID: 'walk-slackline-next' } }
+- assertVisible: 'Slackline.*'
+- scrollUntilVisible:
+    element:
+      text: '(?s)(.*[^0-9])?${output.minutes} min.*'
+      below: 'Last times'
+    direction: DOWN
+- takeScreenshot: screens/session-5-last-times
+
+# [SPORT-008] It is not in the history of another sport. Yoga was never done, so it has no last times.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/session-link.yml, env: { ID: 'walk-yoga-next' } }
+- assertVisible: 'Yoga.*'
+- assertNotVisible: 'Last times'

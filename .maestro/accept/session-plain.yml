@@ -1,0 +1,93 @@
+# SPORT-011: sports that get their own pads in R1.1 have the steps, a clock and effort now. session-plain.before.sh plans one
+# that would get each pad: grades, pieces, rounds and a score. How it looks is for the pictures and design-checker.
+# The testIDs are listed in session.yml.
+appId: com.telic.ios
+name: SPORT-011 and SPORT-013, a session has no pads yet
+---
+# Given Progress is open, and a climb is started from there.
+- runFlow: ../sub/open.yml
+- tapOn: 'Progress, tab.*'
+- extendedWaitUntil:
+    visible:
+      text: 'Progress, tab.*'
+      selected: true
+    timeout: 10000
+
+# [SPORT-011] A climb: no grades.
+- runFlow: { file: sub/session-one-sport.yml, env: { ID: 'walk-lead', NAME: 'Lead climb', SHOT: 'plain-1-climb' } }
+
+# [SPORT-013] With an effort of 3, nothing was used more than a little.
+- tapOn:
+    id: 'session-effort-3'
+- scrollUntilVisible:
+    element:
+      text: '(?is)(.*\W)?a little(\W.*)?'
+      childOf:
+        id: 'session-used'
+    direction: DOWN
+- assertNotVisible:
+    text: '(?is)(.*\W)?(some|a lot)(\W.*)?'
+    childOf:
+      id: 'session-used'
+
+# [SPORT-013] With 5, it is some at most.
+- scrollUntilVisible:
+    element:
+      id: 'session-effort-5'
+    direction: UP
+- tapOn:
+    id: 'session-effort-5'
+- scrollUntilVisible:
+    element:
+      text: '(?is)(.*\W)?some(\W.*)?'
+      childOf:
+        id: 'session-used'
+    direction: DOWN
+- assertNotVisible:
+    text: '(?is)(.*\W)?a lot(\W.*)?'
+    childOf:
+      id: 'session-used'
+
+# [SPORT-013] With 9, what was used most was used a lot.
+- scrollUntilVisible:
+    element:
+      id: 'session-effort-9'
+    direction: UP
+- tapOn:
+    id: 'session-effort-9'
+- scrollUntilVisible:
+    element:
+      text: '(?is)(.*\W)?a lot(\W.*)?'
+      childOf:
+        id: 'session-used'
+    direction: DOWN
+- takeScreenshot: screens/plain-1-climb-4-used
+
+# [SPORT-008] Done goes back to Progress, where it was started.
+- tapOn:
+    id: 'session-done'
+- runFlow: ../sub/health-sheet.yml
+- extendedWaitUntil:
+    visible:
+      text: 'Progress, tab.*'
+      selected: true
+    timeout: 10000
+
+# [SPORT-011] A swim: no lengths to check off.
+- runFlow: { file: sub/session-one-sport.yml, env: { ID: 'walk-swim', NAME: 'Swim intervals', SHOT: 'plain-2-swim' } }
+- tapOn:
+    id: 'session-done'
+
+# [SPORT-011] Boxing: no rounds.
+- runFlow: { file: sub/session-one-sport.yml, env: { ID: 'walk-boxing', NAME: 'Boxing', SHOT: 'plain-3-boxing' } }
+- tapOn:
+    id: 'session-done'
+
+# [SPORT-011] Pickleball: no score.
+- runFlow: { file: sub/session-one-sport.yml, env: { ID: 'walk-pickleball', NAME: 'Pickleball', SHOT: 'plain-4-pickleball' } }
+- tapOn:
+    id: 'session-done'
+- extendedWaitUntil:
+    notVisible:
+      id: 'session-done'
+    timeout: 10000
