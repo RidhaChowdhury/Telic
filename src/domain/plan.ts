@@ -1,6 +1,6 @@
 import { addDays } from './dates';
 import type { CoachPrefs, Profile, WorkoutKind, WorkoutSession } from './log';
-import { bodyOn, foodTarget, safeKcal, type FoodTarget } from './nutrition';
+import { bodyOn, foodTarget, noFoodTargetReason, safeKcal, type FoodTarget, type NoFoodTarget } from './nutrition';
 import type { Band, DayKey, DayMetrics, RecoveryResult, Workout } from './types';
 
 /**
@@ -30,6 +30,8 @@ export interface DailyPlan {
   readonly band: Band | null;
   readonly session: PlannedSession;
   readonly food: FoodTarget | null;
+  /** Why there is no food target. Only means something when `food` is null. */
+  readonly noFood: NoFoodTarget;
   readonly reasons: readonly Reason[];
   /** A one-line note about something the coach adjusted, if any. */
   readonly note: string | null;
@@ -210,5 +212,13 @@ export function dailyPlan(args: {
       food = { ...food, kcal, reason: `${food.reason}. Trimmed ${food.kcal - kcal} kcal after yesterday` };
     }
   }
-  return { day: today, band: r?.band ?? null, session, food, reasons: reasonsFor(r, metrics, sleepNeedMin), note };
+  return {
+    day: today,
+    band: r?.band ?? null,
+    session,
+    food,
+    noFood: noFoodTargetReason(profile),
+    reasons: reasonsFor(r, metrics, sleepNeedMin),
+    note,
+  };
 }

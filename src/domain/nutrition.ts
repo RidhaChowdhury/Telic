@@ -59,6 +59,10 @@ export function bodyOn(profile: Profile, trainingMin: number, now: Date) {
   } satisfies SafetyPerson;
 }
 
+/** Why somebody has no food target: something about them is not filled in, or they are too young for one. */
+export type NoFoodTarget = 'details' | 'under_18';
+export const noFoodTargetReason = (profile: Profile): NoFoodTarget => (profileComplete(profile) ? 'under_18' : 'details');
+
 /** The nearest safe number of calories, to the 10 above when a limit had to raise it. Null when none may be given. */
 export function safeKcal(body: SafetyPerson, kcal: number): { kcal: number; raised: boolean } | null {
   const rounded = Math.round(kcal / 10) * 10;

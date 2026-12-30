@@ -1,6 +1,6 @@
 import { buildDailyMetrics } from '../metrics';
 import { DEFAULT_PROFILE } from '../log';
-import { foodTarget } from '../nutrition';
+import { foodTarget, noFoodTargetReason } from '../nutrition';
 import { missingFields, paceLabel, profileFromSummary, summarizeHealth } from '../onboarding';
 import { steadyRaw } from './helpers';
 
@@ -68,11 +68,19 @@ describe('weight-loss guardrails', () => {
     const guarded = foodTarget({ ...base, noLossTargets: true }, 0, now)!;
     expect(guarded.kcal).toBeGreaterThan(normal.kcal);
     expect(guarded.weeklyChangeKg).toBeCloseTo(0, 1);
-    expect(paceLabel({ ...base, noLossTargets: true })).toBe('Hold steady');
+    expect(paceLabel({ ...base, noLossTargets: true }, now)).toBe('Hold steady');
+  });
+
+  it('shows no loss to somebody who gets no target that loses', () => {
+    expect(paceLabel({ ...base, birthYear: now.getFullYear() - 18 }, now)).toBe('Hold steady');
+    expect(paceLabel({ ...base, birthYear: now.getFullYear() - 19 }, now)).toBe('0.8 lb a week');
+    expect(paceLabel({ ...base, weightKg: 50 }, now)).toBe('Hold steady');
+    expect(noFoodTargetReason({ ...base, birthYear: now.getFullYear() - 18 })).toBe('under_18');
+    expect(noFoodTargetReason({ ...base, heightCm: null })).toBe('details');
   });
 
   it('never shows a loss pace above 1% of body weight', () => {
-    expect(paceLabel({ ...base, intensity: 'push', weightUnit: 'kg' })).toBe('0.5 kg a week');
-    expect(paceLabel({ ...base, intensity: 'gentle', weightUnit: 'lb' })).toBe('0.4 lb a week');
+    expect(paceLabel({ ...base, intensity: 'push', weightUnit: 'kg' }, now)).toBe('0.5 kg a week');
+    expect(paceLabel({ ...base, intensity: 'gentle', weightUnit: 'lb' }, now)).toBe('0.4 lb a week');
   });
 });

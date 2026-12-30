@@ -195,6 +195,7 @@ describe('second card', () => {
     band: 'maintain',
     reasons: [],
     food: null,
+    noFood: 'details',
     note: null,
     session: { kind: 'lift', title: 'Moderate lift', detail: '', minutes: 45, routineId: null },
   };
