@@ -1,0 +1,23 @@
+# Opens the app on Today and reads the water figure there into output.water, in ounces.
+# A first day may say it another way than "0 oz of 85 oz", so no figure counts as 0.
+appId: com.telic.ios
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+    optional: true
+# An unanswered Health sheet opens again at launch.
+- runFlow: ../../sub/health-sheet.yml
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: 'today-water'
+    direction: DOWN
+- copyTextFrom:
+    id: 'today-water'
+- evalScript: ${output.water = parseInt((/([0-9]+) oz of/.exec(maestro.copiedText) || ['', '0'])[1], 10)}
