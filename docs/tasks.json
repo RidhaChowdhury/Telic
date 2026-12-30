@@ -227,14 +227,15 @@
         "server/package-lock.json",
         ".github/workflows/server-deploy.yml",
         "scripts/checks/test-database.mjs",
-        "scripts/__tests__/test-database.test.mjs"
+        "scripts/__tests__/test-database.test.mjs",
+        "server/src/index.ts"
       ],
       "accept": [],
       "why": "Walks must not touch the live server",
       "verify": "node scripts/tasks/tasks.mjs prove S0-07",
       "model": "sonnet",
       "owner": true,
-      "status": "done",
+      "status": "doing",
       "notes": "The owner said yes on December 29. Name telic-api-staging, database telic-staging. GitHub makes both with the token it has. No live data is ever copied to it."
     },
     {
@@ -341,7 +342,11 @@
       "files": [
         "package.json",
         "package-lock.json",
-        "app.config.ts"
+        "app.config.ts",
+        "eas.json",
+        "src/domain/lifting/summary.ts",
+        "src/domain/lifting/__tests__/summary.test.ts",
+        "scripts/looks/looks.mjs"
       ],
       "accept": [],
       "why": "Each new package needs a new native build, so do it once",
@@ -628,7 +633,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-08",
       "model": "sonnet",
       "status": "todo",
-      "notes": "expo-observe counts as agreed unless told otherwise. app.config.ts sets consent to not-granted, so nothing goes from the first launch, also before our code runs. Call Observe.setConsent('granted') only after the yes, and 'not-granted' when it is taken back. Test both by listening."
+      "notes": "expo-observe counts as agreed unless told otherwise. app.config.ts sets consent to not-granted, so nothing goes from the first launch, also before our code runs. Call Observe.setConsent('granted') only after the yes, and 'not-granted' when it is taken back. Test both by listening. app.config.ts replaces the crash text that expo-updates puts in its update request (Expo-Fatal-Error) with a fixed word. Keep it that way, and listen for it too."
     },
     {
       "id": "S3-01",
