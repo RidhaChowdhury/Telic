@@ -86,3 +86,12 @@ The lead adds a few lines after every round, newest last.
 - The last review of the backup found no fault that has to hold it up, and one rare one: when the answer to a no gets lost, an older value from another phone can win. Fixed with a test on `build/round-1`, which comes with the next candidate.
 - Tests ready and tried against trial servers: S2-02, S2-07, S3-02. Written, not yet tried after their last corrections: S5-01, S5-03, S7-01.
 - Next: S2-01 and S2-02.
+
+## December 30, 2026, 6:40 AM Houston: S2-01 and S2-02
+
+- S2-01 is on `build/cand-5`: every calorie, weight and pace target goes through one set of limits in `src/domain/safety`. All 14 checks pass, `safety` for the first time. The reviewer ran 60,000 random people and found no target or pace past a limit: PASS.
+- The same review found that the list of emergency words misses plain cries for help and that gym talk sets it off. Nothing uses the list yet. Repaired on `build/round-2` with the reviewer's sentences as tests. A clinician still has to read it (SAFE-007).
+- Walk 52743729215 of `build/cand-5`: four parts got no Mac in the first 15 minutes, so the run was stopped and all five started again at 6:10. Then `coach` alone got no Mac.
+- S2-02 is on `build/round-2` too: records instead of entries, a sign-in before any backup, the later edit wins, each set its own record. The review said FAIL twice, so it is blocked. First: after a no and a new yes an older edit could win. Then: something deleted while backup is off could come back from a second phone.
+- Tests are ready for ten later tasks, on their `build/s…` branches.
+
