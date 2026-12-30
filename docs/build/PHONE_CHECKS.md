@@ -24,3 +24,12 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## The + sheet
+
+The flows `add-*` in `.maestro/accept/` prove the tapping. This is the part they cannot do.
+
+- [LOG-002] Tap the + of a usual food and take your hand away. The + is a check at once, you feel it, and the sheet closes by itself about a second and a half later: long enough to see the check, not long enough to wait for. Do it again and put a finger on the sheet while the check shows: the sheet stays until you close it.
+- [LOG-005] The VoiceOver part. With VoiceOver on, open the + sheet, go to Lately and double tap. Every recent food can be reached by swiping, and each has its own +, which says what it logs. Nothing has to be dragged.
+- [LOG-009] The look. Set the largest text in Settings, Accessibility, Display & Text Size, Larger Text, with Larger Accessibility Sizes on, and open the + sheet. The eight icons are a list, amounts stand under the names, and no word or number is cut off, from the top of the sheet to its end.
+- [LOG-010] The VoiceOver part. With VoiceOver on, open the + sheet and draw a Z with two fingers. The sheet closes, VoiceOver is back on the +, and nothing was logged.

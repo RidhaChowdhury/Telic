@@ -1,0 +1,15 @@
+# On the + sheet with the largest text: one of the eight is a row of a list, as wide as the sheet, and says its name.
+# In a grid of four it would be under 101 points wide. The iPhone 17 is 402 wide, so 351 give or take 50 is nearly all of it.
+# Needs ID and SAYS.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element:
+      id: ${ID}
+    direction: DOWN
+    centerElement: true
+- assertVisible:
+    id: ${ID}
+    text: ${SAYS}
+    width: 351
+    tolerance: 50

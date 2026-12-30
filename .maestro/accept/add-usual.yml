@@ -1,0 +1,117 @@
+# LOG-002, LOG-003 and LOG-004: a usual food, logged and taken back.
+# The + of a row turns into a check for 1.4 seconds, too short for Maestro to look at. So the taps that have to come within it
+# are one command with a pause in it, or are tried a few times. How long 1.4 seconds feels is in docs/build/PHONE_CHECKS.md.
+appId: com.telic.ios
+name: LOG-002 to 004, a usual food in two touches
+---
+# Given Today, and a food that is usually eaten near this hour and was not eaten yet today.
+- runFlow: ../sub/open.yml
+
+# [LOG-004] Two touches: the + in the bar, and the + of the row.
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-row-add'
+    text: '(?is).*harbor oats.*'
+
+# [LOG-002] Nothing more is touched, and the sheet closes by itself. You are back on Today.
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 5000
+- assertVisible:
+    text: 'Today, tab.*'
+    selected: true
+- takeScreenshot: screens/add-usual-1-closed
+
+# [LOG-002] The food is saved, once, with its calories. It is still there after a new start.
+- runFlow: sub/food-saved.yml
+- assertVisible:
+    id: 'food-entry'
+    text: '(?is).*harbor oats\W.*\b310\b.*'
+- assertNotVisible:
+    id: 'food-entry'
+    index: 1
+
+# [LOG-003] Tapped, and tapped again 0.7 seconds later when it is a check: the row has its + again, and the sheet stays open.
+- runFlow: ../sub/open.yml
+- runFlow: sub/log-sheet.yml
+- tapOn:
+    id: 'log-row-add'
+    text: '(?is).*harbor oats.*'
+    repeat: 2
+    delay: 700
+- extendedWaitUntil:
+    visible:
+      id: 'log-row-add'
+      text: '(?is).*harbor oats.*'
+    timeout: 5000
+- assertNotVisible:
+    id: 'log-row-logged'
+- takeScreenshot: screens/add-usual-2-taken-back
+
+# [LOG-003] The entry is removed: today still has only the one from before.
+- tapOn:
+    id: 'sheet-close'
+- runFlow: sub/food-saved.yml
+- assertVisible:
+    id: 'food-entry'
+    text: '(?is).*harbor oats\W.*'
+- assertNotVisible:
+    id: 'food-entry'
+    index: 1
+
+# Given the food is logged once more, and the sheet is touched before it closes. A slow Mac can be too late, so this is tried
+# up to 6 times. The heading is a place in the sheet where a touch does nothing else.
+- runFlow: ../sub/open.yml
+- repeat:
+    times: 6
+    while:
+      notVisible:
+        id: 'log-row-logged'
+    commands:
+      - runFlow: sub/log-sheet.yml
+      # A row may still show the check of the try before. Tapped, it is a + again.
+      - runFlow:
+          when:
+            visible:
+              id: 'log-row-logged'
+          commands:
+            - tapOn:
+                id: 'log-row-logged'
+      - tapOn:
+          id: 'log-row-add'
+          text: '(?is).*harbor oats.*'
+          waitToSettleTimeoutMs: 200
+      - tapOn:
+          text: 'Usual now'
+          optional: true
+          waitToSettleTimeoutMs: 200
+      - waitForAnimationToEnd
+
+# [LOG-002] The + became a check, and a touched sheet does not close by itself.
+- extendedWaitUntil:
+    visible: 'Never shown, only a wait that is longer than 1.4 seconds'
+    timeout: 4000
+    optional: true
+- assertVisible:
+    id: 'log-sheet'
+- assertVisible:
+    id: 'log-row-logged'
+    text: '(?is).*harbor oats.*'
+- assertNotVisible:
+    id: 'log-row-add'
+    text: '(?is).*harbor oats.*'
+- takeScreenshot: screens/add-usual-3-check
+
+# [LOG-003] The check can be tapped for as long as it shows: the row has its + again.
+- tapOn:
+    id: 'log-row-logged'
+    text: '(?is).*harbor oats.*'
+- extendedWaitUntil:
+    visible:
+      id: 'log-row-add'
+      text: '(?is).*harbor oats.*'
+    timeout: 5000
+- assertNotVisible:
+    id: 'log-row-logged'

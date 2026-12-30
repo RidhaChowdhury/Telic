@@ -1,0 +1,12 @@
+# Closes the app and opens it again: Today has as much water as in output.before.
+# The log is saved a moment after a change, so a short wait comes first.
+appId: com.telic.ios
+---
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: today.yml
+- assertTrue:
+    condition: ${output.water === output.before}
+    label: 'No water was logged'

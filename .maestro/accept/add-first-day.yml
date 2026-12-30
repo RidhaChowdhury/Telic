@@ -1,0 +1,70 @@
+# LOG-007: the + sheet on the first day. add-first-day.before.sh takes away everything that was ever logged.
+appId: com.telic.ios
+name: LOG-007, the + sheet with no history
+---
+# Given nothing was ever logged, when the sheet opens.
+- runFlow: sub/today.yml
+- assertTrue:
+    condition: ${output.water === 0}
+    label: 'No water yet'
+- runFlow: sub/log-sheet.yml
+- takeScreenshot: screens/add-first-day-1
+
+# [LOG-007] It offers the first meal, water and weight, and nothing else under the icons.
+- assertVisible:
+    id: 'log-row'
+    text: '(?is).*first meal.*'
+- assertVisible:
+    id: 'log-row'
+    text: '(?is).*water.*'
+- assertVisible:
+    id: 'log-row'
+    text: '(?is).*weight.*'
+- assertNotVisible:
+    id: 'log-row'
+    index: 3
+
+# [LOG-007] Nothing is called usual, and no food with calories is made up.
+- assertNotVisible:
+    text: '(?is)(.*\W)?usual(ly)?(\W.*)?'
+    childOf:
+      id: 'log-sheet'
+- assertNotVisible:
+    text: '(?is).*[0-9]\s*(kcal|calories).*'
+    childOf:
+      id: 'log-sheet'
+
+# [LOG-001] The eight icons are the same as on any other day.
+- runFlow: sub/eight-icons.yml
+
+# [LOG-007] The first meal leads to food search. On the way there may be Food day, which has the search on it.
+- tapOn:
+    id: 'log-row'
+    text: '(?is).*first meal.*'
+- extendedWaitUntil:
+    visible:
+      id: 'food-(search-field|day)'
+    timeout: 10000
+
+# [LOG-007] The + of the water row logs the 16 oz it shows.
+- runFlow: ../sub/open.yml
+- runFlow: sub/log-sheet.yml
+- assertVisible:
+    id: 'log-row'
+    text: '(?is).*water\W.*\b16 (oz|ounces)\b.*'
+- tapOn:
+    id: 'log-row-add'
+    text: '(?is).*water.*'
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 5000
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: sub/today.yml
+- assertTrue:
+    condition: ${output.water === 16}
+    label: 'Today has 16 oz'
+- takeScreenshot: screens/add-first-day-2-water

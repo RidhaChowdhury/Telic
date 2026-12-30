@@ -1,0 +1,17 @@
+# On the + sheet with everything recent open: the food NAME is there once, with KCAL and a + of its own.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element:
+      id: 'log-recent'
+      text: '(?is)(.*\W)?${NAME}\W.*\b${KCAL}\b.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'log-recent-add'
+      text: '(?is).*${NAME}.*'
+    direction: DOWN
+- assertNotVisible:
+    id: 'log-recent'
+    text: '(?is)(.*\W)?${NAME}\W.*'
+    index: 1

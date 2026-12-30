@@ -1,0 +1,12 @@
+# On the + sheet: its eight icons are there, each says its name, and each is at least 44 points wide and tall.
+# The spoken label may say more than the name, as Water does with today's total.
+appId: com.telic.ios
+---
+- runFlow: { file: control.yml, env: { ID: 'log-food', SAYS: '(.*\W)?Food(\W.*)?' } }
+- runFlow: { file: control.yml, env: { ID: 'log-lift', SAYS: '(.*\W)?Lift(\W.*)?' } }
+- runFlow: { file: control.yml, env: { ID: 'log-run', SAYS: '(.*\W)?Run(\W.*)?' } }
+- runFlow: { file: control.yml, env: { ID: 'log-mobility', SAYS: '(.*\W)?Mobility(\W.*)?' } }
+- runFlow: { file: control.yml, env: { ID: 'log-water', SAYS: '(.*\W)?Water(\W.*)?' } }
+- runFlow: { file: control.yml, env: { ID: 'log-weight', SAYS: '(.*\W)?Weight(\W.*)?' } }
+- runFlow: { file: control.yml, env: { ID: 'log-scan', SAYS: '(.*\W)?Scan(\W.*)?' } }
+- runFlow: { file: control.yml, env: { ID: 'log-search', SAYS: '(.*\W)?Search(\W.*)?' } }

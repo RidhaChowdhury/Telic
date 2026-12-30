@@ -1,0 +1,33 @@
+# LOG-009: the + sheet with the largest text. add-large.before.sh sets it, and add-large.after.sh puts it back.
+# If this flow fails the text stays large, so it is the last flow of its part. design-checker looks at its pictures for text
+# that is cut off, and npm run looks -- --only Add searches for it by script.
+appId: com.telic.ios
+name: LOG-009, the + sheet with the largest text
+---
+- runFlow: ../sub/open.yml
+- runFlow: sub/log-sheet.yml
+- takeScreenshot: screens/add-large-1-top
+
+# [LOG-009] The X can still be reached.
+- runFlow: { file: sub/control.yml, env: { ID: 'sheet-close', SAYS: '(?i)close.*' } }
+
+# [LOG-009] The eight icons are a list: each is a row as wide as the sheet, with its name.
+- runFlow: { file: sub/wide-icon.yml, env: { ID: 'log-food', SAYS: '(.*\W)?Food(\W.*)?' } }
+- runFlow: { file: sub/wide-icon.yml, env: { ID: 'log-lift', SAYS: '(.*\W)?Lift(\W.*)?' } }
+- runFlow: { file: sub/wide-icon.yml, env: { ID: 'log-run', SAYS: '(.*\W)?Run(\W.*)?' } }
+- runFlow: { file: sub/wide-icon.yml, env: { ID: 'log-mobility', SAYS: '(.*\W)?Mobility(\W.*)?' } }
+- runFlow: { file: sub/wide-icon.yml, env: { ID: 'log-water', SAYS: '(.*\W)?Water(\W.*)?' } }
+- takeScreenshot: screens/add-large-2-icons
+- runFlow: { file: sub/wide-icon.yml, env: { ID: 'log-weight', SAYS: '(.*\W)?Weight(\W.*)?' } }
+- runFlow: { file: sub/wide-icon.yml, env: { ID: 'log-scan', SAYS: '(.*\W)?Scan(\W.*)?' } }
+- runFlow: { file: sub/wide-icon.yml, env: { ID: 'log-search', SAYS: '(.*\W)?Search(\W.*)?' } }
+
+# [LOG-009] The usual food can be reached, with its calories and a + that is big enough to tap.
+- scrollUntilVisible:
+    element:
+      id: 'log-row'
+      text: '(?is).*harbor oats\W.*\b310\b.*'
+    direction: DOWN
+    centerElement: true
+- runFlow: { file: sub/control.yml, env: { ID: 'log-row-add', SAYS: '(?is).*harbor oats.*' } }
+- takeScreenshot: screens/add-large-3-usual

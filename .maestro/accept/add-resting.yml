@@ -1,0 +1,73 @@
+# LOG-006: the + during a workout, with a rest that is running. Leaves no workout open and logs 16 oz of water.
+appId: com.telic.ios
+name: LOG-006, the + while resting
+---
+# Given a workout with a rest of about 4 minutes, so it cannot end during this flow.
+- runFlow: ../sub/clean-lift.yml
+- runFlow: sub/two-curls.yml
+- runFlow: { file: sub/type-set.yml, env: { W: '20', R: '10' } }
+- tapOn:
+    id: 'set-done'
+- assertVisible:
+    id: 'rest-bar'
+- repeat:
+    times: 10
+    commands:
+      - tapOn:
+          id: 'rest-plus'
+- runFlow: sub/rest-left.yml
+- evalScript: ${output.leftFirst = output.left}
+- evalScript: ${output.readFirst = output.readAt}
+
+# When the + is tapped on Today. Leaving the app saves at once, so no wait is needed before it is opened again.
+- pressKey: Home
+- waitForAnimationToEnd
+- runFlow: ../sub/open.yml
+- runFlow: sub/log-sheet.yml
+- takeScreenshot: screens/add-resting-1-sheet
+
+# [LOG-006] The first row resumes the workout: it stands above everything that can be logged.
+- assertVisible:
+    id: 'log-resume'
+    text: '(?is)(.*\W)?resume(\W.*)?'
+    above:
+      id: 'log-food'
+- assertVisible:
+    id: 'log-resume'
+    above:
+      id: 'log-row'
+
+# [LOG-006] Water can be logged now too. Every sheet closes, and the workout is still there to go back to.
+- tapOn:
+    id: 'log-water'
+- extendedWaitUntil:
+    visible:
+      id: 'water-sheet'
+    timeout: 10000
+- tapOn:
+    id: 'water-add'
+- extendedWaitUntil:
+    notVisible:
+      id: 'water-sheet|log-sheet'
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow: sub/log-sheet.yml
+
+# [LOG-006] The first row goes back to the workout, with the set that was done.
+- tapOn:
+    id: 'log-resume'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-name-0'
+      text: 'Cable Curl\. Open its history'
+    timeout: 15000
+- assertVisible: 'Set 1, 20 × 10, done\. Tap to open it again'
+
+# [LOG-006] The timer kept running all that time: what is left went down by the time that has passed.
+- runFlow: sub/rest-left.yml
+- assertTrue:
+    condition: ${Math.abs(output.leftFirst - output.left - (output.readAt - output.readFirst)) <= 6}
+    label: 'The rest went on by the clock, to 6 seconds'
+- takeScreenshot: screens/add-resting-2-back
+
+- runFlow: ../sub/discard.yml

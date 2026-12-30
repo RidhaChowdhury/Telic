@@ -1,0 +1,59 @@
+# LOG-005: every recent food on the + sheet, by dragging the sheet up and by tapping Lately.
+# log-lately is on the screen as soon as the sheet is open, so that nobody has to drag or scroll to find it.
+# add-lately.before.sh logs four foods in the last days and a fifth 20 days ago. Lately is the last 14 days (docs/specs/food.md).
+appId: com.telic.ios
+name: LOG-005, every recent food
+---
+- runFlow: ../sub/open.yml
+
+# Given the sheet is open, when it is dragged up.
+- runFlow: sub/log-sheet.yml
+- swipe:
+    from:
+      text: 'Usual now'
+      childOf:
+        id: 'log-sheet'
+    direction: UP
+- waitForAnimationToEnd
+- takeScreenshot: screens/add-lately-1-dragged
+
+# [LOG-005] Every recent food shows with its own +: eaten once, twice, or at another hour.
+- runFlow: { file: sub/recent-food.yml, env: { NAME: 'cedar toast', KCAL: '190' } }
+- runFlow: { file: sub/recent-food.yml, env: { NAME: 'willow soup', KCAL: '180' } }
+- runFlow: { file: sub/recent-food.yml, env: { NAME: 'meadow fish', KCAL: '320' } }
+- takeScreenshot: screens/add-lately-2-list
+
+# [LOG-005] When Lately is opened with a tap, as VoiceOver does it, the same foods show.
+- runFlow: ../sub/open.yml
+- runFlow: sub/log-sheet.yml
+- assertVisible:
+    id: 'log-lately'
+    text: '(?i).*lately.*'
+- tapOn:
+    id: 'log-lately'
+- waitForAnimationToEnd
+- runFlow: { file: sub/recent-food.yml, env: { NAME: 'cedar toast', KCAL: '190' } }
+- runFlow: { file: sub/recent-food.yml, env: { NAME: 'willow soup', KCAL: '180' } }
+- runFlow: { file: sub/recent-food.yml, env: { NAME: 'meadow fish', KCAL: '320' } }
+
+# [LOG-005] What was eaten 20 days ago is not recent.
+- assertNotVisible:
+    id: 'log-recent'
+    text: '(?is).*copper beans.*'
+
+# [LOG-005] The + of a recent food logs it, and only it.
+- scrollUntilVisible:
+    element:
+      id: 'log-recent-add'
+      text: '(?is).*cedar toast.*'
+    direction: UP
+- tapOn:
+    id: 'log-recent-add'
+    text: '(?is).*cedar toast.*'
+- runFlow: sub/food-saved.yml
+- assertVisible:
+    id: 'food-entry'
+    text: '(?is).*cedar toast\W.*\b190\b.*'
+- assertNotVisible:
+    id: 'food-entry'
+    index: 1

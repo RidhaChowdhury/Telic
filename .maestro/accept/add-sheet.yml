@@ -1,0 +1,55 @@
+# LOG-001 and LOG-008: what is on the + sheet. add-sheet.before.sh gives a history in which one food is usual at this hour.
+#
+# The testIDs of the sheet, in this flow and in the other add-* flows:
+#   log-food, log-lift, log-run, log-mobility, log-water, log-weight, log-scan, log-search   the eight icons
+#   log-row          the words of a row under the icons, read as one: "Harbor oats, 310 kcal"
+#   log-row-add      its +. The spoken label names what it logs
+#   log-row-logged   the check that takes the place of the +. The spoken label names it too
+#   log-lately       opens everything recent with a tap, for whoever cannot drag
+#   log-recent, log-recent-add, log-recent-logged   the same three for a food under Lately
+#   log-resume       the first row while a workout is running
+appId: com.telic.ios
+name: LOG-001 and LOG-008, what is on the + sheet
+---
+- runFlow: ../sub/open.yml
+
+# [LOG-001] The sheet opens with its eight icons.
+- runFlow: sub/log-sheet.yml
+- runFlow: sub/eight-icons.yml
+- takeScreenshot: screens/add-sheet-1
+
+# [LOG-001] Usual now has the food that is often eaten at this hour, with its calories and a + to log it.
+- assertVisible:
+    text: 'Usual now'
+    childOf:
+      id: 'log-sheet'
+- assertVisible:
+    id: 'log-row'
+    text: '(?is).*harbor oats\W.*\b310\b.*'
+    below: 'Usual now'
+- runFlow: { file: sub/control.yml, env: { ID: 'log-row-add', SAYS: '(?is).*harbor oats.*' } }
+
+# [LOG-001] There are three rows at most.
+- assertNotVisible:
+    id: 'log-row'
+    index: 3
+
+# [LOG-008] What was logged fewer than 3 times near this hour is not among them.
+- assertNotVisible:
+    id: 'log-row'
+    text: '(?is).*(willow soup|cedar toast|meadow fish|copper beans).*'
+
+# [LOG-001] Search opens food search, ready to type.
+- tapOn:
+    id: 'log-search'
+- extendedWaitUntil:
+    visible:
+      id: 'food-search-field'
+    timeout: 10000
+
+# [LOG-001] It opens on the other tabs too, and closing it leaves you on the tab you were on.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/add-on-tab.yml, env: { TAB: 'Progress' } }
+- runFlow: { file: sub/add-on-tab.yml, env: { TAB: 'Coach' } }
+- runFlow: { file: sub/add-on-tab.yml, env: { TAB: 'You' } }
+- runFlow: { file: sub/add-on-tab.yml, env: { TAB: 'Today' } }

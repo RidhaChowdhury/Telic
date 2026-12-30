@@ -1,0 +1,74 @@
+# LOG-010: the + sheet pulled down, closed with the X, and closed by a tap behind it. Nothing is logged by any of them.
+# The two-finger Z of VoiceOver is in docs/build/PHONE_CHECKS.md, because Maestro cannot draw it.
+appId: com.telic.ios
+name: LOG-010, closing the + sheet
+---
+# Given Today, a sheet with things to log on it, and nothing eaten today.
+- runFlow: sub/today.yml
+- evalScript: ${output.before = output.water}
+
+# [LOG-010] Pulled down, it closes.
+- runFlow: sub/log-sheet.yml
+- swipe:
+    from:
+      text: 'Log'
+      childOf:
+        id: 'log-sheet'
+    direction: DOWN
+    duration: 300
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 5000
+- assertVisible:
+    text: 'Today, tab.*'
+    selected: true
+
+# [LOG-010] The X closes it.
+- runFlow: sub/log-sheet.yml
+- runFlow: { file: sub/control.yml, env: { ID: 'sheet-close', SAYS: '(?i)close.*' } }
+- tapOn:
+    id: 'sheet-close'
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 5000
+- assertVisible:
+    text: 'Today, tab.*'
+    selected: true
+
+# [LOG-010] A tap on the space behind it closes it, and touches nothing there.
+- runFlow: sub/log-sheet.yml
+- runFlow: sub/close-log-sheet.yml
+- assertVisible:
+    text: 'Today, tab.*'
+    selected: true
+
+# [LOG-010] A finger that lands on a + and pulls down logs nothing. The sheet may close or stay, it was a short pull.
+- runFlow: sub/log-sheet.yml
+- swipe:
+    from:
+      id: 'log-row-add'
+      text: '(?is).*harbor oats.*'
+    direction: DOWN
+    duration: 300
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: 'log-sheet'
+    commands:
+      - assertNotVisible:
+          id: 'log-row-logged'
+      - tapOn:
+          id: 'sheet-close'
+      - extendedWaitUntil:
+          notVisible:
+            id: 'log-sheet'
+          timeout: 5000
+
+# [LOG-010] After a new start there is no more water than before, and no food today.
+- runFlow: sub/water-left-alone.yml
+- runFlow: sub/food-day.yml
+- assertNotVisible:
+    id: 'food-entry'
