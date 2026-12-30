@@ -1,0 +1,29 @@
+# WATER-011, the half on Progress. The screen that shows weight there is built by S4-11, which waits for S4-06.
+# The same 171.8 lb as in weight.yml, so a trend over both is 171.8 lb too. A simulator with no weight in Apple Health.
+appId: com.telic.ios
+name: WATER-011, a weight on Progress
+---
+- runFlow: sub/today.yml
+
+# Given a weight of 171.8 lb that was just added.
+- runFlow: sub/weight-sheet.yml
+- tapOn:
+    id: 'weight-plus-0.2'
+- extendedWaitUntil:
+    visible:
+      id: 'weight-add'
+      text: 'Add 171\.8 lb'
+    timeout: 5000
+- tapOn:
+    id: 'weight-add'
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 10000
+
+# [WATER-011] Progress shows it.
+- tapOn: 'Progress, tab.*'
+- scrollUntilVisible:
+    element: '(.*[^0-9.])?171\.8 (lb|pounds).*'
+    direction: DOWN
+- takeScreenshot: screens/weight-progress-1

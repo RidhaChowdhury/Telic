@@ -1,0 +1,121 @@
+# WATER-005, WATER-007 and WATER-009: the water sheet at zero, its picture, and nothing about creatine.
+# Works with any amount already logged today, on an app that uses ounces.
+# The log is saved a moment after a change, so a short wait comes before the app is opened again.
+appId: com.telic.ios
+name: WATER-005, 007 and 009, the water sheet
+---
+- runFlow: sub/today.yml
+- evalScript: ${output.before = output.water}
+- evalScript: ${output.more = output.water + 12}
+
+# Given the water sheet, on a phone where nobody said they take creatine.
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-water'
+- extendedWaitUntil:
+    visible:
+      id: 'water-sheet'
+    timeout: 10000
+- assertVisible:
+    id: 'water-add'
+    text: 'Add 16 oz'
+
+# [WATER-009] Nothing about creatine is shown.
+- assertNotVisible: '(?i).*creatine.*'
+
+# [WATER-007] The flat picture is there without the drawn bottle, and says its level: 16 oz of the 16.9 that a small bottle holds.
+# The words are those the drawing Bottle-Rules gives VoiceOver. The height of the water is judged on the pictures.
+- assertVisible:
+    id: 'water-picture'
+    text: '16 ounces.*[^0-9]95 percent full.*'
+- takeScreenshot: screens/water-sheet-1-at-16
+
+# [WATER-007] The level follows the amount: 12 oz of 16.9.
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: 'water-minus'
+- extendedWaitUntil:
+    visible:
+      id: 'water-picture'
+      text: '12 ounces.*[^0-9]71 percent full.*'
+    timeout: 5000
+- takeScreenshot: screens/water-sheet-2-at-12
+
+# [WATER-005] At 0 oz the button says Nothing to add.
+- repeat:
+    times: 6
+    commands:
+      - tapOn:
+          id: 'water-minus'
+- extendedWaitUntil:
+    visible:
+      id: 'water-add'
+      text: 'Nothing to add'
+    timeout: 5000
+- takeScreenshot: screens/water-sheet-3-at-0
+
+# [WATER-005] Tapping it does nothing: the sheet stays open, and Today has the same total.
+- tapOn:
+    id: 'water-add'
+- waitForAnimationToEnd
+- assertVisible:
+    id: 'water-sheet'
+- assertVisible:
+    id: 'water-add'
+    text: 'Nothing to add'
+- tapOn:
+    id: 'sheet-close'
+- extendedWaitUntil:
+    notVisible:
+      id: 'water-sheet'
+    timeout: 10000
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: sub/today.yml
+- assertTrue: ${output.water == output.before}
+
+# [WATER-007] Water can still be logged from that sheet: 12 oz more on Today.
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-water'
+- extendedWaitUntil:
+    visible:
+      id: 'water-sheet'
+    timeout: 10000
+- assertVisible:
+    id: 'water-add'
+    text: 'Add 16 oz'
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: 'water-minus'
+- extendedWaitUntil:
+    visible:
+      id: 'water-add'
+      text: 'Add 12 oz'
+    timeout: 5000
+- tapOn:
+    id: 'water-add'
+- extendedWaitUntil:
+    notVisible:
+      id: 'water-sheet'
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'today-water'
+    direction: DOWN
+- assertVisible:
+    id: 'today-water'
+    text: '(.*[^0-9])?${output.more} oz of [0-9]+ oz.*'
+- takeScreenshot: screens/water-sheet-4-today

@@ -1,0 +1,98 @@
+# WATER-011: a weight, changed with the four buttons, added, and shown in Settings.
+# Progress is in weight-progress.yml, because that screen is built by a later task.
+# Works with any weight already there, on an app that uses pounds and a simulator with no weight in Apple Health.
+appId: com.telic.ios
+name: WATER-011, weight from the + sheet to Settings
+---
+- runFlow: sub/today.yml
+
+# Given the weight sheet at 171.6 lb.
+- runFlow: sub/weight-sheet.yml
+- assertVisible:
+    id: 'weight-value'
+    text: '171\.6 (lb|pounds).*'
+- takeScreenshot: screens/weight-1-sheet
+
+# [WATER-011] The value changes by 1 and by 0.2 lb, both ways, and the button says it each time.
+- tapOn:
+    id: 'weight-plus-1'
+- extendedWaitUntil:
+    visible:
+      id: 'weight-add'
+      text: 'Add 172\.6 lb'
+    timeout: 5000
+- tapOn:
+    id: 'weight-plus-0.2'
+- extendedWaitUntil:
+    visible:
+      id: 'weight-add'
+      text: 'Add 172\.8 lb'
+    timeout: 5000
+- tapOn:
+    id: 'weight-minus-0.2'
+- extendedWaitUntil:
+    visible:
+      id: 'weight-add'
+      text: 'Add 172\.6 lb'
+    timeout: 5000
+- tapOn:
+    id: 'weight-minus-1'
+- extendedWaitUntil:
+    visible:
+      id: 'weight-add'
+      text: 'Add 171\.6 lb'
+    timeout: 5000
+- tapOn:
+    id: 'weight-plus-0.2'
+- extendedWaitUntil:
+    visible:
+      id: 'weight-add'
+      text: 'Add 171\.8 lb'
+    timeout: 5000
+- assertVisible:
+    id: 'weight-value'
+    text: '171\.8 (lb|pounds).*'
+- takeScreenshot: screens/weight-2-changed
+
+# [WATER-011] Adding it closes every sheet.
+- tapOn:
+    id: 'weight-add'
+- extendedWaitUntil:
+    notVisible:
+      id: 'weight-sheet'
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 10000
+
+# [WATER-011] Settings shows it.
+- tapOn: 'You, tab.*'
+- scrollUntilVisible:
+    element: 'About you.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'About you.*'
+- scrollUntilVisible:
+    element: '(.*[^0-9.])?171\.8([^0-9].*)?'
+    direction: DOWN
+- takeScreenshot: screens/weight-3-settings
+
+# [WATER-011] It is still there when the app is opened again, and the sheet starts from it.
+- runFlow: sub/today.yml
+- tapOn:
+    id: 'log-button'
+- scrollUntilVisible:
+    element:
+      id: 'log-weight'
+    direction: DOWN
+- tapOn:
+    id: 'log-weight'
+- extendedWaitUntil:
+    visible:
+      id: 'weight-sheet'
+    timeout: 10000
+- assertVisible:
+    id: 'weight-value'
+    text: '171\.8 (lb|pounds).*'
+- takeScreenshot: screens/weight-4-after-restart

@@ -1,0 +1,46 @@
+# From any tab: opens the weight sheet from the + sheet and types 171.6 on its keypad. Nothing is added yet.
+# The keypad may start empty or with the last weight, so everything is deleted first.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'log-button'
+- assertVisible:
+    id: 'log-sheet'
+- scrollUntilVisible:
+    element:
+      id: 'log-weight'
+    direction: DOWN
+- tapOn:
+    id: 'log-weight'
+- extendedWaitUntil:
+    visible:
+      id: 'weight-sheet'
+    timeout: 10000
+- tapOn:
+    id: 'weight-value'
+- extendedWaitUntil:
+    visible:
+      id: 'key-delete'
+    timeout: 10000
+- repeat:
+    times: 6
+    commands:
+      - tapOn:
+          id: 'key-delete'
+- tapOn:
+    id: 'key-1'
+- tapOn:
+    id: 'key-7'
+- tapOn:
+    id: 'key-1'
+- tapOn:
+    id: 'key-decimal'
+- tapOn:
+    id: 'key-6'
+- tapOn:
+    id: 'key-done'
+- extendedWaitUntil:
+    visible:
+      id: 'weight-add'
+      text: 'Add 171\.6 lb'
+    timeout: 10000
