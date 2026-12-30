@@ -1,4 +1,4 @@
-import { forgetRefused, REFUSED, YES_FOR } from './consents';
+import { forgetRefused } from './consents';
 import { LATER_ANSWER, type Caller, type D1Database, type D1PreparedStatement } from './d1';
 
 /** A phone's first need for the server makes a nameless person. */
@@ -84,31 +84,32 @@ const moveRecords = (db: D1Database, to: string, from: string, sub: string): D1P
   raiseClock(db, to),
 ];
 
+/** The phone ?1, while it is still as the old server left it: moved from the person ?2 to who has the Apple ID ?3. */
+const MOVED = `devices d WHERE d.id = ?1 AND d.person_id = ?2 AND d.account_id <> d.person_id
+  AND EXISTS (SELECT 1 FROM people WHERE id = d.account_id AND apple_sub = ?3)`;
+/** How many rows of this name the phone has. Each move gets its own, so no copy ever replaces another. */
+const rowsOf = (name: 'left' | 'parked') =>
+  `(SELECT count(*) FROM devices x WHERE x.id >= ?1 || ':${name}:' AND x.id < ?1 || ':${name};')`;
+
 /**
- * The old server moved this phone from a person to somebody else, and did not say when. What it may have sent before
- * that stays with the first person, on a row that no phone can call as. The rule is the one of migration 0006, which
- * did the same for the phones that had moved by then.
+ * The old server moved this phone to somebody else, and did not say when. So nobody can tell who wrote what is in the
+ * old table for it, except where the first person has the same id from then or later. Those go to a row of the first
+ * person, and all others are parked on a row of nobody. The rule and its reason are in docs/SCHEMA.md, section 7.
+ * Migration 0006 does the same for the phones that had moved by then.
  */
-const leaveEntries = (db: D1Database, device: string, first: string): D1PreparedStatement[] => [
-  db
-    .prepare(
-      `INSERT OR IGNORE INTO devices (id, token_hash, account_id, created_at, person_id, seen_at)
-       SELECT id || ':' || ?2, 'left:' || id || ':' || ?2, (SELECT id FROM accounts WHERE id = ?2), created_at, ?2, seen_at
-       FROM devices WHERE id = ?1`,
-    )
-    .bind(device, first),
-  db
-    .prepare(
-      `UPDATE OR REPLACE entries SET device_id = ?3 || ':' || ?1
-       WHERE device_id = ?3 AND (
-         EXISTS (SELECT 1 FROM records r WHERE r.person_id = ?1 AND r.id = entries.id AND r.edited_at >= entries.updated_at)
-         OR kind IN (SELECT kind FROM version_floors WHERE person_id = ?1)
-         OR kind IN (${REFUSED})
-         OR updated_at < (SELECT a.created_at FROM accounts a JOIN devices d ON d.account_id = a.id WHERE d.id = ?3)
-       )`,
-    )
-    .bind(first, YES_FOR, device),
-];
+const leaveEntries = (db: D1Database, device: string, first: string, sub: string): D1PreparedStatement[] =>
+  [
+    `INSERT INTO devices (id, token_hash, account_id, created_at, person_id, seen_at)
+     SELECT ?1 || ':left:' || ${rowsOf('left')}, 'left:' || ?1 || ':' || ${rowsOf('left')},
+       (SELECT id FROM accounts WHERE id = ?2), d.created_at, ?2, d.seen_at FROM ${MOVED}`,
+    `INSERT INTO devices (id, token_hash, created_at, seen_at)
+     SELECT ?1 || ':parked:' || ${rowsOf('parked')}, 'parked:' || ?1 || ':' || ${rowsOf('parked')}, d.created_at, d.seen_at
+     FROM ${MOVED}`,
+    `UPDATE entries SET device_id = ?1 || CASE
+       WHEN EXISTS (SELECT 1 FROM records r WHERE r.person_id = ?2 AND r.id = entries.id AND r.edited_at >= entries.updated_at)
+       THEN ':left:' ELSE ':parked:' END || (${rowsOf('parked')} - 1)
+     WHERE device_id = ?1 AND EXISTS (SELECT 1 FROM ${MOVED})`,
+  ].map((sql) => db.prepare(sql).bind(device, first, sub));
 
 /**
  * Names the nameless person of this phone, or joins the phone to the person who has this Apple ID. A yes given on this
@@ -119,8 +120,8 @@ const leaveEntries = (db: D1Database, device: string, first: string): D1Prepared
  * Records belong to a person. Those of a nameless one move along, and of two with the same id the later edit counts.
  * Those of somebody with another Apple ID stay with them. What was sent before release 1 is in the old table, with the
  * phone's row, so a phone that changes from one Apple ID to another gets a new row and leaves that behind too.
- * `already`: the old server made the change, and the second person has read and written under that row since. Then it
- * stays theirs, or the first person would get what the second one wrote. Only what may be from before goes back.
+ * `already`: the old server made the change. The row is the second person's from now on, and what is on it from before
+ * is put away.
  */
 export async function signIn(
   db: D1Database,
@@ -198,7 +199,7 @@ async function trySignIn(
           ...moveRecords(db, person, from.person, who.sub),
         ]
       : []),
-    ...(wasElse ? leaveEntries(db, from.device, wasElse) : []),
+    ...(wasElse ? leaveEntries(db, from.device, wasElse, who.sub) : []),
     ...(token
       ? [
           // No token hashes to this, so nobody can call as the old row any more.

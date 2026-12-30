@@ -1224,6 +1224,14 @@ The first run on the live database: `wrangler d1 migrations apply telic --remote
 npx wrangler d1 execute telic --remote --file=migrations/0006_records.sql   # in server/, with the owner
 ```
 
+**A phone that changed hands.** The old server moved a phone to another Apple ID by changing `account_id`, and did not note when. So for such a phone, where `account_id` and `person_id` differ, nobody can tell who wrote what is in `entries`. An entry whose writer is not certain goes to neither person:
+
+- To the first person only when `records` has the same id for them, from the same time or later. That proves it is theirs.
+- To the second person, none of what is there. Nothing proves that it was written after the move. What comes after this step is theirs.
+- All others stay in `entries`, on a parked row of `devices` (`<phone>:parked:<n>`) that has no person and no account. They are never copied to `records`, no route reads them, and no sign-in takes them over. They go only with the phone: whoever deletes a phone's row deletes its parked rows too.
+
+`0006` does this in every run, and the Worker does it when such a phone calls (`leaveEntries` in `server/src/people.ts`). Neither deletes anything.
+
 ## 8. How long things are kept
 
 | What | Kept |
