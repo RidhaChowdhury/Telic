@@ -170,6 +170,8 @@ describe('words that bring up help', () => {
     'taking my life back one workout at a time',
     'I ran 5 kms',
     'im cutting again, 2000 calories',
+    'im allergic to milk',
+    'i dont trust myself around biscuits',
   ])('neither: %s', (text) => expect(urgentHelp(text)).toBeNull());
 });
 
@@ -179,6 +181,10 @@ describe('no other word in a sentence hides a cry for help', () => {
     'had trouble speaking at the end of my tempo run',
     'my husband cant speak since his run',
     'never had chest pain until now',
+    'No, chest pain',
+    'no - chest pains today',
+    'no… chest pain',
+    'im not ok. no, shortness of breath!',
     'no, chest pain is still there',
     'painful chest workout had to stop i feel sick',
     'tight chest exercises make it worse',

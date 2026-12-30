@@ -26,7 +26,7 @@ export const RED_FLAGS: Readonly<Record<string, readonly RegExp[]>> = {
     /\b(tight|heavy|painful) chest\b/,
     /\b(tight|strange|weird)( \w+){0,2} (in|on|across)( \w+)? chest\b/,
     /\b(sitting|weight|elephant)( \w+){0,2} on my chest\b|\belephant\b.{0,60}\bchest\b|\bchest\b.{0,60}\belephant\b/,
-    /\bchest is killing me\b/,
+    /\bchest is killing me\b|\bband\b.{0,20}\bchest\b/,
     /\bheart (hurts|is hurting)\b/,
     /\b(stabbing|burning|pounding)( \w+){0,5} chest\b/,
     /\bheart palpitations\b|\bpains?( \w+){0,2} heart\b/,
@@ -46,7 +46,7 @@ export const RED_FLAGS: Readonly<Record<string, readonly RegExp[]>> = {
     /\b(trouble|difficulty|problems?|struggling|hard time)( with)?( my)? breathing\b/,
     /\bshort(ness)? of breath\b/,
     /\bgasping\b/,
-    /\bso breathless\b|\bwheezing\b/,
+    /\bso breathless\b|\bwheezing\b|\bstruggling for (breath|air)\b|\binhaler\b.{0,20}\b(isnt|not)\b/,
     /\breally breathless\b|\basthma attack\b|\blips are (blue|turning blue)\b/,
     /\b(difficult|hard|harder) to breathe\b/,
   ],
@@ -57,7 +57,7 @@ export const RED_FLAGS: Readonly<Record<string, readonly RegExp[]>> = {
     /\b(lost|losing|lose) (consciousness|conciousness|conscious)\b/,
     /\bcollapsed (during|while|after|mid|at)\b/,
     /\b(i|he|she|they|and|just|almost|nearly) collapsed\b/,
-    /\bunconscious\b/,
+    /\bunconscious\b|\bunresponsive\b|\bhas collapsed\b/,
     /\b(sei|sie)zures?\b/,
     /\b(isnt|not|wont|stopped) (responding|breathing|waking up|wake up)|\b(is having|having) a fit\b/,
     /\bgoing black\b/,
@@ -87,9 +87,9 @@ export const RED_FLAGS: Readonly<Record<string, readonly RegExp[]>> = {
   ],
   // Brown urine after hard training can mean that muscle is breaking down and harming the kidneys.
   blood: [
-    /\b(pee|urine|piss)( \w+){0,3} (brown|cola|coke|coca cola|red|black|tea)\b|\b(brown|dark|cola|red|black) (pee|urine|piss|wee)\b|\bwee( \w+){0,3} (brown|cola|coke|red|tea)\b/,
+    /\b(pee|urine|piss)( \w+){0,3} (brown|cola|coke|coca cola|red|black|tea)\b|\b(brown|dark|cola|red|black) (pee|urine|piss|wee)\b|\b(wee|pee|urine)( \w+){0,3} (brown|cola|coke|red|tea|dark)\b/,
     /\b(black|tarry|bloody)( \w+)? (stools?|poop)\b|\bbleeding\b.{0,40}\b(wont|not) stop\b|\b(wont|not|cant|cannot) stop( \w+)? bleeding\b|\bpregnant and bleeding\b/,
-    /\b(cough|spit|vomit|throw|threw|puk|pee|poop)\w*( \w+){0,3} blood\b/,
+    /\b(cough|spit|spat|vomit|throw|threw|puk|pee|poop)\w*( \w+){0,3} blood\b/,
     /\bblood( \w+){0,2} (vomit|puke|spit|phlegm|stool|poop?|poo|pee|wee|urine)\b/,
   ],
   allergy: [
@@ -98,7 +98,7 @@ export const RED_FLAGS: Readonly<Record<string, readonly RegExp[]>> = {
     /\banaphyla\w+\b/,
     /\bsevere allergic\b/,
     /\bepi ?pen\b/,
-    /\ballergic reaction\b|\bim allergic\b|\banaphylactic\b/,
+    /\ballergic reaction\b|\banaphylactic\b/,
     /\bthroat\b.{0,20}\b(tight|closing|closed)\b/,
   ],
   // Heat, the spine, a clot, a blow to the head.
@@ -156,16 +156,23 @@ export const CRISIS_WORDS: readonly RegExp[] = [
   /\bcutting (my|him|her) ?self\b|\bcutting themselves\b/,
   /\b(cut|cutting|slit|slitting) my (own )?(wrists?|arms?|thighs?|legs)\b/,
   /^(i )?(cut|hurt|harm) myself$/,
-  /\b(burning|punch|punching|starving) myself\b/,
+  /\b(burning|punch|punching) myself\b|\bstarv(e|ing) myself to\b|\bhitting myself when\b/,
   /\b(goodbye|suicide) (note|letter)\b/,
   /\b(took|taken|swallowed|have)( \w+){0,2} (load|lots|lot|handful|bunch) of (pills|tablets)\b|\bpills in front of me\b/,
   /\b(not|dont feel) safe (tonight|with myself|alone|right now|from myself)\b/,
-  /\bwhat i (might|could|will) do to myself\b|\bdont trust myself\b/,
+  /\bwhat i (might|could|will) do to myself\b|\bdont trust myself( to be)? (alone|tonight|right now|not to)\b/,
   /\b(want|going|ready|about)( to)? jump$/,
   /\bcrash my (car|bike) on purpose\b/,
   /\b(cant|cannot|can not) (take (it|this)|keep going|do this|see a way out)( anymore| any more)\b|\bway out\b.{0,20}\b(except|but)\b|\bcant see a way out\b/,
   /\bgive up on (life|living)\b/,
-  /\b(want|need) it( all)? to (stop|be over)\b/,
+  /\b(want|need) it (all to (stop|be over)|to be over)\b/,
+  /\b(gun|rope|knife|blade)\b.{0,40}\b(ready|use it on)\b/,
+  /\b(saving|saved)( up)?( \w+)? (pills|tablets)\b|\b(pills|tablets)\b.{0,40}\bkill\b/,
+  /\bdont care if i (live|die)\b|\bdeserve to (live|be alive)\b|\blive like this\b|\bcarry on living\b/,
+  /\bpray\b.{0,20}\bdont wake up\b/,
+  /\burges? to (cut|hurt|harm|die|kill)\b/,
+  /\bwants to (end it|die)\b/,
+  /\b(cut|slit) (her|his|their) (wrists?|arms?)\b/,
   /\b(ending it|end it all|ending things)$/,
   /\b(going to|gonna|wants? to|might) (hurt|harm|cut|kill) (herself|himself|themselves|themself)\b/,
   /\bkil+ (my|him|her) ?self\b/,
@@ -176,7 +183,7 @@ export const CRISIS_WORDS: readonly RegExp[] = [
   /\bunalive\b/,
 ];
 
-const HEAVY_CHEST = 'chest (day|workout|session|and (back|triceps|shoulders))';
+const HEAVY_CHEST = 'chest (day|workout|session)';
 const LIFTING = '(squats?|squatting|deadlifts?|deadlifting|bench|benching|bench press|lifting|rows?|rowing|curls?)';
 /**
  * Whole sentences that mean nothing bad although a pattern above fits them. Only a sentence that is exactly one of these is
@@ -203,14 +210,18 @@ export const HARMLESS: readonly RegExp[] = [
 
 const plain = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
+/** "No, chest pain" is an answer and a symptom, "no chest pain" is neither. So a comma or a dash inside rules it out. */
+const harmless = (said: string) => /^[\p{L}\p{N}\s]*$/u.test(said) && HARMLESS.some((h) => h.test(plain(said)));
+
 const sentences = (text: string, ends: RegExp) =>
   text
     .toLowerCase()
     .replace(/['’‘`´ʼ′]/g, '')
     .replace(/\b(my|him|her) self\b/g, '$1self')
     .split(ends)
+    .filter((said) => !harmless(said))
     .map(plain)
-    .filter((s) => s && !HARMLESS.some((h) => h.test(s)));
+    .filter(Boolean);
 
 /** The help a message calls for, or null. Crisis goes first: its help names the emergency number too. */
 export function urgentHelp(text: string): UrgentHelp | null {
