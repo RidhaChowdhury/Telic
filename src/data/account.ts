@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import * as AppleAuthentication from 'expo-apple-authentication';
+
 import { linkAppleAccount } from './api';
 
 /**
@@ -46,4 +48,18 @@ export async function rememberAppleSignIn(args: {
   const account: Account = { appleUserId: args.appleUserId, name: args.name, linked };
   await save(account);
   return account;
+}
+
+/** Shows Apple's sign-in, then links this phone. Null when the person cancels. */
+export async function signInWithApple(): Promise<Account | null> {
+  try {
+    const c = await AppleAuthentication.signInAsync({
+      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME],
+    });
+    const name = [c.fullName?.givenName, c.fullName?.familyName].filter(Boolean).join(' ') || null;
+    return await rememberAppleSignIn({ appleUserId: c.user, identityToken: c.identityToken, name });
+  } catch (e) {
+    if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return null;
+    throw e;
+  }
 }

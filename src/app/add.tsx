@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { dayKey } from '@/domain/dates';
-import { GLASS_ML, type WorkoutKind } from '@/domain/log';
+import type { WorkoutKind } from '@/domain/log';
 import { useLog } from '@/state/LogContext';
-import { checkOn, openSession } from '@/state/logStore';
+import { openSession } from '@/state/logStore';
+import { useWater } from '@/state/useWater';
 import {
   Column,
   FoodIcon,
@@ -23,8 +23,6 @@ import {
   type IconComponent,
 } from '@/ui/kit';
 import { size, space } from '@/ui/theme';
-
-const ML_PER_OZ = 29.5735;
 
 /** One logger: a full-width row under a hairline, with a muted line when there is something to say. */
 function Choice({
@@ -51,16 +49,17 @@ function Choice({
           onPress={onPress}
           testID={testID}
           accessibilityRole="button"
-          accessibilityLabel={label}
-          accessibilityHint={detail}
+          accessibilityLabel={detail ? `${label}. ${detail}` : label}
           style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.6 : 1 })}
         >
           <Row minHeight={size.row + space.s} alignItems="center" gap="m" paddingVertical="s">
             <Icon icon={icon} />
             <Column flex={1}>
-              <Text variant="strong">{label}</Text>
+              <Text variant="strong" textAlign="left">
+                {label}
+              </Text>
               {detail ? (
-                <Text variant="small" tone="muted">
+                <Text variant="small" tone="muted" textAlign="left">
                   {detail}
                 </Text>
               ) : null}
@@ -73,17 +72,12 @@ function Choice({
   );
 }
 
-/** TD-3: the center + sheet. Every logger is one tap; water is one tap with Undo. */
+/** TD-3: the center + sheet. Every logger is one tap. Water opens its own sheet over this one, and its last drink can be undone here. */
 export default function AddSheet() {
   const insets = useSafeAreaInsets();
-  const { state, startSession, putCheck } = useLog();
-  // Pounds means fluid ounces for water too.
-  const imperial = state.profile.weightUnit === 'lb';
+  const { state, startSession } = useLog();
+  const water = useWater();
   const open = openSession(state);
-  const today = dayKey(new Date());
-  const water = checkOn(state, today)?.waterMl ?? 0;
-  /** The amount before the last glass. Undo stays until the sheet closes: nothing here may move under a finger. */
-  const [undo, setUndo] = useState<number | null>(null);
 
   const go = (path: '/food' | '/workout' | '/scan' | '/lift' | '/lift/workout') => {
     router.back();
@@ -93,19 +87,9 @@ export default function AddSheet() {
     if (!open) startSession(kind, title);
     go('/workout');
   };
-  const addWater = () => {
-    putCheck({ waterMl: water + GLASS_ML });
-    setUndo(water);
-  };
-  const undoWater = () => {
-    if (undo === null) return;
-    putCheck({ waterMl: undo });
-    setUndo(null);
-  };
 
   const resume = (k: WorkoutKind) => open?.kind === k;
   const resumeDetail = (k: WorkoutKind) => (resume(k) ? open?.title : undefined);
-  const amount = (ml: number) => (imperial ? `${Math.round(ml / ML_PER_OZ)} oz` : `${(ml / 1000).toFixed(2)} L`);
 
   return (
     <Column
@@ -144,16 +128,16 @@ export default function AddSheet() {
       <Column>
         <Choice
           icon={WaterIcon}
-          label={imperial ? `Water +${Math.round(GLASS_ML / ML_PER_OZ)} oz` : `Water +${GLASS_ML} ml`}
-          detail={`${amount(water)} today`}
+          label="Water"
+          detail={water.ready ? `${water.total} today` : undefined}
           testID="log-water"
-          onPress={addWater}
+          onPress={() => router.push('/add/water')}
           trailing={
-            undo !== null ? (
+            water.last ? (
               <Pressable
-                onPress={undoWater}
+                onPress={water.undo}
                 accessibilityRole="button"
-                accessibilityLabel="Undo water"
+                accessibilityLabel={`Undo ${water.last.amount}`}
                 testID="water-undo"
                 style={({ pressed }) => ({
                   minHeight: size.tap,

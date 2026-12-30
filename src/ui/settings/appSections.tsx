@@ -1,12 +1,14 @@
+import { router } from 'expo-router';
 import { Linking, Platform, Pressable } from 'react-native';
 
-import { backendConfigured } from '@/data/api';
 import { formatDuration } from '@/domain/dates';
 import { BANDS, WEIGHTS } from '@/domain/score';
 import { useHealth } from '@/state/HealthContext';
 import { useLog } from '@/state/LogContext';
+import { useBackup } from '@/state/useBackup';
 
-import { Column, Stepper, Text, ToggleRow } from '../kit';
+import { BACKUP_TEXT } from '../consent/backupText';
+import { Column, Hairline, ListRow, Stepper, Text, ToggleRow } from '../kit';
 import { size } from '../tokens';
 import { GoogleHealthRow } from './GoogleHealthRow';
 import { Choice, Setting, StepperSlot } from './rows';
@@ -121,19 +123,19 @@ export function PlanSection() {
   );
 }
 
+/** The line is what is true now. The row opens the question, and after a yes the way to stop. */
 export function BackupSection() {
-  const { state, syncError } = useLog();
+  const { line } = useBackup();
   return (
     <Column>
-      <Setting
-        label="Telic server"
-        detail={
-          backendConfigured()
-            ? (syncError ??
-              (state.lastSyncAt ? `Last backup ${new Date(state.lastSyncAt).toLocaleString('en-US')}` : 'Not backed up yet'))
-            : 'Everything is saved on this phone. Server backup is not deployed yet.'
-        }
-        control={<Text variant="strong">{backendConfigured() ? (syncError ? 'Error' : 'On') : 'Off'}</Text>}
+      <Hairline />
+      <ListRow
+        label={BACKUP_TEXT.title}
+        detail={line}
+        chevron
+        last
+        onPress={() => router.push({ pathname: '/consent/[kind]', params: { kind: 'backup' } })}
+        testID="account-backup"
       />
     </Column>
   );

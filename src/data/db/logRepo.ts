@@ -18,6 +18,9 @@ const KV_KEYS = [
   'outbox',
   'rev',
   'lastSyncAt',
+  'water',
+  'consents',
+  'consentOutbox',
 ] as const;
 type KvKey = (typeof KV_KEYS)[number];
 
