@@ -195,7 +195,9 @@ export function routineChanges(session: WorkoutSession, routine: Routine | null)
     if (e.plan.restSec !== null && e.plan.restSec !== p.restSec)
       changes.push({ kind: 'rest', key: p.key, name: p.name, restSec: e.plan.restSec });
     const style = e.sets.at(-1)?.style ?? null;
-    if (delta === 0 && style !== (p.lastSet ?? null)) changes.push({ kind: 'lastSet', key: p.key, name: p.name, style });
+    // With another number of sets, a plain last set says nothing about the plan's. A marked one was chosen.
+    if ((delta === 0 || style !== null) && style !== (p.lastSet ?? null))
+      changes.push({ kind: 'lastSet', key: p.key, name: p.name, style });
   }
   return changes;
 }

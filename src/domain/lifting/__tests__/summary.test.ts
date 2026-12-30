@@ -127,6 +127,16 @@ describe('routineChanges', () => {
     expect(changesQuestion(c, 'Upper')).toBe('You added a set of lateral. Keep it in Upper?');
   });
 
+  it('keeps both an added set and the drop set it was made', () => {
+    const s = session(4);
+    const lateral = s.exercises[1]!;
+    const sets = lateral.sets.map((x, i) => (i === 3 ? { ...x, style: 'drop' as const } : x));
+    const c = routineChanges({ ...s, exercises: [s.exercises[0]!, { ...lateral, sets }] }, base);
+    expect(c.map((x) => x.kind)).toEqual(['sets', 'lastSet']);
+    expect(applyChanges(base, c).exercises.find((p) => p.key === 'lateral')).toMatchObject({ sets: 4, lastSet: 'drop' });
+    expect(changesQuestion(c, 'Upper')).toMatch(/Upper\?$/);
+  });
+
   it('does not count a block week built with more sets than the routine', () => {
     // The routine says 3; week 3 of a block built 4, and the user did all 4.
     const built = lift([
