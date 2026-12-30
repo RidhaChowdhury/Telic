@@ -90,33 +90,27 @@ function addedLines(diff) {
 }
 
 /** Lane branches are named after their task: build/s3-02. */
-function taskOf(root, branch) {
-  const id = /^build\/([su]\d-\d{2})\b/i.exec(branch)?.[1]?.toUpperCase() ?? currentTask(root)?.id;
-  const { tasks } = JSON.parse(readFileSync(`${root}/docs/tasks.json`, 'utf8'));
-  return { task: tasks.find((t) => t.id === id) ?? null, tasks };
-}
+const taskId = (root, branch) => /^build\/([su]\d-\d{2})\b/i.exec(branch)?.[1]?.toUpperCase() ?? currentTask(root)?.id;
+const planAt = (root, commit) => JSON.parse(git(root, 'show', `${commit}:docs/tasks.json`) ?? '{"tasks":[]}').tasks;
 
 /**
- * A path is this branch's own work when its content differs from every place it can have come from: the release branch,
- * the lead's branch and candidates, and the branch of each passed task under it. By content, so a file that belongs to
- * such a task and was changed again here still counts.
+ * Commits this branch started from that were checked already: where it left the lead's branch, a candidate, or the
+ * branch of a passed task under it. Not one that shipped long ago, or going back to an old rule would look like
+ * nothing. Not HEAD itself either, on a task's branch: then its own work has been put there.
+ * @param {string} shipped where this branch left the release branch
  */
-function ownWork(root, names, task, tasks) {
-  const before = ancestors(tasks).get(task.id) ?? new Set();
-  const refs = [
-    ...(git(root, 'for-each-ref', '--format=%(refname)', 'refs/remotes/origin/claude', 'refs/remotes/origin/build') ?? '').split('\n').filter((r) => /^refs\/remotes\/origin\/(claude\/|build\/cand-)/.test(r)),
-    ...tasks.filter((t) => before.has(t.id) && t.status === 'passed').map((t) => `refs/remotes/origin/build/${t.id.toLowerCase()}`),
-  ];
-  let left = new Set(names);
-  const seen = new Set();
-  for (const ref of refs) {
-    const from = git(root, 'merge-base', ref, 'HEAD')?.trim();
-    if (!from || seen.has(from)) continue;
-    seen.add(from);
-    const differs = new Set((git(root, 'diff', '--name-only', '--no-renames', from) ?? '').split('\n'));
-    left = new Set([...left].filter((p) => differs.has(p)));
-  }
-  return left;
+export function startedFrom(root, shipped, id, branch) {
+  const all = (git(root, 'for-each-ref', '--format=%(refname)', 'refs/remotes/origin/claude', 'refs/remotes/origin/build') ?? '').split('\n');
+  const head = /^build\/[su]\d-\d{2}\b/i.test(branch) && git(root, 'rev-parse', 'HEAD')?.trim();
+  const left = (refs) =>
+    refs.map((r) => git(root, 'merge-base', r, 'HEAD')?.trim()).filter((c) => c && c !== head && git(root, 'merge-base', '--is-ancestor', c, shipped) === null);
+  const lead = [...new Set(left(all.filter((r) => /^refs\/remotes\/origin\/(claude\/|build\/cand-)/.test(r))))];
+  // The plan is read where the lead wrote it, never from this branch, which could give itself more than it was given.
+  const newest = lead.sort((a, b) => Number(git(root, 'rev-list', '--count', b)) - Number(git(root, 'rev-list', '--count', a)))[0] ?? shipped;
+  const tasks = planAt(root, newest);
+  const before = ancestors(tasks).get(id) ?? new Set();
+  const under = tasks.filter((t) => before.has(t.id) && t.status === 'passed').map((t) => `refs/remotes/origin/build/${t.id.toLowerCase()}`);
+  return { from: [...new Set([...lead, ...left(under)])], tasks };
 }
 
 export function collect(root) {
@@ -143,7 +137,15 @@ export function collect(root) {
     const [sha, author, message, files] = block.split('\x02');
     return { sha, author, message, files: files.split('\n').filter(Boolean) };
   });
-  const { task, tasks } = taskOf(root, branch);
+  const id = taskId(root, branch);
+  const start = startedFrom(root, from, id, branch);
+  const task = start.tasks.find((t) => t.id === id) ?? null;
+  if (id && !task) throw new Error(`${id} is not in the plan on the lead's branch. Push the plan first.`);
+  // What this branch changed itself, by content: it differs from every place it can have come from.
+  const own = start.from.reduce((left, c) => {
+    const differs = new Set((git(root, 'diff', '--name-only', '--no-renames', c) ?? '').split('\n'));
+    return left.filter((p) => differs.has(p));
+  }, names);
   const list = (text) => (text ? JSON.parse(text) : null);
   const TODO = 'docs/build/boundary-todo.json';
   return {
@@ -154,8 +156,8 @@ export function collect(root) {
     migrations: names.filter(isMigration).map((path) => ({ path, before: git(root, 'show', `${from}:${path}`), after: read(path) })),
     todo: { before: list(git(root, 'show', `${from}:${TODO}`)), now: list(read(TODO)) ?? [] },
     task,
-    own: task ? new Set([...ownWork(root, names, task, tasks), ...untracked]) : undefined,
-    others: tasks.filter((t) => t.status === 'doing' && t.id !== task?.id),
+    own: new Set([...own, ...untracked]),
+    others: start.tasks.filter((t) => t.status === 'doing' && t.id !== task?.id),
     lane: task !== null && !/^build\/(r1$|cand-)/.test(branch),
   };
 }

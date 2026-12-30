@@ -200,3 +200,4 @@ The lead adds a few lines after every round, newest last.
 - S0-15: a task starts behind work that has passed and not landed, the lead deploys the test server alone, a builder may add a file nobody else has, a separate review only where people can be hurt or lose data, one line per landing in this log.
 - Measured over 58 test writers, 9 builders and 26 reviewers: 14, 15 and 24 minutes each in the middle. The last two walks took 2 hours 26 and 2 hours 28 minutes with their reruns.
 - Kept: every automatic check, health safety, shipped migrations, the yes before data leaves the phone, the dated yes for landing, and the owner alone for the live server, accounts, spending and phone builds.
+- 5:35 PM, S4-01 passed on `build/s4-01` (765af8a): 13 checks in one go, `looks` with Progress drawn again alone, because it came up blank while the machine was overloaded. GitHub repeats all of them once it is pushed.

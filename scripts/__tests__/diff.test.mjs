@@ -79,8 +79,13 @@ test('a branch built on passed work answers only for its own changes', () => {
   const { GITHUB_REF_NAME: name } = process.env;
   delete process.env.GITHUB_REF_NAME;
   try {
+    const found = () => problems(collect(dir)).join();
+    const plan = (over) => JSON.stringify({ tasks: [task('S1-01', { status: 'passed', files: ['scripts/ci/**'] }), task('S1-02', { deps: ['S1-01'], files: ['src/a/**'], ...over })] });
     run('init', '-q', '-b', 'build/r1');
-    put('docs/tasks.json', JSON.stringify({ tasks: [task('S1-01', { status: 'passed', files: ['scripts/ci/**'] }), task('S1-02', { deps: ['S1-01'], files: ['src/a/**'] })] }));
+    put('scripts/ci/flow.sh', 'zero');
+    put('docs/tasks.json', plan());
+    save('long ago');
+    run('update-ref', 'refs/remotes/origin/build/cand-1', 'HEAD');
     put('scripts/ci/flow.sh', 'one');
     save('base');
     run('update-ref', 'refs/remotes/origin/build/r1', 'HEAD');
@@ -90,9 +95,17 @@ test('a branch built on passed work answers only for its own changes', () => {
     run('switch', '-qc', 'build/s1-02');
     put('src/a/x.ts', 'export const x = 1;');
     save('own work');
-    assert.deepEqual(problems(collect(dir)), []);
-    put('scripts/ci/flow.sh', 'three');
-    assert.match(problems(collect(dir)).join(), /flow\.sh: a rule file changed/);
+    assert.equal(found(), '');
+    for (const text of ['three', 'zero']) {
+      put('scripts/ci/flow.sh', text);
+      assert.match(found(), /flow\.sh: a rule file changed/, text);
+    }
+    put('docs/tasks.json', plan({ owner: true, files: ['**'] }));
+    assert.match(found(), /flow\.sh: a rule file changed/, 'a branch cannot make itself a set-up task');
+    assert.match(found(), /tasks\.json: only the lead/);
+    save('all of it');
+    run('update-ref', 'refs/remotes/origin/claude/x', 'HEAD');
+    assert.match(found(), /flow\.sh: a rule file changed/, 'putting its work on another branch does not make it checked');
   } finally {
     rmSync(dir, { recursive: true, force: true });
     if (name !== undefined) process.env.GITHUB_REF_NAME = name;

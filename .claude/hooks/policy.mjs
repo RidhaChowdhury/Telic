@@ -199,6 +199,8 @@ function checkPush(rest, ctx, has) {
     const [src, dst = src] = ref.split(':');
     const to = (dst === 'HEAD' ? ctx.branch : dst).replace(/^refs\/heads\//, '');
     const from = (src === 'HEAD' ? ctx.branch : src).replace(/^refs\/heads\//, '');
+    // The checks take what is on these branches as the lead's, so no agent the lead started may put anything there.
+    if (ctx.agent && (/^claude\/|^build\/(r1$|cand-)/.test(to) || to !== ctx.branch)) return deny(`${ctx.agent} pushes the branch it works on, not ${to}. The lead does the rest.`);
     if (to === RELEASE_BRANCH) {
       if (from !== RELEASE_BRANCH) return deny(ONE_WAY_MERGE);
       // The plan and the log are written on the release branch itself. Code gets there only by a walked merge, or in set-up.

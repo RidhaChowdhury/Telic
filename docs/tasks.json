@@ -1028,7 +1028,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-01",
       "model": "sonnet",
-      "status": "doing"
+      "status": "passed"
     },
     {
       "id": "S4-02",
@@ -1096,7 +1096,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-03",
       "model": "opus",
-      "status": "todo",
+      "status": "doing",
       "notes": "LIFT-005 fails today: buildExercises raises the weight on a lighter day. The old tests in telic.test.ts that want mobility or rest on a Recover day change with it."
     },
     {
