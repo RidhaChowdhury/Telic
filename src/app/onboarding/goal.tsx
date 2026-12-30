@@ -112,11 +112,7 @@ export default function GoalStep() {
               )
             }
           />
-          <ListRow
-            label="Pace"
-            value={paceLabel({ goal, intensity, weightKg: prof.weightKg, weightUnit: unit, noLossTargets: guard })}
-            last
-          />
+          <ListRow label="Pace" value={paceLabel({ ...prof, goal, intensity, noLossTargets: guard }, new Date())} last />
         </Card>
       ) : null}
 

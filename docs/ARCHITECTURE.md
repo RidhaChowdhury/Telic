@@ -273,7 +273,7 @@ flowchart TB
 
 - **A lost answer is harmless.** The same change sent twice is recognised by its edit time and accepted once.
 - **A wrong clock** cannot win forever: an edit time in the future is cut to the server's time.
-- **Deletes** are tombstones with the same rules. Deleting beats an older edit and loses to a newer one.
+- **Deletes** are tombstones with the same rules. Deleting beats an older edit and loses to a newer one. A removed workout takes its sets with it, whatever their edit time, unless the workout itself comes back by a later edit.
 - **Old app builds** send no version. The server stamps those with the time they arrive, as today.
 - **What this does not do:** merge two edits inside one record. If both phones rename the same routine, one name wins.
 
@@ -319,6 +319,7 @@ flowchart TB
 | First progress photo, LATER | backup of those photos |
 
 - Each has its own switch in Settings, off until you say yes. Off stops new uploads at once and asks whether to delete what is already stored.
+- **After a no the server keeps no content of that kind.** What the server knew as deleted before that no stays as an empty row until the account is deleted: its id, its kind, when it was removed and which phone said so. Without that row the next yes would bring it back from another phone. A deletion that arrives during a no is not noted. `docs/SCHEMA.md`, section 8.
 - **Where a place is never leaves the phone,** not even with a yes. Pins sit in their own table, and a test fails if any record can hold coordinates.
 - Stored is not the same as sent to the model. A coach message carries only what the question needs.
 - Nothing is used for ads, sold, used for training, or put in iCloud.

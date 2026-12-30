@@ -5,9 +5,37 @@ import { DatabaseSync } from 'node:sqlite';
 /**
  * A stand-in for Cloudflare D1 in tests: a real SQLite database in memory, with D1's own calls in front of it.
  * It is as strict as D1 where a mistake would only show on the live server: undefined cannot be bound, BEGIN and
- * COMMIT are refused, foreign keys are checked, and a batch is saved whole or not at all.
+ * COMMIT are refused, foreign keys are checked, a batch is saved whole or not at all, and D1's limits hold.
+ *
+ * Every call gives up its turn first, as a call over the network does. So two requests sent together really overlap,
+ * and one can write between what the other reads and what it writes.
  */
 type Row = Record<string, unknown>;
+
+/**
+ * From https://developers.cloudflare.com/d1/platform/limits/, read on December 30, 2026. The server is on the free plan
+ * (server/wrangler.toml). A batch counts as one query of the call, and the limits of a query hold for each statement in it.
+ */
+const MOST_QUERIES_A_CALL = 1000;
+const MOST_VALUES_A_QUERY = 100;
+const MOST_BYTES_A_QUERY = 100_000;
+const MOST_BYTES_A_VALUE = 2_000_000;
+
+// Taken before a test can stop the clock, so nothing here ever waits on a stopped one.
+const soon = setImmediate;
+
+/** The queries of one call to the server. */
+class Queries {
+  private asked = 0;
+  constructor(private readonly most: number) {}
+
+  async next() {
+    await new Promise<void>((go) => soon(() => go()));
+    this.asked += 1;
+    if (this.asked > this.most)
+      throw new Error(`D1_ERROR: Too many API requests by single Worker invocation (over ${this.most})`);
+  }
+}
 
 const forSqlite = (v: unknown) => {
   if (v === undefined) throw new TypeError("D1_TYPE_ERROR: Type 'undefined' not supported for value 'undefined'");
@@ -17,21 +45,28 @@ const forSqlite = (v: unknown) => {
   throw new TypeError(`D1_TYPE_ERROR: Type '${typeof v}' not supported for value '${String(v)}'`);
 };
 
+const bytes = (v: unknown) => (typeof v === 'string' ? Buffer.byteLength(v) : v instanceof Uint8Array ? v.byteLength : 0);
+
 class Statement {
   constructor(
     private readonly db: DatabaseSync,
+    private readonly queries: Queries,
     private readonly sql: string,
     private readonly values: readonly ReturnType<typeof forSqlite>[] = [],
   ) {}
 
   bind(...values: unknown[]) {
-    return new Statement(this.db, this.sql, values.map(forSqlite));
+    return new Statement(this.db, this.queries, this.sql, values.map(forSqlite));
   }
 
   /** What every call below is made of. */
   now() {
     if (/^\s*(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b/i.test(this.sql))
       throw new Error('D1_ERROR: use batch() instead of BEGIN TRANSACTION or SAVEPOINT statements');
+    if (this.values.length > MOST_VALUES_A_QUERY)
+      throw new Error(`D1_ERROR: too many SQL variables: ${this.values.length}, and D1 takes ${MOST_VALUES_A_QUERY}`);
+    if (bytes(this.sql) > MOST_BYTES_A_QUERY) throw new Error('D1_ERROR: statement too long');
+    if (this.values.some((v) => bytes(v) > MOST_BYTES_A_VALUE)) throw new Error('D1_ERROR: string or blob too big');
     const total = () => Number(this.db.prepare('SELECT total_changes() AS n').get()?.n);
     const before = total();
     const results = this.db
@@ -48,14 +83,17 @@ class Statement {
   }
 
   async all() {
+    await this.queries.next();
     return this.now();
   }
 
   async run() {
+    await this.queries.next();
     return this.now();
   }
 
   async first(column?: string) {
+    await this.queries.next();
     const row = this.now().results[0];
     if (!row) return null;
     if (column === undefined) return row;
@@ -64,6 +102,7 @@ class Statement {
   }
 
   async raw(options?: { columnNames?: boolean }) {
+    await this.queries.next();
     const { results } = this.now();
     const rows = results.map((r) => Object.values(r));
     return options?.columnNames && results[0] ? [Object.keys(results[0]), ...rows] : rows;
@@ -71,13 +110,22 @@ class Statement {
 }
 
 export class TestD1 {
-  private readonly db = new DatabaseSync(':memory:');
+  constructor(
+    private readonly db = new DatabaseSync(':memory:'),
+    private readonly queries = new Queries(Infinity),
+  ) {}
+
+  /** The same database, as one call to the server gets it: with its own count of queries. */
+  forOneCall() {
+    return new TestD1(this.db, new Queries(MOST_QUERIES_A_CALL));
+  }
 
   prepare(sql: string) {
-    return new Statement(this.db, sql);
+    return new Statement(this.db, this.queries, sql);
   }
 
   async batch(statements: readonly Statement[]) {
+    await this.queries.next();
     this.db.exec('BEGIN');
     try {
       const out = statements.map((s) => s.now());
@@ -90,6 +138,7 @@ export class TestD1 {
   }
 
   async exec(sql: string) {
+    await this.queries.next();
     this.db.exec(sql);
     return { count: sql.split(';').filter((s) => s.trim()).length, duration: 0 };
   }
@@ -118,12 +167,25 @@ export class TestD1 {
   }
 }
 
-/** An empty database with the server's own migrations, in the order the deploy runs them. */
-export function emptyD1(folder = join(__dirname, '../../../server/migrations')) {
+/**
+ * A database that has not had the server's own migrations yet. `migrate` runs them in the order the deploy does, up to
+ * the number given ('0002'), or all that are left. So a test can put in what was there before a later one.
+ */
+export function newD1(folder = join(__dirname, '../../../server/migrations')) {
   const db = new TestD1();
-  const files = readdirSync(folder)
+  const left = readdirSync(folder)
     .filter((f) => f.endsWith('.sql'))
     .sort();
-  for (const f of files) db.load(readFileSync(join(folder, f), 'utf8'));
+  const migrate = (last?: string) => {
+    while (left[0] && (last === undefined || left[0].slice(0, last.length) <= last))
+      db.load(readFileSync(join(folder, left.shift()!), 'utf8'));
+  };
+  return { db, migrate };
+}
+
+/** An empty database with all the server's own migrations. */
+export function emptyD1(folder?: string) {
+  const { db, migrate } = newD1(folder);
+  migrate();
   return db;
 }

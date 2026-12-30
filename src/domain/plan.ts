@@ -1,6 +1,6 @@
 import { addDays } from './dates';
 import type { CoachPrefs, Profile, WorkoutKind, WorkoutSession } from './log';
-import { CALORIE_FLOOR, foodTarget, type FoodTarget } from './nutrition';
+import { bodyOn, foodTarget, noFoodTargetReason, safeKcal, type FoodTarget, type NoFoodTarget } from './nutrition';
 import type { Band, DayKey, DayMetrics, RecoveryResult, Workout } from './types';
 
 /**
@@ -30,6 +30,8 @@ export interface DailyPlan {
   readonly band: Band | null;
   readonly session: PlannedSession;
   readonly food: FoodTarget | null;
+  /** Why there is no food target. Only means something when `food` is null. */
+  readonly noFood: NoFoodTarget;
   readonly reasons: readonly Reason[];
   /** A one-line note about something the coach adjusted, if any. */
   readonly note: string | null;
@@ -182,9 +184,9 @@ export function dailyPlan(args: {
   sleepNeedMin: number;
   /** Calories over yesterday's target, if food was logged. */
   overYesterdayKcal?: number | null;
-  now?: Date;
+  now: Date;
 }): DailyPlan {
-  const { today, history, results, sessions, profile, prefs, sleepNeedMin } = args;
+  const { today, history, results, sessions, profile, prefs, sleepNeedMin, now } = args;
   const r = results.find((x) => x.day === today);
   const metrics = history.find((d) => d.day === today);
   const log = trainingLog(history, sessions);
@@ -199,15 +201,24 @@ export function dailyPlan(args: {
     }
   }
 
-  let food = foodTarget(profile, session.kind === 'mobility' ? 0 : session.minutes, args.now);
+  const trainingMin = session.kind === 'mobility' ? 0 : session.minutes;
+  let food = foodTarget(profile, trainingMin, now);
   const over = args.overYesterdayKcal ?? 0;
-  if (food && prefs.onMissedFood === 'tighten' && over >= 300 && profile.sex) {
-    // Trim at most 200 kcal, and never through the guardrail floor.
-    const floor = Math.max(CALORIE_FLOOR[profile.sex], food.restingKcal);
-    const kcal = Math.max(floor, food.kcal - Math.min(200, Math.round(over / 2 / 10) * 10));
+  const body = bodyOn(profile, trainingMin, now);
+  if (food && body && prefs.onMissedFood === 'tighten' && over >= 300) {
+    // Trim at most 200 kcal, and never past a safety limit.
+    const kcal = safeKcal(body, food.kcal - Math.min(200, over / 2))?.kcal ?? food.kcal;
     if (kcal < food.kcal) {
       food = { ...food, kcal, reason: `${food.reason}. Trimmed ${food.kcal - kcal} kcal after yesterday` };
     }
   }
-  return { day: today, band: r?.band ?? null, session, food, reasons: reasonsFor(r, metrics, sleepNeedMin), note };
+  return {
+    day: today,
+    band: r?.band ?? null,
+    session,
+    food,
+    noFood: noFoodTargetReason(profile),
+    reasons: reasonsFor(r, metrics, sleepNeedMin),
+    note,
+  };
 }
