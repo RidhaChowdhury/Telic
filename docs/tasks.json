@@ -567,7 +567,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-05",
       "model": "fable",
       "status": "todo",
-      "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it."
+      "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it. The new sizes hero 64/64 and score 56/56 lose the tops of their figures on iOS: a line has to be about 1.05 times the type size. Seen at 84/80 on a simulator, never in a browser."
     },
     {
       "id": "S2-06",

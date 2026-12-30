@@ -49,6 +49,7 @@ function RootStack() {
           sheetAllowedDetents: 'fitToContents',
           sheetGrabberVisible: true,
           headerShown: false,
+          contentStyle: { backgroundColor: p.sheet },
         }}
       />
       {/* Opened from the + sheet, which stays underneath so Back returns to it. */}

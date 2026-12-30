@@ -40,8 +40,6 @@ export default function RestScreen() {
       <Column alignItems="center" gap="s">
         <Text
           variant="hero"
-          // A full line, so the tall digits are never clipped.
-          lineHeight={`${type.hero.fontSize}px`}
           numberOfLines={1}
           adjustsFontSizeToFit
           aria-label={`${formatRest(clock.left)} left`}
