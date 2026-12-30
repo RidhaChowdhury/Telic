@@ -360,6 +360,27 @@
       "status": "done"
     },
     {
+      "id": "S0-11",
+      "title": "The walk signs its simulator in on the test server, as somebody made up",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-05",
+        "S0-07"
+      ],
+      "files": [
+        "scripts/ci/say-yes.sh",
+        ".maestro/offline/2-backup.before.sh"
+      ],
+      "accept": [],
+      "verify": "node scripts/tasks/tasks.mjs prove S0-11",
+      "model": "opus",
+      "owner": true,
+      "status": "todo",
+      "notes": "The owner said yes to exactly this change in the session on December 30, 2026, 3:30 PM Houston. The patch is docs/build/patches/S2-02-walk.patch. It needs the server of S2-02 to work, so both land together.",
+      "why": "Backup needs a signed-in person, and Apple's sign-in cannot be finished on a simulator"
+    },
+    {
       "id": "S1-01",
       "title": "Water, all the way: + sheet, amount, yes to backup, phone database, sync, test server, tests, walk",
       "release": "R1",
@@ -1938,7 +1959,8 @@
         "S4-12",
         "S4-14",
         "S6-04",
-        "S7-02"
+        "S7-02",
+        "S0-11"
       ],
       "files": [
         "src/ui/**",

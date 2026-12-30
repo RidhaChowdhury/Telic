@@ -123,6 +123,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S0-08** done | npm run looks: pictures of every screen from the web preview, light, dark and large text, with checks for cut-off text, small targets and missing labels. _with the owner_ | S0-06 |  | sonnet |
 | **S0-09** done | Put acceptance ids on the 44 workout checks that already exist, so they count and cannot be lost | S0-05 | 44 | sonnet |
 | **S0-10** done | Add every Release 1 package and permission text in one go, and compile once. _with the owner_ | S0-08, S0-05 |  | opus |
+| **S0-11**  | The walk signs its simulator in on the test server, as somebody made up. _with the owner_ | S0-05, S0-07 |  | opus |
 
 ### Step 1. Walking skeleton, alone
 
@@ -208,7 +209,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S8-01**  | Whole app: every route, every label, airplane mode | S2-07, S2-08, S3-06, S4-04, S4-05, S4-07, S4-09, S4-10, S4-11, S4-13, S5-05, S5-06, S6-05, S6-06, S6-07, S7-03, S2-06, S4-12, S4-14, S6-04, S7-02 | 3 | opus |
+| **S8-01**  | Whole app: every route, every label, airplane mode | S2-07, S2-08, S3-06, S4-04, S4-05, S4-07, S4-09, S4-10, S4-11, S4-13, S5-05, S5-06, S6-05, S6-06, S6-07, S7-03, S2-06, S4-12, S4-14, S6-04, S7-02, S0-11 | 3 | opus |
 | **S8-02**  | Every screen against the canvas, light, dark and large | S8-01 | 2 | fable |
 | **S8-03**  | Start-up speed and smooth lists | S8-02 | 1 | opus |
 | **S8-04**  | Store page, privacy answers, policies and notes for the reviewer, as drafts. _needs the owner to read every text, telicapp.com_ | S2-06, S7-02 |  | opus |
