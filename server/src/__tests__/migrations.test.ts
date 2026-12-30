@@ -171,6 +171,41 @@ describe('0006, which makes `records` the truth', () => {
     expect([...ids('water:%'), ...ids('routine:%')]).toEqual(['water:late', 'routine:late']);
   });
 
+  /** The old server took everything without a sign-in, so such a phone can bring edits and deletions of its own. */
+  describe('a phone that never signed in there, says no and then signs in', () => {
+    const backup = () => db.rows("SELECT * FROM records WHERE person_id = 'account-of-first' ORDER BY id");
+    /** The first phone has a workout with sets in its backup. The other one had this for the same id, later. */
+    const joins = async (other: unknown) => {
+      store(db, 'first', 'session:w', workout('w', [lift('row', set(50), set(51.5))]), LATER);
+      store(db, 'alone', 'session:w', other, LATEST);
+      migrate();
+      await phone('first').answer('training', true, EARLY);
+      const before = backup();
+      expect(ids('%:w%')).toHaveLength(other === null ? 4 : 5);
+      await phone('alone').answer('training', false, '2026-12-24T10:00:00.000Z');
+      expect((await phone('alone').signIn('sub-a')).body.account).toBe('account-of-first');
+      return before;
+    };
+
+    it('takes its deletion along, because the person made it, and it is later', async () => {
+      await joins(null);
+      expect(db.rows("SELECT id, body, deleted, edited_at FROM records WHERE id LIKE '%:w%' ORDER BY id")).toEqual(
+        ['session:w', 'set:w.row.0', 'set:w.row.1'].map((id) => ({ id, body: null, deleted: 1, edited_at: LATEST })),
+      );
+      expect(await phone('first').held()).not.toHaveProperty('session:w');
+    });
+
+    it('takes nothing out of the backup without one: only its own copy went with the no', async () => {
+      const before = await joins(workout('w', [lift('row', set(77.7))]));
+      const training = (rows: ReturnType<typeof backup>) => rows.filter((r) => /^(session|set|routine):/.test(String(r.id)));
+      expect(training(before)).toHaveLength(4);
+      expect(training(backup())).toEqual(training(before));
+      expect(db.tablesHolding('77.7')).toEqual([]);
+      const { exercises } = (await phone('first').held())['session:w'] as { exercises: { sets: unknown[] }[] };
+      expect(exercises).toMatchObject([{ sets: [set(50), set(51.5)] }]);
+    });
+  });
+
   describe('a phone the first server gave to somebody else', () => {
     const recordsOf = (person: string) =>
       db.rows('SELECT id FROM records WHERE person_id = ? ORDER BY id', person).map((r) => r.id);
@@ -342,6 +377,42 @@ describe('0006, which makes `records` the truth', () => {
       store(db, 'first', 'food:again', { k: 1 }, LATEST);
       db.load(sql(LAST));
       expect(db.rows("SELECT version FROM records WHERE id = 'food:again'")).toEqual([{ version: 2 }]);
+    });
+
+    /** The empty row stayed at its low version, and other records of its kind went at a higher one. */
+    describe('and brings back what was deleted before a no', () => {
+      const first = () => phone('first');
+      const versionOf = (id: string) => db.rows('SELECT version, deleted FROM records WHERE id = ?', id);
+      const edit = (id: string, body: unknown, minute: number) =>
+        first().send('POST', '/v1/entries', {
+          changes: [{ id, deleted: body === null, body, editedAt: `2026-12-22T11:0${minute}:00.000Z`, baseVersion: minute }],
+        });
+      const noAndYes = async (kind: 'food' | 'training') => {
+        await first().answer(kind, false, '2026-12-22T12:00:00.000Z');
+        await first().answer(kind, true, '2026-12-22T13:00:00.000Z');
+      };
+
+      it('starts a record above what went', async () => {
+        await first().answer('food', true, EARLY);
+        for (let i = 1; i < 5; i++) await edit('food:new', food('new', `Soup ${i}`), i);
+        await noAndYes('food');
+        expect(versionOf('food:gone')).toEqual([{ version: 1, deleted: 1 }]);
+        store(db, 'first', 'food:gone', { k: 1 }, LATEST);
+        db.load(sql(LAST));
+        expect(versionOf('food:gone')).toEqual([{ version: 5, deleted: 0 }]);
+      });
+
+      it('starts a set above what went', async () => {
+        await first().answer('training', true, EARLY);
+        await edit('set:w.row.1', null, 1);
+        const kept = (weightKg: number) => ({ ...set(weightKg), id: 'w.row.0', sessionId: 'w', exerciseKey: 'row', order: 0 });
+        for (let i = 1; i < 5; i++) await edit('set:w.row.0', kept(50 + i), i);
+        await noAndYes('training');
+        expect([versionOf('set:w.row.0'), versionOf('set:w.row.1')]).toEqual([[], [{ version: 2, deleted: 1 }]]);
+        store(db, 'first', 'session:w', workout('w', [lift('row', set(50), set(51.5))]), LATEST);
+        db.load(sql(LAST));
+        expect(versionOf('set:w.row.1')).toEqual([{ version: 6, deleted: 0 }]);
+      });
     });
 
     it('never puts an older copy over an edit the new server took', async () => {

@@ -113,8 +113,10 @@ const leaveEntries = (db: D1Database, device: string, first: string, sub: string
 
 /**
  * Names the nameless person of this phone, or joins the phone to the person who has this Apple ID. A yes given on this
- * phone comes along, and the later answer counts. A no does not: it was about what this one phone had sent, and that is
- * deleted here. For the whole person it would erase the backup of their other phones, on the way to getting it back.
+ * phone comes along, and the later answer counts. A no does not: it was about what this one phone had sent. All of that
+ * which still has content is deleted here, and never reaches the backup. For the whole person the no would erase the
+ * backup of their other phones, on the way to getting it back. What the person had deleted on this phone does come
+ * along, also when they said no after it: they made that deletion themselves, and the later edit wins, as anywhere else.
  * `accounts` is written too, so the old server still knows the person if it has to come back.
  *
  * Records belong to a person. Those of a nameless one move along, and of two with the same id the later edit counts.
