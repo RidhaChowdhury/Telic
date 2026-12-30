@@ -479,7 +479,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-02",
       "model": "opus",
       "status": "todo",
-      "notes": "Migrations 0001 and 0002 and the consent check came with S1-01, still on the old entries table and with a phone token enough. Move to records, and to signed in, as the contract says. `entries` is the truth until this task: the copy in `records` from migration 0002 is not kept up to date. Copy once more in the migration that switches the reads, and never over a record edited later. A set keeps its id for good: work out from the whole workout an old build sends which set is which, never by position alone. The same for lifts typed in by name (x0, x1). `order` is only the place and may change: it follows the workout as it was sent last. own_food has to be taken too, S3-02 needs it. scripts/contracts/check.ts must find the tables of the packaged list in docs/contracts/db/server/off or in server/migrations-off, because S3-02 moves them."
+      "notes": "Migrations 0001 and 0002 and the consent check came with S1-01, still on the old entries table and with a phone token enough. Move to records, and to signed in, as the contract says. `entries` is the truth until this task: the copy in `records` from migration 0002 is not kept up to date. Copy once more in the migration that switches the reads, and never over a record edited later. A set keeps its id for good: work out from the whole workout an old build sends which set is which, never by position alone. The same for lifts typed in by name (x0, x1). `order` is only the place and may change: it follows the workout as it was sent last. own_food has to be taken too, S3-02 needs it. scripts/contracts/check.ts must find the tables of the packaged list in docs/contracts/db/server/off or in server/migrations-off, because S3-02 moves them. An edit from a phone that has not read the newest place of a set brings its old place back: accepted, because edits inside one record are not merged. The unit tests in server/src/__tests__ use phones that never signed in and have to be rewritten."
     },
     {
       "id": "S2-03",
@@ -902,6 +902,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-02",
       "model": "opus",
+      "notes": "Account settings says of Apple Health \"Read only\", but finished workouts are saved there. Make the text true.",
       "status": "todo"
     },
     {
@@ -1308,14 +1309,19 @@
       "lane": "settings",
       "deps": [
         "S2-04",
-        "S2-02"
+        "S2-02",
+        "S2-06"
       ],
       "reads": [
         "docs/specs/settings.md"
       ],
       "files": [
         "src/domain/settings/**",
-        "src/state/settings.ts"
+        "src/state/settings.ts",
+        "src/state/logStore.ts",
+        "src/state/LogContext.tsx",
+        "src/data/logPersistence.ts",
+        "src/state/HealthContext.tsx"
       ],
       "accept": [
         "SET-003",
@@ -1327,7 +1333,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S5-01",
       "model": "fable",
       "status": "todo",
-      "notes": "Every switch that sends data starts off (docs/contracts settings.ts and consent.ts)."
+      "notes": "Every switch that sends data starts off (docs/contracts settings.ts and consent.ts). The store knows no `setting` or `sports` record yet: pendingChanges and stateFromEntries need both. HealthContext.tsx uses loadSettings and saveSettings of today's src/state/settings.ts. A setting that nothing obeys yet stays on the NOT_BUILT list of the rules, and the task that builds it takes it off."
     },
     {
       "id": "S5-02",
@@ -1374,7 +1380,8 @@
         "S2-04"
       ],
       "files": [
-        "src/domain/goal/**"
+        "src/domain/goal/**",
+        "src/domain/nutrition.ts"
       ],
       "accept": [
         "GOAL-002",
@@ -1387,6 +1394,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S5-03",
       "model": "opus",
+      "notes": "The activity steps 1.3, 1.45 and 1.6 stay in one place: export them from src/domain/nutrition.ts.",
       "status": "todo"
     },
     {
@@ -1706,25 +1714,32 @@
       "lane": "server",
       "deps": [
         "S2-02",
-        "S3-02"
+        "S3-02",
+        "S2-03"
       ],
       "files": [
         "server/src/routes/entitlement.ts",
         "server/src/services/entitlement/**",
-        "server/src/index.ts"
+        "server/src/index.ts",
+        "server/src/people.ts",
+        "server/src/consents.ts",
+        "server/migrations/**",
+        "docs/contracts/db/server/**",
+        "docs/SCHEMA.md"
       ],
       "accept": [
         "PAY-004",
         "PAY-010",
         "PAY-013",
-        "PAY-014"
+        "PAY-014",
+        "PAY-012"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S7-01",
       "model": "opus",
       "needs": [
         "a RevenueCat account"
       ],
-      "notes": "Build against recorded webhooks until the account is there. Free tries are counted on the server for the token in the phone's keychain, never by a RevenueCat id. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Waits for S3-02 only because both add a route in server/src/index.ts.",
+      "notes": "Build against recorded webhooks until the account is there. Free tries are counted on the server for the token in the phone's keychain, never by a RevenueCat id. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Waits for S3-02 only because both add a route in server/src/index.ts. Joining a phone to a person carries the plan and the used tries over (people.ts), and GET /v1/me answers the real plan (consents.ts). The migration takes the next free number.",
       "status": "todo"
     },
     {
