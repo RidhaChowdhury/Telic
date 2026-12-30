@@ -4,7 +4,7 @@ import { at, edit, push, readAll, removal, twoPhones } from '../data/two-phones'
 
 /**
  * SET-017, on the server. Each changed setting is a record of its own, named by its key. Both phones start from the same
- * two settings, sent at 08:00 as version 1: weight in kilograms and 8 hours of sleep.
+ * two settings, sent at 08:00 as version 1: weight in kilograms and 8 hours 15 minutes of sleep (the default is 8).
  */
 const WEIGHT = 'setting:units.weight';
 const SLEEP = 'setting:sleep.target';
@@ -24,10 +24,17 @@ afterEach(() => {
 });
 
 describe('settings changed on two phones', () => {
-  it('[SET-017] different ones are both kept, whichever phone syncs first', async () => {
-    await push(first, edit(WEIGHT, { value: 'lb' }, at('10:00'), 1));
-    const answer = await push(second, edit(SLEEP, { value: 510 }, at('09:00'), 1));
-    expect(answer).toEqual({ accepted: [SLEEP], versions: { [SLEEP]: 2 }, stale: [], invalid: [] });
+  it.each([
+    ['the later edit first', [0, 1]],
+    ['the earlier edit first', [1, 0]],
+  ])('[SET-017] different ones are both kept, with %s to reach the server', async (_, order) => {
+    const sent = [
+      { phone: first, id: WEIGHT, change: edit(WEIGHT, { value: 'lb' }, at('10:00'), 1) },
+      { phone: second, id: SLEEP, change: edit(SLEEP, { value: 510 }, at('09:00'), 1) },
+    ];
+    for (const { phone, id, change } of order.map((n) => sent[n]!)) {
+      expect(await push(phone, change)).toEqual({ accepted: [id], versions: { [id]: 2 }, stale: [], invalid: [] });
+    }
     const both = { [WEIGHT]: { value: 'lb' }, [SLEEP]: { value: 510 } };
     expect((await readAll(first)).bodies).toEqual(both);
     expect((await readAll(second)).bodies).toEqual(both);
