@@ -163,7 +163,10 @@
         ".github/workflows/ios-smoke.yml",
         ".maestro/parts.json",
         "eas.json",
-        "scripts/ci/**"
+        "scripts/ci/**",
+        "scripts/release/github.mjs",
+        "scripts/release/build.mjs",
+        "scripts/__tests__/release.test.mjs"
       ],
       "accept": [],
       "why": "Holds the January 3 to 8 rule",
@@ -460,7 +463,10 @@
         "src/data/__tests__/**",
         "docs/contracts/db/phone/**",
         "scripts/contracts/**",
-        "docs/SCHEMA.md"
+        "docs/SCHEMA.md",
+        "src/state/logStore.ts",
+        "src/state/LogContext.tsx",
+        "src/state/__tests__/logStore.test.ts"
       ],
       "accept": [
         "QUAL-008",

@@ -29,9 +29,7 @@ export default function Coach() {
             Ask the coach anything about your plan, and it adjusts the week around your answers: travel, a sore knee, a race in
             six weeks.
           </Text>
-          <Text variant="strong">
-            $9.99 a month or $59.99 a year. Your Daily Call, loggers and Apple Health import stay free.
-          </Text>
+          <Text variant="strong">Your Daily Call, loggers and Apple Health import stay free.</Text>
           <Text variant="small" tone="muted">
             Purchases are not switched on in this build.
           </Text>
