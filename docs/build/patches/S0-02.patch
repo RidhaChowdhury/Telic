@@ -1,0 +1,70 @@
+diff --git a/jest.config.js b/jest.config.js
+index 8c33ecb..158f2e3 100644
+--- a/jest.config.js
++++ b/jest.config.js
+@@ -1,12 +1,21 @@
+ // Fixed zone so date-boundary tests behave the same on Windows, macOS and CI.
+-process.env.TZ = "UTC";
++process.env.TZ = 'UTC';
+ 
+-/** Domain logic only: pure TypeScript, no React Native runtime. */
+-module.exports = {
++const base = {
+   preset: 'ts-jest',
+   testEnvironment: 'node',
+-  roots: ['<rootDir>/src', '<rootDir>/server/src'],
+-  testMatch: ['**/*.test.ts'],
+   moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
+   transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: { strict: true, esModuleInterop: true, types: ['jest', 'node'], module: 'commonjs', target: 'es2022' } }] },
+ };
++
++/** No React Native runtime here: rules, storage and server only. Screens are proven by `npm run looks` and the walk. */
++module.exports = {
++  collectCoverageFrom: ['src/domain/**/*.ts', '!**/__tests__/**'],
++  // Where the rules stood when this was set. Raise it, never lower it.
++  coverageThreshold: { global: { lines: 95, branches: 85 } },
++  projects: [
++    { ...base, displayName: 'unit', roots: ['<rootDir>/src', '<rootDir>/server/src'], testMatch: ['**/*.test.ts'] },
++    { ...base, displayName: 'acceptance', roots: ['<rootDir>/tests/acceptance'], testMatch: ['**/*.test.ts'], testPathIgnorePatterns: ['/safety/'] },
++    { ...base, displayName: 'safety', roots: ['<rootDir>/tests/acceptance'], testMatch: ['**/safety/**/*.test.ts'] },
++  ],
++};
+diff --git a/package.json b/package.json
+index 76bf78f..edc4d6c 100644
+--- a/package.json
++++ b/package.json
+@@ -65,12 +65,13 @@
+     "postinstall": "node scripts/fetch-exercises.mjs",
+     "start": "expo start --dev-client",
+     "web": "expo start --web",
+-    "test": "jest",
+-    "typecheck": "tsc --noEmit",
+-    "build:dev": "npx eas-cli@latest build --platform ios --profile development",
+-    "build:prod": "npx eas-cli@latest build --platform ios --profile production",
+-    "submit:ios": "npx eas-cli@latest submit --platform ios --profile production --latest",
+-    "lint": "expo lint"
++    "test": "jest --selectProjects unit",
++    "typecheck": "tsc --noEmit && tsc --noEmit -p server/tsconfig.json",
++    "lint": "expo lint --max-warnings 0",
++    "verify": "node scripts/verify.mjs",
++    "tasks": "node scripts/tasks/tasks.mjs",
++    "release:merge": "node scripts/release/merge.mjs",
++    "release:build": "node scripts/release/build.mjs"
+   },
+   "private": true
+ }
+diff --git a/server/tsconfig.json b/server/tsconfig.json
+index 1bd9efd..b43ca27 100644
+--- a/server/tsconfig.json
++++ b/server/tsconfig.json
+@@ -7,6 +7,7 @@
+     "strict": true,
+     "noUncheckedIndexedAccess": true,
+     "noEmit": true,
++    "types": ["jest", "node"],
+     "skipLibCheck": true
+   },
+   "include": ["src/**/*.ts"]
+diff --git a/tests/acceptance/.gitkeep b/tests/acceptance/.gitkeep
+new file mode 100644
+index 0000000..e69de29

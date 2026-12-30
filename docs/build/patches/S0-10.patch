@@ -1,0 +1,74 @@
+diff --git a/app.config.ts b/app.config.ts
+index 246a000..944a450 100644
+--- a/app.config.ts
++++ b/app.config.ts
+@@ -16,12 +16,18 @@ const NO_NEW_SIGNING = process.env.TELIC_NO_NEW_SIGNING === '1';
+ // switch off a capability they do not use. See docs/HANDOFF.md, "Apple setup".
+ const APPLE_SETUP = process.env.TELIC_APPLE_SETUP === '1';
+ 
++const CAMERA_TEXT = 'Telic uses the camera to read barcodes and photos of food. A photo is sent only after you say yes.';
++
+ const config: ExpoConfig = {
+   name: 'Telic',
+   slug: 'telic',
+   // Notification taps open telic://?focus=recovery and telic://?focus=workout.
+   scheme: 'telic',
+   version: '0.1.0',
++  // Fixes without a new build, only for a build with the same native parts. The app asks for them itself after
++  // the first run, because nothing may touch the network before the age question.
++  runtimeVersion: { policy: 'fingerprint' },
++  updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}`, checkAutomatically: 'ON_ERROR_RECOVERY' },
+   orientation: 'portrait',
+   icon: './assets/icon.png',
+   userInterfaceStyle: 'automatic',
+@@ -37,7 +43,8 @@ const config: ExpoConfig = {
+       : {
+           'com.apple.developer.usernotifications.time-sensitive': true,
+           // Planned: coach and crew alerts from the server.
+-          ...(APPLE_SETUP && { 'aps-environment': 'development' }),
++          // Apple's age range is new to this app ID. It moves out of here once the owner has registered it.
++          ...(APPLE_SETUP && { 'aps-environment': 'development', 'com.apple.developer.declared-age-range': true }),
+         },
+     // Planned: invite links that open the app.
+     ...(APPLE_SETUP && { associatedDomains: ['applinks:telic-api.ridha-pulse.workers.dev'] }),
+@@ -57,6 +64,22 @@ const config: ExpoConfig = {
+     // Plays one short sound when a rest ends: no microphone, nothing in the background.
+     ['expo-audio', { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false }],
+     'expo-image',
++    ['expo-image-picker', { photosPermission: 'Telic reads the food in a photo you choose.', cameraPermission: CAMERA_TEXT, microphonePermission: false }],
++    // One look while the app is open, to know which saved place this is. Never in the background.
++    [
++      'expo-location',
++      {
++        locationWhenInUsePermission: 'Telic checks which of your saved places you are at while you use it. Where you are stays on this iPhone.',
++        locationAlwaysAndWhenInUsePermission: false,
++        locationAlwaysPermission: false,
++        motionUsagePermission: false,
++      },
++    ],
++    // iOS 18 and later: docs/ARCHITECTURE.md, C38.
++    ['expo-build-properties', { ios: { deploymentTarget: '18.0' } }],
++    'expo-background-task',
++    // Start-up times and crashes. Sends nothing until the person agrees (src/native/errors.ts).
++    'expo-observe',
+     // Keeps the Google Health sign-in in the keychain. Telic never asks for Face ID.
+     ['expo-secure-store', { faceIDPermission: false }],
+     'expo-web-browser',
+@@ -77,14 +100,14 @@ const config: ExpoConfig = {
+         NSHealthShareUsageDescription:
+           'Telic reads heart rate variability, resting heart rate, sleep, steps, workouts, body weight and logged food to build your daily plan.',
+         NSHealthUpdateUsageDescription: 'Telic saves the workouts you finish here to Apple Health.',
+-        // Background delivery is not used in the MVP. Turn on when adding morning notifications.
+-        background: false,
++        // Lets a new night's sleep wake the app for a moment, so the morning is ready. Registered with Apple on December 26.
++        background: true,
+       },
+     ],
+     [
+       'expo-camera',
+       {
+-        cameraPermission: 'Telic uses the camera to read food barcodes. Nothing is recorded or saved.',
++        cameraPermission: CAMERA_TEXT,
+         // Barcodes only: no microphone prompt on iOS, no audio permission on Android.
+         microphonePermission: false,
+         recordAudioAndroid: false,

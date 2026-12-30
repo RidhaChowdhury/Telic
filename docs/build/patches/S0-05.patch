@@ -1,0 +1,19 @@
+diff --git a/.github/workflows/ios-smoke.yml b/.github/workflows/ios-smoke.yml
+index c14ed11..870f220 100644
+--- a/.github/workflows/ios-smoke.yml
++++ b/.github/workflows/ios-smoke.yml
+@@ -411,6 +411,14 @@ jobs:
+               print(f'Could not read the Apple team ({e!r}); building without it.')
+           PY
+ 
++      # The owner's rule: January 3 to 8 only, 4 builds at most, counted by Expo itself.
++      # A build he starts outside it needs BUILD_YES, a repository variable only he sets, like build:2027-01-12.
++      - name: Check the date and the number of builds
++        if: steps.token.outputs.ready == 'true'
++        env:
++          TELIC_OWNER_YES: ${{ vars.BUILD_YES }}
++        run: node scripts/release/build-budget.mjs
++
+       - name: Build the iPhone preview on Expo
+         if: steps.token.outputs.ready == 'true'
+         run: npx -y eas-cli@latest build --platform ios --profile "$PHONE_PROFILE" --non-interactive --wait --json > build.json

@@ -1,0 +1,5171 @@
+# Made by docs/contracts/scripts/docs.ts from src/api/endpoints.ts. Do not edit.
+openapi: 3.1.1
+info:
+  title: Telic API
+  version: 1.0.0
+  summary: Backup, coach, food and entitlement for the Telic iPhone app
+  description: Made from docs/contracts/src/api. Do not edit by hand.
+servers:
+  - url: https://telic-api.ridha-pulse.workers.dev
+    description: Live today, and kept as long as an installed app uses it
+  - url: https://api.telicapp.com
+    description: Ours, from the first public build on
+tags:
+  - name: COACH
+    description: Criteria COACH-* in acceptance.json
+  - name: CREW
+    description: Criteria CREW-* in acceptance.json
+  - name: DATA
+    description: Criteria DATA-* in acceptance.json
+  - name: FOOD
+    description: Criteria FOOD-* in acceptance.json
+  - name: GYM
+    description: Criteria GYM-* in acceptance.json
+  - name: IMP
+    description: Criteria IMP-* in acceptance.json
+  - name: PAY
+    description: Criteria PAY-* in acceptance.json
+  - name: QUAL
+    description: Criteria QUAL-* in acceptance.json
+  - name: RUN
+    description: Criteria RUN-* in acceptance.json
+paths:
+  /v1/health:
+    get:
+      operationId: getHealth
+      summary: Is the server up, and which version
+      description: "About 60 a minute per address. Sent twice: Only reads."
+      tags:
+        - QUAL
+      x-release: R1
+      security: []
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/devices:
+    post:
+      operationId: postDevices
+      summary: Register a phone. Called at the first thing that needs the server, never at first open
+      description: "About 5 a minute per address. Sent twice: Makes a second, empty registration. Unused ones go after 30 days. At most 1 KB."
+      tags:
+        - DATA
+      x-release: R1
+      x-in-use-by-installed-app: true
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceNew"
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceCreated"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/devices/current:
+    delete:
+      operationId: deleteDevicesCurrent
+      summary: "Sign out: end this phone's token. Data stays"
+      description: "About 10 a minute per phone. Sent twice: Refused the second time: the token has ended."
+      tags:
+        - DATA
+      x-release: R1
+      security:
+        - token: []
+      responses:
+        "204":
+          description: Done, nothing to say
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/auth/apple:
+    post:
+      operationId: postAuthApple
+      summary: Sign in with Apple and join this phone to that person
+      description: "About 10 a minute per phone. Sent twice: Same person, same answer. At most 16 KB."
+      tags:
+        - DATA
+      x-release: R1
+      x-in-use-by-installed-app: true
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppleSignIn"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignedIn"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: "`upstream`: Claude, Cloudflare AI, the food source, Apple or RevenueCat did not answer well"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/me:
+    get:
+      operationId: getMe
+      summary: Plan, what is left of each cap, and stored consents
+      description: "About 30 a minute per phone. Sent twice: Only reads."
+      tags:
+        - PAY
+      x-release: R1
+      security:
+        - token: []
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteMe
+      summary: Delete everything on the server, end every token and Sign in with Apple
+      description: "About 5 a minute per phone. Sent twice: Refused the second time: the token has ended. At most 8 KB."
+      tags:
+        - DATA
+      x-release: R1
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountDelete"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: "`upstream`: Claude, Cloudflare AI, the food source, Apple or RevenueCat did not answer well"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/consents:
+    put:
+      operationId: putConsents
+      summary: Store what the person said yes or no to. A no deletes that kind of data
+      description: "About 20 a minute per phone. Sent twice: The later answer, by its own time, counts. At most 16 KB."
+      tags:
+        - DATA
+      x-release: R1
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsentPut"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/entries:
+    post:
+      operationId: postEntries
+      summary: Send changed records
+      description: "About 60 a minute per person. Sent twice: Same edit time, same answer, no new version. At most 4096 KB."
+      tags:
+        - DATA
+      x-release: R1
+      x-in-use-by-installed-app: true
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushRequest"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushResponse"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "`consent_required`: No stored yes for this kind of data. `consent` names it"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "413":
+          description: "`too_large`: Over the size limit of the endpoint"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    get:
+      operationId: getEntries
+      summary: Read records changed since a cursor
+      description: "About 60 a minute per person. Sent twice: Only reads."
+      tags:
+        - DATA
+      x-release: R1
+      x-in-use-by-installed-app: true
+      security:
+        - token: []
+      parameters:
+        - name: since
+          in: query
+          required: false
+          schema:
+            description: Cursor from the last page. "0" starts from the beginning
+            type: string
+            maxLength: 100
+        - name: limit
+          in: query
+          required: false
+          schema:
+            description: "Leave out both for the old answer: everything at once"
+            type: integer
+            minimum: 1
+            maximum: 500
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PullResponse"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteEntries
+      summary: Delete every record of one kind ("Delete some of it")
+      description: "About 10 a minute per person. Sent twice: Nothing left to delete."
+      tags:
+        - DATA
+      x-release: R1
+      security:
+        - token: []
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 40
+      responses:
+        "204":
+          description: Done, nothing to say
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/foods/search:
+    get:
+      operationId: getFoodsSearch
+      summary: Search the food index
+      description: "About 60 a minute per phone. Sent twice: Only reads. The words are not stored with the phone."
+      tags:
+        - FOOD
+      x-release: R1
+      security:
+        - token: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 80
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodHits"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: "`upstream`: Claude, Cloudflare AI, the food source, Apple or RevenueCat did not answer well"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/foods/barcode/{code}:
+    get:
+      operationId: getFoodsBarcodeCode
+      summary: Look up a barcode
+      description: "About 30 a minute per phone. Sent twice: Only reads."
+      tags:
+        - FOOD
+      x-release: R1
+      security:
+        - token: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{6,14}$
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodFound"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: "`upstream`: Claude, Cloudflare AI, the food source, Apple or RevenueCat did not answer well"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/foods/photo:
+    post:
+      operationId: postFoodsPhoto
+      summary: Read a food photo. Answers as a stream
+      description: "Needs the `food_photo` consent. Paid, after the free taste. About 6 a minute per person. Sent twice: Counted once per photoId, and only if it gave a result. At most 2100 KB."
+      tags:
+        - FOOD
+      x-release: R1
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhotoRequest"
+      responses:
+        "200":
+          description: Events until `need`, `done` or `error`
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/PhotoEvent"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "402":
+          description: "`plan_required`: Needs the paid plan, and the free taste is used up"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "`consent_required`: No stored yes for this kind of data. `consent` names it"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "`busy`: This turn is already running"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "413":
+          description: "`too_large`: Over the size limit of the endpoint"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`cap_reached`: The coach messages or photos of this period are used up. `resetsAt` says when more come. `rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: "`upstream`: Claude, Cloudflare AI, the food source, Apple or RevenueCat did not answer well"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: "`resting`: The daily spending limit was reached. Try later"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/exercises/match:
+    post:
+      operationId: postExercisesMatch
+      summary: Match imported exercise names our own rules were unsure of
+      description: "Needs the `training` consent. About 20 a minute per phone. Sent twice: Only reads. At most 256 KB."
+      tags:
+        - IMP
+      x-release: R1
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExerciseMatchRequest"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExerciseMatches"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "`consent_required`: No stored yes for this kind of data. `consent` names it"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: "`upstream`: Claude, Cloudflare AI, the food source, Apple or RevenueCat did not answer well"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/coach/turns:
+    post:
+      operationId: postCoachTurns
+      summary: Send the coach a message. Answers as a stream
+      description: "Needs the `coach` consent. Paid, after the free taste. About 12 a minute per person. Sent twice: Same turnId within 24 hours: the same answer, one model run, counted once. At most 700 KB."
+      tags:
+        - COACH
+      x-release: R1
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoachTurn"
+      responses:
+        "200":
+          description: Events until `need`, `done` or `error`
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/CoachEvent"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "402":
+          description: "`plan_required`: Needs the paid plan, and the free taste is used up"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "`consent_required`: No stored yes for this kind of data. `consent` names it. `too_young`: Known to be under 18: no targets, no coach"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "`busy`: This turn is already running"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "413":
+          description: "`too_large`: Over the size limit of the endpoint"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`cap_reached`: The coach messages or photos of this period are used up. `resetsAt` says when more come. `rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: "`upstream`: Claude, Cloudflare AI, the food source, Apple or RevenueCat did not answer well"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: "`resting`: The daily spending limit was reached. Try later"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/coach/turns/{turnId}/results:
+    post:
+      operationId: postCoachTurnsTurnIdResults
+      summary: Give the coach the facts it asked for. Goes on as a stream
+      description: "Needs the `coach` consent. About 30 a minute per person. Sent twice: The same results again continue the same turn. At most 256 KB."
+      tags:
+        - COACH
+      x-release: R1
+      security:
+        - token: []
+      parameters:
+        - name: turnId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoachResults"
+      responses:
+        "200":
+          description: Events until `need`, `done` or `error`
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/CoachEvent"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "`consent_required`: No stored yes for this kind of data. `consent` names it"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "`busy`: This turn is already running"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "413":
+          description: "`too_large`: Over the size limit of the endpoint"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: "`upstream`: Claude, Cloudflare AI, the food source, Apple or RevenueCat did not answer well"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: "`resting`: The daily spending limit was reached. Try later"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/coach/chat:
+    post:
+      operationId: postCoachChat
+      summary: Old stub. Always answers not_built
+      description: "About 10 a minute per phone. Sent twice: Does nothing."
+      tags:
+        - COACH
+      x-release: R1
+      x-in-use-by-installed-app: true
+      security:
+        - token: []
+      responses:
+        "200":
+          description: Never sent
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "501":
+          description: "`not_built`: Kept for old app builds"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/plan:
+    get:
+      operationId: getPlan
+      summary: Until when a buyer locks the price, and what is left of the free tries
+      description: "About 30 a minute per phone. Sent twice: Only reads."
+      tags:
+        - PAY
+      x-release: R1
+      security:
+        - token: []
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanOffer"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/plan/refresh:
+    post:
+      operationId: postPlanRefresh
+      summary: Ask RevenueCat again, right after a purchase or restore
+      description: "About 10 a minute per person. Sent twice: Same answer."
+      tags:
+        - PAY
+      x-release: R1
+      security:
+        - token: []
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: "`upstream`: Claude, Cloudflare AI, the food source, Apple or RevenueCat did not answer well"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/webhooks/revenuecat:
+    post:
+      operationId: postWebhooksRevenuecat
+      summary: RevenueCat says a subscription changed
+      description: "About 600 a minute per address. Sent twice: Event ids are kept; a repeat is answered 200 and ignored. At most 64 KB."
+      tags:
+        - PAY
+      x-release: R1
+      security:
+        - hook: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevenueCatHook"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ok"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/counts:
+    post:
+      operationId: postCounts
+      summary: Add to the day totals for the plan sheet
+      description: "About 10 a minute per phone. Sent twice: Counts twice. The totals are rough on purpose. At most 8 KB."
+      tags:
+        - PAY
+      x-release: R1
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Counts"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/health-files/{category}/{day}:
+    put:
+      operationId: putHealthFilesCategoryDay
+      summary: Store one day of readings, gzip JSON
+      description: "Ships in R1.1. Not built before that. About 120 a minute per person. Sent twice: Replaces that day's file. At most 1024 KB."
+      tags:
+        - DATA
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: category
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - heart
+              - recovery
+              - activity
+              - cycle
+        - name: day
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/DayKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HealthFile"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "`consent_required`: No stored yes for this kind of data. `consent` names it"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "413":
+          description: "`too_large`: Over the size limit of the endpoint"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    get:
+      operationId: getHealthFilesCategoryDay
+      summary: Read one day's file
+      description: "Ships in R1.1. Not built before that. About 120 a minute per person. Sent twice: Only reads."
+      tags:
+        - DATA
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: category
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - heart
+              - recovery
+              - activity
+              - cycle
+        - name: day
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/DayKey"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthFile"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/health-files:
+    get:
+      operationId: getHealthFiles
+      summary: Which days are stored
+      description: "Ships in R1.1. Not built before that. About 30 a minute per person. Sent twice: Only reads."
+      tags:
+        - DATA
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthFileList"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/tracks/{sessionId}:
+    put:
+      operationId: putTracksSessionId
+      summary: Store the points of a recorded route
+      description: "Ships in R1.2. Not built before that. Needs the `location` consent. About 30 a minute per person. Sent twice: Replaces the file. At most 5120 KB."
+      tags:
+        - RUN
+      x-release: R1.2
+      security:
+        - token: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrackPut"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "`consent_required`: No stored yes for this kind of data. `consent` names it"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "413":
+          description: "`too_large`: Over the size limit of the endpoint"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    get:
+      operationId: getTracksSessionId
+      summary: Read your own points file
+      description: "Ships in R1.2. Not built before that. About 60 a minute per person. Sent twice: Only reads."
+      tags:
+        - RUN
+      x-release: R1.2
+      security:
+        - token: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackPut"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteTracksSessionId
+      summary: Delete the points file. Also happens when the session is deleted
+      description: "Ships in R1.2. Not built before that. About 30 a minute per person. Sent twice: Nothing left to delete."
+      tags:
+        - RUN
+      x-release: R1.2
+      security:
+        - token: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        "204":
+          description: Done, nothing to say
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/sessions/{sessionId}/line:
+    get:
+      operationId: getCrewSessionsSessionIdLine
+      summary: A friend's route, with the start and end cut off by the server
+      description: "Ships in R1.2. Not built before that. About 30 a minute per person. Sent twice: Only reads."
+      tags:
+        - RUN
+      x-release: R1.2
+      security:
+        - token: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CutLine"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/devices/current/push:
+    put:
+      operationId: putDevicesCurrentPush
+      summary: Where to send Crew notifications
+      description: "Ships in R1.1. Not built before that. About 10 a minute per phone. Sent twice: Same token, no change. At most 4 KB."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushToken"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew:
+    get:
+      operationId: getCrew
+      summary: Boards, challenges, friends and what each may see. Read on opening and every 60 seconds while on screen
+      description: "Ships in R1.1. Not built before that. About 12 a minute per person. Sent twice: Only reads. Unchanged: 304 by ETag."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Crew"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/as/{viewer}:
+    get:
+      operationId: getCrewAsViewer
+      summary: Exactly what one friend gets, or "everyone". Feeds the preview
+      description: "Ships in R1.1. Not built before that. About 30 a minute per person. Sent twice: Only reads."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: viewer
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrewPerson"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/levels/{viewer}:
+    put:
+      operationId: putCrewLevelsViewer
+      summary: Choose what one friend sees, or "everyone" without a rule of their own
+      description: "Ships in R1.1. Not built before that. About 30 a minute per person. Sent twice: Same choice, no change. At most 2 KB."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: viewer
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrewLevels"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteCrewLevelsViewer
+      summary: Same as everyone again
+      description: "Ships in R1.1. Not built before that. About 30 a minute per person. Sent twice: No change."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: viewer
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        "204":
+          description: Done, nothing to say
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/prefs:
+    put:
+      operationId: putCrewPrefs
+      summary: Pause sharing, join boards, sit a week out
+      description: "Ships in R1.1. Not built before that. About 30 a minute per person. Sent twice: Same choice, no change. At most 2 KB."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrewPrefsPut"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/days/{day}:
+    put:
+      operationId: putCrewDaysDay
+      summary: Share a day. Holds only what at least one friend may see
+      description: "Ships in R1.1. Not built before that. Needs the `crew` consent. About 10 a minute per person. Sent twice: Replaces that day. Refused once the week is locked. At most 16 KB."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: day
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/DayKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrewDayPut"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "`consent_required`: No stored yes for this kind of data. `consent` names it"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/invites:
+    post:
+      operationId: postCrewInvites
+      summary: Make an invite that works once, for 14 days
+      description: "Ships in R1.1. Not built before that. About 5 a minute per person. Sent twice: Makes a second invite."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteCreated"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/invites/{id}:
+    delete:
+      operationId: deleteCrewInvitesId
+      summary: Take an invite back
+      description: "Ships in R1.1. Not built before that. About 10 a minute per person. Sent twice: Finds nothing the second time."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        "204":
+          description: Done, nothing to say
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/invites/accept:
+    post:
+      operationId: postCrewInvitesAccept
+      summary: Join a friend, with what they may see set in the same step
+      description: "Ships in R1.1. Not built before that. Needs the `crew` consent. About 5 a minute per person. Sent twice: Says gone the second time. At most 2 KB."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteAccept"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrewPerson"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "`consent_required`: No stored yes for this kind of data. `consent` names it"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "410":
+          description: "`gone`: An invite was used or has ended"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/people/{personId}/mute:
+    put:
+      operationId: putCrewPeoplePersonIdMute
+      summary: Stop or start notifications from one friend
+      description: "Ships in R1.1. Not built before that. About 30 a minute per person. Sent twice: Same choice, no change. At most 1 KB."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Mute"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/people/{personId}:
+    delete:
+      operationId: deleteCrewPeoplePersonId
+      summary: Remove or block. Neither sees the other from now on, and nobody is told
+      description: "Ships in R1.1. Not built before that. About 10 a minute per person. Sent twice: Finds nothing the second time."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: block
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - "0"
+              - "1"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/blocks/{personId}:
+    delete:
+      operationId: deleteCrewBlocksPersonId
+      summary: Unblock
+      description: "Ships in R1.1. Not built before that. About 10 a minute per person. Sent twice: Finds nothing the second time."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        "204":
+          description: Done, nothing to say
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/challenges:
+    post:
+      operationId: postCrewChallenges
+      summary: Start a challenge
+      description: "Ships in R1.1. Not built before that. Needs the `crew` consent. About 5 a minute per person. Sent twice: Same id, same challenge. At most 4 KB."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChallengeNew"
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Challenge"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "`consent_required`: No stored yes for this kind of data. `consent` names it"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/challenges/{id}:
+    post:
+      operationId: postCrewChallengesId
+      summary: Join, leave, invite, remove someone, or end it
+      description: "Ships in R1.1. Not built before that. About 20 a minute per person. Sent twice: No change. At most 1 KB."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChallengeAct"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "410":
+          description: "`gone`: An invite was used or has ended"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/nods/{personId}/{day}:
+    put:
+      operationId: putCrewNodsPersonIdDay
+      summary: Nod at a friend's day
+      description: "Ships in R1.1. Not built before that. About 30 a minute per person. Sent twice: Same nod, no change."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: day
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/DayKey"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteCrewNodsPersonIdDay
+      summary: Take a nod back
+      description: "Ships in R1.1. Not built before that. About 30 a minute per person. Sent twice: No change."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: day
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/DayKey"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/crew/reports:
+    post:
+      operationId: postCrewReports
+      summary: Report a name, a score or behaviour to a person at Telic
+      description: "Ships in R1.1. Not built before that. About 5 a minute per person. Sent twice: Joined to the first report. At most 2 KB."
+      tags:
+        - CREW
+      x-release: R1.1
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrewReport"
+      responses:
+        "202":
+          description: A person will read it within 24 hours
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/live:
+    post:
+      operationId: postLive
+      summary: Start training together
+      description: "Ships in R1.2. Not built before that. About 5 a minute per person. Sent twice: Makes a second live session. At most 1 KB."
+      tags:
+        - CREW
+      x-release: R1.2
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LiveNew"
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveTicket"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/live/join:
+    post:
+      operationId: postLiveJoin
+      summary: Join with the code, or get a new ticket after a gap
+      description: "Ships in R1.2. Not built before that. About 10 a minute per person. Sent twice: A new ticket. At most 1 KB."
+      tags:
+        - CREW
+      x-release: R1.2
+      security:
+        - token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LiveJoin"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveTicket"
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "410":
+          description: "`gone`: An invite was used or has ended"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/live/{liveId}/socket:
+    get:
+      operationId: getLiveLiveIdSocket
+      summary: The live session, over a WebSocket
+      description: "Ships in R1.2. Not built before that. About 30 a minute per person. Sent twice: Reconnects."
+      tags:
+        - CREW
+      x-release: R1.2
+      security:
+        - token: []
+      parameters:
+        - name: liveId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        "101":
+          description: Becomes a WebSocket. The phone sends LiveSend and gets LiveGet
+        "401":
+          description: "`unauthorized`: No token, or one that has ended. The app gets a new one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "410":
+          description: "`gone`: An invite was used or has ended"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/places/{cell}:
+    get:
+      operationId: getPlacesCell
+      summary: The public place list for one map square
+      description: "Ships in LATER. Not built before that. About 60 a minute per address. Sent twice: Only reads."
+      tags:
+        - GYM
+      x-release: LATER
+      security: []
+      parameters:
+        - name: cell
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[0-9b-hjkmnp-z]{4}$
+            description: "Geohash, 4 letters: about 39 by 20 km"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlaceRow"
+        "404":
+          description: "`not_found`: No such route or thing"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/places/{cell}/reports:
+    get:
+      operationId: getPlacesCellReports
+      summary: What people reported in that square
+      description: "Ships in LATER. Not built before that. About 60 a minute per address. Sent twice: Only reads."
+      tags:
+        - GYM
+      x-release: LATER
+      security: []
+      parameters:
+        - name: cell
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[0-9b-hjkmnp-z]{4}$
+            description: "Geohash, 4 letters: about 39 by 20 km"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlaceReports"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/reports:
+    post:
+      operationId: postReports
+      summary: Report equipment as broken, working, new or gone. Never tied to a person
+      description: "Ships in LATER. Not built before that. About 10 a minute per address. Sent twice: One say per key, place and piece. At most 4 KB."
+      tags:
+        - GYM
+      x-release: LATER
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaceReport"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteReports
+      summary: Take back every report made with these keys
+      description: "Ships in LATER. Not built before that. About 5 a minute per address. Sent twice: Nothing left to delete. At most 16 KB."
+      tags:
+        - GYM
+      x-release: LATER
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaceForget"
+      responses:
+        "204":
+          description: Done, nothing to say
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /v1/places/suggest:
+    post:
+      operationId: postPlacesSuggest
+      summary: Suggest a gym that is not on the list
+      description: "Ships in LATER. Not built before that. About 3 a minute per address. Sent twice: One say per key. At most 4 KB."
+      tags:
+        - GYM
+      x-release: LATER
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaceSuggest"
+      responses:
+        "202":
+          description: Listed once enough people add it
+        "400":
+          description: "`bad_request`: The body or query does not match its contract. `field` says where"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: "`rate_limited`: Too many requests in a minute. Wait `retryAfterSec`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "`server_error`: Our fault. The request id is in the log"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+components:
+  securitySchemes:
+    token:
+      type: http
+      scheme: bearer
+      description: The 64-character token from POST /v1/devices. Endpoints for a person also need that phone to be signed in with Apple
+    hook:
+      type: http
+      scheme: bearer
+      description: The secret set in RevenueCat for its webhook
+  schemas:
+    AccountDelete:
+      type: object
+      properties:
+        appleCode:
+          anyOf:
+            - type: string
+              maxLength: 2048
+            - type: "null"
+          description: Fresh authorization code from Apple, used once to end Sign in with Apple. Null when never signed in
+      required:
+        - appleCode
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+          enum:
+            - bad_request
+            - unauthorized
+            - plan_required
+            - consent_required
+            - too_young
+            - not_found
+            - busy
+            - gone
+            - too_large
+            - unsafe
+            - rate_limited
+            - cap_reached
+            - server_error
+            - not_built
+            - upstream
+            - resting
+        message:
+          type: string
+        requestId:
+          type: string
+        field:
+          type: string
+        consent:
+          type: string
+        retryAfterSec:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        resetsAt:
+          type: string
+      required:
+        - error
+        - message
+        - requestId
+    AppleSignIn:
+      type: object
+      properties:
+        identityToken:
+          type: string
+          minLength: 1
+          maxLength: 8192
+        name:
+          anyOf:
+            - type: string
+              maxLength: 120
+            - type: "null"
+        nonce:
+          type: string
+          maxLength: 200
+      required:
+        - identityToken
+        - name
+    Challenge:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/RecordId"
+        kind:
+          type: string
+          enum:
+            - usual
+            - show_up
+            - together
+            - sleep_on_time
+            - steps
+            - one_sport
+            - protein_days
+        hostId:
+          $ref: "#/components/schemas/RecordId"
+        options:
+          type: object
+          properties:
+            weeks:
+              type: integer
+              minimum: 1
+              maximum: 4
+            goal:
+              anyOf:
+                - type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                - type: "null"
+            by:
+              anyOf:
+                - type: string
+                  maxLength: 5
+                - type: "null"
+            sportId:
+              anyOf:
+                - $ref: "#/components/schemas/SportId"
+                - type: "null"
+            measure:
+              anyOf:
+                - type: string
+                  enum:
+                    - usual
+                    - total
+                - type: "null"
+          required:
+            - weeks
+            - goal
+            - by
+            - sportId
+            - measure
+        starts:
+          $ref: "#/components/schemas/DayKey"
+        ends:
+          $ref: "#/components/schemas/DayKey"
+        state:
+          type: string
+          enum:
+            - soon
+            - live
+            - closing
+            - final
+            - ended
+        rows:
+          maxItems: 20
+          type: array
+          items:
+            type: object
+            properties:
+              personId:
+                $ref: "#/components/schemas/RecordId"
+              name:
+                type: string
+                maxLength: 120
+              score:
+                anyOf:
+                  - type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  - type: "null"
+              place:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+              out:
+                type: boolean
+            required:
+              - personId
+              - name
+              - score
+              - place
+              - out
+      required:
+        - id
+        - kind
+        - hostId
+        - options
+        - starts
+        - ends
+        - state
+        - rows
+      description: Never about weight, calories, food amounts or hours asleep
+    ChallengeAct:
+      type: object
+      properties:
+        do:
+          type: string
+          enum:
+            - join
+            - leave
+            - end
+            - invite
+            - remove
+        personId:
+          anyOf:
+            - $ref: "#/components/schemas/RecordId"
+            - type: "null"
+      required:
+        - do
+        - personId
+      description: invite, remove and end are for the host
+    ChallengeNew:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/RecordId"
+        kind:
+          type: string
+          enum:
+            - usual
+            - show_up
+            - together
+            - sleep_on_time
+            - steps
+            - one_sport
+            - protein_days
+        options:
+          type: object
+          properties:
+            weeks:
+              type: integer
+              minimum: 1
+              maximum: 4
+            goal:
+              anyOf:
+                - type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                - type: "null"
+            by:
+              anyOf:
+                - type: string
+                  maxLength: 5
+                - type: "null"
+            sportId:
+              anyOf:
+                - $ref: "#/components/schemas/SportId"
+                - type: "null"
+            measure:
+              anyOf:
+                - type: string
+                  enum:
+                    - usual
+                    - total
+                - type: "null"
+          required:
+            - weeks
+            - goal
+            - by
+            - sportId
+            - measure
+        starts:
+          $ref: "#/components/schemas/DayKey"
+        invite:
+          maxItems: 19
+          type: array
+          items:
+            $ref: "#/components/schemas/RecordId"
+      required:
+        - id
+        - kind
+        - options
+        - starts
+        - invite
+    Change:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        deleted:
+          type: boolean
+        body: {}
+        editedAt:
+          $ref: "#/components/schemas/IsoTime"
+        baseVersion:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - id
+        - deleted
+        - body
+    CoachEvent:
+      oneOf:
+        - type: object
+          properties:
+            type:
+              type: string
+              const: start
+            turnId:
+              $ref: "#/components/schemas/RecordId"
+            tier:
+              type: string
+              enum:
+                - full
+                - lighter
+                - rules
+          required:
+            - type
+            - turnId
+            - tier
+        - type: object
+          properties:
+            type:
+              type: string
+              const: tool
+            callId:
+              type: string
+            tool:
+              type: string
+              enum:
+                - get_today
+                - get_week_plan
+                - get_session
+                - get_food_log
+                - get_trend
+                - find_exercises
+                - search_food
+                - propose_move_session
+                - propose_swap_exercise
+                - propose_shorten_session
+                - propose_lighter_session
+                - propose_week_change
+                - propose_travel
+                - propose_pain
+                - propose_pause
+                - propose_food_target
+                - propose_food_log
+                - propose_water
+                - propose_reminder
+                - propose_goal
+                - memory
+                - start_activity
+                - show_card
+                - escalate
+            label:
+              type: string
+              maxLength: 120
+            status:
+              type: string
+              enum:
+                - running
+                - ok
+                - failed
+          required:
+            - type
+            - callId
+            - tool
+            - label
+            - status
+          description: A line such as "Checking the week". Our words, never the model's
+        - type: object
+          properties:
+            type:
+              type: string
+              const: delta
+            text:
+              type: string
+          required:
+            - type
+            - text
+          description: More of the answer
+        - type: object
+          properties:
+            type:
+              type: string
+              const: need
+            calls:
+              maxItems: 8
+              type: array
+              items:
+                type: object
+                properties:
+                  callId:
+                    type: string
+                  tool:
+                    type: string
+                    enum:
+                      - get_today
+                      - get_week_plan
+                      - get_session
+                      - get_food_log
+                      - get_trend
+                      - find_exercises
+                      - search_food
+                      - propose_move_session
+                      - propose_swap_exercise
+                      - propose_shorten_session
+                      - propose_lighter_session
+                      - propose_week_change
+                      - propose_travel
+                      - propose_pain
+                      - propose_pause
+                      - propose_food_target
+                      - propose_food_log
+                      - propose_water
+                      - propose_reminder
+                      - propose_goal
+                      - memory
+                      - start_activity
+                      - show_card
+                      - escalate
+                  input: {}
+                required:
+                  - callId
+                  - tool
+                  - input
+          required:
+            - type
+            - calls
+          description: The stream ends after this. The phone looks each one up and posts to /results
+        - type: object
+          properties:
+            type:
+              type: string
+              const: card
+            change:
+              $ref: "#/components/schemas/PlanChange"
+            hold:
+              type: boolean
+          required:
+            - type
+            - change
+            - hold
+          description: "A checked proposal. `hold`: press and hold to agree, because it changes the plan"
+        - type: object
+          properties:
+            type:
+              type: string
+              const: show
+            tool:
+              type: string
+              enum:
+                - get_today
+                - get_week_plan
+                - get_session
+                - get_food_log
+                - get_trend
+                - find_exercises
+                - search_food
+                - propose_move_session
+                - propose_swap_exercise
+                - propose_shorten_session
+                - propose_lighter_session
+                - propose_week_change
+                - propose_travel
+                - propose_pain
+                - propose_pause
+                - propose_food_target
+                - propose_food_log
+                - propose_water
+                - propose_reminder
+                - propose_goal
+                - memory
+                - start_activity
+                - show_card
+                - escalate
+            input: {}
+          required:
+            - type
+            - tool
+            - input
+          description: A read-only card, or a button that opens a screen
+        - type: object
+          properties:
+            type:
+              type: string
+              const: safety
+            kind:
+              type: string
+              enum:
+                - red_flag
+                - crisis
+                - eating
+          required:
+            - type
+            - kind
+          description: The phone shows its reviewed help and drops any text of this turn
+        - type: object
+          properties:
+            type:
+              type: string
+              const: done
+            tier:
+              type: string
+              enum:
+                - full
+                - lighter
+                - rules
+            stop:
+              type: string
+              enum:
+                - end
+                - limit
+            left:
+              anyOf:
+                - type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                - type: "null"
+              description: Free messages left. Null when paying
+          required:
+            - type
+            - tier
+            - stop
+            - left
+        - type: object
+          properties:
+            type:
+              type: string
+              const: error
+            error:
+              type: string
+              enum:
+                - upstream
+                - resting
+                - server_error
+            message:
+              type: string
+            again:
+              type: boolean
+          required:
+            - type
+            - error
+            - message
+            - again
+          description: What arrived before it stays on screen
+    CoachMemory:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/RecordId"
+        kind:
+          type: string
+          enum:
+            - fact
+            - preference
+            - constraint
+            - pattern
+            - event
+        text:
+          type: string
+          minLength: 1
+          maxLength: 120
+        from:
+          type: string
+          enum:
+            - said
+            - fixed
+            - pattern
+        messageId:
+          anyOf:
+            - $ref: "#/components/schemas/RecordId"
+            - type: "null"
+        createdAt:
+          $ref: "#/components/schemas/IsoTime"
+        lastUsedAt:
+          anyOf:
+            - $ref: "#/components/schemas/IsoTime"
+            - type: "null"
+        until:
+          anyOf:
+            - $ref: "#/components/schemas/DayKey"
+            - type: "null"
+        status:
+          type: string
+          enum:
+            - live
+            - older
+        replaces:
+          anyOf:
+            - $ref: "#/components/schemas/RecordId"
+            - type: "null"
+      required:
+        - id
+        - kind
+        - text
+        - from
+        - messageId
+        - createdAt
+        - lastUsedAt
+        - until
+        - status
+        - replaces
+    CoachPrefs:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        instructions:
+          maxItems: 10
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                $ref: "#/components/schemas/RecordId"
+              text:
+                type: string
+                minLength: 1
+                maxLength: 200
+              on:
+                type: boolean
+              blocked:
+                anyOf:
+                  - type: string
+                    maxLength: 120
+                  - type: "null"
+            required:
+              - id
+              - text
+              - on
+              - blocked
+        memoryEnabled:
+          type: boolean
+        may:
+          type: object
+          properties:
+            foodLog:
+              type: string
+              enum:
+                - ask
+                - tell
+                - never
+            session:
+              type: string
+              enum:
+                - ask
+                - tell
+                - never
+            week:
+              type: string
+              enum:
+                - ask
+                - tell
+                - never
+            foodTarget:
+              type: string
+              enum:
+                - ask
+                - tell
+                - never
+            reminders:
+              type: string
+              enum:
+                - ask
+                - tell
+                - never
+            goal:
+              type: string
+              enum:
+                - ask
+                - never
+          required:
+            - foodLog
+            - session
+            - week
+            - foodTarget
+            - reminders
+            - goal
+        see:
+          type: object
+          properties:
+            recovery:
+              type: boolean
+            training:
+              type: boolean
+            food:
+              type: boolean
+            body:
+              type: boolean
+            places:
+              type: boolean
+            cycle:
+              type: boolean
+            photos:
+              type: boolean
+          required:
+            - recovery
+            - training
+            - food
+            - body
+            - places
+            - cycle
+            - photos
+        tone:
+          type: string
+          enum:
+            - direct
+            - plain
+            - warm
+        length:
+          type: string
+          enum:
+            - short
+            - regular
+            - detailed
+        numbers:
+          type: boolean
+        reach:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+            maxPerDay:
+              type: integer
+              minimum: 1
+              maximum: 3
+            morning:
+              type: boolean
+            session:
+              type: boolean
+            weekly:
+              type: boolean
+            offTrack:
+              type: boolean
+            food:
+              type: boolean
+          required:
+            - enabled
+            - maxPerDay
+            - morning
+            - session
+            - weekly
+            - offTrack
+            - food
+        keepHistory:
+          type: string
+          enum:
+            - forever
+            - 1y
+            - 90d
+      required:
+        - enabled
+        - instructions
+        - memoryEnabled
+        - may
+        - see
+        - tone
+        - length
+        - numbers
+        - reach
+        - keepHistory
+    CoachResults:
+      type: object
+      properties:
+        results:
+          maxItems: 8
+          type: array
+          items:
+            type: object
+            properties:
+              callId:
+                type: string
+                maxLength: 100
+              ok:
+                type: boolean
+              content:
+                type: string
+                maxLength: 16000
+                description: What the phone found, or why it could not
+            required:
+              - callId
+              - ok
+              - content
+      required:
+        - results
+    CoachTurn:
+      type: object
+      properties:
+        turnId:
+          description: "Made on the phone. Sent twice within 24 hours: the same answer, counted once"
+          $ref: "#/components/schemas/RecordId"
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        image:
+          anyOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - image/jpeg
+                    - image/webp
+                base64:
+                  type: string
+                  maxLength: 600000
+              required:
+                - type
+                - base64
+            - type: "null"
+          description: Longest side 1,024 px, details removed
+        origin:
+          type: string
+          enum:
+            - typed
+            - voice
+            - chip
+            - reach
+        about:
+          anyOf:
+            - type: object
+              properties:
+                kind:
+                  type: string
+                  maxLength: 120
+                id:
+                  type: string
+                  maxLength: 200
+                label:
+                  type: string
+                  maxLength: 120
+              required:
+                - kind
+                - id
+                - label
+            - type: "null"
+        now:
+          type: object
+          properties:
+            at:
+              $ref: "#/components/schemas/IsoTime"
+            day:
+              $ref: "#/components/schemas/DayKey"
+            clock:
+              type: string
+              maxLength: 5
+            zone:
+              type: string
+              maxLength: 60
+          required:
+            - at
+            - day
+            - clock
+            - zone
+        profile:
+          type: string
+          maxLength: 1500
+          description: Sex, age, height, weight, goal, sports in order, units, what hurts, paused or not
+        today:
+          anyOf:
+            - type: string
+              maxLength: 4000
+            - type: "null"
+          description: Short facts for today, from the same functions Today uses. Parts switched off are left out
+        week:
+          anyOf:
+            - type: string
+              maxLength: 3000
+            - type: "null"
+          description: Used only when the router says it is needed
+        history:
+          maxItems: 24
+          type: array
+          items:
+            type: object
+            properties:
+              from:
+                type: string
+                enum:
+                  - you
+                  - coach
+              text:
+                type: string
+                maxLength: 4000
+            required:
+              - from
+              - text
+        summary:
+          anyOf:
+            - type: string
+              maxLength: 2400
+            - type: "null"
+        memories:
+          maxItems: 30
+          type: array
+          items:
+            $ref: "#/components/schemas/CoachMemory"
+        prefs:
+          $ref: "#/components/schemas/CoachPrefs"
+      required:
+        - turnId
+        - text
+        - image
+        - origin
+        - about
+        - now
+        - profile
+        - today
+        - week
+        - history
+        - summary
+        - memories
+        - prefs
+    Consent:
+      type: object
+      properties:
+        kind:
+          $ref: "#/components/schemas/ConsentKind"
+        granted:
+          type: boolean
+        at:
+          $ref: "#/components/schemas/IsoTime"
+        wording:
+          type: string
+          minLength: 1
+          maxLength: 40
+      required:
+        - kind
+        - granted
+        - at
+        - wording
+    ConsentKind:
+      type: string
+      enum:
+        - training
+        - food
+        - recovery
+        - body
+        - heart
+        - coach
+        - food_photo
+        - places
+        - location
+        - crew
+        - photos
+        - medicine
+        - cycle
+    ConsentPut:
+      type: object
+      properties:
+        consents:
+          maxItems: 20
+          type: array
+          items:
+            $ref: "#/components/schemas/Consent"
+      required:
+        - consents
+      description: A no also deletes what the server holds of that kind
+    Counts:
+      type: object
+      properties:
+        day:
+          $ref: "#/components/schemas/DayKey"
+        counts:
+          maxItems: 60
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+                enum:
+                  - plan_opened
+                  - plan_prices_loaded
+                  - plan_prices_failed
+                  - plan_selected
+                  - plan_buy_tapped
+                  - plan_purchase_result
+                  - plan_closed
+                  - plan_restore_result
+                  - plan_redeem_opened
+                  - plan_manage_opened
+                  - plan_pending_resumed
+              detail:
+                type: string
+                pattern: ^[a-z_:]{0,40}$
+                description: Fixed words such as "coach:yearly" or "paid"
+              times:
+                type: integer
+                minimum: 1
+                maximum: 1000
+            required:
+              - name
+              - detail
+              - times
+      required:
+        - day
+        - counts
+      description: Added to a total for the day. The phone that sent it is not stored
+    Crew:
+      type: object
+      properties:
+        boards:
+          maxItems: 4
+          type: array
+          items:
+            type: object
+            properties:
+              board:
+                type: string
+                enum:
+                  - effort
+                  - days
+                  - sleep
+                  - steps
+              week:
+                type: string
+                maxLength: 8
+              rows:
+                maxItems: 50
+                type: array
+                items:
+                  type: object
+                  properties:
+                    personId:
+                      $ref: "#/components/schemas/RecordId"
+                    name:
+                      type: string
+                      maxLength: 120
+                    score:
+                      anyOf:
+                        - type: integer
+                          minimum: 0
+                          maximum: 9007199254740991
+                        - type: "null"
+                    place:
+                      anyOf:
+                        - type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        - type: "null"
+                    out:
+                      type: boolean
+                  required:
+                    - personId
+                    - name
+                    - score
+                    - place
+                    - out
+            required:
+              - board
+              - week
+              - rows
+        challenges:
+          maxItems: 10
+          type: array
+          items:
+            $ref: "#/components/schemas/Challenge"
+        people:
+          maxItems: 50
+          type: array
+          items:
+            $ref: "#/components/schemas/CrewPerson"
+        everyone:
+          $ref: "#/components/schemas/CrewLevels"
+        pausedAt:
+          anyOf:
+            - $ref: "#/components/schemas/IsoTime"
+            - type: "null"
+        invites:
+          maxItems: 10
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                $ref: "#/components/schemas/RecordId"
+              endsAt:
+                $ref: "#/components/schemas/IsoTime"
+            required:
+              - id
+              - endsAt
+      required:
+        - boards
+        - challenges
+        - people
+        - everyone
+        - pausedAt
+        - invites
+    CrewDayPut:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        stats:
+          maxItems: 6
+          type: array
+          items:
+            type: object
+            properties:
+              stat:
+                type: string
+                enum:
+                  - training
+                  - sleep
+                  - recovery
+                  - heart
+                  - steps
+                  - protein
+              trend:
+                anyOf:
+                  - type: string
+                    maxLength: 120
+                  - type: "null"
+              full:
+                type: string
+                maxLength: 2000
+            required:
+              - stat
+              - trend
+        score:
+          anyOf:
+            - type: object
+              properties:
+                load:
+                  type: integer
+                  minimum: 0
+                  maximum: 20000
+                planned:
+                  type: integer
+                  minimum: 0
+                  maximum: 10
+                done:
+                  type: integer
+                  minimum: 0
+                  maximum: 10
+                onTime:
+                  type:
+                    - boolean
+                    - "null"
+                steps:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                      maximum: 60000
+                    - type: "null"
+                sessions:
+                  type: integer
+                  minimum: 0
+                  maximum: 10
+                proteinHit:
+                  type:
+                    - boolean
+                    - "null"
+              required:
+                - load
+                - planned
+                - done
+                - onTime
+                - steps
+                - sessions
+                - proteinHit
+            - type: "null"
+      required:
+        - version
+        - stats
+        - score
+    CrewLevels:
+      type: object
+      properties:
+        training:
+          anyOf:
+            - type: number
+              const: 0
+            - type: number
+              const: 1
+            - type: number
+              const: 2
+        sleep:
+          anyOf:
+            - type: number
+              const: 0
+            - type: number
+              const: 1
+            - type: number
+              const: 2
+        recovery:
+          anyOf:
+            - type: number
+              const: 0
+            - type: number
+              const: 1
+            - type: number
+              const: 2
+        heart:
+          anyOf:
+            - type: number
+              const: 0
+            - type: number
+              const: 1
+            - type: number
+              const: 2
+        steps:
+          anyOf:
+            - type: number
+              const: 0
+            - type: number
+              const: 1
+            - type: number
+              const: 2
+        protein:
+          anyOf:
+            - type: number
+              const: 0
+            - type: number
+              const: 1
+            - type: number
+              const: 2
+      required:
+        - training
+        - sleep
+        - recovery
+        - heart
+        - steps
+        - protein
+      description: 0 off, 1 trend, 2 full. A new friend starts at training 2, the rest 0
+    CrewPerson:
+      type: object
+      properties:
+        personId:
+          $ref: "#/components/schemas/RecordId"
+        name:
+          type: string
+          maxLength: 120
+        friend:
+          type: boolean
+        muted:
+          type: boolean
+        theySee:
+          anyOf:
+            - $ref: "#/components/schemas/CrewLevels"
+            - type: "null"
+        ownRule:
+          type: boolean
+        syncedAt:
+          anyOf:
+            - $ref: "#/components/schemas/IsoTime"
+            - type: "null"
+        days:
+          maxItems: 100
+          type: array
+          items:
+            $ref: "#/components/schemas/CrewStatDay"
+      required:
+        - personId
+        - name
+        - friend
+        - muted
+        - theySee
+        - ownRule
+        - syncedAt
+        - days
+    CrewPrefsPut:
+      type: object
+      properties:
+        paused:
+          type: boolean
+        boards:
+          maxItems: 4
+          type: array
+          items:
+            type: string
+            enum:
+              - effort
+              - days
+              - sleep
+              - steps
+        sitOutWeek:
+          anyOf:
+            - type: string
+              maxLength: 8
+            - type: "null"
+        zone:
+          type: string
+          maxLength: 60
+      required:
+        - paused
+        - boards
+        - sitOutWeek
+        - zone
+    CrewReport:
+      type: object
+      properties:
+        about:
+          type: string
+          enum:
+            - person
+            - challenge
+            - live
+        id:
+          $ref: "#/components/schemas/RecordId"
+        reason:
+          type: string
+          enum:
+            - name
+            - score
+            - behaviour
+        block:
+          type: boolean
+      required:
+        - about
+        - id
+        - reason
+        - block
+    CrewStatDay:
+      type: object
+      properties:
+        day:
+          $ref: "#/components/schemas/DayKey"
+        stat:
+          type: string
+          enum:
+            - training
+            - sleep
+            - recovery
+            - heart
+            - steps
+            - protein
+        trend:
+          anyOf:
+            - type: string
+              maxLength: 120
+            - type: "null"
+        full:
+          type: string
+          maxLength: 2000
+      required:
+        - day
+        - stat
+        - trend
+    CutLine:
+      type: object
+      properties:
+        line:
+          type: string
+          maxLength: 20000
+      required:
+        - line
+      description: Encoded line with everything within the chosen distance of the start and end removed by the server
+    DayKey:
+      type: string
+      pattern: ^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+      description: Local calendar day, YYYY-MM-DD
+      example: 2026-12-29
+    DeviceCreated:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 64
+          maxLength: 64
+          description: Sent once. The server keeps only its SHA-256
+      required:
+        - token
+    DeviceNew:
+      type: object
+      properties:
+        adult:
+          type: boolean
+          const: true
+      required:
+        - adult
+      description: Sent once the age check has passed. The birth date stays on the phone
+    ExerciseMatches:
+      type: object
+      properties:
+        matches:
+          maxItems: 60
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              id:
+                type:
+                  - string
+                  - "null"
+              p:
+                anyOf:
+                  - type: number
+                    minimum: 0
+                    maximum: 1
+                  - type: "null"
+            required:
+              - name
+              - id
+              - p
+      required:
+        - matches
+    ExerciseMatchRequest:
+      type: object
+      properties:
+        names:
+          maxItems: 60
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+                minLength: 1
+                maxLength: 200
+              options:
+                maxItems: 12
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      maxLength: 100
+                    name:
+                      type: string
+                      maxLength: 200
+                  required:
+                    - id
+                    - name
+            required:
+              - name
+              - options
+      required:
+        - names
+      description: Names our own matching was unsure of, each with its nearest library lifts. Never the file
+    FoodFound:
+      type: object
+      properties:
+        item:
+          $ref: "#/components/schemas/FoodItem"
+      required:
+        - item
+    FoodHits:
+      type: object
+      properties:
+        items:
+          maxItems: 50
+          type: array
+          items:
+            $ref: "#/components/schemas/FoodItem"
+      required:
+        - items
+    FoodItem:
+      type: object
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 400
+        name:
+          type: string
+          minLength: 1
+          maxLength: 300
+        brand:
+          anyOf:
+            - type: string
+              maxLength: 300
+            - type: "null"
+        servingLabel:
+          type: string
+          maxLength: 120
+        perServing:
+          $ref: "#/components/schemas/Nutrients"
+        barcode:
+          anyOf:
+            - type: string
+              maxLength: 32
+            - type: "null"
+        gramsPerServing:
+          anyOf:
+            - type: number
+              minimum: 0
+              maximum: 5000
+            - type: "null"
+        mark:
+          type: string
+          enum:
+            - confirmed
+            - estimate
+            - yours
+        kind:
+          type: string
+          enum:
+            - basic
+            - brand
+            - dish
+        source:
+          type: string
+          enum:
+            - usda
+            - maker
+            - chain
+            - off
+        aka:
+          maxItems: 12
+          type: array
+          items:
+            type: string
+            maxLength: 60
+        usual:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 100
+        popularity:
+          type: number
+          minimum: 0
+          maximum: 1
+      required:
+        - key
+        - name
+        - brand
+        - servingLabel
+        - perServing
+        - barcode
+    Health:
+      type: object
+      properties:
+        ok:
+          type: boolean
+          const: true
+        version:
+          type: string
+      required:
+        - ok
+        - version
+    HealthFile:
+      type: object
+      properties:
+        v:
+          type: number
+          const: 1
+        day:
+          $ref: "#/components/schemas/DayKey"
+        series:
+          maxItems: 40
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                maxLength: 120
+              unit:
+                type: string
+                maxLength: 20
+              source:
+                type: string
+                maxLength: 120
+              t0:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              dt:
+                maxItems: 90000
+                type: array
+                items:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+              v:
+                maxItems: 90000
+                type: array
+                items:
+                  type: number
+            required:
+              - type
+              - unit
+              - source
+              - t0
+              - dt
+              - v
+      required:
+        - v
+        - day
+        - series
+    HealthFileList:
+      type: object
+      properties:
+        files:
+          maxItems: 1000
+          type: array
+          items:
+            type: object
+            properties:
+              category:
+                type: string
+                enum:
+                  - heart
+                  - recovery
+                  - activity
+                  - cycle
+              day:
+                $ref: "#/components/schemas/DayKey"
+              bytes:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              editedAt:
+                $ref: "#/components/schemas/IsoTime"
+            required:
+              - category
+              - day
+              - bytes
+              - editedAt
+        cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - files
+        - cursor
+    InviteAccept:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 16
+          maxLength: 64
+        levels:
+          $ref: "#/components/schemas/CrewLevels"
+      required:
+        - code
+        - levels
+    InviteCreated:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/RecordId"
+        url:
+          type: string
+          format: uri
+        endsAt:
+          $ref: "#/components/schemas/IsoTime"
+      required:
+        - id
+        - url
+        - endsAt
+    IsoTime:
+      type: string
+      format: date-time
+      pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d\.\d{3}(?:Z))$
+      description: UTC instant with milliseconds
+      example: 2026-12-29T19:26:00.000Z
+    LiveJoin:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 4
+          maxLength: 12
+      required:
+        - code
+    LiveNew:
+      type: object
+      properties:
+        friendId:
+          $ref: "#/components/schemas/RecordId"
+        place:
+          type: string
+          enum:
+            - same
+            - apart
+        plan:
+          type: string
+          enum:
+            - mine
+            - theirs
+            - own
+      required:
+        - friendId
+        - place
+        - plan
+    LiveTicket:
+      type: object
+      properties:
+        liveId:
+          $ref: "#/components/schemas/RecordId"
+        code:
+          type:
+            - string
+            - "null"
+        ticket:
+          type: string
+          description: Works once, for 60 seconds. Sent as a WebSocket sub-protocol, never in the address
+      required:
+        - liveId
+        - code
+        - ticket
+    Me:
+      type: object
+      properties:
+        plan:
+          type: string
+          enum:
+            - free
+            - pro
+          description: Pro while active, cancelled but paid for, or in billing grace
+        state:
+          type: string
+          enum:
+            - none
+            - active
+            - cancelled
+            - billing_retry
+            - expired
+            - pending
+        productId:
+          type:
+            - string
+            - "null"
+        founder:
+          type: boolean
+          description: "Subscribed before the founding date and has not stopped since: the price never goes up"
+        nextProductId:
+          type:
+            - string
+            - "null"
+        renewsAt:
+          anyOf:
+            - $ref: "#/components/schemas/IsoTime"
+            - type: "null"
+        endsAt:
+          anyOf:
+            - $ref: "#/components/schemas/IsoTime"
+            - type: "null"
+        graceEndsAt:
+          anyOf:
+            - $ref: "#/components/schemas/IsoTime"
+            - type: "null"
+        checkedAt:
+          anyOf:
+            - $ref: "#/components/schemas/IsoTime"
+            - type: "null"
+          description: When RevenueCat last answered. The phone shows it when offline
+        signedIn:
+          type: boolean
+        coach:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+              description: False when the coach is switched off for everyone
+            cap:
+              type: object
+              properties:
+                limit:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                used:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                resetsAt:
+                  anyOf:
+                    - $ref: "#/components/schemas/IsoTime"
+                    - type: "null"
+                  description: Null for the free taste, which does not refill
+              required:
+                - limit
+                - used
+                - resetsAt
+          required:
+            - enabled
+            - cap
+        photos:
+          type: object
+          properties:
+            limit:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            used:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            resetsAt:
+              anyOf:
+                - $ref: "#/components/schemas/IsoTime"
+                - type: "null"
+              description: Null for the free taste, which does not refill
+          required:
+            - limit
+            - used
+            - resetsAt
+        ai:
+          type: object
+          properties:
+            tier:
+              type: string
+              enum:
+                - full
+                - lighter
+            lighterUntil:
+              anyOf:
+                - $ref: "#/components/schemas/IsoTime"
+                - type: "null"
+          required:
+            - tier
+            - lighterUntil
+        consents:
+          maxItems: 20
+          type: array
+          items:
+            $ref: "#/components/schemas/Consent"
+      required:
+        - plan
+        - state
+        - productId
+        - founder
+        - nextProductId
+        - renewsAt
+        - endsAt
+        - graceEndsAt
+        - checkedAt
+        - signedIn
+        - coach
+        - photos
+        - ai
+        - consents
+    Mute:
+      type: object
+      properties:
+        muted:
+          type: boolean
+      required:
+        - muted
+    Nutrients:
+      type: object
+      properties:
+        kcal:
+          type: number
+          minimum: 0
+          maximum: 20000
+        proteinG:
+          anyOf:
+            - type: number
+              minimum: 0
+              maximum: 5000
+            - type: "null"
+        carbsG:
+          anyOf:
+            - type: number
+              minimum: 0
+              maximum: 5000
+            - type: "null"
+        fatG:
+          anyOf:
+            - type: number
+              minimum: 0
+              maximum: 5000
+            - type: "null"
+      required:
+        - kcal
+        - proteinG
+        - carbsG
+        - fatG
+    Ok:
+      type: object
+      properties:
+        ok:
+          type: boolean
+          const: true
+      required:
+        - ok
+    PhotoEvent:
+      oneOf:
+        - type: object
+          properties:
+            type:
+              type: string
+              const: kind
+            kind:
+              type: string
+              enum:
+                - food
+                - label
+                - menu
+          required:
+            - type
+            - kind
+          description: What the photo shows, about a second in
+        - type: object
+          properties:
+            type:
+              type: string
+              const: item
+            food:
+              type: object
+              properties:
+                item:
+                  $ref: "#/components/schemas/FoodItem"
+                or:
+                  anyOf:
+                    - $ref: "#/components/schemas/FoodItem"
+                    - type: "null"
+                servings:
+                  type: number
+                  minimum: 0
+                  maximum: 100
+                grams:
+                  anyOf:
+                    - type: number
+                      minimum: 1
+                      maximum: 2000
+                    - type: "null"
+                gramsLow:
+                  anyOf:
+                    - type: number
+                      minimum: 1
+                      maximum: 2000
+                    - type: "null"
+                gramsHigh:
+                  anyOf:
+                    - type: number
+                      minimum: 1
+                      maximum: 2000
+                    - type: "null"
+                sure:
+                  type: number
+                  minimum: 0
+                  maximum: 1
+              required:
+                - item
+                - or
+                - servings
+                - grams
+                - gramsLow
+                - gramsHigh
+                - sure
+          required:
+            - type
+            - food
+          description: One food, already matched to our foods when there is a match
+        - type: object
+          properties:
+            type:
+              type: string
+              const: nothing
+            why:
+              type: string
+              enum:
+                - no_food
+                - dark
+                - blurry
+          required:
+            - type
+            - why
+          description: Not counted
+        - type: object
+          properties:
+            type:
+              type: string
+              const: done
+            addedFat:
+              type: string
+              enum:
+                - none
+                - tsp
+                - tbsp
+            low:
+              type: number
+              minimum: 0
+              maximum: 20000
+            high:
+              type: number
+              minimum: 0
+              maximum: 20000
+            left:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+              description: Photos left in this period
+          required:
+            - type
+            - addedFat
+            - low
+            - high
+            - left
+        - type: object
+          properties:
+            type:
+              type: string
+              const: error
+            error:
+              type: string
+              enum:
+                - upstream
+                - resting
+                - server_error
+            message:
+              type: string
+          required:
+            - type
+            - error
+            - message
+          description: Not counted
+    PhotoRequest:
+      type: object
+      properties:
+        photoId:
+          description: Made on the phone. Counted once, however often it is sent
+          $ref: "#/components/schemas/RecordId"
+        image:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+                - image/jpeg
+                - image/webp
+            base64:
+              type: string
+              maxLength: 2000000
+          required:
+            - type
+            - base64
+          description: Longest side 1,568 px. The phone removes the location and camera details
+        takenAt:
+          $ref: "#/components/schemas/IsoTime"
+        localHour:
+          type: integer
+          minimum: 0
+          maximum: 23
+      required:
+        - photoId
+        - image
+        - takenAt
+        - localHour
+    PlaceForget:
+      type: object
+      properties:
+        reporterKeys:
+          maxItems: 200
+          type: array
+          items:
+            type: string
+            minLength: 32
+            maxLength: 64
+      required:
+        - reporterKeys
+    PlaceReport:
+      type: object
+      properties:
+        placeId:
+          type: string
+          maxLength: 100
+        piece:
+          type: string
+          maxLength: 120
+        action:
+          type: string
+          enum:
+            - broken
+            - works
+            - new
+            - gone
+            - here
+        day:
+          $ref: "#/components/schemas/DayKey"
+        reporterKey:
+          type: string
+          minLength: 32
+          maxLength: 64
+      required:
+        - placeId
+        - piece
+        - action
+        - day
+        - reporterKey
+      description: No account and no time of day. The key is random and per place
+    PlaceReports:
+      type: object
+      properties:
+        reports:
+          maxItems: 5000
+          type: array
+          items:
+            type: object
+            properties:
+              placeId:
+                type: string
+              piece:
+                type: string
+              action:
+                type: string
+              count:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              lastDay:
+                $ref: "#/components/schemas/DayKey"
+              status:
+                type: string
+                enum:
+                  - one
+                  - agreed
+            required:
+              - placeId
+              - piece
+              - action
+              - count
+              - lastDay
+              - status
+      required:
+        - reports
+    PlaceRow:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+          maxLength: 120
+        lat:
+          type: number
+        lon:
+          type: number
+        town:
+          type:
+            - string
+            - "null"
+      required:
+        - id
+        - name
+        - kind
+        - lat
+        - lon
+        - town
+    PlaceSuggest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        lat:
+          type: number
+        lon:
+          type: number
+        reporterKey:
+          type: string
+          minLength: 32
+          maxLength: 64
+      required:
+        - name
+        - lat
+        - lon
+        - reporterKey
+      description: Gyms only, never a home, work or hotel place. Listed after 3 keys within 100 m
+    PlanChange:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/RecordId"
+        at:
+          $ref: "#/components/schemas/IsoTime"
+        by:
+          type: string
+          enum:
+            - coach
+            - check-in
+            - situation
+            - you
+        area:
+          type: string
+          enum:
+            - foodLog
+            - session
+            - week
+            - foodTarget
+            - reminders
+            - goal
+            - memory
+        tool:
+          anyOf:
+            - type: string
+              maxLength: 60
+            - type: "null"
+        input: {}
+        summary:
+          type: string
+          maxLength: 120
+        why:
+          anyOf:
+            - type: string
+              maxLength: 200
+            - type: "null"
+        permission:
+          type: string
+          enum:
+            - ask
+            - tell
+        status:
+          type: string
+          enum:
+            - waiting
+            - applied
+            - put-back
+            - declined
+            - failed
+            - overtaken
+            - expired
+        decidedAt:
+          anyOf:
+            - $ref: "#/components/schemas/IsoTime"
+            - type: "null"
+        putBackAt:
+          anyOf:
+            - $ref: "#/components/schemas/IsoTime"
+            - type: "null"
+        after:
+          maxItems: 60
+          type: array
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+                maxLength: 40
+              id:
+                $ref: "#/components/schemas/RecordId"
+              body: {}
+            required:
+              - kind
+              - id
+              - body
+        before:
+          maxItems: 60
+          type: array
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+                maxLength: 40
+              id:
+                $ref: "#/components/schemas/RecordId"
+              body: {}
+            required:
+              - kind
+              - id
+              - body
+      required:
+        - id
+        - at
+        - by
+        - area
+        - tool
+        - input
+        - summary
+        - why
+        - permission
+        - status
+        - decidedAt
+        - putBackAt
+        - after
+        - before
+    PlanOffer:
+      type: object
+      properties:
+        foundingEndsAt:
+          anyOf:
+            - $ref: "#/components/schemas/IsoTime"
+            - type: "null"
+          description: Subscribe before this and the price never goes up. Null once it is over
+        messagesLeft:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        photosLeft:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - foundingEndsAt
+        - messagesLeft
+        - photosLeft
+      description: By the server clock. There is one monthly and one yearly plan, for everyone. Prices always come from the App Store, never from here
+    PullResponse:
+      type: object
+      properties:
+        entries:
+          maxItems: 500
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              body: {}
+              updatedAt:
+                description: Edit time
+                $ref: "#/components/schemas/IsoTime"
+              version:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+            required:
+              - id
+              - body
+              - updatedAt
+        deleted:
+          maxItems: 500
+          type: array
+          items:
+            type: string
+        cursor:
+          description: Send back as `since`. Missing in the old form of the answer
+          type: string
+        more:
+          type: boolean
+      required:
+        - entries
+    PushRequest:
+      type: object
+      properties:
+        changes:
+          maxItems: 500
+          type: array
+          items:
+            $ref: "#/components/schemas/Change"
+      required:
+        - changes
+    PushResponse:
+      type: object
+      properties:
+        accepted:
+          description: Ids taken, or already held. The installed app reads only this
+          maxItems: 500
+          type: array
+          items:
+            type: string
+        versions:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: integer
+            minimum: -9007199254740991
+            maximum: 9007199254740991
+        stale:
+          description: Edited later elsewhere. The phone takes this copy
+          maxItems: 500
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              version:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              editedAt:
+                $ref: "#/components/schemas/IsoTime"
+              deleted:
+                type: boolean
+              body: {}
+            required:
+              - id
+              - version
+              - editedAt
+              - deleted
+              - body
+        invalid:
+          description: Never taken as it is. Not sent again until it changes
+          maxItems: 500
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              reason:
+                type: string
+                enum:
+                  - unknown_kind
+                  - too_large
+                  - bad_body
+                  - no_consent
+                  - unsafe
+              field:
+                type:
+                  - string
+                  - "null"
+            required:
+              - id
+              - reason
+              - field
+      required:
+        - accepted
+    PushToken:
+      type: object
+      properties:
+        token:
+          anyOf:
+            - type: string
+              maxLength: 400
+            - type: "null"
+      required:
+        - token
+    RecordId:
+      type: string
+      minLength: 1
+      maxLength: 160
+      pattern: ^\S+$
+      example: mjr1k2v0a8x3q
+    RevenueCatHook:
+      type: object
+      properties:
+        api_version:
+          type: string
+        event:
+          type: object
+          properties:
+            id:
+              type: string
+            type:
+              type: string
+            app_user_id:
+              type: string
+            event_timestamp_ms:
+              type: number
+          required:
+            - id
+            - type
+            - app_user_id
+            - event_timestamp_ms
+          additionalProperties: {}
+      required:
+        - api_version
+        - event
+      description: RevenueCat's own shape. Only these fields are read; the customer is then looked up again
+    SignedIn:
+      type: object
+      properties:
+        account:
+          type: string
+        hasBackup:
+          type: boolean
+      required:
+        - account
+    SportId:
+      type: string
+      pattern: ^(custom:)?[a-z0-9-]{2,40}$
+      example: climb
+    TrackPut:
+      type: string
+      description: "The points file, gzip. One line a second: time, latitude, longitude, height, accuracy, speed, flags"

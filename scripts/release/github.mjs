@@ -1,0 +1,26 @@
+/** Reads and starts GitHub Actions runs through `gh api`. */
+import { execFileSync } from 'node:child_process';
+
+export const REPO = process.env.GITHUB_REPOSITORY || 'RidhaChowdhury/Telic';
+const api = (...args) => execFileSync('gh', ['api', ...args], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] });
+
+/** The walk jobs that must all be green, one per Mac (see ios-smoke.yml). */
+export const WALK_PARTS = ['start', 'workout', 'history'];
+
+/** True only when the newest finished try of every walk part passed. */
+export function walkPassed(jobs, parts = WALK_PARTS) {
+  return parts.every((part) => {
+    const tries = jobs.filter((j) => j.name === `walk (${part})` && j.completed_at).sort((a, b) => a.completed_at.localeCompare(b.completed_at));
+    return tries.at(-1)?.conclusion === 'success';
+  });
+}
+
+export function walkJobs(sha) {
+  const { workflow_runs: runs } = JSON.parse(api(`repos/${REPO}/actions/workflows/ios-smoke.yml/runs?head_sha=${sha}&per_page=20`));
+  return runs.flatMap((r) => JSON.parse(api(`repos/${REPO}/actions/runs/${r.id}/jobs?filter=all&per_page=100`)).jobs);
+}
+
+export function startWalk(ref, inputs = {}) {
+  const extra = Object.entries(inputs).flatMap(([k, v]) => ['-f', `inputs[${k}]=${v}`]);
+  api('-X', 'POST', `repos/${REPO}/actions/workflows/ios-smoke.yml/dispatches`, '-f', `ref=${ref}`, ...extra);
+}

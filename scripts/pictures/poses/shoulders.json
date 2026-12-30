@@ -1,0 +1,140 @@
+{
+  "ohp": {
+    "name": "Barbell Overhead Press",
+    "muscles": {"main": ["front-delts", "side-delts"], "also": ["triceps", "traps"]},
+    "thumbCrop": [0, 0.4, 0, 0],
+    "camera": {"yaw": 32, "pitch": 6},
+    "thumb": "end",
+    "held": {"type": "barbell", "plates": [0.19]},
+    "start": {"pelvis": {"p": [0, 0.93, 0]}, "feet": {"at": [0.13, 0, 0], "knee": [0.15, 0, 1]}, "hands": {"at": [0.27, 1.43, 0.15], "elbow": [0.2, -1, 0.3]}},
+    "end": {"hands": {"at": [0.28, 2.03, 0], "elbow": [1, 0, 0.3]}}
+  },
+  "seated-barbell-overhead-press": {
+    "name": "Seated Barbell Overhead Press",
+    "muscles": {"main": ["front-delts", "side-delts"], "also": ["triceps"]},
+    "extends": "ohp",
+    "kit": [{"type": "bench", "p": [0, 0.43, 0.06], "back": 86, "long": 0.72, "short": 0.42}],
+    "start": {"pelvis": {"p": [0, 0.55, 0], "r": [-3, 0, 0]}, "feet": {"at": [0.24, 0, 0.42], "knee": [0.3, 1, 0.5]}, "hands": {"at": [0.27, 1.06, 0.15]}},
+    "end": {"hands": {"at": [0.28, 1.64, -0.01]}}
+  },
+  "dumbbell-shoulder-press": {
+    "name": "Dumbbell Shoulder Press",
+    "muscles": {"main": ["front-delts", "side-delts"], "also": ["triceps"]},
+    "extends": "seated-barbell-overhead-press",
+    "held": {"type": "dumbbell"},
+    "start": {"hands": {"at": [0.38, 1.17, 0.02], "elbow": [0.4, -1, 0.1]}},
+    "end": {"hands": {"at": [0.17, 1.66, 0]}}
+  },
+  "machine-shoulder-press": {
+    "name": "Machine Shoulder Press",
+    "muscles": {"main": ["front-delts", "side-delts"], "also": ["triceps"]},
+    "extends": "chest-press-machine",
+    "camera": {"yaw": 38, "pitch": 10},
+    "start": {"hands": {"at": [0.34, 1.13, 0.06], "elbow": [0.6, -1, -0.1]}},
+    "end": {"hands": {"at": [0.25, 1.62, 0.03], "elbow": [1, 0, 0]}}
+  },
+  "lateral-raise": {
+    "name": "Dumbbell Lateral Raise",
+    "muscles": {"main": ["side-delts"], "also": ["front-delts", "traps"]},
+    "thumbCrop": [0, 0.4, 0, 0],
+    "camera": {"yaw": 18, "pitch": 6},
+    "thumb": "end",
+    "held": {"type": "dumbbell"},
+    "start": {
+      "pelvis": {"p": [0, 0.93, 0]},
+      "feet": {"at": [0.13, 0, 0], "knee": [0.15, 0, 1]},
+      "hands": {"at": [0.28, 0.83, 0.06], "axis": [0, 0, 1], "elbow": [0.4, 0, -1]}
+    },
+    "end": {"hands": {"at": [0.75, 1.42, 0.1], "axis": [0, 0, 1], "elbow": [0, 0.1, -1]}}
+  },
+  "machine-reverse-fly": {
+    "name": "Reverse Fly Machine",
+    "muscles": {"main": ["rear-delts"], "also": ["upper-back", "traps"]},
+    "camera": {"yaw": 212, "pitch": 12},
+    "thumb": "end",
+    "kit": [
+      {"type": "box", "c": [0, 0.425, -0.02], "h": [0.17, 0.035, 0.19], "m": "pad", "r": 0.03},
+      {"type": "box", "c": [0, 1, 0.19], "h": [0.14, 0.22, 0.035], "m": "pad", "r": 0.03},
+      {"type": "tube", "a": [0, 0.03, 0], "b": [0, 0.4, 0], "r": 0.035},
+      {"type": "box", "c": [0, 0.03, 0.2], "h": [0.05, 0.03, 0.42]},
+      {"type": "tube", "a": [0, 0.03, 0.5], "b": [0, 1.8, 0.5], "r": 0.035},
+      {"type": "tube", "a": [0, 1, 0.22], "b": [0, 1, 0.5], "r": 0.025}
+    ],
+    "start": {
+      "pelvis": {"p": [0, 0.565, 0], "r": [3, 0, 0]},
+      "feet": {"at": [0.24, 0, 0.3], "knee": [0.5, 1, 0.5]},
+      "hands": {"at": [0.13, 1.1, 0.58], "axis": [0, 1, 0], "elbow": [1, 0.1, -0.3]},
+      "kit": [
+        {"type": "tube", "a": "L+0, .09, 0", "b": "L+0, -.09, 0", "r": 0.018, "m": "pad"},
+        {"type": "tube", "a": "R+0, .09, 0", "b": "R+0, -.09, 0", "r": 0.018, "m": "pad"},
+        {"type": "tube", "a": "L+0, .09, 0", "b": [0.06, 1.8, 0.45], "r": 0.022},
+        {"type": "tube", "a": "R+0, .09, 0", "b": [-0.06, 1.8, 0.45], "r": 0.022}
+      ]
+    },
+    "end": {"hands": {"at": [0.72, 1.1, -0.03], "elbow": [0.1, 0.1, -1]}}
+  },
+  "upright-row": {
+    "name": "Barbell Upright Row",
+    "muscles": {"main": ["side-delts", "traps"], "also": ["front-delts", "biceps"]},
+    "thumbCrop": [0, 0.4, 0, 0],
+    "camera": {"yaw": 30, "pitch": 6},
+    "thumb": "end",
+    "held": {"type": "barbell", "plates": [0.19]},
+    "start": {"pelvis": {"p": [0, 0.93, 0]}, "feet": {"at": [0.13, 0, 0], "knee": [0.15, 0, 1]}, "hands": {"at": [0.17, 0.84, 0.13], "elbow": [1, 0, -0.4]}},
+    "end": {"hands": {"at": [0.17, 1.3, 0.17], "elbow": [1, 1, -0.05]}}
+  },
+  "dumbbell-front-raise": {
+    "name": "Dumbbell Front Raise",
+    "muscles": {"main": ["front-delts"], "also": ["side-delts"]},
+    "extends": "lateral-raise",
+    "camera": {"yaw": 48, "pitch": 6},
+    "start": {"hands": {"at": [0.2, 0.84, 0.14], "axis": [1, 0, 0], "elbow": [0.5, 0, -1]}},
+    "end": {"hands": {"at": [0.17, 1.42, 0.62], "axis": [1, 0, 0], "elbow": [1, -0.4, 0]}}
+  },
+  "cable-lateral-raise": {
+    "name": "Cable Lateral Raise",
+    "muscles": {"main": ["side-delts"], "also": ["front-delts"]},
+    "extends": "lateral-raise",
+    "only": "L",
+    "camera": {"yaw": 20, "pitch": 6},
+    "held": {"type": "tube", "a": "L+0, 0, .06", "b": "L+0, 0, -.06", "r": 0.017, "m": "pad"},
+    "kit": [{"type": "column", "p": [-1.15, 0, 0.12], "y": 0.12, "face": [1, 0, 0]}],
+    "start": {
+      "handL": {"at": [0.1, 0.85, 0.16]},
+      "handR": {"at": [-0.26, 0.98, 0.06], "elbow": [-1, 0, -0.6]},
+      "kit": [{"type": "cable", "a": "L", "b": [-1.08, 0.12, 0.12]}]
+    },
+    "end": {"handL": {"at": [0.74, 1.42, 0.14]}, "handR": {"at": [-0.26, 0.98, 0.06], "elbow": [-1, 0, -0.6]}}
+  },
+  "arnold-press": {
+    "name": "Arnold Press",
+    "muscles": {"main": ["front-delts", "side-delts"], "also": ["triceps"]},
+    "extends": "dumbbell-shoulder-press",
+    "start": {"hands": {"at": [0.17, 1.17, 0.24], "elbow": [0.3, -1, 0.5]}},
+    "end": {"hands": {"at": [0.18, 1.66, 0], "elbow": [1, -0.1, 0.1]}}
+  },
+  "dumbbell-reverse-fly": {
+    "name": "Dumbbell Reverse Fly",
+    "muscles": {"main": ["rear-delts"], "also": ["upper-back", "traps"]},
+    "extends": "barbell-row",
+    "camera": {"yaw": 36, "pitch": 24},
+    "held": {"type": "dumbbell"},
+    "start": {"pelvis": {"p": [0, 0.84, -0.24], "r": [68, 0, 0]}, "hands": {"at": [0.12, 0.46, 0.2], "axis": [0, 0, 1], "elbow": [1, 0.3, -0.2]}},
+    "end": {"hands": {"at": [0.7, 1.03, 0.22], "axis": [0, 0, 1], "elbow": [0.2, 1, -0.3]}}
+  },
+  "shrug": {
+    "name": "Barbell Shrug",
+    "muscles": {"main": ["traps"], "also": ["forearms"]},
+    "extends": "deadlift",
+    "camera": {"yaw": 150, "pitch": 8},
+    "thumb": "end",
+    "thumbCrop": [0, 0.4, 0, 0],
+    "start": {
+      "pelvis": {"p": [0, 0.93, -0.02], "r": [0, 0, 0]},
+      "head": [0, 0, 0],
+      "feet": {"at": [0.12, 0, -0.02]},
+      "hands": {"at": [0.26, 0.815, 0.115], "girdle": [0, -0.01, 0]}
+    },
+    "end": {"hands": {"at": [0.26, 0.88, 0.115], "girdle": [-0.02, 0.06, 0]}}
+  }
+}

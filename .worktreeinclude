@@ -1,0 +1,2 @@
+# Files git ignores that a lane still needs. Copied into every new worktree.
+.design/**

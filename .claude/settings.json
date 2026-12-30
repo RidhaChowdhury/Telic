@@ -1,11 +1,86 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "enabledPlugins": {
-    "expo@claude-plugins-official": true
+    "expo@claude-plugins-official": true,
+    "cloudflare@claude-plugins-official": true,
+    "security-guidance@claude-plugins-official": true,
+    "skills@swmansion": true
+  },
+  "extraKnownMarketplaces": {
+    "swmansion": { "source": { "source": "github", "repo": "software-mansion-labs/skills" } }
   },
   "attribution": {
     "commit": "",
     "pr": "",
     "sessionUrl": false
+  },
+  "env": {
+    "BASH_DEFAULT_TIMEOUT_MS": "300000"
+  },
+  "worktree": {
+    "baseRef": "head"
+  },
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "Bash(npm run verify *)",
+      "Bash(npm test *)",
+      "Bash(npm ci)",
+      "Bash(npm run web *)",
+      "Bash(npm run looks *)",
+      "Bash(node scripts/tasks/tasks.mjs *)",
+      "Bash(node scripts/verify.mjs *)",
+      "Bash(npx tsc *)",
+      "Bash(npx jest *)",
+      "Bash(npx expo lint *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git fetch *)",
+      "Bash(gh run view *)",
+      "Bash(gh run list *)",
+      "WebFetch(domain:docs.expo.dev)",
+      "WebFetch(domain:developers.cloudflare.com)",
+      "WebFetch(domain:developer.apple.com)",
+      "WebFetch(domain:code.claude.com)",
+      "WebFetch(domain:docs.swmansion.com)",
+      "WebFetch(domain:tamagui.dev)",
+      "WebFetch(domain:docs.maestro.dev)"
+    ],
+    "ask": [
+      "Bash(git push origin main *)",
+      "Bash(gh workflow run server-deploy.yml *)",
+      "mcp__*__simulator_start",
+      "mcp__plugin_cloudflare_cloudflare__execute"
+    ],
+    "deny": [
+      "Bash(eas submit *)",
+      "Bash(eas credentials *)",
+      "Bash(eas device:create *)",
+      "Bash(eas build *)",
+      "Bash(npx eas-cli@latest submit *)",
+      "Bash(npx eas-cli@latest credentials *)",
+      "Bash(npx eas-cli@latest device:create *)",
+      "Bash(npx eas-cli@latest build *)",
+      "Bash(npm run build:dev *)",
+      "Bash(npm run build:prod *)",
+      "Bash(npm run submit:ios *)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "mcp__*__build_run",
+      "mcp__*__build_submit",
+      "mcp__*__workflow_run",
+      "mcp__*__appstore_reply_review",
+      "mcp__*__appstore_delete_review_response",
+      "Read(./**/.env)",
+      "Read(./**/.env.local)",
+      "Read(./**/.dev.vars)",
+      "Read(./**/*.p8)",
+      "Read(./**/*.p12)",
+      "Edit(./ios/**)",
+      "Edit(./android/**)",
+      "Edit(./src/generated/**)",
+      "Edit(./assets/repdb/**)"
+    ]
   },
   "hooks": {
     "SessionStart": [
@@ -16,6 +91,60 @@
             "type": "command",
             "command": "[ \"$CLAUDE_CODE_REMOTE\" = \"true\" ] && bash \"$CLAUDE_PROJECT_DIR/scripts/cloud-setup.sh\" || true",
             "timeout": 480
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|PowerShell|Monitor|Edit|Write|NotebookEdit|mcp__.*)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"],
+            "timeout": 20,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/after-edit.mjs"],
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/before-stop.mjs"],
+            "timeout": 180,
+            "statusMessage": "Running the quick checks"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "implementer",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/before-stop.mjs"],
+            "timeout": 180,
+            "statusMessage": "Running the quick checks"
           }
         ]
       }

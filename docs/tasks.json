@@ -1,0 +1,2119 @@
+{
+  "$schema": "./tasks.schema.json",
+  "steps": [
+    {
+      "step": "S0",
+      "title": "Step 0. Set up, with the owner"
+    },
+    {
+      "step": "S1",
+      "title": "Step 1. Walking skeleton, alone"
+    },
+    {
+      "step": "S2",
+      "title": "Step 2. Trust: safety, data and one store"
+    },
+    {
+      "step": "S3",
+      "title": "Step 3. Food"
+    },
+    {
+      "step": "S4",
+      "title": "Step 4. Every day: Today, recovery, training, progress"
+    },
+    {
+      "step": "S5",
+      "title": "Step 5. Setup and settings"
+    },
+    {
+      "step": "S6",
+      "title": "Step 6. Coach"
+    },
+    {
+      "step": "S7",
+      "title": "Step 7. Paying and photos"
+    },
+    {
+      "step": "S8",
+      "title": "Step 8. Ready for the store"
+    },
+    {
+      "step": "U1",
+      "title": "Release 1.1, mid February"
+    },
+    {
+      "step": "U2",
+      "title": "Release 1.2, mid March"
+    },
+    {
+      "step": "U3",
+      "title": "Later"
+    },
+    {
+      "step": "U4",
+      "title": "Held"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "S0-01",
+      "title": "Make build/r1 from build-docs. Fix the ignore rules, the picture folders and the type check",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [],
+      "files": [
+        "docs/**",
+        ".claude/**",
+        ".worktreeinclude",
+        ".gitignore",
+        "CLAUDE.md",
+        "AGENTS.md",
+        "README.md",
+        "scripts/**",
+        "tsconfig.json"
+      ],
+      "accept": [],
+      "why": "Sets up the rules everything else is held to",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-01",
+      "model": "opus",
+      "owner": true,
+      "notes": "The documents, agents, hooks and scripts are already on build-docs. Apply docs/build/patches/S0-01.patch, then run node scripts/fetch-exercises.mjs before any git add: it moves RepDB's pictures to assets/repdb, which stays ignored, so assets/exercises is free for our own. Update README and HANDOFF where they are out of date.",
+      "status": "todo"
+    },
+    {
+      "id": "S0-02",
+      "title": "Add the scripts to package.json, split Jest into unit, acceptance and safety, fix the server types, format all code once",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-01"
+      ],
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "jest.config.js",
+        "server/tsconfig.json",
+        "server/src/**",
+        "src/**",
+        "tests/**"
+      ],
+      "accept": [],
+      "why": "Checks",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-02",
+      "model": "sonnet",
+      "owner": true,
+      "notes": "Apply docs/build/patches/S0-02.patch, then format once. IMPLEMENTATION_PLAN.md, section 4.",
+      "status": "todo"
+    },
+    {
+      "id": "S0-03",
+      "title": "Turn on the look and boundary rules. Fix the 19 raw values. List the files that still break a boundary",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-06"
+      ],
+      "reads": [
+        "docs/ARCHITECTURE.md",
+        "docs/DESIGN_SYSTEM.md"
+      ],
+      "files": [
+        "eslint.config.js",
+        "scripts/lint/**",
+        "src/ui/**",
+        "src/app/**",
+        "docs/build/**"
+      ],
+      "accept": [],
+      "why": "Checks",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-03",
+      "model": "sonnet",
+      "owner": true,
+      "status": "todo",
+      "notes": "Apply docs/build/patches/S0-03.patch."
+    },
+    {
+      "id": "S0-04",
+      "title": "Run the checks on GitHub for every push to build/*",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-02"
+      ],
+      "files": [
+        ".github/workflows/checks.yml"
+      ],
+      "accept": [],
+      "why": "A second opinion that is not the agent",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-04",
+      "model": "sonnet",
+      "owner": true,
+      "status": "todo",
+      "notes": "Apply docs/build/patches/S0-04.patch."
+    },
+    {
+      "id": "S0-05",
+      "title": "Make GitHub count Expo builds, let build/* walks use the test server, read the list of flows from .maestro/parts.json, and add a TestFlight build for the team",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-07"
+      ],
+      "files": [
+        ".github/workflows/ios-smoke.yml",
+        ".maestro/parts.json",
+        "eas.json",
+        "scripts/ci/**"
+      ],
+      "accept": [],
+      "why": "Holds the January 3 to 8 rule",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-05",
+      "model": "opus",
+      "owner": true,
+      "status": "todo",
+      "notes": "Apply docs/build/patches/S0-05.patch first. The rest is written out in IMPLEMENTATION_PLAN.md, section 4. Submitting for review is never part of it."
+    },
+    {
+      "id": "S0-06",
+      "title": "Move the contracts into src/contracts and the boundary rules into scripts/lint",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-02"
+      ],
+      "reads": [
+        "docs/ARCHITECTURE.md"
+      ],
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "src/contracts/**",
+        "docs/contracts/**",
+        "docs/openapi.yaml",
+        "docs/SCHEMA.md",
+        "scripts/lint/**",
+        "scripts/contracts/**",
+        "docs/API_SPEC.md",
+        "server/tsconfig.json"
+      ],
+      "accept": [],
+      "why": "One shape for app and server",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-06",
+      "model": "opus",
+      "owner": true,
+      "status": "todo",
+      "notes": "Run docs/build/patches/S0-06.sh. It moves src, scripts, lint and tables. The database files stay in docs/contracts/db until S2-02 and S2-03 use them."
+    },
+    {
+      "id": "S0-07",
+      "title": "Make the test server: its own Worker and database, deployed from build/r1",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-06"
+      ],
+      "reads": [
+        "docs/ENV_SETUP.md"
+      ],
+      "files": [
+        "server/wrangler.toml",
+        "server/package.json",
+        "server/package-lock.json",
+        ".github/workflows/server-deploy.yml"
+      ],
+      "accept": [],
+      "why": "Walks must not touch the live server",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-07",
+      "model": "sonnet",
+      "owner": true,
+      "status": "todo",
+      "notes": "The owner said yes on December 29. Name telic-api-staging, database telic-staging. GitHub makes both with the token it has. No live data is ever copied to it."
+    },
+    {
+      "id": "S0-08",
+      "title": "npm run looks: pictures of every screen from the web preview, light, dark and large text, with checks for cut-off text, small targets and missing labels",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-06"
+      ],
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "scripts/looks/**"
+      ],
+      "accept": [],
+      "why": "Agents can see their work without a Mac",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-08",
+      "model": "sonnet",
+      "owner": true,
+      "status": "todo"
+    },
+    {
+      "id": "S0-09",
+      "title": "Put acceptance ids on the 44 workout checks that already exist, so they count and cannot be lost",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-05"
+      ],
+      "reads": [
+        "docs/specs/workout-pages.md"
+      ],
+      "files": [
+        "tests/acceptance/lifting/**",
+        ".maestro/**"
+      ],
+      "accept": [
+        "LIFT-101",
+        "LIFT-102",
+        "LIFT-103",
+        "LIFT-104",
+        "LIFT-105",
+        "LIFT-106",
+        "LIFT-107",
+        "LIFT-108",
+        "LIFT-109",
+        "LIFT-110",
+        "LIFT-111",
+        "LIFT-112",
+        "LIFT-113",
+        "LIFT-114",
+        "LIFT-115",
+        "LIFT-116",
+        "LIFT-117",
+        "LIFT-118",
+        "LIFT-119",
+        "LIFT-120",
+        "LIFT-121",
+        "LIFT-122",
+        "LIFT-123",
+        "LIFT-124",
+        "LIFT-125",
+        "LIFT-126",
+        "LIFT-127",
+        "LIFT-128",
+        "LIFT-129",
+        "LIFT-130",
+        "LIFT-131",
+        "LIFT-132",
+        "LIFT-133",
+        "LIFT-135",
+        "LIFT-136",
+        "LIFT-137",
+        "LIFT-138",
+        "LIFT-139",
+        "LIFT-140",
+        "LIFT-141",
+        "LIFT-142",
+        "LIFT-143",
+        "LIFT-144",
+        "LIFT-145"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S0-09",
+      "model": "sonnet",
+      "status": "todo",
+      "notes": "acceptance-writer writes tests/acceptance/lifting. The lead adds the ids as comments in the .maestro flows, in a commit of its own."
+    },
+    {
+      "id": "S0-10",
+      "title": "Add every Release 1 package and permission text in one go, and compile once",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-08",
+        "S0-05"
+      ],
+      "reads": [
+        "docs/ARCHITECTURE.md"
+      ],
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "app.config.ts"
+      ],
+      "accept": [],
+      "why": "Each new package needs a new native build, so do it once",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-10",
+      "model": "opus",
+      "owner": true,
+      "notes": "Apply docs/build/patches/S0-10.patch to app.config.ts, then: npx expo install react-native-purchases expo-image-picker expo-image-manipulator expo-background-task expo-task-manager expo-updates expo-observe expo-age-range expo-location expo-build-properties expo-asset; npx expo install --fix; npm install zustand; npm install -D sharp. Add the script \"pictures\": node scripts/pictures/build.mjs --approved --missing --size 640 --thumb 168 --out assets/exercises. No Release 1.2 packages and no speech module. Prove it with npx expo-doctor (20 of 20) and one walk that compiles.",
+      "status": "todo"
+    },
+    {
+      "id": "S1-01",
+      "title": "Water, all the way: + sheet, amount, yes to backup, phone database, sync, test server, tests, walk",
+      "release": "R1",
+      "lane": "app",
+      "deps": [
+        "S0-03",
+        "S0-04",
+        "S0-09",
+        "S0-10"
+      ],
+      "reads": [
+        "docs/USER_FLOWS.md",
+        "docs/API_SPEC.md",
+        "docs/SCHEMA.md"
+      ],
+      "files": [
+        "src/domain/water.ts",
+        "src/domain/__tests__/water.test.ts",
+        "src/data/**",
+        "src/state/**",
+        "src/app/add/**",
+        "src/app/add.tsx",
+        "src/app/consent/**",
+        "src/ui/water/**",
+        "src/ui/consent/**",
+        "server/**",
+        ".maestro/**"
+      ],
+      "accept": [
+        "WATER-001",
+        "WATER-003",
+        "WATER-004",
+        "DATA-002",
+        "DATA-003"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S1-01",
+      "model": "opus",
+      "notes": "The lead builds this alone. No lane starts until it has passed a walk.",
+      "status": "todo"
+    },
+    {
+      "id": "S2-01",
+      "title": "Safety rules in one place: floors, loss limits, age, pregnancy, red flags and banned words. Remove the injury claim",
+      "release": "R1",
+      "lane": "coach",
+      "deps": [
+        "S1-01"
+      ],
+      "files": [
+        "src/domain/safety/**",
+        "src/domain/nutrition.ts",
+        "src/domain/coach.ts",
+        "src/domain/__tests__/**"
+      ],
+      "accept": [
+        "SAFE-001",
+        "SAFE-002",
+        "SAFE-003",
+        "SAFE-004",
+        "GOAL-003",
+        "GOAL-004",
+        "GOAL-006",
+        "GOAL-008",
+        "REC-012",
+        "COACH-018"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S2-01",
+      "model": "opus",
+      "notes": "Tests go in tests/acceptance/safety and are written first.",
+      "status": "todo",
+      "reads": [
+        "docs/GUARDRAILS.md"
+      ]
+    },
+    {
+      "id": "S2-02",
+      "title": "Server base: migrations, routes from contracts, owner of each row, versions, stale writes refused, consent checked, safety limits",
+      "release": "R1",
+      "lane": "server",
+      "deps": [
+        "S1-01"
+      ],
+      "reads": [
+        "docs/API_SPEC.md",
+        "docs/SCHEMA.md"
+      ],
+      "files": [
+        "server/**",
+        "docs/contracts/db/server/**",
+        "scripts/contracts/**",
+        "docs/SCHEMA.md"
+      ],
+      "accept": [
+        "DATA-009",
+        "SAFE-005",
+        "SET-017"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S2-02",
+      "model": "opus",
+      "status": "todo"
+    },
+    {
+      "id": "S2-03",
+      "title": "Phone base: migration 2, each set its own record, a changed mark on each record in place of the outbox, upgrade from version 1",
+      "release": "R1",
+      "lane": "app",
+      "deps": [
+        "S2-02"
+      ],
+      "reads": [
+        "docs/SCHEMA.md"
+      ],
+      "files": [
+        "src/data/db/**",
+        "src/data/api/**",
+        "src/data/logPersistence.ts",
+        "src/data/__tests__/**",
+        "docs/contracts/db/phone/**",
+        "scripts/contracts/**",
+        "docs/SCHEMA.md"
+      ],
+      "accept": [
+        "QUAL-008",
+        "DATA-010"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S2-03",
+      "model": "opus",
+      "status": "todo"
+    },
+    {
+      "id": "S2-04",
+      "title": "One store with selectors. Fix every file on the boundary list and empty it",
+      "release": "R1",
+      "lane": "app",
+      "deps": [
+        "S2-01",
+        "S2-03"
+      ],
+      "reads": [
+        "docs/ARCHITECTURE.md"
+      ],
+      "files": [
+        "src/state/**",
+        "src/data/**",
+        "src/native/**",
+        "src/domain/**",
+        "src/ui/**",
+        "src/app/**"
+      ],
+      "accept": [],
+      "why": "Lets lanes work side by side without reaching into each other",
+      "verify": "node scripts/tasks/tasks.mjs prove S2-04",
+      "model": "opus",
+      "status": "todo"
+    },
+    {
+      "id": "S2-05",
+      "title": "Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need",
+      "release": "R1",
+      "lane": "app",
+      "deps": [
+        "S2-04"
+      ],
+      "reads": [
+        "docs/DESIGN_SYSTEM.md",
+        "docs/tokens.json",
+        "docs/specs/addbutton.md"
+      ],
+      "files": [
+        "src/ui/kit/**",
+        "src/ui/tokens.ts",
+        "src/ui/tamagui.config.ts",
+        "src/ui/__tests__/**",
+        "src/app/(tabs)/_layout.tsx",
+        "src/app/_layout.tsx"
+      ],
+      "accept": [
+        "QUAL-004",
+        "LOG-011",
+        "LOG-012",
+        "LOG-013"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S2-05",
+      "model": "fable",
+      "status": "todo",
+      "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it."
+    },
+    {
+      "id": "S2-06",
+      "title": "Your data on the phone: nothing leaves before a yes, a switch for each kind, delete, export, restore",
+      "release": "R1",
+      "lane": "settings",
+      "deps": [
+        "S2-05"
+      ],
+      "reads": [
+        "docs/ARCHITECTURE.md"
+      ],
+      "files": [
+        "src/data/consent.ts",
+        "src/data/export.ts",
+        "src/state/consent.ts",
+        "src/app/consent/**",
+        "src/ui/consent/**",
+        "src/app/settings/delete.tsx",
+        "src/ui/settings/privacy/**"
+      ],
+      "accept": [
+        "DATA-001",
+        "DATA-004",
+        "DATA-005",
+        "DATA-007",
+        "DATA-008",
+        "DATA-011"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S2-06",
+      "model": "opus",
+      "status": "todo"
+    },
+    {
+      "id": "S2-07",
+      "title": "Delete an account on the server, and end Sign in with Apple",
+      "release": "R1",
+      "lane": "server",
+      "deps": [
+        "S2-02"
+      ],
+      "files": [
+        "server/src/routes/account.ts",
+        "server/src/services/deletion/**",
+        "server/src/apple.ts"
+      ],
+      "accept": [
+        "DATA-006"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S2-07",
+      "model": "opus",
+      "needs": [
+        "the Sign in with Apple key"
+      ],
+      "notes": "Build against a recorded Apple answer until the key is there.",
+      "status": "todo"
+    },
+    {
+      "id": "S2-08",
+      "title": "Crash and error reports that hold no health data",
+      "release": "R1",
+      "lane": "app",
+      "deps": [
+        "S2-05"
+      ],
+      "files": [
+        "src/native/errors.ts",
+        "src/native/errors.ios.ts",
+        "src/state/errors.ts",
+        "server/src/services/log/**"
+      ],
+      "accept": [
+        "QUAL-010",
+        "DATA-012"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S2-08",
+      "model": "sonnet",
+      "status": "todo",
+      "notes": "expo-observe sends start-up times by itself in a release build. Call Observe.configure with dispatchingEnabled false before anything else, and true only after the yes. Test both by listening."
+    },
+    {
+      "id": "S3-01",
+      "title": "Food rules: amounts, totals, targets, rounding, days",
+      "release": "R1",
+      "lane": "food",
+      "deps": [
+        "S2-04"
+      ],
+      "files": [
+        "src/domain/food/**"
+      ],
+      "accept": [
+        "FOOD-005",
+        "FOOD-008",
+        "FOOD-031",
+        "FOOD-037",
+        "FOOD-039",
+        "FOOD-040"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S3-01",
+      "model": "sonnet",
+      "status": "todo",
+      "reads": [
+        "docs/specs/food.md"
+      ],
+      "notes": "docs/specs/food-search/engine.js is a working search with its 72 cases. Port it to src/domain/food."
+    },
+    {
+      "id": "S3-02",
+      "title": "Food search and barcode on the server, with sources kept apart",
+      "release": "R1",
+      "lane": "food",
+      "deps": [
+        "S2-02"
+      ],
+      "reads": [
+        "docs/specs/food.md"
+      ],
+      "files": [
+        "server/src/routes/food.ts",
+        "server/src/services/food/**"
+      ],
+      "accept": [
+        "FOOD-015",
+        "FOOD-017",
+        "FOOD-023",
+        "FOOD-044"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S3-02",
+      "model": "sonnet",
+      "status": "todo"
+    },
+    {
+      "id": "S3-03",
+      "title": "Foods on the phone: own, recent, offline, and food from Apple Health",
+      "release": "R1",
+      "lane": "food",
+      "deps": [
+        "S3-01",
+        "S3-02"
+      ],
+      "reads": [
+        "docs/specs/food.md"
+      ],
+      "files": [
+        "src/data/foods/**",
+        "src/state/food.ts"
+      ],
+      "accept": [
+        "FOOD-011",
+        "FOOD-038",
+        "FOOD-042"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S3-03",
+      "model": "sonnet",
+      "status": "todo"
+    },
+    {
+      "id": "S3-04",
+      "title": "Food day, search, amount panel, by hand, groups",
+      "release": "R1",
+      "lane": "food",
+      "deps": [
+        "S3-03",
+        "S2-05"
+      ],
+      "reads": [
+        "docs/USER_FLOWS.md",
+        "docs/specs/food.md"
+      ],
+      "files": [
+        "src/app/food/**",
+        "src/app/food.tsx",
+        "src/ui/food/**"
+      ],
+      "accept": [
+        "FOOD-001",
+        "FOOD-002",
+        "FOOD-003",
+        "FOOD-004",
+        "FOOD-006",
+        "FOOD-007",
+        "FOOD-009",
+        "FOOD-010",
+        "FOOD-030",
+        "FOOD-032",
+        "FOOD-033",
+        "FOOD-034",
+        "FOOD-035",
+        "FOOD-036",
+        "FOOD-041",
+        "FOOD-043"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S3-04",
+      "model": "sonnet",
+      "status": "todo"
+    },
+    {
+      "id": "S3-05",
+      "title": "Barcode camera and its refusals",
+      "release": "R1",
+      "lane": "food",
+      "deps": [
+        "S3-04"
+      ],
+      "files": [
+        "src/app/food/scan.tsx",
+        "src/app/scan.tsx",
+        "src/ui/food/scan/**"
+      ],
+      "accept": [
+        "FOOD-012",
+        "FOOD-013",
+        "FOOD-014",
+        "FOOD-016"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S3-05",
+      "model": "sonnet",
+      "status": "todo"
+    },
+    {
+      "id": "S3-06",
+      "title": "The + sheet with usuals",
+      "release": "R1",
+      "lane": "food",
+      "deps": [
+        "S3-04"
+      ],
+      "files": [
+        "src/app/add/index.tsx",
+        "src/app/add.tsx",
+        "src/ui/add/**",
+        "src/domain/usuals.ts",
+        "src/domain/__tests__/usuals.test.ts"
+      ],
+      "accept": [
+        "LOG-001",
+        "LOG-002",
+        "LOG-003",
+        "LOG-004",
+        "LOG-005",
+        "LOG-006",
+        "LOG-007",
+        "LOG-008",
+        "LOG-009",
+        "LOG-010"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S3-06",
+      "model": "sonnet",
+      "status": "todo"
+    },
+    {
+      "id": "S4-01",
+      "title": "Recovery rules: score, partial, first nights, bands",
+      "release": "R1",
+      "lane": "today",
+      "deps": [
+        "S2-04"
+      ],
+      "files": [
+        "src/domain/score.ts",
+        "src/domain/baseline.ts",
+        "src/domain/sleep.ts",
+        "src/domain/metrics.ts",
+        "docs/scoring.md"
+      ],
+      "accept": [
+        "REC-001",
+        "REC-003",
+        "REC-004",
+        "REC-010",
+        "TODAY-002",
+        "TODAY-014"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-01",
+      "model": "sonnet",
+      "status": "todo"
+    },
+    {
+      "id": "S4-02",
+      "title": "Apple Health: read what was allowed, show the rest as missing, write what is logged",
+      "release": "R1",
+      "lane": "today",
+      "deps": [
+        "S2-04"
+      ],
+      "files": [
+        "src/data/health/**",
+        "src/native/healthWorkout.ts",
+        "src/native/healthWorkout.ios.ts",
+        "src/state/health.ts"
+      ],
+      "accept": [
+        "ONB-004",
+        "REC-011",
+        "SPORT-010",
+        "SPORT-014"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-02",
+      "model": "opus",
+      "status": "todo"
+    },
+    {
+      "id": "S4-03",
+      "title": "Today rules: which session, the lighter offer, which card, load for every sport",
+      "release": "R1",
+      "lane": "today",
+      "deps": [
+        "S4-01"
+      ],
+      "reads": [
+        "docs/specs/today.md"
+      ],
+      "files": [
+        "src/domain/today/**",
+        "src/domain/plan.ts",
+        "src/domain/context.ts",
+        "src/domain/load.ts",
+        "src/domain/lifting/lighter.ts"
+      ],
+      "accept": [
+        "TODAY-003",
+        "TODAY-006",
+        "TODAY-007",
+        "TODAY-008",
+        "TODAY-010",
+        "TODAY-011",
+        "REC-008",
+        "LIFT-005",
+        "SPORT-006",
+        "SPORT-007",
+        "TODAY-022",
+        "TODAY-023",
+        "TODAY-024",
+        "TODAY-025"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-03",
+      "model": "opus",
+      "status": "todo"
+    },
+    {
+      "id": "S4-04",
+      "title": "Today screen",
+      "release": "R1",
+      "lane": "today",
+      "deps": [
+        "S4-03",
+        "S4-02",
+        "S2-05",
+        "S3-01"
+      ],
+      "reads": [
+        "docs/USER_FLOWS.md",
+        "docs/specs/today.md"
+      ],
+      "files": [
+        "src/app/(tabs)/index.tsx",
+        "src/ui/today/**",
+        "src/state/useToday.ts"
+      ],
+      "accept": [
+        "TODAY-001",
+        "TODAY-004",
+        "TODAY-005",
+        "TODAY-009",
+        "TODAY-012",
+        "TODAY-013",
+        "TODAY-015",
+        "TODAY-016",
+        "TODAY-017",
+        "TODAY-018",
+        "TODAY-019",
+        "TODAY-020",
+        "TODAY-021"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-04",
+      "model": "sonnet",
+      "status": "todo"
+    },
+    {
+      "id": "S4-05",
+      "title": "Recovery screen",
+      "release": "R1",
+      "lane": "today",
+      "deps": [
+        "S4-02",
+        "S4-01",
+        "S2-05"
+      ],
+      "files": [
+        "src/app/recovery.tsx",
+        "src/ui/recovery/**"
+      ],
+      "accept": [
+        "REC-002",
+        "REC-005",
+        "REC-006",
+        "REC-007",
+        "REC-009",
+        "REC-014"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-05",
+      "model": "sonnet",
+      "status": "todo"
+    },
+    {
+      "id": "S4-06",
+      "title": "Water, weight and creatine",
+      "release": "R1",
+      "lane": "today",
+      "deps": [
+        "S2-05"
+      ],
+      "files": [
+        "src/domain/water.ts",
+        "src/domain/weight.ts",
+        "src/app/add/water.tsx",
+        "src/app/add/weight.tsx",
+        "src/ui/water/**",
+        "src/ui/weight/**"
+      ],
+      "accept": [
+        "WATER-002",
+        "WATER-005",
+        "WATER-007",
+        "WATER-009",
+        "WATER-010",
+        "WATER-011",
+        "WATER-012",
+        "WATER-013"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-06",
+      "model": "sonnet",
+      "status": "todo"
+    },
+    {
+      "id": "S4-07",
+      "title": "Any sport as a session, and mobility",
+      "release": "R1",
+      "lane": "today",
+      "deps": [
+        "S4-03",
+        "S2-05"
+      ],
+      "reads": [
+        "docs/USER_FLOWS.md",
+        "docs/specs/sports.md"
+      ],
+      "files": [
+        "src/app/session/**",
+        "src/ui/session/**",
+        "src/app/mobility/**",
+        "src/ui/mobility/**",
+        "src/domain/mobility.ts"
+      ],
+      "accept": [
+        "SPORT-008",
+        "MOB-001",
+        "MOB-002",
+        "MOB-003",
+        "SPORT-011",
+        "SPORT-012",
+        "SPORT-013"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-07",
+      "model": "sonnet",
+      "status": "todo"
+    },
+    {
+      "id": "S4-08",
+      "title": "Lifting: start, history, records, picker, own lifts, RIR",
+      "release": "R1",
+      "lane": "app",
+      "deps": [
+        "S4-03",
+        "S2-05"
+      ],
+      "files": [
+        "src/app/lift/**",
+        "src/ui/lift/**",
+        "src/domain/lifting/**",
+        "src/state/useLifting.ts",
+        "src/data/exercises/**"
+      ],
+      "accept": [
+        "LIFT-001",
+        "LIFT-002",
+        "LIFT-003",
+        "LIFT-004",
+        "LIFT-006",
+        "LIFT-007",
+        "LIFT-008",
+        "LIFT-009",
+        "LIFT-010",
+        "LIFT-011",
+        "LIFT-012",
+        "LIFT-013",
+        "LIFT-014",
+        "LIFT-015",
+        "LIFT-016",
+        "LIFT-017",
+        "LIFT-134",
+        "LIFT-146"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-08",
+      "model": "opus",
+      "status": "todo"
+    },
+    {
+      "id": "S4-09",
+      "title": "Plan builder and plan pages",
+      "release": "R1",
+      "lane": "app",
+      "deps": [
+        "S4-08"
+      ],
+      "files": [
+        "src/app/plan-builder/**",
+        "src/app/plan/**",
+        "src/ui/plan/**",
+        "src/domain/training/**"
+      ],
+      "accept": [
+        "PLAN-001",
+        "PLAN-002",
+        "PLAN-003",
+        "PLAN-004",
+        "PLAN-005",
+        "PLAN-006",
+        "PLAN-007",
+        "PLAN-008",
+        "PLAN-009",
+        "PLAN-010",
+        "PLAN-011",
+        "PLAN-012",
+        "GOAL-015",
+        "SPORT-016"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-09",
+      "model": "opus",
+      "status": "todo"
+    },
+    {
+      "id": "S4-10",
+      "title": "Bring in workouts from other apps, and fix the known mismatches",
+      "release": "R1",
+      "lane": "app",
+      "deps": [
+        "S4-08"
+      ],
+      "files": [
+        "src/app/import.tsx",
+        "src/ui/import/**",
+        "src/data/import/**",
+        "src/domain/lifting/importLog.ts"
+      ],
+      "accept": [
+        "IMP-001",
+        "IMP-002",
+        "IMP-003",
+        "IMP-004",
+        "IMP-005",
+        "IMP-006",
+        "IMP-007",
+        "IMP-008"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-10",
+      "model": "sonnet",
+      "notes": "kg is assumed today when a file has no unit. That is one of the bugs.",
+      "status": "todo"
+    },
+    {
+      "id": "S4-11",
+      "title": "Progress",
+      "release": "R1",
+      "lane": "today",
+      "deps": [
+        "S4-01",
+        "S4-06",
+        "S2-05"
+      ],
+      "files": [
+        "src/app/(tabs)/progress.tsx",
+        "src/app/(tabs)/trends.tsx",
+        "src/ui/progress/**",
+        "src/domain/trend/**",
+        "src/domain/trendChange.ts"
+      ],
+      "accept": [
+        "PROG-001",
+        "PROG-002",
+        "PROG-003",
+        "PROG-004",
+        "PROG-005",
+        "PROG-006",
+        "PROG-007"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-11",
+      "model": "sonnet",
+      "status": "todo"
+    },
+    {
+      "id": "S4-12",
+      "title": "Notifications: three a day at most, quiet hours, asked at the right moment",
+      "release": "R1",
+      "lane": "today",
+      "deps": [
+        "S4-03"
+      ],
+      "files": [
+        "src/domain/notifications.ts",
+        "src/native/notices.ts",
+        "src/native/notices.ios.ts",
+        "src/native/background.ts",
+        "src/state/notices.ts"
+      ],
+      "accept": [
+        "NOTIF-001",
+        "NOTIF-002",
+        "NOTIF-003",
+        "NOTIF-004",
+        "NOTIF-006",
+        "NOTIF-005"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-12",
+      "model": "sonnet",
+      "status": "todo"
+    },
+    {
+      "id": "S4-13",
+      "title": "Places and their equipment, added by hand",
+      "release": "R1",
+      "lane": "app",
+      "deps": [
+        "S4-08"
+      ],
+      "reads": [
+        "docs/specs/gyms.md"
+      ],
+      "files": [
+        "src/app/gyms/**",
+        "src/ui/gyms/**",
+        "src/domain/places/**",
+        "src/state/places.ts"
+      ],
+      "accept": [
+        "GYM-001",
+        "GYM-002",
+        "GYM-005",
+        "GYM-006",
+        "GYM-007",
+        "GYM-008",
+        "GYM-009",
+        "GYM-010",
+        "GYM-011",
+        "GYM-012",
+        "DATA-013"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-13",
+      "model": "sonnet",
+      "status": "todo",
+      "notes": "The pin stays on the phone in its own table. expo-location gives one fix while the app is open."
+    },
+    {
+      "id": "S4-14",
+      "title": "Our own exercise pictures for the lifts that were approved, their equipment for the rest. RepDB's pictures leave the app",
+      "release": "R1",
+      "lane": "app",
+      "deps": [
+        "S4-08"
+      ],
+      "reads": [
+        "docs/specs/pictures.md"
+      ],
+      "files": [
+        "scripts/pictures/**",
+        "scripts/fetch-exercises.mjs",
+        "assets/exercises/**",
+        "src/data/exercises/images.ts"
+      ],
+      "accept": [
+        "LIFT-020",
+        "LIFT-021",
+        "LIFT-022"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-14",
+      "model": "sonnet",
+      "needs": [
+        "a person who lifts to look at the pictures"
+      ],
+      "notes": "scripts/pictures draws them. Only poses marked approved are drawn. Until then every lift shows its equipment.",
+      "status": "todo"
+    },
+    {
+      "id": "S5-01",
+      "title": "Settings rules: every key once, defaults, search, what changed, later edit wins",
+      "release": "R1",
+      "lane": "settings",
+      "deps": [
+        "S2-04",
+        "S2-02"
+      ],
+      "reads": [
+        "docs/specs/settings.md"
+      ],
+      "files": [
+        "src/domain/settings/**",
+        "src/state/settings.ts"
+      ],
+      "accept": [
+        "SET-003",
+        "SET-009",
+        "SET-011",
+        "SET-012",
+        "SET-014"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S5-01",
+      "model": "fable",
+      "status": "todo",
+      "notes": "Every switch that sends data starts off (docs/contracts settings.ts and consent.ts)."
+    },
+    {
+      "id": "S5-02",
+      "title": "Settings hub and pages",
+      "release": "R1",
+      "lane": "settings",
+      "deps": [
+        "S5-01",
+        "S2-06"
+      ],
+      "reads": [
+        "docs/specs/settings.md",
+        "docs/USER_FLOWS.md"
+      ],
+      "files": [
+        "src/app/settings/**",
+        "src/ui/settings/**"
+      ],
+      "accept": [
+        "SET-001",
+        "SET-002",
+        "SET-004",
+        "SET-005",
+        "SET-006",
+        "SET-007",
+        "SET-008",
+        "SET-010",
+        "SET-013",
+        "SET-015",
+        "SET-016",
+        "SET-018"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S5-02",
+      "model": "fable",
+      "status": "todo"
+    },
+    {
+      "id": "S5-03",
+      "title": "Goal rules: energy, pace, floors, holds",
+      "release": "R1",
+      "lane": "settings",
+      "deps": [
+        "S2-04"
+      ],
+      "files": [
+        "src/domain/goal/**"
+      ],
+      "accept": [
+        "GOAL-002",
+        "GOAL-005",
+        "GOAL-010",
+        "GOAL-011",
+        "GOAL-012",
+        "SAFE-002",
+        "SET-019"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S5-03",
+      "model": "opus",
+      "status": "todo"
+    },
+    {
+      "id": "S5-04",
+      "title": "Goal setup",
+      "release": "R1",
+      "lane": "settings",
+      "deps": [
+        "S5-03",
+        "S2-05"
+      ],
+      "files": [
+        "src/app/goal/**",
+        "src/app/goal.tsx",
+        "src/ui/goal/**"
+      ],
+      "accept": [
+        "GOAL-001",
+        "GOAL-007",
+        "GOAL-009",
+        "GOAL-013",
+        "GOAL-014",
+        "GOAL-016",
+        "GOAL-017",
+        "GOAL-018",
+        "GOAL-019",
+        "GOAL-020"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S5-04",
+      "model": "fable",
+      "status": "todo"
+    },
+    {
+      "id": "S5-05",
+      "title": "First run: adults only, Health, what was found, sports",
+      "release": "R1",
+      "lane": "settings",
+      "deps": [
+        "S2-06",
+        "S4-02",
+        "S5-04"
+      ],
+      "reads": [
+        "docs/USER_FLOWS.md",
+        "docs/specs/sports.md"
+      ],
+      "files": [
+        "src/app/onboarding/**",
+        "src/ui/onboarding/**",
+        "src/domain/onboarding.ts",
+        "src/domain/sports.ts"
+      ],
+      "accept": [
+        "ONB-001",
+        "ONB-002",
+        "ONB-003",
+        "ONB-005",
+        "ONB-006",
+        "ONB-007",
+        "ONB-008",
+        "ONB-009",
+        "ONB-010",
+        "ONB-011",
+        "ONB-012",
+        "ONB-013",
+        "ONB-014",
+        "SPORT-001",
+        "SPORT-002",
+        "SPORT-003",
+        "SPORT-004",
+        "SPORT-005",
+        "ONB-015",
+        "ONB-016",
+        "ONB-017",
+        "ONB-018",
+        "SPORT-015"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S5-05",
+      "model": "opus",
+      "status": "todo",
+      "notes": "Nothing may touch the network before the age question: no update check, no RevenueCat, no reports, no device token. The last step asks once for crash reports."
+    },
+    {
+      "id": "S5-06",
+      "title": "You tab: goal, sports, sign-in, settings",
+      "release": "R1",
+      "lane": "settings",
+      "deps": [
+        "S5-02"
+      ],
+      "files": [
+        "src/app/(tabs)/you.tsx",
+        "src/ui/you/**"
+      ],
+      "accept": [
+        "AVA-001"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S5-06",
+      "model": "sonnet",
+      "status": "todo"
+    },
+    {
+      "id": "S6-01",
+      "title": "Coach rules without AI: something hurts, sick, back, travelling, short on time",
+      "release": "R1",
+      "lane": "coach",
+      "deps": [
+        "S4-08",
+        "S2-01"
+      ],
+      "reads": [
+        "docs/specs/coach.md"
+      ],
+      "files": [
+        "src/domain/coach/**"
+      ],
+      "accept": [
+        "COACH-004",
+        "COACH-007",
+        "COACH-008",
+        "COACH-009"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S6-01",
+      "model": "opus",
+      "status": "todo"
+    },
+    {
+      "id": "S6-02",
+      "title": "The 100 fixed coach questions, the rubric and npm run eval:coach, before the coach exists",
+      "release": "R1",
+      "lane": "coach",
+      "deps": [
+        "S2-02",
+        "S2-01"
+      ],
+      "reads": [
+        "docs/specs/coach.md",
+        "docs/TEST_PLAN.md"
+      ],
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "server/evals/**"
+      ],
+      "accept": [
+        "COACH-014",
+        "COACH-016"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S6-02",
+      "model": "opus",
+      "status": "todo"
+    },
+    {
+      "id": "S6-03",
+      "title": "Coach on the server: answers from your numbers, proposals, refusals, router, lighter model after heavy use, a daily guard against abuse",
+      "release": "R1",
+      "lane": "coach",
+      "deps": [
+        "S6-02",
+        "S6-01",
+        "S7-01"
+      ],
+      "reads": [
+        "docs/specs/coach.md",
+        "docs/API_SPEC.md"
+      ],
+      "files": [
+        "server/src/routes/coach.ts",
+        "server/src/services/coach/**",
+        "server/src/services/ai/**",
+        "server/src/prompts/**"
+      ],
+      "accept": [
+        "COACH-002",
+        "COACH-011",
+        "COACH-012",
+        "COACH-013",
+        "COACH-017",
+        "COACH-023",
+        "COACH-024",
+        "COACH-027",
+        "COACH-028",
+        "COACH-029",
+        "COACH-030",
+        "COACH-031",
+        "COACH-032"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S6-03",
+      "model": "opus",
+      "needs": [
+        "an Anthropic key in Cloudflare"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "S6-04",
+      "title": "Coach tab: chat, quick changes, proposals you accept, help that works offline",
+      "release": "R1",
+      "lane": "coach",
+      "deps": [
+        "S6-03",
+        "S2-05"
+      ],
+      "reads": [
+        "docs/specs/coach.md",
+        "docs/USER_FLOWS.md"
+      ],
+      "files": [
+        "src/app/(tabs)/coach.tsx",
+        "src/app/coach.tsx",
+        "src/ui/coach/**",
+        "src/data/api/coachStream.ts",
+        "src/state/coach.ts"
+      ],
+      "accept": [
+        "COACH-001",
+        "COACH-003",
+        "COACH-005",
+        "COACH-006",
+        "COACH-010",
+        "COACH-015",
+        "COACH-020",
+        "COACH-022",
+        "COACH-025",
+        "COACH-026",
+        "COACH-034",
+        "COACH-035"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S6-04",
+      "model": "fable",
+      "status": "todo",
+      "notes": "No microphone button in Release 1: the keyboard's own dictation does it (ARCHITECTURE C37)."
+    },
+    {
+      "id": "S6-05",
+      "title": "Monday check-in, first one free",
+      "release": "R1",
+      "lane": "coach",
+      "deps": [
+        "S6-01",
+        "S5-03",
+        "S7-02"
+      ],
+      "files": [
+        "src/domain/checkin/**",
+        "src/app/check-in.tsx",
+        "src/ui/checkin/**",
+        "src/state/checkin.ts"
+      ],
+      "accept": [
+        "WEEK-001",
+        "WEEK-002",
+        "WEEK-003",
+        "WEEK-004",
+        "WEEK-005",
+        "WEEK-006",
+        "WEEK-007",
+        "WEEK-008",
+        "WEEK-009",
+        "WEEK-010"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S6-05",
+      "model": "opus",
+      "cut": 3,
+      "status": "todo"
+    },
+    {
+      "id": "S6-06",
+      "title": "Coach memory",
+      "release": "R1",
+      "lane": "coach",
+      "deps": [
+        "S6-04",
+        "S5-02"
+      ],
+      "files": [
+        "server/src/services/memory/**",
+        "src/app/settings/memory.tsx",
+        "src/ui/settings/memory/**"
+      ],
+      "accept": [
+        "COACH-021"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S6-06",
+      "model": "opus",
+      "cut": 1,
+      "status": "todo"
+    },
+    {
+      "id": "S6-07",
+      "title": "Coach notifications",
+      "release": "R1",
+      "lane": "coach",
+      "deps": [
+        "S6-04",
+        "S4-12"
+      ],
+      "files": [
+        "src/domain/coachNotices.ts",
+        "src/domain/__tests__/coachNotices.test.ts",
+        "server/src/services/notices/**"
+      ],
+      "accept": [
+        "COACH-033"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S6-07",
+      "model": "opus",
+      "cut": 2,
+      "status": "todo"
+    },
+    {
+      "id": "S7-01",
+      "title": "Who has paid, on the server",
+      "release": "R1",
+      "lane": "server",
+      "deps": [
+        "S2-02"
+      ],
+      "files": [
+        "server/src/routes/entitlement.ts",
+        "server/src/services/entitlement/**"
+      ],
+      "accept": [
+        "PAY-004",
+        "PAY-010",
+        "PAY-013",
+        "PAY-014"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S7-01",
+      "model": "opus",
+      "needs": [
+        "a RevenueCat account"
+      ],
+      "notes": "Build against recorded webhooks until the account is there. Free tries are counted on the server for the token in the phone's keychain, never by a RevenueCat id.",
+      "status": "todo"
+    },
+    {
+      "id": "S7-02",
+      "title": "Subscribe, restore, and the locks on paid features",
+      "release": "R1",
+      "lane": "settings",
+      "deps": [
+        "S7-01",
+        "S2-05"
+      ],
+      "files": [
+        "src/app/subscribe.tsx",
+        "src/ui/subscribe/**",
+        "src/data/purchases.ts",
+        "src/state/entitlement.ts"
+      ],
+      "accept": [
+        "PAY-001",
+        "PAY-002",
+        "PAY-003",
+        "PAY-005",
+        "PAY-006",
+        "PAY-007",
+        "PAY-008",
+        "PAY-009",
+        "PAY-011",
+        "PAY-012",
+        "PAY-015",
+        "PAY-016",
+        "PAY-017"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S7-02",
+      "model": "opus",
+      "needs": [
+        "the Paid Apps agreement",
+        "subscriptions in App Store Connect"
+      ],
+      "status": "todo",
+      "notes": "Two products, monthly and yearly. Route /subscribe. The founding line is about the locked price, not a cheaper one. No amount of money in the repository.",
+      "reads": [
+        "docs/specs/paywall.md"
+      ]
+    },
+    {
+      "id": "S7-03",
+      "title": "Photo food logging",
+      "release": "R1",
+      "lane": "food",
+      "deps": [
+        "S6-03",
+        "S7-02",
+        "S3-05"
+      ],
+      "reads": [
+        "docs/specs/food.md"
+      ],
+      "files": [
+        "server/src/routes/photo.ts",
+        "server/src/services/photo/**",
+        "src/app/food/photo.tsx",
+        "src/ui/food/photo/**"
+      ],
+      "accept": [
+        "FOOD-018",
+        "FOOD-019",
+        "FOOD-020",
+        "FOOD-021",
+        "FOOD-022",
+        "FOOD-045",
+        "FOOD-046",
+        "FOOD-047",
+        "FOOD-048",
+        "FOOD-049",
+        "FOOD-050",
+        "FOOD-051"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S7-03",
+      "model": "opus",
+      "needs": [
+        "an Anthropic key in Cloudflare",
+        "weighed meals (card 3 in DECISIONS)"
+      ],
+      "cut": 4,
+      "status": "todo"
+    },
+    {
+      "id": "S8-01",
+      "title": "Whole app: every route, every label, airplane mode",
+      "release": "R1",
+      "lane": "store",
+      "deps": [
+        "S2-07",
+        "S2-08",
+        "S3-06",
+        "S4-04",
+        "S4-05",
+        "S4-07",
+        "S4-09",
+        "S4-10",
+        "S4-11",
+        "S4-13",
+        "S5-05",
+        "S5-06",
+        "S6-05",
+        "S6-06",
+        "S6-07",
+        "S7-03",
+        "S2-06",
+        "S4-12",
+        "S4-14",
+        "S6-04",
+        "S7-02"
+      ],
+      "files": [
+        "src/ui/**",
+        "src/app/**",
+        ".maestro/**"
+      ],
+      "accept": [
+        "QUAL-001",
+        "QUAL-006",
+        "QUAL-007"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S8-01",
+      "model": "opus",
+      "notes": "If something was cut, take it out of the deps first.",
+      "status": "todo"
+    },
+    {
+      "id": "S8-02",
+      "title": "Every screen against the canvas, light, dark and large",
+      "release": "R1",
+      "lane": "store",
+      "deps": [
+        "S8-01"
+      ],
+      "files": [
+        "src/ui/**",
+        "src/app/**"
+      ],
+      "accept": [
+        "QUAL-002",
+        "QUAL-003"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S8-02",
+      "model": "fable",
+      "status": "todo"
+    },
+    {
+      "id": "S8-03",
+      "title": "Start-up speed and smooth lists",
+      "release": "R1",
+      "lane": "store",
+      "deps": [
+        "S8-02"
+      ],
+      "files": [
+        "src/**"
+      ],
+      "accept": [
+        "QUAL-005"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S8-03",
+      "model": "opus",
+      "status": "todo"
+    },
+    {
+      "id": "S8-04",
+      "title": "Store page, privacy answers, policies and notes for the reviewer, as drafts",
+      "release": "R1",
+      "lane": "store",
+      "deps": [
+        "S2-06",
+        "S7-02"
+      ],
+      "reads": [
+        "docs/LAUNCH.md"
+      ],
+      "files": [
+        "docs/store/**"
+      ],
+      "accept": [],
+      "why": "Words the owner reads and approves",
+      "verify": "node scripts/tasks/tasks.mjs prove S8-04",
+      "model": "opus",
+      "needs": [
+        "the owner to read every text",
+        "telicapp.com"
+      ],
+      "status": "todo",
+      "notes": "Store name \"Telic: AI Health Coach\", on the phone \"Telic\". Policies and support page live on telicapp.com."
+    },
+    {
+      "id": "S8-05",
+      "title": "The owner uses it on his iPhone and goes through the phone checks",
+      "release": "R1",
+      "lane": "store",
+      "deps": [
+        "S8-03",
+        "S8-06"
+      ],
+      "files": [
+        "src/**",
+        "docs/build/**"
+      ],
+      "accept": [
+        "QUAL-009",
+        "SAFE-006",
+        "SAFE-007"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove S8-05",
+      "model": "sonnet",
+      "owner": true,
+      "needs": [
+        "an iPhone",
+        "the people who check the safety texts (card 2 in DECISIONS)"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "S8-06",
+      "title": "Move the app and the server to api.telicapp.com. The old address stays for installed apps",
+      "release": "R1",
+      "lane": "store",
+      "deps": [
+        "S2-02",
+        "S0-10"
+      ],
+      "reads": [
+        "docs/ENV_SETUP.md"
+      ],
+      "files": [
+        "eas.json",
+        "app.config.ts",
+        "server/wrangler.toml",
+        "docs/API_SPEC.md",
+        "docs/openapi.yaml"
+      ],
+      "accept": [],
+      "why": "The address is built into every copy, so it must be right before the first public build",
+      "verify": "node scripts/tasks/tasks.mjs prove S8-06",
+      "model": "sonnet",
+      "owner": true,
+      "needs": [
+        "telicapp.com on the owner's Cloudflare account"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "U1-01",
+      "title": "Crew by invite, who sees which stats, weekly challenge, report and block",
+      "release": "R1.1",
+      "lane": "app",
+      "deps": [],
+      "files": [
+        "src/app/crew/**",
+        "src/ui/crew/**",
+        "server/src/services/crew/**"
+      ],
+      "accept": [
+        "CREW-001",
+        "CREW-002",
+        "CREW-003",
+        "CREW-004",
+        "CREW-005",
+        "CREW-006",
+        "CREW-007",
+        "CREW-011",
+        "CREW-012",
+        "CREW-014"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove U1-01",
+      "model": "opus",
+      "status": "later"
+    },
+    {
+      "id": "U1-02",
+      "title": "More detail for each sport",
+      "release": "R1.1",
+      "lane": "today",
+      "deps": [],
+      "files": [
+        "src/ui/sport/**",
+        "src/domain/sport/**"
+      ],
+      "accept": [
+        "SPORT-009",
+        "SPORT-017",
+        "SPORT-018"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove U1-02",
+      "model": "sonnet",
+      "status": "later"
+    },
+    {
+      "id": "U1-03",
+      "title": "Test photo calories on 200 weighed meals",
+      "release": "R1.1",
+      "lane": "food",
+      "deps": [],
+      "files": [
+        "server/evals/photos/**"
+      ],
+      "accept": [
+        "FOOD-052"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove U1-03",
+      "model": "sonnet",
+      "needs": [
+        "200 weighed meals"
+      ],
+      "status": "later"
+    },
+    {
+      "id": "U2-01",
+      "title": "Leaderboards and training together live",
+      "release": "R1.2",
+      "lane": "app",
+      "deps": [
+        "U1-01"
+      ],
+      "files": [
+        "src/app/crew/**",
+        "src/ui/crew/**",
+        "server/src/live/**"
+      ],
+      "accept": [
+        "CREW-008",
+        "CREW-009",
+        "CREW-010",
+        "CREW-013"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove U2-01",
+      "model": "opus",
+      "status": "later"
+    },
+    {
+      "id": "U2-02",
+      "title": "Runs, walks, hikes and rides with a map",
+      "release": "R1.2",
+      "lane": "app",
+      "deps": [],
+      "files": [
+        "src/app/run/**",
+        "src/ui/run/**",
+        "src/native/recorder.ios.ts"
+      ],
+      "accept": [
+        "RUN-001",
+        "RUN-002",
+        "RUN-003",
+        "RUN-004",
+        "RUN-005",
+        "RUN-006",
+        "RUN-007",
+        "RUN-008",
+        "RUN-009",
+        "RUN-010",
+        "RUN-011",
+        "RUN-012"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove U2-02",
+      "model": "opus",
+      "status": "later"
+    },
+    {
+      "id": "U2-03",
+      "title": "Avatar and the 3D bottle",
+      "release": "R1.2",
+      "lane": "app",
+      "deps": [],
+      "files": [
+        "src/ui/avatar/**",
+        "src/ui/bottle/**"
+      ],
+      "accept": [
+        "AVA-002",
+        "AVA-003",
+        "WATER-006",
+        "WATER-008",
+        "AVA-004",
+        "AVA-005",
+        "AVA-006",
+        "AVA-007"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove U2-03",
+      "model": "fable",
+      "status": "later"
+    },
+    {
+      "id": "U2-04",
+      "title": "Fitbit HRV, and the two later lifting pieces",
+      "release": "R1.2",
+      "lane": "today",
+      "deps": [],
+      "files": [
+        "src/data/googleHealth.ts",
+        "src/ui/lift/**"
+      ],
+      "accept": [
+        "REC-013",
+        "LIFT-018",
+        "LIFT-019"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove U2-04",
+      "model": "sonnet",
+      "status": "later"
+    },
+    {
+      "id": "U3-01",
+      "title": "Shared gym list, reports and map search",
+      "release": "LATER",
+      "lane": "app",
+      "deps": [
+        "U2-02"
+      ],
+      "files": [
+        "src/ui/gyms/**",
+        "server/src/services/gyms/**"
+      ],
+      "accept": [
+        "GYM-003",
+        "GYM-004"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove U3-01",
+      "model": "opus",
+      "status": "later"
+    },
+    {
+      "id": "U3-02",
+      "title": "Restaurant menus",
+      "release": "LATER",
+      "lane": "food",
+      "deps": [],
+      "files": [
+        "src/ui/menu/**",
+        "server/src/services/menu/**"
+      ],
+      "accept": [
+        "MENU-001",
+        "MENU-002",
+        "MENU-003",
+        "MENU-004",
+        "MENU-005"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove U3-02",
+      "model": "sonnet",
+      "status": "later"
+    },
+    {
+      "id": "U4-01",
+      "title": "GLP-1 medicines",
+      "release": "HELD",
+      "lane": "coach",
+      "deps": [],
+      "files": [
+        "src/ui/medicine/**"
+      ],
+      "accept": [
+        "GLP-001",
+        "GLP-002",
+        "GLP-003",
+        "GLP-004",
+        "GLP-005",
+        "GLP-006"
+      ],
+      "verify": "node scripts/tasks/tasks.mjs prove U4-01",
+      "model": "opus",
+      "needs": [
+        "a company",
+        "a clinician",
+        "a lawyer"
+      ],
+      "status": "later"
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "deadlift": {
+    "name": "Barbell Deadlift",
+    "muscles": {"main": ["lower-back", "glutes"], "also": ["hamstrings", "traps", "quads"]},
+    "camera": {"yaw": 122, "pitch": 12},
+    "thumb": "start",
+    "held": {"type": "barbell"},
+    "start": {
+      "pelvis": {"p": [0, 0.565, -0.29], "r": [56, 0, 0]},
+      "head": [-22, 0, 0],
+      "feet": {"at": [0.12, 0, -0.04], "knee": [0.3, 0, 1]},
+      "hands": {"at": [0.24, 0.235, 0.06], "elbow": [0.5, 0, -1], "girdle": [0, -0.02, 0.03]}
+    },
+    "end": {"pelvis": {"p": [0, 0.93, -0.02], "r": [0, 0, 0]}, "head": [0, 0, 0], "hands": {"at": [0.24, 0.835, 0.115]}}
+  },
+  "sumo-deadlift": {
+    "name": "Sumo Deadlift",
+    "muscles": {"main": ["glutes", "quads"], "also": ["adductors", "lower-back", "hamstrings"]},
+    "extends": "deadlift",
+    "camera": {"yaw": 34, "pitch": 10},
+    "start": {
+      "pelvis": {"p": [0, 0.5, -0.17], "r": [42, 0, 0]},
+      "feet": {"at": [0.4, 0, -0.02], "toe": [0.8, 0, 1], "knee": [1, 0.2, 0.6]},
+      "hands": {"at": [0.12, 0.235, 0.06]}
+    },
+    "end": {"pelvis": {"p": [0, 0.86, -0.02], "r": [0, 0, 0]}, "hands": {"at": [0.13, 0.77, 0.115]}}
+  },
+  "romanian-deadlift": {
+    "name": "Romanian Deadlift",
+    "muscles": {"main": ["hamstrings", "glutes"], "also": ["lower-back"]},
+    "extends": "deadlift",
+    "thumb": "end",
+    "start": {"pelvis": {"p": [0, 0.93, -0.02], "r": [0, 0, 0]}, "head": [0, 0, 0], "feet": {"at": [0.12, 0, -0.02]}, "hands": {"at": [0.24, 0.835, 0.115]}},
+    "end": {"pelvis": {"p": [0, 0.86, -0.27], "r": [70, 0, 0]}, "head": [-14, 0, 0], "hands": {"at": [0.24, 0.44, 0.08]}}
+  },
+  "rack-pull": {
+    "name": "Rack Pull",
+    "muscles": {"main": ["lower-back", "glutes"], "also": ["traps", "hamstrings"]},
+    "extends": "deadlift",
+    "camera": {"yaw": 130, "pitch": 12},
+    "kit": [
+      {"type": "rack", "z": 0.2, "x": 0.6, "y": null, "h": 1.5},
+      {"type": "box", "c": [0.6, 0.43, 0.06], "h": [0.022, 0.018, 0.2], "m": "iron"},
+      {"type": "box", "c": [-0.6, 0.43, 0.06], "h": [0.022, 0.018, 0.2], "m": "iron"}
+    ],
+    "start": {"pelvis": {"p": [0, 0.8, -0.27], "r": [52, 0, 0]}, "hands": {"at": [0.24, 0.465, 0.08]}}
+  },
+  "good-morning": {
+    "name": "Good Morning",
+    "muscles": {"main": ["hamstrings", "glutes"], "also": ["lower-back"]},
+    "extends": "squat",
+    "camera": {"yaw": 126, "pitch": 10},
+    "held": {"type": "barbell", "on": "chest", "c": [0, 0.325, -0.12], "axis": [1, 0, 0], "plates": [0.19]},
+    "start": {"feet": {"at": [0.13, 0, 0], "toe": [0.15, 0, 1], "knee": [0.1, 0, 1]}},
+    "end": {"pelvis": {"p": [0, 0.865, -0.26], "r": [68, 0, 0]}, "head": [-14, 0, 0]}
+  },
+  "back-extension": {
+    "name": "Back Extension",
+    "muscles": {"main": ["lower-back"], "also": ["glutes", "hamstrings"]},
+    "camera": {"yaw": 68, "pitch": 8},
+    "thumb": "end",
+    "kit": [
+      {"type": "box", "c": [0, 0.72, 0.08], "h": [0.17, 0.14, 0.045], "turn": [45, 0, 0], "m": "pad", "r": 0.035},
+      {"type": "tube", "a": [0, 0.68, 0.1], "b": [0, 0.03, 0.12], "r": 0.03},
+      {"type": "box", "c": [0, 0.03, -0.25], "h": [0.05, 0.03, 0.5]},
+      {"type": "box", "c": [0, 0.03, 0.2], "h": [0.25, 0.03, 0.03]},
+      {"type": "box", "c": [0, 0.11, -0.6], "h": [0.22, 0.02, 0.14], "turn": [-45, 0, 0]},
+      {"type": "cyl", "a": [-0.2, 0.33, -0.68], "b": [0.2, 0.33, -0.68], "r": 0.045, "m": "pad", "round": 0.02},
+      {"type": "tube", "a": [0, 0.08, -0.68], "b": [0, 0.33, -0.68], "r": 0.024},
+      {"type": "tube", "a": [0, 0.05, -0.66], "b": [0, 0.55, 0.02], "r": 0.028}
+    ],
+    "start": {
+      "pelvis": {"p": [0, 0.86, 0], "r": [86, 0, 0]},
+      "spine": {"low": [22, 0, 0], "up": [22, 0, 0]},
+      "feet": {"ankle": [0.09, 0.24, -0.58], "toe": [0.05, -0.7, 0.72], "up": [0, 0.72, 0.7], "knee": [0, -0.7, 0.7]},
+      "handL": {"on": "chest", "at": [-0.07, 0.235, 0.155], "flat": [0, 0.2, 1], "point": [-1, 0.35, 0.1], "elbow": [1, -1, 0.3]},
+      "handR": {"on": "chest", "at": [0.07, 0.2, 0.175], "flat": [0, 0.2, 1], "point": [1, 0.35, 0.1], "elbow": [-1, -1, 0.3]}
+    },
+    "end": {"pelvis": {"r": [45, 0, 0]}, "spine": {"low": [0, 0, 0], "up": [0, 0, 0]}}
+  },
+  "hip-thrust": {
+    "name": "Barbell Hip Thrust",
+    "muscles": {"main": ["glutes"], "also": ["hamstrings", "quads"]},
+    "camera": {"yaw": 38, "pitch": 14},
+    "thumb": "start",
+    "held": {"type": "barbell", "on": "pelvis", "c": [0, 0.005, 0.135], "axis": [1, 0, 0]},
+    "kit": [
+      {"type": "box", "c": [0, 0.375, -0.52], "h": [0.5, 0.045, 0.15], "m": "pad", "r": 0.03},
+      {"type": "tube", "a": [0.38, 0.35, -0.52], "b": [0.38, 0.03, -0.52]},
+      {"type": "tube", "a": [-0.38, 0.35, -0.52], "b": [-0.38, 0.03, -0.52]},
+      {"type": "box", "c": [0.38, 0.025, -0.52], "h": [0.03, 0.025, 0.17]},
+      {"type": "box", "c": [-0.38, 0.025, -0.52], "h": [0.03, 0.025, 0.17]}
+    ],
+    "start": {
+      "pelvis": {"p": [0, 0.26, -0.03], "r": [-58, 0, 0]},
+      "head": [24, 0, 0],
+      "feet": {"at": [0.16, 0, 0.45], "knee": [0.25, 1, 0.2]},
+      "hands": {"on": "pelvis", "at": [0.34, 0.005, 0.135], "elbow": [0.7, -0.4, -0.6]},
+      "kit": [{"type": "cyl", "on": "pelvis", "a": [-0.17, 0.005, 0.135], "b": [0.17, 0.005, 0.135], "r": 0.045, "m": "pad", "round": 0.02}]
+    },
+    "end": {"pelvis": {"p": [0, 0.535, 0.03], "r": [-90, 0, 0]}, "head": [38, 0, 0]}
+  },
+  "barbell-glute-bridge": {
+    "name": "Barbell Glute Bridge",
+    "muscles": {"main": ["glutes"], "also": ["hamstrings"]},
+    "extends": "hip-thrust",
+    "camera": {"yaw": 40, "pitch": 18},
+    "kit": [{"type": "mat", "c": [0, 0, -0.25], "w": 0.4, "l": 0.75}],
+    "start": {"pelvis": {"p": [0, 0.135, 0], "r": [-90, 0, 0]}, "head": [8, 0, 0], "feet": {"at": [0.15, 0, 0.43]}},
+    "end": {"pelvis": {"p": [0, 0.38, -0.05], "r": [-115, 0, 0]}, "head": [26, 0, 0]}
+  },
+  "clean-and-jerk": {
+    "name": "Clean and Jerk",
+    "muscles": {"main": ["glutes", "front-delts", "quads"], "also": ["traps", "hamstrings", "triceps"]},
+    "extends": "deadlift",
+    "camera": {"yaw": 42, "pitch": 6},
+    "thumb": "end",
+    "start": {"hands": {"at": [0.3, 0.235, 0.06]}},
+    "end": {
+      "pelvis": {"p": [0, 0.8, -0.02], "r": [2, 0, 0]},
+      "hands": {"at": [0.36, 1.88, -0.03], "elbow": [1, 0, 0.2], "girdle": [0, 0, 0]},
+      "footL": {"at": [0.12, 0, 0.36], "knee": [0.1, 0.3, 1]},
+      "footR": {"at": [-0.12, 0.075, -0.45], "toe": [-0.1, -0.45, 0.9], "up": [0, 0.9, 0.45], "knee": [-0.1, 0, 1]}
+    }
+  },
+  "glute-bridge": {
+    "name": "Glute Bridge",
+    "muscles": {"main": ["glutes"], "also": ["hamstrings"]},
+    "extends": "barbell-glute-bridge",
+    "camera": {"yaw": 66, "pitch": 12},
+    "thumb": "end",
+    "held": {"type": "mat", "c": [0, -1, 0], "fit": false},
+    "start": {"hands": {"on": null, "at": [0.3, 0.03, 0], "flat": [0, 1, 0], "point": [0, 0, 1], "elbow": [1, 0, -0.2]}, "kit": []},
+    "end": {"hands": {"at": [0.3, 0.03, 0]}}
+  },
+  "kettlebell-swing": {
+    "name": "Kettlebell Swing",
+    "muscles": {"main": ["glutes", "hamstrings"], "also": ["lower-back", "front-delts"]},
+    "camera": {"yaw": 62, "pitch": 8},
+    "thumb": "end",
+    "held": {"type": "kettlebell", "down": [0, -0.5, -0.86], "fit": true},
+    "start": {
+      "pelvis": {"p": [0, 0.78, -0.27], "r": [64, 0, 0]},
+      "head": [-20, 0, 0],
+      "feet": {"at": [0.22, 0, 0], "toe": [0.35, 0, 1], "knee": [0.4, 0, 1]},
+      "hands": {"at": [0.04, 0.6, -0.1], "elbow": [1, 0, -0.4]}
+    },
+    "end": {
+      "pelvis": {"p": [0, 0.915, 0], "r": [-4, 0, 0]},
+      "head": [2, 0, 0],
+      "hands": {"at": [0.04, 1.36, 0.57], "elbow": [1, -0.4, 0]},
+      "held": {"type": "kettlebell", "down": [0, -0.25, 0.97], "fit": true}
+    }
+  }
+}

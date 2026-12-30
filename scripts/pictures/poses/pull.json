@@ -1,0 +1,278 @@
+{
+  "weighted-pull-up": {
+    "name": "Weighted Pull-Up",
+    "muscles": {"main": ["lats"], "also": ["biceps", "upper-back"]},
+    "camera": {"yaw": 206, "pitch": -2},
+    "thumb": "end",
+    "kit": [
+      {"type": "cyl", "a": [-0.75, 2.2, 0], "b": [0.75, 2.2, 0], "r": 0.016, "m": "bar", "fit": true},
+      {"type": "tube", "a": [0.75, 2.3, 0], "b": [0.75, 0.03, 0]},
+      {"type": "tube", "a": [-0.75, 2.3, 0], "b": [-0.75, 0.03, 0]}
+    ],
+    "start": {
+      "pelvis": {"p": [0, 1.05, -0.02], "r": [2, 0, 0]},
+      "feet": {"ankle": [0.07, 0.42, -0.38], "toe": [0, -0.9, -0.4], "up": [0, 0.4, -0.9], "knee": [0.05, 0, 1]},
+      "hands": {"at": [0.34, 2.2, 0], "elbow": [1, -0.1, 0.2]},
+      "kit": [
+        {"type": "cyl", "on": "pelvis", "a": [0, -0.42, 0.1], "b": [0, -0.42, 0.14], "r": 0.15, "fit": true},
+        {"type": "cable", "on": "pelvis", "a": [0.12, 0.06, 0.09], "b": [0, -0.38, 0.12]},
+        {"type": "cable", "on": "pelvis", "a": [-0.12, 0.06, 0.09], "b": [0, -0.38, 0.12]}
+      ]
+    },
+    "end": {"pelvis": {"p": [0, 1.6, -0.13], "r": [-10, 0, 0]}, "head": [-6, 0, 0], "feet": {"ankle": [0.07, 0.97, -0.5]}, "hands": {"elbow": [1, -1, -0.1]}}
+  },
+  "lat-pulldown": {
+    "name": "Lat Pulldown",
+    "muscles": {"main": ["lats"], "also": ["biceps", "upper-back"]},
+    "camera": {"yaw": 208, "pitch": 8},
+    "thumb": "end",
+    "held": {"type": "latbar", "w": 1.12, "drop": 0.08, "fit": true},
+    "kit": [
+      {"type": "box", "c": [0, 0.425, 0], "h": [0.18, 0.035, 0.18], "m": "pad", "r": 0.03},
+      {"type": "tube", "a": [0, 0.03, 0], "b": [0, 0.4, 0], "r": 0.035},
+      {"type": "column", "p": [0, 0, 0.62], "y": 2.15, "h": 2.25, "face": [0, 0, -1]},
+      {"type": "tube", "a": [0, 0.05, 0.55], "b": [0, 0.05, -0.1], "r": 0.028},
+      {"type": "cyl", "a": [-0.24, 0.72, 0.3], "b": [0.24, 0.72, 0.3], "r": 0.05, "m": "pad", "round": 0.02},
+      {"type": "tube", "a": [0, 0.72, 0.3], "b": [0, 0.72, 0.56], "r": 0.024}
+    ],
+    "start": {
+      "pelvis": {"p": [0, 0.565, 0], "r": [-3, 0, 0]},
+      "feet": {"at": [0.17, 0, 0.38], "knee": [0.25, 1, 0.5]},
+      "hands": {"at": [0.4, 1.64, 0.1], "elbow": [1, -0.2, 0.2]},
+      "kit": [{"type": "cable", "a": "hands", "b": [0, 2.12, 0.52]}]
+    },
+    "end": {"pelvis": {"r": [-14, 0, 0]}, "hands": {"at": [0.4, 1.17, 0.09], "elbow": [0.7, -1, -0.3]}}
+  },
+  "seated-cable-row": {
+    "name": "Seated Cable Row",
+    "muscles": {"main": ["lats", "upper-back"], "also": ["biceps", "rear-delts"]},
+    "camera": {"yaw": 118, "pitch": 12},
+    "thumb": "end",
+    "held": {"type": "tube", "a": "hands+0, .07, 0", "b": "hands+0, -.07, 0", "r": 0.017, "m": "pad"},
+    "kit": [
+      {"type": "box", "c": [0, 0.31, -0.3], "h": [0.18, 0.035, 0.3], "m": "pad", "r": 0.03},
+      {"type": "box", "c": [0, 0.15, -0.1], "h": [0.05, 0.12, 0.05]},
+      {"type": "box", "c": [0, 0.03, 0.2], "h": [0.05, 0.03, 0.75]},
+      {"type": "box", "c": [0.12, 0.3, 0.52], "h": [0.08, 0.15, 0.015], "turn": [-14, 0, 0]},
+      {"type": "box", "c": [-0.12, 0.3, 0.52], "h": [0.08, 0.15, 0.015], "turn": [-14, 0, 0]},
+      {"type": "tube", "a": [-0.2, 0.25, 0.55], "b": [0.2, 0.25, 0.55], "r": 0.022},
+      {"type": "column", "p": [0, 0, 0.92], "y": 0.62, "h": 1.7, "face": [0, 0, -1]}
+    ],
+    "start": {
+      "pelvis": {"p": [0, 0.455, -0.3], "r": [16, 0, 0]},
+      "feet": {"ankle": [0.12, 0.31, 0.41], "toe": [0.05, 0.97, 0.24], "up": [0, 0.24, -0.97], "knee": [0.2, 1, 0]},
+      "hands": {"at": [0.045, 0.76, 0.36], "axis": [0, 1, 0], "elbow": [0.6, -1, 0]},
+      "kit": [{"type": "cable", "a": "hands", "b": [0, 0.62, 0.84]}]
+    },
+    "end": {"pelvis": {"r": [-6, 0, 0]}, "hands": {"at": [0.05, 0.7, -0.08], "elbow": [0.35, -0.6, -1]}}
+  },
+  "machine-row": {
+    "name": "Machine Row",
+    "muscles": {"main": ["upper-back", "lats"], "also": ["biceps", "rear-delts"]},
+    "camera": {"yaw": 126, "pitch": 10},
+    "thumb": "end",
+    "kit": [
+      {"type": "box", "c": [0, 0.425, -0.02], "h": [0.17, 0.035, 0.19], "m": "pad", "r": 0.03},
+      {"type": "box", "c": [0, 0.92, 0.2], "h": [0.13, 0.2, 0.035], "m": "pad", "r": 0.03},
+      {"type": "tube", "a": [0, 0.03, 0], "b": [0, 0.4, 0], "r": 0.035},
+      {"type": "box", "c": [0, 0.03, 0.25], "h": [0.05, 0.03, 0.5]},
+      {"type": "tube", "a": [0, 0.03, 0.62], "b": [0, 1.7, 0.62], "r": 0.035},
+      {"type": "tube", "a": [0, 0.92, 0.22], "b": [0, 0.92, 0.62], "r": 0.025},
+      {"type": "tube", "a": [-0.32, 1.65, 0.62], "b": [0.32, 1.65, 0.62], "r": 0.028}
+    ],
+    "start": {
+      "pelvis": {"p": [0, 0.565, 0], "r": [5, 0, 0]},
+      "feet": {"at": [0.24, 0, 0.34], "knee": [0.5, 1, 0.5]},
+      "hands": {"at": [0.24, 0.96, 0.54], "axis": [0, 1, 0], "elbow": [0.6, -0.8, 0]},
+      "kit": [
+        {"type": "tube", "a": "L+0, .08, 0", "b": "L+0, -.08, 0", "r": 0.018, "m": "pad"},
+        {"type": "tube", "a": "R+0, .08, 0", "b": "R+0, -.08, 0", "r": 0.018, "m": "pad"},
+        {"type": "tube", "a": "L+0, .08, 0", "b": [0.32, 1.65, 0.62], "r": 0.022},
+        {"type": "tube", "a": "R+0, .08, 0", "b": [-0.32, 1.65, 0.62], "r": 0.022}
+      ]
+    },
+    "end": {"pelvis": {"r": [0, 0, 0]}, "hands": {"at": [0.25, 0.92, 0.14], "elbow": [0.5, -0.5, -1]}}
+  },
+  "chest-supported-machine-row": {
+    "name": "Chest-Supported Row",
+    "muscles": {"main": ["upper-back", "lats"], "also": ["rear-delts", "biceps"]},
+    "camera": {"yaw": 118, "pitch": 14},
+    "thumb": "end",
+    "kit": [
+      {"type": "box", "c": [0, 0.95, 0.2], "h": [0.14, 0.27, 0.035], "turn": [42, 0, 0], "m": "pad", "r": 0.03},
+      {"type": "tube", "a": [0, 0.9, 0.22], "b": [0, 0.03, 0.3], "r": 0.03},
+      {"type": "box", "c": [0, 0.03, 0.1], "h": [0.05, 0.03, 0.6]},
+      {"type": "box", "c": [0, 0.1, -0.42], "h": [0.26, 0.02, 0.14]},
+      {"type": "tube", "a": [0, 0.08, -0.42], "b": [0, 0.03, -0.42], "r": 0.03}
+    ],
+    "start": {
+      "pelvis": {"p": [0, 0.88, -0.17], "r": [42, 0, 0]},
+      "head": [-14, 0, 0],
+      "feet": {"at": [0.13, 0.12, -0.42], "knee": [0.2, 0, 1]},
+      "hands": {"at": [0.26, 0.72, 0.42], "elbow": [0.8, -0.2, -0.6]},
+      "kit": [
+        {"type": "tube", "a": "L+.1, 0, 0", "b": "L+-.09, 0, 0", "r": 0.018, "m": "pad"},
+        {"type": "tube", "a": "R+.09, 0, 0", "b": "R+-.1, 0, 0", "r": 0.018, "m": "pad"},
+        {"type": "tube", "a": "L+.1, 0, 0", "b": "hands+.36, .0, .12", "r": 0.022},
+        {"type": "tube", "a": "R+-.1, 0, 0", "b": "hands+-.36, 0, .12", "r": 0.022},
+        {"type": "tube", "a": "hands+.36, 0, .12", "b": [0.1, 0.1, 0.75], "r": 0.024},
+        {"type": "tube", "a": "hands+-.36, 0, .12", "b": [-0.1, 0.1, 0.75], "r": 0.024},
+        {"type": "cyl", "a": "hands+.4, 0, .12", "b": "hands+.46, 0, .12", "r": 0.16},
+        {"type": "cyl", "a": "hands+-.4, 0, .12", "b": "hands+-.46, 0, .12", "r": 0.16}
+      ]
+    },
+    "end": {"hands": {"at": [0.29, 1, 0.17], "elbow": [0.9, 0.5, -0.8]}}
+  },
+  "barbell-row": {
+    "name": "Bent-Over Barbell Row",
+    "muscles": {"main": ["lats", "upper-back"], "also": ["biceps", "rear-delts", "lower-back"]},
+    "camera": {"yaw": 62, "pitch": 26},
+    "thumb": "end",
+    "held": {"type": "barbell", "plates": [0.19]},
+    "start": {
+      "pelvis": {"p": [0, 0.86, -0.24], "r": [60, 0, 0]},
+      "head": [-20, 0, 0],
+      "feet": {"at": [0.14, 0, -0.02], "knee": [0.15, 0, 1]},
+      "hands": {"at": [0.3, 0.52, 0.12], "elbow": [0.6, 0.3, -1]}
+    },
+    "end": {"hands": {"at": [0.3, 0.83, 0.06], "elbow": [0.5, 0.8, -0.7]}}
+  },
+  "pendlay-row": {
+    "name": "Pendlay Row",
+    "muscles": {"main": ["lats", "upper-back"], "also": ["biceps", "rear-delts"]},
+    "extends": "barbell-row",
+    "held": {"type": "barbell"},
+    "start": {"pelvis": {"p": [0, 0.78, -0.3], "r": [80, 0, 0]}, "head": [-26, 0, 0], "hands": {"at": [0.33, 0.235, 0.13]}},
+    "end": {"hands": {"at": [0.33, 0.655, 0.08], "elbow": [0.7, 1, -0.5]}}
+  },
+  "barbell-rear-delt-row": {
+    "name": "Barbell Rear Delt Row",
+    "muscles": {"main": ["rear-delts"], "also": ["upper-back", "traps"]},
+    "extends": "barbell-row",
+    "start": {"hands": {"at": [0.42, 0.56, 0.17], "elbow": [1, 0.3, -0.4]}},
+    "end": {"hands": {"at": [0.42, 0.87, 0.2], "elbow": [1, 0.9, -0.1]}}
+  },
+  "single-arm-db-row": {
+    "name": "One-Arm Dumbbell Row",
+    "muscles": {"main": ["lats"], "also": ["upper-back", "biceps", "rear-delts"]},
+    "camera": {"yaw": -52, "pitch": 16},
+    "thumb": "start",
+    "held": {"type": "dumbbell", "only": "R"},
+    "kit": [
+      {"type": "bench", "p": [0.13, 0.43, -0.45], "long": 0.0001, "short": 0.0001, "legs": false},
+      {"type": "box", "c": [0.14, 0.4, -0.12], "h": [0.14, 0.03, 0.62], "m": "pad", "r": 0.02},
+      {"type": "tube", "a": [0.14, 0.38, 0.35], "b": [0.14, 0.03, 0.38]},
+      {"type": "tube", "a": [0.14, 0.38, -0.6], "b": [0.14, 0.03, -0.63]},
+      {"type": "box", "c": [0.14, 0.025, 0.38], "h": [0.2, 0.024, 0.028]},
+      {"type": "box", "c": [0.14, 0.025, -0.63], "h": [0.2, 0.024, 0.028]}
+    ],
+    "start": {
+      "pelvis": {"p": [0, 0.84, -0.2], "r": [76, 0, 0]},
+      "head": [-20, 0, 0],
+      "feet": {"at": [0.12, 0, 0], "knee": [0, 0, 1]},
+      "footL": {"ankle": [0.13, 0.475, -0.62], "toe": [0, -0.1, -1], "up": [0, -1, 0.1], "knee": [0, -1, 0.8]},
+      "footR": {"at": [-0.24, 0, -0.22], "toe": [-0.1, 0, 1]},
+      "handL": {"at": [0.19, 0.455, 0.36], "flat": [0, 1, 0], "point": [0, 0, 1], "elbow": [1, 0.2, -0.3]},
+      "handR": {"at": [-0.21, 0.36, 0.24], "axis": [0, 0, 1], "elbow": [-0.2, 0.3, -1]}
+    },
+    "end": {"handR": {"at": [-0.21, 0.76, 0], "elbow": [-0.25, 1, -0.6]}}
+  },
+  "face-pull": {
+    "name": "Cable Face Pull",
+    "muscles": {"main": ["rear-delts", "upper-back"], "also": ["traps", "biceps"]},
+    "thumbCrop": [0, 0.4, 0, 0],
+    "camera": {"yaw": 128, "pitch": 8},
+    "thumb": "end",
+    "kit": [{"type": "column", "p": [0, 0, 1.15], "y": 1.62, "face": [0, 0, -1]}],
+    "start": {
+      "pelvis": {"p": [0, 0.92, 0], "r": [-4, 0, 0]},
+      "footL": {"at": [0.13, 0, 0.16]},
+      "footR": {"at": [-0.13, 0, -0.12]},
+      "feet": {"at": [0.13, 0, 0], "knee": [0.1, 0, 1]},
+      "hands": {"at": [0.06, 1.5, 0.55], "axis": [0, 1, 0.2], "elbow": [1, -0.2, -0.2]},
+      "kit": [
+        {"type": "cable", "a": "hands+0, 0, .14", "b": [0, 1.62, 1.07]},
+        {"type": "tube", "a": "L", "b": "hands+0, 0, .14", "r": 0.013, "m": "pad"},
+        {"type": "tube", "a": "R", "b": "hands+0, 0, .14", "r": 0.013, "m": "pad"},
+        {"type": "tube", "a": "L+0, .05, 0", "b": "L+0, -.06, 0", "r": 0.016, "m": "pad"},
+        {"type": "tube", "a": "R+0, .05, 0", "b": "R+0, -.06, 0", "r": 0.016, "m": "pad"}
+      ]
+    },
+    "end": {"hands": {"at": [0.27, 1.62, 0.14], "elbow": [1, -0.1, -0.35]}}
+  },
+  "inverted-row": {
+    "name": "Inverted Row",
+    "muscles": {"main": ["upper-back", "lats"], "also": ["biceps", "rear-delts"]},
+    "camera": {"yaw": 112, "pitch": 3},
+    "thumb": "end",
+    "kit": [
+      {"type": "cyl", "a": [-0.7, 0.98, -0.32], "b": [0.7, 0.98, -0.32], "r": 0.0155, "m": "bar"},
+      {"type": "box", "c": [0.62, 0.75, -0.32], "h": [0.03, 0.75, 0.03]},
+      {"type": "box", "c": [-0.62, 0.75, -0.32], "h": [0.03, 0.75, 0.03]},
+      {"type": "box", "c": [0.62, 0.025, -0.32], "h": [0.035, 0.025, 0.3]},
+      {"type": "box", "c": [-0.62, 0.025, -0.32], "h": [0.035, 0.025, 0.3]}
+    ],
+    "start": {
+      "pelvis": {"p": [0, 0.375, -0.2], "r": [-72, 0, 0]},
+      "head": [8, 0, 0],
+      "feet": {"ankle": [0.09, 0.115, 0.6], "toe": [0.1, 0.95, 0.3], "up": [0, 0.3, -0.95], "knee": [0, 1, 0]},
+      "hands": {"at": [0.33, 0.98, -0.32], "elbow": [1, -0.5, 0.4]}
+    },
+    "end": {"pelvis": {"p": [0, 0.6, -0.07], "r": [-55, 0, 0]}, "hands": {"elbow": [1, -1, -0.2]}}
+  },
+  "bench-pull": {
+    "name": "Bench Pull",
+    "muscles": {"main": ["lats", "upper-back"], "also": ["rear-delts", "biceps"]},
+    "camera": {"yaw": 62, "pitch": 20},
+    "thumb": "end",
+    "held": {"type": "barbell", "plates": [0.16]},
+    "kit": [
+      {"type": "box", "c": [0, 0.855, -0.12], "h": [0.15, 0.035, 0.86], "m": "pad", "r": 0.03},
+      {"type": "tube", "a": [0, 0.83, 0.5], "b": [0, 0.03, 0.5], "r": 0.03},
+      {"type": "tube", "a": [0, 0.83, -0.75], "b": [0, 0.03, -0.75], "r": 0.03},
+      {"type": "box", "c": [0, 0.03, 0.5], "h": [0.28, 0.03, 0.03]},
+      {"type": "box", "c": [0, 0.03, -0.75], "h": [0.28, 0.03, 0.03]},
+      {"type": "tube", "a": [0, 0.12, 0.5], "b": [0, 0.12, -0.75], "r": 0.024}
+    ],
+    "start": {
+      "pelvis": {"p": [0, 1, -0.05], "r": [90, 0, 0]},
+      "head": [-12, 0, 0],
+      "feet": {"ankle": [0.08, 0.97, -0.89], "toe": [0, -1, -0.4], "up": [0, -0.4, 1], "knee": [0, -1, 0]},
+      "hands": {"at": [0.36, 0.4, 0.42], "elbow": [1, 0.3, -0.4]}
+    },
+    "end": {"hands": {"at": [0.36, 0.815, 0.32], "elbow": [1, 1, -0.5]}}
+  },
+  "pull-up": {"name": "Pull-Up", "muscles": {"main": ["lats"], "also": ["biceps", "upper-back"]}, "extends": "weighted-pull-up", "start": {"kit": []}},
+  "chin-ups": {
+    "name": "Chin-Ups",
+    "muscles": {"main": ["lats", "biceps"], "also": ["upper-back"]},
+    "extends": "weighted-pull-up",
+    "start": {"hands": {"at": [0.2, 2.2, 0], "elbow": [0.5, -0.4, 1]}, "kit": []},
+    "end": {"hands": {"elbow": [0.3, -1, 0.5]}}
+  },
+  "t-bar-row": {
+    "name": "T-Bar Row",
+    "muscles": {"main": ["lats", "upper-back"], "also": ["biceps", "rear-delts"]},
+    "extends": "barbell-row",
+    "camera": {"yaw": 118, "pitch": 18},
+    "held": {"type": "tube", "a": "hands+-.12, 0, 0", "b": "hands+.12, 0, 0", "r": 0.016, "m": "bar", "fit": true},
+    "start": {
+      "pelvis": {"p": [0, 0.84, -0.26], "r": [54, 0, 0]},
+      "feet": {"at": [0.24, 0, -0.05]},
+      "hands": {"at": [0.1, 0.53, 0.14], "axis": [0, 0, 1], "elbow": [0.5, 0.2, -1]},
+      "kit": [
+        {"type": "tube", "a": "hands+0, -.06, .35", "b": [0, 0.05, -1.3], "r": 0.024, "m": "bar"},
+        {"type": "cyl", "a": "hands+0, -.05, .18", "b": "hands+0, -.05, .24", "r": 0.2, "fit": true}
+      ]
+    },
+    "end": {"hands": {"at": [0.1, 0.86, 0.1], "elbow": [0.5, 0.6, -0.9]}}
+  },
+  "straight-arm-pulldown": {
+    "name": "Straight-Arm Pulldown",
+    "muscles": {"main": ["lats"], "also": ["triceps", "abs"]},
+    "extends": "tricep-pushdown",
+    "camera": {"yaw": 128, "pitch": 6},
+    "start": {"pelvis": {"p": [0, 0.88, -0.3], "r": [24, 0, 0]}, "feet": {"at": [0.13, 0, -0.22]}, "hands": {"at": [0.18, 1.62, 0.36], "elbow": [1, -0.2, -0.2]}},
+    "end": {"hands": {"at": [0.18, 0.8, 0.13], "elbow": [1, 0.2, -0.6]}}
+  }
+}

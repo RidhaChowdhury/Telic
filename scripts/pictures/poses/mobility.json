@@ -1,0 +1,86 @@
+{
+  "bench-couch-stretch": {
+    "name": "Couch stretch",
+    "muscles": {"main": ["quads", "hip-flexors"], "also": []},
+    "camera": {"yaw": 66, "pitch": 10},
+    "still": true,
+    "kit": [
+      {"type": "box", "c": [0, 0.22, -0.72], "h": [0.75, 0.18, 0.38], "m": "wall", "r": 0.06},
+      {"type": "box", "c": [0, 0.5, -1.05], "h": [0.75, 0.42, 0.12], "m": "wall", "r": 0.07},
+      {"type": "mat", "c": [0.02, 0, 0.05], "w": 0.36, "l": 0.33}
+    ],
+    "only": "L",
+    "start": {
+      "pelvis": {"p": [0, 0.5, -0.02], "r": [0, 0, 0]},
+      "footL": {"ankle": [0.1, 0.47, -0.31], "toe": [0, 0.86, -0.5], "up": [0, -0.5, -0.86], "knee": [0, -1, 0.1]},
+      "footR": {"at": [-0.11, 0, 0.42], "knee": [-0.1, 1, 0.4]},
+      "feet": {"at": [0.1, 0, 0]},
+      "handL": {"at": [-0.03, 0.585, 0.3], "flat": [0, 1, 0.1], "point": [-0.4, 0, 1], "elbow": [1, -0.2, -0.6]},
+      "handR": {"at": [-0.15, 0.585, 0.31], "flat": [0, 1, 0.1], "point": [0.1, 0, 1], "elbow": [-1, -0.2, -0.6]}
+    }
+  },
+  "pigeon-stretch": {
+    "name": "Pigeon",
+    "muscles": {"main": ["glutes", "abductors"], "also": []},
+    "camera": {"yaw": 62, "pitch": 16},
+    "still": true,
+    "only": "L",
+    "kit": [{"type": "mat", "c": [0, 0, -0.15], "w": 0.42, "l": 0.95}],
+    "start": {
+      "pelvis": {"p": [0, 0.17, -0.02], "r": [26, 0, 0]},
+      "spine": {"low": [6, 0, 0], "up": [10, 0, 0]},
+      "head": [-14, 0, 0],
+      "feet": {"at": [0.1, 0, 0]},
+      "footL": {"ankle": [-0.16, 0.075, 0.3], "toe": [-1, 0, 0.35], "up": [0.1, 0.3, 1], "knee": [1, -0.1, 0.5]},
+      "footR": {"ankle": [-0.11, 0.075, -0.85], "toe": [0, -0.1, -1], "up": [0, -1, 0.1], "knee": [0, -1, 0]},
+      "hands": {"at": [0.24, 0.032, 0.38], "flat": [0, 1, 0], "point": [0.15, 0, 1], "elbow": [1, 0, -1]}
+    }
+  },
+  "standing-forward-fold": {
+    "name": "Hamstring fold",
+    "muscles": {"main": ["hamstrings"], "also": ["calves", "lower-back"]},
+    "camera": {"yaw": 72, "pitch": 8},
+    "still": true,
+    "start": {
+      "pelvis": {"p": [0, 0.925, -0.1], "r": [112, 0, 0]},
+      "spine": {"low": [18, 0, 0], "up": [16, 0, 0]},
+      "head": [8, 0, 0],
+      "feet": {"at": [0.1, 0, -0.02], "toe": [0.05, 0, 1], "knee": [0, 0, 1]},
+      "hands": {"at": [0.14, 0.035, 0.2], "flat": [0, 0.7, 1], "point": [0, -0.6, 0.8], "elbow": [1, 0, 0.2]}
+    }
+  },
+  "doorway-chest-stretch": {
+    "name": "Doorway chest stretch",
+    "muscles": {"main": ["chest", "front-delts"], "also": []},
+    "thumbCrop": [0, 0.4, 0, 0],
+    "camera": {"yaw": -24, "pitch": 6},
+    "still": true,
+    "only": "L",
+    "kit": [{"type": "box", "c": [0.62, 1.05, -0.02], "h": [0.05, 1.05, 0.06], "m": "wall", "r": 0.01}],
+    "start": {
+      "pelvis": {"p": [0, 0.86, 0.12], "r": [2, -14, 0]},
+      "spine": {"low": [0, -6, 0], "up": [0, -6, 0]},
+      "head": [0, 10, 0],
+      "feet": {"at": [0.12, 0, -0.16], "knee": [0.1, 0, 1]},
+      "footR": {"at": [-0.12, 0, 0.45]},
+      "footL": {"at": [0.14, 0, -0.2], "toe": [0.25, 0, 1]},
+      "handL": {"at": [0.545, 1.74, 0.09], "flat": [-0.2, 0, 1], "point": [0, 1, -0.05], "elbow": [1, -0.7, -0.5]},
+      "handR": {"at": [-0.3, 0.8, 0.2], "axis": [0, 0, 1], "elbow": [-0.6, 0, -1]}
+    }
+  },
+  "childs-pose": {
+    "name": "Child pose with side reach",
+    "muscles": {"main": ["lats"], "also": ["obliques", "lower-back"]},
+    "camera": {"yaw": 66, "pitch": 22},
+    "still": true,
+    "kit": [{"type": "mat", "c": [0.08, 0, -0.05], "w": 0.45, "l": 0.85}],
+    "start": {
+      "pelvis": {"p": [0, 0.275, -0.455], "r": [92, 0, 0]},
+      "spine": {"low": [6, 8, 0], "up": [2, 12, 0]},
+      "head": [2, 0, 0],
+      "feet": {"ankle": [0.1, 0.075, -0.43], "toe": [0, -0.1, -1], "up": [0, -1, 0.1], "knee": [0.35, 0.1, 1]},
+      "handL": {"at": [0.4, 0.045, 0.5], "flat": [0, 1, 0], "point": [0.3, 0, 1], "elbow": [1, 0.4, 0]},
+      "handR": {"at": [0.14, 0.045, 0.58], "flat": [0, 1, 0], "point": [0.3, 0, 1], "elbow": [-1, 0.4, 0]}
+    }
+  }
+}

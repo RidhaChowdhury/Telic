@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Telic build plan",
+  "description": "The shape of docs/tasks.json. Checked by scripts/tasks/tasks.mjs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["steps", "tasks"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["step", "title"],
+        "properties": { "step": { "type": "string", "pattern": "^[SU]\\d$" }, "title": { "type": "string", "minLength": 3 } }
+      }
+    },
+    "tasks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/task" } }
+  },
+  "$defs": {
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "release", "lane", "deps", "files", "accept", "verify", "model", "status"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[SU]\\d-\\d{2}$", "description": "Step and number. S is Release 1, U is an update" },
+        "title": { "type": "string", "minLength": 5 },
+        "release": { "type": "string", "enum": ["R1", "R1.1", "R1.2", "LATER", "HELD"] },
+        "lane": { "type": "string", "enum": ["setup", "server", "food", "today", "settings", "coach", "store", "app"] },
+        "deps": { "type": "array", "uniqueItems": true, "items": { "type": "string" }, "description": "Tasks that must be done first" },
+        "reads": { "type": "array", "items": { "type": "string" }, "description": "What to read before starting" },
+        "files": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" }, "description": "The only files this task may change" },
+        "accept": { "type": "array", "uniqueItems": true, "items": { "type": "string" }, "description": "Acceptance ids from docs/acceptance.json" },
+        "why": { "type": "string", "description": "Why a task covers no acceptance id" },
+        "verify": { "type": "string", "minLength": 3, "description": "The command that proves it" },
+        "model": { "type": "string", "enum": ["sonnet", "opus", "fable"] },
+        "owner": { "type": "boolean", "description": "Changes a rule file, so the owner is in the session" },
+        "needs": { "type": "array", "items": { "type": "string" }, "description": "What only the owner can give" },
+        "cut": { "type": "integer", "enum": [1, 2, 3, 4], "description": "Place in the owner's cut order for January 6" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["todo", "doing", "done", "blocked", "later"] }
+      }
+    }
+  }
+}
