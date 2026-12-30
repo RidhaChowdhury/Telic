@@ -146,6 +146,12 @@ name: WK-1, programs and blocks
       - tapOn:
           id: 'set-done'
       # The rest takes the place of the set. Its button goes on, to the next lift too.
+      # A slow Mac shows the rest a moment after the tap. Without the wait the check below looks too early.
+      - extendedWaitUntil:
+          visible:
+            id: 'rest-skip'
+          timeout: 10000
+          optional: true
       - runFlow:
           when:
             visible:
