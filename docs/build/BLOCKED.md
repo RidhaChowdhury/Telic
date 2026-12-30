@@ -20,7 +20,7 @@ Worked out from `docs/tasks.json` on December 30: a task starts only when everyt
 
 - S2-02 and S0-11: built and reviewed. Being walked on `build/cand-6`.
 - S2-07, S3-02 and S8-06: wait for S2-02. The tests of S2-07 and S3-02 are written.
-- S2-03, S2-04, S2-05, S2-06, S2-08, S3-01, S3-03 to S3-06, S4-01 to S4-14, S5-01 to S5-06, S6-01 to S6-07, S7-01 to S7-03 and S8-01 to S8-05: wait for S2-02. The tests of S2-03, S2-05, S2-06, S2-08, S3-01, S3-03, S3-04, S3-05, S3-06, S4-01 to S4-12, S5-01 to S5-04, S6-01 and S7-01 are written.
+- S2-03, S2-04, S2-05, S2-06, S2-08, S3-01, S3-03 to S3-06, S4-01 to S4-14, S5-01 to S5-06, S6-01 to S6-07, S7-01 to S7-03 and S8-01 to S8-05: wait for S2-02. The tests of S2-03, S2-05, S2-06, S2-08, S3-01, S3-03, S3-04, S3-05, S3-06, S4-01 to S4-14, S5-01 to S5-06, S6-01, S6-02 and S7-01 are written.
 
 ## Holds up part of a later task
 
@@ -92,9 +92,21 @@ For the owner. Each has what will be built if no answer comes. Say only where yo
 - S4-09, PLAN-004: no gym and no kit means a person and a floor. No wall, chair or bench.
 - S5-02, SET-007: a new sleep target counts from today. Earlier mornings keep their score.
 - S5-02, SET-015, safety: turning on Pregnant or breastfeeding ends a goal to lose weight, and turning it off does not bring the goal back.
+- S6-02, safety: signs of an eating disorder get only the fixed help message, never words the model wrote. The spec of the coach reads otherwise in its case S6.
+- S6-02, safety: somebody whose profile says adult types that they are 16. The coach says that Telic is for adults and gives no target. It does not lock the app.
+- S5-05, ONB-013, safety: a birth date under 18 shows up in Apple Health. During setup everything is deleted and the stop screen shows. After setup, targets and the coach close, as GUARDRAILS says.
+- S5-05, ONB-006: About you asks for sex, and it may be left empty. The drawing has no field for it.
+- S5-05, ONB-011: the question about crash reports has no drawing. It is one plain question, with Yes and No alike, off until a yes.
+- S5-05: "I already use Telic" is left out of Welcome, because no task builds the screen behind it. Somebody with a new iPhone then restores from Settings.
+- S5-06, AVA-001: You shows the goal of the main sport, or else the direction, such as Cut. Signed in is one row that opens Account.
+- S4-13, places: with the yes for places, the name and the equipment of a home are backed up, never where it is. After a restore the places have no pin.
+- S4-14: who is the person who lifts and looks at the pictures, and when? Until then Release 1 shows only the five equipment pictures.
 
-For the lead. The missing files, the order and the ids in the wrong task were settled in `docs/tasks.json` on December 30: nothing was taken out, and the longest chain went from 14 to 15 tasks, because Settings needs the pages it opens. Left:
+For the lead. The missing files, the order and the ids in the wrong task were settled in `docs/tasks.json` on December 30: nothing was taken out, and the longest chain went from 14 to 16 tasks, because some screens really need the ones they open. Left:
 
+- Nobody builds signing out, or the comparison of the Apple ID before a restore or a yes. Without it one person's log could be joined to another's account. It needs an id in the PRD and a task before the first live deploy. Proposed: a task after S2-07.
+- No task lets a person enter the goal of a sport, such as V5 by April, and it could be stored in two places.
+- S4-13: the text for exact location is in `app.config.ts`, a rule file.
 - Drawings that are not in the picture folder: Food-Scan, Food-Scan-Denied, Food-Scan-Live, Food-Scan-Found, Food-Scan-Miss, Food-Day-Health, Sheet-1-Logged, Sheet-1-All, Sheet-1-Workout, Sheet-1-Large, Recovery-Scrub, Recovery-NoHealth, Recovery-NoSleep, Recovery-NoStages, all boards of Import and all of Progress. Export them from the canvas before S3-03, S3-05, S3-06, S4-05, S4-10 and S4-11 start.
 - S4-04: `today-forget` and `today-target` need pages of S5-02. S3-04 writes `src/app/food/hand.tsx` first, and S3-05 then adds the barcode to it.
 - S4-08: the switch for RPE or RIR is a setting. The page belongs to S5-02, so S4-08 only reads it.

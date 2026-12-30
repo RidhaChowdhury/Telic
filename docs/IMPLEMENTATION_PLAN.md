@@ -171,8 +171,8 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S4-10**  | Bring in workouts from other apps, and fix the known mismatches | S4-08, S2-08 | 8 | sonnet |
 | **S4-11**  | Progress | S4-01, S4-06, S2-05, S5-04 | 7 | sonnet |
 | **S4-12**  | Notifications: three a day at most, quiet hours, asked at the right moment | S4-03, S4-04, S2-08 | 6 | sonnet |
-| **S4-13**  | Places and their equipment, added by hand | S4-08 | 11 | sonnet |
-| **S4-14**  | Our own exercise pictures for the lifts that were approved, their equipment for the rest. RepDB's pictures leave the app. _needs a person who lifts to look at the pictures_ | S4-08 | 3 | sonnet |
+| **S4-13**  | Places and their equipment, added by hand | S4-08, S2-06, S4-04, S4-10, S4-09, S4-06 | 11 | sonnet |
+| **S4-14**  | Our own exercise pictures for the lifts that were approved, their equipment for the rest. RepDB's pictures leave the app. _needs a person who lifts to look at the pictures_ | S4-08, S4-13 | 3 | sonnet |
 
 ### Step 5. Setup and settings
 
@@ -182,8 +182,8 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S5-02**  | Settings hub and pages | S5-01, S2-06, S5-04, S4-05, S4-08 | 12 | fable |
 | **S5-03**  | Goal rules: energy, pace, floors, holds | S2-04 | 7 | opus |
 | **S5-04**  | Goal setup | S5-03, S2-05 | 9 | fable |
-| **S5-05**  | First run: adults only, Health, what was found, sports | S2-06, S4-02, S5-04 | 23 | opus |
-| **S5-06**  | You tab: goal, sports, sign-in, settings | S5-02 | 1 | sonnet |
+| **S5-05**  | First run: adults only, Health, what was found, sports | S2-06, S4-02, S5-04, S4-01, S4-12, S5-01 | 23 | opus |
+| **S5-06**  | You tab: goal, sports, sign-in, settings | S5-02, S5-05 | 1 | sonnet |
 
 ### Step 6. Coach
 
@@ -191,7 +191,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 |---|---|---|---|---|
 | **S6-01**  | Coach rules without AI: something hurts, sick, back, travelling, short on time | S4-08, S2-01 | 5 | opus |
 | **S6-02**  | The 100 fixed coach questions, the rubric and npm run eval:coach, before the coach exists | S2-02, S2-01 | 2 | opus |
-| **S6-03**  | Coach on the server: answers from your numbers, proposals, refusals, router, lighter model after heavy use, a daily guard against abuse. _needs an Anthropic key in Cloudflare_ | S6-02, S6-01, S7-01 | 13 | opus |
+| **S6-03**  | Coach on the server: answers from your numbers, proposals, refusals, router, lighter model after heavy use, a daily guard against abuse. _needs an Anthropic key in Cloudflare_ | S6-02, S6-01, S7-01 | 15 | opus |
 | **S6-04**  | Coach tab: chat, quick changes, proposals you accept, help that works offline | S6-03, S2-05 | 12 | fable |
 | **S6-05**  | Monday check-in, first one free. _cut 3_ | S6-01, S5-03, S7-02 | 10 | opus |
 | **S6-06**  | Coach memory. _cut 1_ | S6-04, S5-02 | 1 | opus |

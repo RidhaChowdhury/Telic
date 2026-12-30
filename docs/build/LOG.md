@@ -166,3 +166,9 @@ The lead adds a few lines after every round, newest last.
 
 - The owner approved the change to `scripts/ci/say-yes.sh`. It is S0-11, a set-up task with only that file and `.maestro/offline/2-backup.before.sh`.
 - Next: the walk of `build/cand-6`, landing, then S2-03 and S2-07 side by side.
+
+## December 30, 2026, 4:05 PM Houston: the walk stopped, and all tests up to S6-02 are written
+
+- Walk 52844082457 on b6908c9 stopped before any Mac started: the test server still ran the old server code. Not a fault in the app. See the first line of BLOCKED.md.
+- Written and pushed: the acceptance tests of S4-13, S4-14, S5-05, S5-06 and S6-02. No more are written ahead: the later ones would build on too many guesses.
+- The plan got their files and order. The longest chain is now 16 tasks.

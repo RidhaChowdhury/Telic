@@ -1342,7 +1342,12 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S4-08"
+        "S4-08",
+        "S2-06",
+        "S4-04",
+        "S4-10",
+        "S4-09",
+        "S4-06"
       ],
       "reads": [
         "docs/specs/gyms.md"
@@ -1351,7 +1356,13 @@
         "src/app/gyms/**",
         "src/ui/gyms/**",
         "src/domain/places/**",
-        "src/state/places.ts"
+        "src/state/places.ts",
+        "src/data/places.ts",
+        "src/domain/log.ts",
+        "src/state/logStore.ts",
+        "src/data/logPersistence.ts",
+        "src/app/lift/**",
+        "src/ui/lift/**"
       ],
       "accept": [
         "GYM-001",
@@ -1369,7 +1380,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-13",
       "model": "sonnet",
       "status": "todo",
-      "notes": "The pin stays on the phone in its own table. expo-location gives one fix while the app is open. expo-location adds a text nobody wrote, 'Allow $(PRODUCT_NAME) to access your precise location'. Set locationFullAccuracyPermission to false in app.config.ts. It needs a new compile."
+      "notes": "The pin stays on the phone in its own table. expo-location gives one fix while the app is open. expo-location adds a text nobody wrote, 'Allow $(PRODUCT_NAME) to access your precise location'. Set locationFullAccuracyPermission to false in app.config.ts. It needs a new compile. S4-04 writes src/native/place.ts first. A pin never leaves the phone. What was picked in the header is kept on this phone only. The text for exact location is in app.config.ts, a rule file: ask the owner."
     },
     {
       "id": "S4-14",
@@ -1377,7 +1388,8 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S4-08"
+        "S4-08",
+        "S4-13"
       ],
       "reads": [
         "docs/specs/pictures.md"
@@ -1386,7 +1398,11 @@
         "scripts/pictures/**",
         "scripts/fetch-exercises.mjs",
         "assets/exercises/**",
-        "src/data/exercises/images.ts"
+        "src/data/exercises/images.ts",
+        "src/ui/lift/ExercisePicture.tsx",
+        "src/ui/lift/workout/sheets/HowToSheet.tsx",
+        "src/ui/lift/picker/PickerRow.tsx",
+        "src/app/lift/exercise/**"
       ],
       "accept": [
         "LIFT-020",
@@ -1398,7 +1414,7 @@
       "needs": [
         "a person who lifts to look at the pictures"
       ],
-      "notes": "scripts/pictures draws them. Only poses marked approved are drawn. Until then every lift shows its equipment.",
+      "notes": "scripts/pictures draws them. Only poses marked approved are drawn. Until then every lift shows its equipment. No lift is approved until a person who lifts has looked at its picture. Until then only the five equipment pictures show.",
       "status": "todo"
     },
     {
@@ -1539,7 +1555,10 @@
       "deps": [
         "S2-06",
         "S4-02",
-        "S5-04"
+        "S5-04",
+        "S4-01",
+        "S4-12",
+        "S5-01"
       ],
       "reads": [
         "docs/USER_FLOWS.md",
@@ -1549,7 +1568,13 @@
         "src/app/onboarding/**",
         "src/ui/onboarding/**",
         "src/domain/onboarding.ts",
-        "src/domain/sports.ts"
+        "src/domain/sports.ts",
+        "src/state/firstRun.ts",
+        "src/app/_layout.tsx",
+        "src/state/HealthContext.tsx",
+        "src/native/ageRange.ts",
+        "src/native/ageRange.ios.ts",
+        ".maestro/smoke.yml"
       ],
       "accept": [
         "ONB-001",
@@ -1579,7 +1604,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S5-05",
       "model": "opus",
       "status": "todo",
-      "notes": "Nothing may touch the network before the age question: no update check, no RevenueCat, no reports, no device token. The last step asks once for crash reports."
+      "notes": "Nothing may touch the network before the age question: no update check, no RevenueCat, no reports, no device token. The last step asks once for crash reports. smoke.yml uses the old first run and changes here. The line 'I already use Telic' is left out until a task owns that screen. @/domain/sports is one index: S4-02 starts it."
     },
     {
       "id": "S5-06",
@@ -1587,11 +1612,16 @@
       "release": "R1",
       "lane": "settings",
       "deps": [
-        "S5-02"
+        "S5-02",
+        "S5-05"
       ],
       "files": [
         "src/app/(tabs)/you.tsx",
-        "src/ui/you/**"
+        "src/ui/you/**",
+        ".maestro/smoke.yml",
+        ".maestro/wk8-settings.yml",
+        ".maestro/offline/1-log.yml",
+        ".maestro/offline/2-backup.yml"
       ],
       "accept": [
         "AVA-001"
@@ -1599,7 +1629,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S5-06",
       "model": "sonnet",
       "status": "todo",
-      "notes": "There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account."
+      "notes": "There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account. The old rows on You are tapped by these flows, so they change with the page. The acceptance-writer points accept/sub/privacy.yml to telic://settings/privacy first. Sign in opens the backup question, never Apple's sheet at once (DATA-002)."
     },
     {
       "id": "S6-01",
@@ -1651,7 +1681,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-02",
       "model": "opus",
-      "status": "todo"
+      "status": "todo",
+      "notes": "COACH-014 and COACH-016 are true only once the real coach has passed three runs in a row, so S6-03 proves them again. The run starts our server code itself and reads what an answer cost. The cap comes from the environment."
     },
     {
       "id": "S6-03",
@@ -1686,7 +1717,9 @@
         "COACH-029",
         "COACH-030",
         "COACH-031",
-        "COACH-032"
+        "COACH-032",
+        "COACH-014",
+        "COACH-016"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-03",
       "model": "opus",
@@ -1694,7 +1727,7 @@
         "an Anthropic key in Cloudflare"
       ],
       "status": "todo",
-      "notes": "Red flags and body parts come from src/contracts/safety.ts (S2-01), not a second list. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06."
+      "notes": "Red flags and body parts come from src/contracts/safety.ts (S2-01), not a second list. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Proves COACH-014 and COACH-016 with the real coach. Also adds the question sets Truth, Asks first, Help and Voice of TEST_PLAN section 7, which no task named."
     },
     {
       "id": "S6-04",
