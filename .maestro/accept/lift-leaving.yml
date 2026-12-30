@@ -5,12 +5,17 @@ name: Accept, leaving a workout and coming back
 ---
 - runFlow: ../sub/clean-lift.yml
 
-# An empty workout opens the picker by itself. Cancel goes to the workout, and the picker stays away.
-# [LIFT-138]
+# An empty workout opens the picker by itself, once. Cancel goes to the workout. Leaving it and coming back at once
+# does not open the picker again. Nothing is checked in between: the app only opens it in a workout's first 15 seconds.
 - runFlow: sub/empty-workout.yml
 - tapOn:
     id: 'picker-cancel'
+- tapOn:
+    id: 'workout-leave'
+- tapOn:
+    id: 'lift-resume'
 - waitForAnimationToEnd
+# [LIFT-138]
 - assertVisible: 'No lifts in this workout'
 - assertNotVisible:
     id: 'picker-search'
