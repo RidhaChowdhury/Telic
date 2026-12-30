@@ -467,7 +467,9 @@
         "server/**",
         "docs/contracts/db/server/**",
         "scripts/contracts/**",
-        "docs/SCHEMA.md"
+        "docs/SCHEMA.md",
+        "docs/contracts/README.md",
+        "src/contracts/api/payloads.ts"
       ],
       "accept": [
         "DATA-009",
@@ -477,7 +479,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-02",
       "model": "opus",
       "status": "todo",
-      "notes": "Migrations 0001 and 0002 and the consent check came with S1-01, still on the old entries table and with a phone token enough. Move to records, and to signed in, as the contract says. `entries` is the truth until this task: the copy in `records` from migration 0002 is not kept up to date. Copy once more in the migration that switches the reads, and never over a record edited later."
+      "notes": "Migrations 0001 and 0002 and the consent check came with S1-01, still on the old entries table and with a phone token enough. Move to records, and to signed in, as the contract says. `entries` is the truth until this task: the copy in `records` from migration 0002 is not kept up to date. Copy once more in the migration that switches the reads, and never over a record edited later. A set keeps its id and place for good: work out from the whole workout an old build sends which set is which, never by position alone. own_food has to be taken too, S3-02 needs it. scripts/contracts/check.ts must find the tables of the packaged list in docs/contracts/db/server/off or in server/migrations-off, because S3-02 moves them."
     },
     {
       "id": "S2-03",
@@ -515,7 +517,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-03",
       "model": "opus",
       "status": "todo",
-      "notes": "Water entries, and the consents, are in kv after S1-01: move them too. A phone must also apply what it reads: two phone databases end up equal after both sync, also when one is answered `stale` (the phone half of SET-017 and DATA-009). Also: a record over the size limit waits for good and the backup line only says 'Waiting to back up.'; say what it is. If the saved log cannot be read at start, the app must not go on as if it were empty. A yes still sends every record here, also those the server has as they are. Losses that only edit times can close, left from S1-01, each needs a test with two phones: one phone stops and starts backup while the other does not sync in between, then the backup keeps the old copies of the first; both changed the same record before a stop, then the later yes wins; one changed field of the profile sends all of it, so a phone restored in onboarding can put an old value over a newer one at its yes; a record deleted on one phone comes back with the yes of another. Also `received` in src/state/logStore.ts goes away once records have edit times. splitSession numbers sets by position, but a set keeps its id and place for good (PRD): change it here. scripts/ci/say-yes.sh and nothing-sent.sh read consents and the outbox from kv, so they change with this task, by the lead."
+      "notes": "Water entries, and the consents, are in kv after S1-01: move them too. A phone must also apply what it reads: two phone databases end up equal after both sync, also when one is answered `stale` (the phone half of SET-017 and DATA-009). Also: a record over the size limit waits for good and the backup line only says 'Waiting to back up.'; say what it is. If the saved log cannot be read at start, the app must not go on as if it were empty. A yes still sends every record here, also those the server has as they are. Losses that only edit times can close, left from S1-01, each needs a test with two phones: one phone stops and starts backup while the other does not sync in between, then the backup keeps the old copies of the first; both changed the same record before a stop, then the later yes wins; one changed field of the profile sends all of it, so a phone restored in onboarding can put an old value over a newer one at its yes; a record deleted on one phone comes back with the yes of another. Also `received` in src/state/logStore.ts goes away once records have edit times. splitSession numbers sets by position, but a set keeps its id and place for good (PRD): change it here. scripts/ci/say-yes.sh and nothing-sent.sh read consents and the outbox from kv, so they change with this task, by the lead. One more loss for edit times: a phone that was wiped and restored holds only received copies, so an older copy that another phone calls its own wins over its newest."
     },
     {
       "id": "S2-04",
@@ -632,7 +634,9 @@
       "files": [
         "server/src/routes/account.ts",
         "server/src/services/deletion/**",
-        "server/src/apple.ts"
+        "server/src/apple.ts",
+        "server/src/index.ts",
+        "server/src/__tests__/**"
       ],
       "accept": [
         "DATA-006"
@@ -642,7 +646,7 @@
       "needs": [
         "the Sign in with Apple key"
       ],
-      "notes": "Build against a recorded Apple answer until the key is there. There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account.",
+      "notes": "Build against a recorded Apple answer until the key is there. There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account. The limit per minute in src/contracts/api/endpoints.ts is not part of this task. The keys of Apple and RevenueCat do not go into server/wrangler.toml as required before they exist, or the deploy stops.",
       "status": "todo"
     },
     {
@@ -703,14 +707,19 @@
       "release": "R1",
       "lane": "food",
       "deps": [
-        "S2-02"
+        "S2-02",
+        "S2-07"
       ],
       "reads": [
         "docs/specs/food.md"
       ],
       "files": [
         "server/src/routes/food.ts",
-        "server/src/services/food/**"
+        "server/src/services/food/**",
+        "server/src/index.ts",
+        "server/migrations-off/**",
+        "server/wrangler.toml",
+        "docs/contracts/db/server/off/**"
       ],
       "accept": [
         "FOOD-015",
@@ -720,6 +729,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-02",
       "model": "sonnet",
+      "notes": "Waits for S2-07 only because both add a route in server/src/index.ts. Filling the lists (USDA and packaged foods, rules in docs/specs/food.md) is not in here and not covered by its tests.",
       "status": "todo"
     },
     {
@@ -745,6 +755,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-03",
       "model": "sonnet",
+      "notes": "The phone half of FOOD-017 and FOOD-044, with tests: what was found and typed stays when the brands cannot be reached, one line says so, and own foods come first.",
       "status": "todo"
     },
     {
@@ -786,7 +797,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S3-04",
       "model": "sonnet",
       "status": "todo",
-      "notes": "Also prove the screen half of FOOD-037: over the target, the headline and the bars never use the `recover` colour, light and dark."
+      "notes": "Also prove the screen half of FOOD-037: over the target, the headline and the bars never use the `recover` colour, light and dark. Also the link that names Open Food Facts on the food panel (FOOD-044)."
     },
     {
       "id": "S3-05",
@@ -1694,11 +1705,13 @@
       "release": "R1",
       "lane": "server",
       "deps": [
-        "S2-02"
+        "S2-02",
+        "S3-02"
       ],
       "files": [
         "server/src/routes/entitlement.ts",
-        "server/src/services/entitlement/**"
+        "server/src/services/entitlement/**",
+        "server/src/index.ts"
       ],
       "accept": [
         "PAY-004",
@@ -1711,7 +1724,7 @@
       "needs": [
         "a RevenueCat account"
       ],
-      "notes": "Build against recorded webhooks until the account is there. Free tries are counted on the server for the token in the phone's keychain, never by a RevenueCat id. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06.",
+      "notes": "Build against recorded webhooks until the account is there. Free tries are counted on the server for the token in the phone's keychain, never by a RevenueCat id. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Waits for S3-02 only because both add a route in server/src/index.ts.",
       "status": "todo"
     },
     {
@@ -1939,6 +1952,7 @@
       "lane": "store",
       "deps": [
         "S2-02",
+        "S3-02",
         "S0-10"
       ],
       "reads": [

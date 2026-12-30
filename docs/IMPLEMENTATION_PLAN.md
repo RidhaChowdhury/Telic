@@ -148,7 +148,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
 | **S3-01**  | Food rules: amounts, totals, targets, rounding, days | S2-04 | 6 | sonnet |
-| **S3-02**  | Food search and barcode on the server, with sources kept apart | S2-02 | 4 | sonnet |
+| **S3-02**  | Food search and barcode on the server, with sources kept apart | S2-02, S2-07 | 4 | sonnet |
 | **S3-03**  | Foods on the phone: own, recent, offline, and food from Apple Health | S3-01, S3-02 | 3 | sonnet |
 | **S3-04**  | Food day, search, amount panel, by hand, groups | S3-03, S2-05 | 16 | sonnet |
 | **S3-05**  | Barcode camera and its refusals | S3-04 | 4 | sonnet |
@@ -200,7 +200,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S7-01**  | Who has paid, on the server. _needs a RevenueCat account_ | S2-02 | 4 | opus |
+| **S7-01**  | Who has paid, on the server. _needs a RevenueCat account_ | S2-02, S3-02 | 4 | opus |
 | **S7-02**  | Subscribe, restore, and the locks on paid features. _needs the Paid Apps agreement, subscriptions in App Store Connect_ | S7-01, S2-05 | 13 | opus |
 | **S7-03**  | Photo food logging. _needs an Anthropic key in Cloudflare, weighed meals (card 3 in DECISIONS). cut 4_ | S6-03, S7-02, S3-05 | 12 | opus |
 
@@ -213,7 +213,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S8-03**  | Start-up speed and smooth lists | S8-02 | 1 | opus |
 | **S8-04**  | Store page, privacy answers, policies and notes for the reviewer, as drafts. _needs the owner to read every text, telicapp.com_ | S2-06, S7-02 |  | opus |
 | **S8-05**  | The owner uses it on his iPhone and goes through the phone checks. _with the owner. needs an iPhone, the people who check the safety texts (card 2 in DECISIONS)_ | S8-03, S8-06 | 3 | sonnet |
-| **S8-06**  | Move the app and the server to api.telicapp.com. The old address stays for installed apps. _with the owner. needs telicapp.com on the owner's Cloudflare account_ | S2-02, S0-10 |  | sonnet |
+| **S8-06**  | Move the app and the server to api.telicapp.com. The old address stays for installed apps. _with the owner. needs telicapp.com on the owner's Cloudflare account_ | S2-02, S3-02, S0-10 |  | sonnet |
 
 ### Release 1.1, mid February
 
