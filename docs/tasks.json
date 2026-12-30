@@ -579,7 +579,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-05",
       "model": "fable",
       "status": "todo",
-      "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it. The new sizes hero 64/64 and score 56/56 lose the tops of their figures on iOS: a line has to be about 1.05 times the type size. Seen at 84/80 on a simulator, never in a browser. src/app/coach.tsx has the address of the new Coach tab: move it or take it away in the same commit. The Crew steps in .maestro/smoke.yml go with the tab, and its step after ask-why looks for Telic Pro. The finish button of a run gets the testID session-finish. scripts/looks/screens.mjs names both old files: by the lead."
+      "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it. The new sizes hero 64/64 and score 56/56 lose the tops of their figures on iOS: a line has to be about 1.05 times the type size. Seen at 84/80 on a simulator, never in a browser. src/app/coach.tsx has the address of the new Coach tab: move it or take it away in the same commit. The Crew steps in .maestro/smoke.yml go with the tab, and its step after ask-why looks for Telic Pro. The finish button of a run gets the testID session-finish. scripts/looks/screens.mjs names both old files: by the lead. Seen on iOS, walk 52708098915 against the drawings: sheets float in from the sides with an empty strip below the main button, drawn at full width; a dark arc of the screen below shows at the top corner of the modals."
     },
     {
       "id": "S2-06",
@@ -969,7 +969,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-04",
       "model": "sonnet",
       "status": "todo",
-      "notes": "Also prove the screen half of FOOD-039: on a training day one saved target gives the same numbers on Today, Food, Settings and to the coach."
+      "notes": "Also prove the screen half of FOOD-039: on a training day one saved target gives the same numbers on Today, Food, Settings and to the coach. Seen on iOS, walk 52708098915 against the drawings: cards scroll under the status bar and the clock stands on blurred text, the design system wants no blur; Today shows a start as 08:34 where the summary says 8:41 AM."
     },
     {
       "id": "S4-05",
@@ -1025,7 +1025,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-06",
       "model": "sonnet",
-      "notes": "Left from S1-01: the water sheet does not scroll, so at the largest text size Done on the keypad may fall below the screen; Undo on the + sheet does not show the amount it takes away; a sheet left open over midnight shows yesterday's total until something redraws it.",
+      "notes": "Left from S1-01: the water sheet does not scroll, so at the largest text size Done on the keypad may fall below the screen; Undo on the + sheet does not show the amount it takes away; a sheet left open over midnight shows yesterday's total until something redraws it. Seen on iOS, walk 52708098915 against the drawings: the water sheet lacks the bottle with its scale, 'A small bottle / Holds 16.9 oz', the third size, Change and the Creatine row; minus and plus stand under the bar; the words are '50 of 96 oz today', the unit once. No picture yet of the sheet in dark, at the largest text, while reading the log, or when saving fails.",
       "status": "todo"
     },
     {
@@ -1101,7 +1101,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-08",
       "model": "opus",
       "status": "todo",
-      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID. Read in the code, not seen on a phone: settle() in useSettled.ts acts at once when Keyboard.isVisible() is false. That is so with a Bluetooth keyboard, and while the keyboard is still sliding up, and a field saves only when its blur arrives, so Done or Finish can miss the last edit. Wait for the field's own blur instead, with a test for both."
+      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID. Read in the code, not seen on a phone: settle() in useSettled.ts acts at once when Keyboard.isVisible() is false. That is so with a Bluetooth keyboard, and while the keyboard is still sliding up, and a field saves only when its blur arrives, so Done or Finish can miss the last edit. Wait for the field's own blur instead, with a test for both. Seen on iOS, walk 52708098915 against the drawings: in a workout Finish and the set panel stand 8 points from the edge, the rest 16; the Lock Screen activity loses its top line and the bottoms of its three buttons, perhaps because Apple's own question stood over it."
     },
     {
       "id": "S4-09",
@@ -1351,6 +1351,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S5-02",
       "model": "fable",
+      "notes": "Seen on iOS, walk 52708098915 against the drawings: Account has the backup question at the top and a switch row under Backup, today a row at the bottom opens a sheet with no grabber; the off switch in src/ui/kit/controls.tsx has a dark thumb and reads as disabled; 'Not in this build' and 'Purchases are not built yet' are placeholder words. 'What is kept' has to name Apple Health once that is backed up.",
       "status": "todo"
     },
     {
