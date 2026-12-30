@@ -171,7 +171,60 @@ describe('after a no and a yes', () => {
     expect(await a.held()).toEqual({});
     await a.answer('food', false, ELEVEN);
     expect((await sync(a, edit('food:2', null, ELEVEN, 1))).body.accepted).toEqual(['food:2']);
-    expect(db.rows('SELECT * FROM records')).toEqual([]);
+    expect(db.rows('SELECT id FROM records')).toEqual([{ id: 'food:1' }]);
+  });
+
+  describe('what was deleted before the no', () => {
+    const secret = food('1', 'Private soup');
+    const again = async (phone: Phone, minute: number) => {
+      await phone.answer('food', false, `2026-12-29T09:${minute}:00.000Z`);
+      await phone.answer('food', true, `2026-12-29T09:${minute + 1}:00.000Z`);
+    };
+    const row = (id: string) => db.rows('SELECT version, body, deleted, edited_at FROM records WHERE id = ?', id)[0];
+
+    it('stays deleted, though the other phone still has its copy', async () => {
+      const [a, b] = [await training(), await training()];
+      await sync(a, edit('food:1', secret, NINE), edit('food:2', food('2', 'Private stew'), NINE));
+      await sync(a, edit('food:1', null, '2026-12-29T09:05:00.000Z', 1));
+      await a.answer('food', false, '2026-12-29T09:10:00.000Z');
+      // Only the empty row is left, and no route says more than its id.
+      expect([db.tablesHolding('Private'), db.tablesHolding('food:2')]).toEqual([[], []]);
+      expect(db.rows('SELECT id, kind, body, deleted, edited_at FROM records')).toEqual([
+        { id: 'food:1', kind: 'food', body: null, deleted: 1, edited_at: '2026-12-29T09:05:00.000Z' },
+      ]);
+      expect((await b.send('GET', '/v1/entries')).body).toEqual({ entries: [], deleted: ['food:1'] });
+      expect((await b.send('GET', '/v1/entries?since=0')).body).toMatchObject({ entries: [], deleted: ['food:1'] });
+      await a.answer('food', true, '2026-12-29T09:20:00.000Z');
+      expect((await sync(b, edit('food:1', secret, NINE, 1))).body).toMatchObject({
+        accepted: [],
+        stale: [{ id: 'food:1', deleted: true, body: null }],
+      });
+      expect(await a.held()).toEqual({});
+    });
+
+    it('can be put back by a later edit, and starts above everything that went, so the next no counts as one', async () => {
+      const [a, b] = [await training(), await training()];
+      await sync(a, edit('food:1', secret, NINE), edit('food:2', food('2'), NINE));
+      await sync(a, edit('food:1', null, '2026-12-29T09:00:30.000Z', 1));
+      for (let i = 1; i < 5; i++) await sync(a, edit('food:2', food('2', `Soup ${i}`), `2026-12-29T09:0${i}:00.000Z`, i));
+      await again(b, 10);
+      expect(row('food:1')).toMatchObject({ version: 2 });
+      expect((await sync(b, edit('food:1', secret, TEN, 2))).body.versions).toEqual({ 'food:1': 6 });
+      await again(a, 30);
+      expect(db.rows('SELECT version FROM version_floors')).toEqual([{ version: 6 }]);
+      expect(row('food:1')).toBeUndefined();
+    });
+
+    it('goes with the person', async () => {
+      const a = await training();
+      await sync(a, edit('food:1', secret, NINE));
+      await sync(a, edit('food:1', null, '2026-12-29T09:00:30.000Z', 1));
+      await again(a, 10);
+      db.rows('PRAGMA foreign_keys = ON');
+      db.rows('UPDATE devices SET person_id = NULL, account_id = NULL');
+      db.rows('DELETE FROM people');
+      expect(db.tablesHolding('food:1')).toEqual([]);
+    });
   });
 
   /** What the app of today sends: no version, so only the floor says that there was something. */

@@ -36,7 +36,9 @@ export class Draft {
 
   /** The next version of a record. A phone may still have one from before a no, and must not take a new record for it. */
   put(row: Omit<Held, 'version'>): Held {
-    const version = (this.get(row.id)?.version ?? this.floors.get(row.kind) ?? 0) + 1;
+    // Also for a row that a no left alone because it was empty: `save` takes the numbers of a no as a sign that there was
+    // one, and that number only rises when what goes is above it.
+    const version = Math.max(this.get(row.id)?.version ?? 0, this.floors.get(row.kind) ?? 0) + 1;
     const next = { ...row, version };
     this.lay(next);
     this.written.add(row.id);

@@ -941,7 +941,7 @@ Indexes: `CREATE INDEX devices_account ON devices(account_id)`, `(person_id)`.
 
 #### `records`
 
-The backup: one row per record. **Kept:** until deleted. Deleted rows stay as empty rows, and a removed workout empties its sets too, whenever they were edited.
+The backup: one row per record. **Kept:** until deleted. Deleted rows stay as empty rows until the account is deleted, also after a no, and a removed workout empties its sets too, whenever they were edited.
 
 | Column | Type | Rules |
 |---|---|---|
@@ -1237,7 +1237,8 @@ npx wrangler d1 execute telic --remote --file=migrations/0006_records.sql   # in
 | What | Kept |
 |---|---|
 | A person's records | until they delete them |
-| Deleted records on the server | as empty rows, so a phone that was away learns about them |
+| Deleted records on the server | as empty rows until the account is deleted, so a phone that was away learns about them. A row has the id, the kind, when it was removed, which phone said so, and its version and place in the history. Nothing of what was in it |
+| After a no | everything of that kind goes at once. What the person had deleted before that no stays as those empty rows, or the next yes would bring it back from another phone. Beside them stays one number for each kind, in `version_floors` |
 | Coach messages | as set in Settings: forever, 1 year or 90 days |
 | Coach text on the server while answering | until the turn ends, at most 10 minutes |
 | Food photos | not kept |

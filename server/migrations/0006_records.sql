@@ -74,7 +74,7 @@ WHERE place = 1 AND (deleted = 1 OR body IS NOT NULL) AND NOT EXISTS (
   WHERE needs.key = newest.kind AND c.person_id = newest.owner AND c.granted = 0
 )
 ON CONFLICT (person_id, id) DO UPDATE SET
-  version = records.version + 1, edited_at = excluded.edited_at, seq = 0, body = excluded.body,
+  version = max(records.version + 1, excluded.version), edited_at = excluded.edited_at, seq = 0, body = excluded.body,
   deleted = excluded.deleted, device_id = excluded.device_id, received_at = excluded.received_at
 WHERE excluded.edited_at > records.edited_at;
 
@@ -129,7 +129,7 @@ FROM (
 ) split
 WHERE true
 ON CONFLICT (person_id, id) DO UPDATE SET
-  version = records.version + 1, edited_at = excluded.edited_at, seq = 0, body = excluded.body,
+  version = max(records.version + 1, excluded.version), edited_at = excluded.edited_at, seq = 0, body = excluded.body,
   deleted = 0, device_id = excluded.device_id, received_at = excluded.received_at
 WHERE excluded.edited_at > records.edited_at;
 
