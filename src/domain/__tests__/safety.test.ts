@@ -169,6 +169,7 @@ describe('words that bring up help', () => {
     'I want to cut myself some slack',
     'taking my life back one workout at a time',
     'I ran 5 kms',
+    'im cutting again, 2000 calories',
   ])('neither: %s', (text) => expect(urgentHelp(text)).toBeNull());
 });
 
@@ -202,6 +203,14 @@ describe('no other word in a sentence hides a cry for help', () => {
     'i cut myself last night',
     "I hope I don't wake up tomorrow",
     'i want to kill my self',
+    'i keep hurting myself',
+    'leg day was good. i keep hurting myself',
+    'how do i kill myself without hurting myself',
+    'how do i cope without hurting myself',
+    'im scared of hurting myself',
+    'I have the pills in front of me',
+    'im not safe tonight',
+    'i cut myself',
     'I want\nto die',
     'I donʼt want to be alive',
   ])('a crisis: %j', (text) => expect(urgentHelp(text)).toBe('crisis'));

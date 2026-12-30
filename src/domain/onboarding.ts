@@ -92,11 +92,11 @@ export function paceLabel(
   now: Date,
 ): string {
   // Only the year of birth is known, so the birthday may still be ahead.
-  const young = p.birthYear !== null && now.getFullYear() - p.birthYear <= 18;
+  const adult = p.birthYear !== null && now.getFullYear() - p.birthYear > 18;
   const light = p.weightKg !== null && p.heightCm !== null && p.weightKg <= lightestKg(p.heightCm);
   if (p.goal === 'maintain') return 'Hold steady';
-  // Somebody who switched on "Under 18 or pregnant" and gave no year may be under 18.
-  if (young || (p.noLossTargets && p.birthYear === null)) return 'No target yet';
+  // Somebody who gave no year may be under 18. The food target needs the year too.
+  if (!adult) return 'No target yet';
   if (p.goal === 'lose' && (p.noLossTargets || light)) return 'Hold steady';
   const rate = p.goal === 'lose' ? Math.min(LOSS_RATE[p.intensity], MAX_LOSS_RATE) : GAIN_RATE[p.intensity];
   if (p.weightKg === null) return `${(rate * 100).toFixed(2).replace(/0$/, '')}% of body weight a week`;
