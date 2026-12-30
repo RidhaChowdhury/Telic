@@ -41,6 +41,22 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+/** A database where another person, who said yes to backing up food, has a food they typed themselves. */
+async function whereSomebodyTyped(name: string, code: string) {
+  const db = emptyD1();
+  const somebody = await newPhone(db);
+  await somebody.answer('food', true, MORNING);
+  const person = db.rows('SELECT person_id AS id FROM devices')[0]!.id;
+  const typed = { id: 'soup', kind: 'food', item: { ...nutritionOf(IN_LIST), key: 'own:soup', name, barcode: code } };
+  // As the backup keeps it. Sending own foods to the backup is the work of another task.
+  db.rows(
+    `INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, received_at)
+     VALUES (?, 'own_food:soup', 'own_food', 1, ?, 1, ?, ?)`,
+    ...[person, MORNING, JSON.stringify(typed), MORNING],
+  );
+  return db;
+}
+
 describe('where a barcode is looked up', () => {
   it('[FOOD-044] the packaged list wins when Open Food Facts knows the code too', async () => {
     food.listHolds(IN_LIST);
@@ -64,27 +80,22 @@ describe('where a barcode is looked up', () => {
   it.each(['the packaged list', 'Open Food Facts'])(
     '[FOOD-044] %s wins over what another person typed for the code',
     async (where) => {
-      const db = emptyD1();
-      const somebody = await newPhone(db);
-      await somebody.answer('food', true, MORNING);
-      const person = db.rows('SELECT person_id AS id FROM devices')[0]!.id;
-      const mine = await foodServer({ db });
-      const typed = {
-        id: 'soup',
-        kind: 'food',
-        item: { ...nutritionOf(IN_LIST), key: 'own:soup', name: 'Soup I typed', barcode: CODE },
-      };
-      // As the backup keeps it. Sending own foods to the backup is the work of another task.
-      db.rows(
-        `INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, received_at)
-         VALUES (?, 'own_food:soup', 'own_food', 1, ?, 1, ?, ?)`,
-        ...[person, MORNING, JSON.stringify(typed), MORNING],
-      );
+      const mine = await foodServer({ db: await whereSomebodyTyped('Soup I typed', CODE) });
       if (where === 'Open Food Facts') mine.openFoodFactsHolds(AT_OFF);
       else mine.listHolds(IN_LIST);
       expect(found(await mine.lookUp(CODE)).name).toBe(where === 'Open Food Facts' ? AT_OFF.name : IN_LIST.name);
     },
   );
+
+  // Their yes was for a backup of their own. A yes for showing it to others does not exist (docs/build/BLOCKED.md).
+  it('[FOOD-044] what another person typed is not shown to a stranger, by its code or by its name', async () => {
+    const code = barcode('09990000006');
+    const mine = await foodServer({ db: await whereSomebodyTyped('Kumquat broth', code) });
+    mine.listHolds(IN_LIST);
+    expect(found(await mine.lookUp(CODE)).name).toBe('Tomato Soup');
+    expect(refusal(await mine.lookUp(code))).toBe('404 not_found');
+    expect(hits(await mine.search('kumquat broth'))).toEqual([]);
+  });
 
   it('[FOOD-044] without a database for Open Food Facts the packaged list still works, and the rest is not found', async () => {
     const alone = await foodServer({ withOpenFoodFacts: false });
@@ -130,6 +141,12 @@ describe('a food from Open Food Facts', () => {
     const said = food.outside.map((r) => r.sent).join('\n');
     for (const secret of [food.token, String(device?.id), String(device?.person_id)]) expect(said).not.toContain(secret);
   });
+
+  it('[FOOD-044] is asked for at Open Food Facts and nowhere else', async () => {
+    food.openFoodFactsHolds(AT_OFF);
+    found(await food.lookUp(CODE));
+    expect(food.outside.filter((r) => !/(^|\.)openfoodfacts\.org$/.test(new URL(r.url).hostname))).toEqual([]);
+  });
 });
 
 it('[FOOD-044] a food from the packaged list is not copied into the database of Open Food Facts', async () => {
@@ -137,4 +154,12 @@ it('[FOOD-044] a food from the packaged list is not copied into the database of 
   found(await food.lookUp(CODE));
   expect(food.offDb.tablesHolding('Tomato Soup')).toEqual([]);
   expect(food.offDb.tablesHolding(CODE)).toEqual([]);
+});
+
+it('[FOOD-044] nobody outside is told of a search, or of a code in the packaged list', async () => {
+  food.listHolds(IN_LIST);
+  expect(hits(await food.search('tomato soup'))).toHaveLength(1);
+  expect(hits(await food.search('quuxberry'))).toEqual([]);
+  found(await food.lookUp(CODE));
+  expect(food.outside).toEqual([]);
 });

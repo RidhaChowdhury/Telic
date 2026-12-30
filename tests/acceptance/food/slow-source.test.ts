@@ -85,6 +85,13 @@ describe('a source that never answers', () => {
     expect(ms).toBeLessThanOrEqual(ANSWERED_BY);
   });
 
+  it('[FOOD-017] a lookup says so when the packaged list is silent and Open Food Facts does not know the code', async () => {
+    food.packagedList.neverAnswers();
+    const { answer, ms } = await timed(food.lookUp(SOUP.barcode!));
+    expect(refusal(answer)).toBe('502 upstream');
+    expect(ms).toBeLessThanOrEqual(ANSWERED_BY);
+  });
+
   it('[FOOD-017] a lookup says so once, not after 8 seconds for each, when both are silent', async () => {
     food.packagedList.neverAnswers();
     food.openFoodFacts.neverAnswers();
