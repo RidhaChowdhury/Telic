@@ -1,0 +1,9 @@
+# On the food panel: reads the amount into output.amount and its calories into output.amountKcal. Reads 1.5 and 1 1/2.
+appId: com.telic.ios
+---
+- copyTextFrom:
+    id: 'food-amount'
+- evalScript: '${output.amount = (() => { const f = /(?:([0-9]+) )?([0-9]+)\/([0-9]+)/.exec(maestro.copiedText); if (f) return Number(f[1] || 0) + f[2] / f[3]; return Number((/[0-9][0-9,]*(?:[.][0-9]+)?/.exec(maestro.copiedText) || ["NaN"])[0].replace(/,/g, "")); })()}'
+- copyTextFrom:
+    id: 'food-panel-kcal'
+- evalScript: '${output.amountKcal = Number((/[0-9][0-9,]*/.exec(maestro.copiedText) || ["NaN"])[0].replace(/,/g, ""))}'

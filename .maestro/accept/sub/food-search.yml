@@ -1,0 +1,42 @@
+# To food search, with an empty field that is ready to type: from Food day by its +, from Today through the + sheet.
+# On food search itself it only clears the field. When the + sheet opens Food day first, its own + goes on to search.
+appId: com.telic.ios
+---
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: 'log-button'
+      notVisible:
+        id: 'food-(day|search-field)'
+    commands:
+      - tapOn:
+          id: 'log-button'
+      - extendedWaitUntil:
+          visible:
+            id: 'log-sheet'
+          timeout: 10000
+      - tapOn:
+          id: 'log-food'
+      - extendedWaitUntil:
+          notVisible:
+            id: 'log-sheet'
+          timeout: 10000
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: 'food-day'
+    commands:
+      - tapOn:
+          id: 'food-day-add'
+- extendedWaitUntil:
+    visible:
+      id: 'food-search-field'
+    timeout: 10000
+- runFlow:
+    when:
+      visible: 'Clear.*'
+    commands:
+      - tapOn: 'Clear.*'
+- waitForAnimationToEnd

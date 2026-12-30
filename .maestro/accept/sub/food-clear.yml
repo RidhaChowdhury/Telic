@@ -1,0 +1,25 @@
+# Removes every food of the day that Food day shows, one by one through its panel.
+appId: com.telic.ios
+---
+- repeat:
+    times: 20
+    while:
+      visible:
+        id: 'food-entry'
+    commands:
+      - tapOn:
+          id: 'food-entry'
+          index: 0
+      - extendedWaitUntil:
+          visible:
+            id: 'food-panel-remove'
+          timeout: 10000
+      - tapOn:
+          id: 'food-panel-remove'
+      - extendedWaitUntil:
+          notVisible:
+            id: 'food-panel'
+          timeout: 10000
+      - waitForAnimationToEnd
+- assertNotVisible:
+    id: 'food-entry'

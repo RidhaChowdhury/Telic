@@ -1,0 +1,40 @@
+# On Food day with exactly two foods apart: groups the second with the first from its row menu.
+# No drawing shows the menu. It may open from a button on the row or by holding the row, and it may ask which food to group with.
+appId: com.telic.ios
+---
+- runFlow:
+    when:
+      visible:
+        id: 'food-entry-more'
+    commands:
+      - tapOn:
+          id: 'food-entry-more'
+          index: 1
+- runFlow:
+    when:
+      notVisible:
+        id: 'food-menu-group'
+    commands:
+      - longPressOn:
+          id: 'food-entry'
+          index: 1
+- extendedWaitUntil:
+    visible:
+      id: 'food-menu-group'
+    timeout: 5000
+- tapOn:
+    id: 'food-menu-group'
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: 'food-group-with'
+    commands:
+      - tapOn:
+          id: 'food-group-with'
+          index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'food-group'
+    timeout: 10000
+- waitForAnimationToEnd

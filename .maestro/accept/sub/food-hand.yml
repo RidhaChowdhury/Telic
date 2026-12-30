@@ -1,0 +1,43 @@
+# From food search: logs a food by hand. Needs NAME, KCAL, PROTEIN, CARBS and FAT. A macro that is 'none' is left empty.
+# It does not matter where the app goes after Add: run food-day.yml or food-search.yml next.
+appId: com.telic.ios
+---
+- tapOn: 'Log by hand.*'
+- extendedWaitUntil:
+    visible:
+      id: 'food-hand-name'
+    timeout: 10000
+- tapOn:
+    id: 'food-hand-name'
+- inputText: ${NAME}
+- tapOn:
+    id: 'food-hand-kcal'
+- inputText: ${KCAL}
+- runFlow:
+    when:
+      true: ${PROTEIN != "none"}
+    commands:
+      - tapOn:
+          id: 'food-hand-protein'
+      - inputText: ${PROTEIN}
+- runFlow:
+    when:
+      true: ${CARBS != "none"}
+    commands:
+      - tapOn:
+          id: 'food-hand-carbs'
+      - inputText: ${CARBS}
+- runFlow:
+    when:
+      true: ${FAT != "none"}
+    commands:
+      - tapOn:
+          id: 'food-hand-fat'
+      - inputText: ${FAT}
+- tapOn:
+    id: 'food-hand-add'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-hand-add'
+    timeout: 10000
+- waitForAnimationToEnd

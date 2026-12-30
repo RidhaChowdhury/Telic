@@ -1,0 +1,34 @@
+# On Food day: opens the week and taps yesterday. On a Monday yesterday is in the week before, one swipe back.
+# output.yesterday is that day as its button says it, "Monday, December 21", and output.yesterdayShort as the title does.
+appId: com.telic.ios
+---
+- evalScript: '${output.yesterday = (() => { const now = new Date(); const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12); return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getDay()] + ", " + ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][d.getMonth()] + " " + d.getDate(); })()}'
+- evalScript: '${output.yesterdayShort = output.yesterday.split(", ")[0].slice(0, 3) + ", " + output.yesterday.split(", ")[1].slice(0, 3) + " " + output.yesterday.split(" ")[2]}'
+- tapOn:
+    id: 'food-day-title'
+- extendedWaitUntil:
+    visible:
+      id: 'food-week-day'
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible:
+        id: 'food-week-day'
+        text: '${output.yesterday}(\D.*)?'
+    commands:
+      - swipe:
+          from:
+            id: 'food-week-day'
+            index: 3
+          direction: RIGHT
+      - waitForAnimationToEnd
+- tapOn:
+    id: 'food-week-day'
+    text: '${output.yesterday}(\D.*)?'
+- extendedWaitUntil:
+    visible:
+      id: 'food-day-title'
+      text: '(?s).*(${output.yesterdayShort}|${output.yesterday}|Yesterday)(\D.*)?'
+    timeout: 10000
+- waitForAnimationToEnd

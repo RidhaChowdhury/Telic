@@ -1,0 +1,6 @@
+# On the food panel: reads its time into output.time, in minutes after midnight. -1 when there is none.
+appId: com.telic.ios
+---
+- copyTextFrom:
+    id: 'food-panel-when'
+- evalScript: '${output.time = (() => { const t = /([0-9]{1,2}):([0-9]{2})(?:\s*([AaPp])[Mm])?/.exec(maestro.copiedText); if (!t) return -1; return (t[3] ? (t[1] % 12) + (/p/i.test(t[3]) ? 12 : 0) : Number(t[1])) * 60 + Number(t[2]); })()}'

@@ -10,7 +10,22 @@
     },
     {
       "part": "daily",
-      "flows": ["accept/lift-doing", "accept/lift-changing", "accept/lift-sheets", "accept/lift-leaving", "accept/lift-summary"]
+      "flows": [
+        "accept/lift-doing",
+        "accept/lift-changing",
+        "accept/lift-sheets",
+        "accept/lift-leaving",
+        "accept/lift-summary",
+        "accept/food-empty",
+        "accept/food-line",
+        "accept/food-find",
+        "accept/food-panel",
+        "accept/food-by-hand",
+        "accept/food-today",
+        "accept/food-groups",
+        "accept/food-over",
+        "accept/food-week"
+      ]
     },
     { "part": "coach", "flows": ["accept/water", "accept/backup"] }
   ]

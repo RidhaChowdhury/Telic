@@ -1,0 +1,54 @@
+# FOOD-041: several foods in one line, logged with one tap as one group.
+appId: com.telic.ios
+name: FOOD-041, several foods in one line
+---
+# Given nothing logged today, when three foods are typed in one line and Add 3 is tapped.
+- runFlow: sub/food-start.yml
+- runFlow: sub/food-search.yml
+- inputText: '2 eggs, toast, half avocado'
+- extendedWaitUntil:
+    visible:
+      id: 'food-line-add'
+      text: 'Add 3(\D.*)?'
+    timeout: 10000
+- takeScreenshot: screens/food-line-1-typed
+- tapOn:
+    id: 'food-line-add'
+- runFlow: sub/food-day.yml
+
+# [FOOD-041] The day has the three foods, and only these.
+- extendedWaitUntil:
+    visible:
+      id: 'food-entry'
+      text: '(?is)(.*\W)?eggs?(\W.*)?'
+    timeout: 10000
+- assertVisible:
+    id: 'food-entry'
+    text: '(?is).*(toast|bread).*'
+- assertVisible:
+    id: 'food-entry'
+    text: '(?is).*avocado.*'
+- assertNotVisible:
+    id: 'food-entry'
+    index: 3
+- takeScreenshot: screens/food-line-2-day
+
+# [FOOD-041] They are one group, and there is no second one.
+- assertVisible:
+    id: 'food-group'
+    text: '(?is).*\b3 foods.*'
+- assertNotVisible:
+    id: 'food-group'
+    index: 1
+
+# [FOOD-041] All three have the same time: each opens with the time that the first one has.
+- runFlow: { file: sub/food-entry-time.yml, env: { INDEX: '0' } }
+- evalScript: ${output.first = output.time}
+- runFlow: { file: sub/food-entry-time.yml, env: { INDEX: '1' } }
+- assertTrue:
+    condition: ${output.time >= 0 && output.time === output.first}
+    label: 'The second food has the time of the first'
+- runFlow: { file: sub/food-entry-time.yml, env: { INDEX: '2' } }
+- assertTrue:
+    condition: ${output.time >= 0 && output.time === output.first}
+    label: 'The third food has the time of the first'

@@ -1,0 +1,22 @@
+# To Food day: from food search by the line at the bottom that says what is left, from Today through food search.
+# Does nothing on Food day itself.
+appId: com.telic.ios
+---
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible:
+        id: 'food-(day|search-field)'
+    file: food-search.yml
+- runFlow:
+    when:
+      visible:
+        id: 'food-left'
+    commands:
+      - tapOn:
+          id: 'food-left'
+- extendedWaitUntil:
+    visible:
+      id: 'food-day'
+    timeout: 10000
+- waitForAnimationToEnd

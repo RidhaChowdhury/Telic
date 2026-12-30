@@ -1,0 +1,132 @@
+# FOOD-004, FOOD-006 and FOOD-007: the panel of one food, before and after it is logged.
+appId: com.telic.ios
+name: FOOD-004, 006 and 007, how much of a food
+---
+# Given nothing logged today, and a food of the person's own: Comet stew, 240 kcal, 24 g protein, 30 g carbs, 8 g fat.
+- runFlow: sub/food-start.yml
+- runFlow:
+    file: sub/food-hand-to-day.yml
+    env: { NAME: 'Comet stew', KCAL: '240', PROTEIN: '24', CARBS: '30', FAT: '8' }
+- runFlow: sub/food-clear.yml
+- runFlow: sub/food-numbers.yml
+- evalScript: ${output.kcalStart = output.kcal}
+
+# When its name is tapped in the results.
+- runFlow: sub/food-search.yml
+- runFlow: { file: sub/food-type.yml, env: { Q: 'comet stew' } }
+- runFlow: { file: sub/food-open.yml, env: { ROW: 'food-result', NAME: 'comet stew' } }
+
+# [FOOD-004] The panel shows calories, protein, carbs, fat, the amount and the time.
+- assertVisible:
+    id: 'food-panel-kcal'
+    text: '(?is)(.*\D)?240(\D.*)?'
+- assertVisible:
+    id: 'food-panel-protein'
+    text: '(?is)(.*\D)?24 ?(g|grams)\b.*'
+- assertVisible:
+    id: 'food-panel-carbs'
+    text: '(?is)(.*\D)?30 ?(g|grams)\b.*'
+- assertVisible:
+    id: 'food-panel-fat'
+    text: '(?is)(.*\D)?8 ?(g|grams)\b.*'
+- assertVisible:
+    id: 'food-amount'
+    text: '(?s).*[0-9].*'
+- assertVisible:
+    id: 'food-panel-when'
+    text: '(?s).*[0-9]{1,2}:[0-9]{2}.*'
+- takeScreenshot: screens/food-panel-1
+
+# [FOOD-006] The plus gives more, and the calories follow.
+- runFlow: sub/food-amount.yml
+- evalScript: ${output.wasAmount = output.amount}
+- evalScript: ${output.wasKcal = output.amountKcal}
+- tapOn:
+    id: 'food-plus'
+- runFlow: sub/food-amount.yml
+- assertTrue:
+    condition: ${output.amount > output.wasAmount && output.amountKcal > output.wasKcal}
+    label: 'The plus gives a larger amount with more calories'
+
+# [FOOD-006] The minus takes it back.
+- tapOn:
+    id: 'food-minus'
+- runFlow: sub/food-amount.yml
+- assertTrue:
+    condition: ${output.amount === output.wasAmount && output.amountKcal === output.wasKcal}
+    label: 'The minus is back at the first amount and its calories'
+
+# [FOOD-006] The minus never reaches nothing.
+- repeat:
+    times: 12
+    commands:
+      - tapOn:
+          id: 'food-minus'
+- runFlow: sub/food-amount.yml
+- assertTrue:
+    condition: ${output.amount > 0 && output.amount < output.wasAmount && output.amountKcal > 0}
+    label: 'After twelve times minus there is still some of it'
+
+# [FOOD-006] The keypad sets the amount that is typed.
+- runFlow: { file: sub/food-type-amount.yml, env: { KEY: '2' } }
+- runFlow: sub/food-amount.yml
+- assertTrue:
+    condition: ${output.amount === 2 && output.amountKcal === 480}
+    label: 'The amount is 2, with 480 kcal'
+- takeScreenshot: screens/food-panel-2-typed
+
+# [FOOD-004] Add saves the food with these numbers, this amount and this time.
+- runFlow: sub/food-panel-time.yml
+- evalScript: ${output.said = output.time}
+- tapOn:
+    id: 'food-panel-add'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-panel'
+    timeout: 10000
+- runFlow: sub/food-day.yml
+- runFlow: sub/food-numbers.yml
+- assertTrue:
+    condition: ${output.kcal - output.kcalStart === 480 && output.protein === 48 && output.carbs === 60 && output.fat === 16}
+    label: 'The day has two servings: 480 kcal, 48 g protein, 60 g carbs and 16 g fat'
+- runFlow: { file: sub/food-entry-time.yml, env: { INDEX: '0' } }
+# The minute may turn between reading the time and tapping Add. 1439 is that minute at midnight.
+- assertTrue:
+    condition: ${output.said >= 0 && [0, 1, -1439].includes(output.time - output.said)}
+    label: 'The food has the time that the panel said'
+
+# [FOOD-007] A logged food is opened, its amount changed from 2 to 3 by the keypad, and saved.
+- runFlow: { file: sub/food-open.yml, env: { ROW: 'food-entry', NAME: 'comet stew' } }
+- runFlow: sub/food-amount.yml
+- assertTrue:
+    condition: ${output.amount === 2 && output.amountKcal === 480}
+    label: 'It opens at the amount that was logged'
+- runFlow: { file: sub/food-type-amount.yml, env: { KEY: '3' } }
+- tapOn:
+    id: 'food-panel-save'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-panel'
+    timeout: 10000
+
+# [FOOD-007] The day changes by the difference, one serving.
+- runFlow: sub/food-day.yml
+- runFlow: sub/food-numbers.yml
+- assertTrue:
+    condition: ${output.kcal - output.kcalStart === 720 && output.protein === 72 && output.carbs === 90 && output.fat === 24}
+    label: 'The day has three servings: 720 kcal, 72 g protein, 90 g carbs and 24 g fat'
+- assertTrue:
+    condition: ${output.left === output.kcalOf - output.kcal}
+    label: 'What is left went down with it'
+
+# [FOOD-007] There is still one entry, also after a new start.
+- assertNotVisible:
+    id: 'food-entry'
+    index: 1
+- runFlow: sub/food-saved.yml
+- assertVisible:
+    id: 'food-entry'
+    text: '(?is)(.*\W)?comet stew\W.*\b720\b.*'
+- assertNotVisible:
+    id: 'food-entry'
+    index: 1

@@ -1,0 +1,92 @@
+# FOOD-033 and FOOD-034: two foods made into one meal, taken apart, and saved under a name.
+# Dropping one food on the other needs a finger that holds and drags, so that half is in docs/build/PHONE_CHECKS.md.
+appId: com.telic.ios
+name: FOOD-033 and 034, foods as one meal
+---
+# Given two foods logged apart.
+- runFlow: sub/food-start.yml
+- runFlow: { file: sub/food-hand-to-day.yml, env: { NAME: 'Orchard toast', KCAL: '190', PROTEIN: '7', CARBS: '30', FAT: '4' } }
+- runFlow: { file: sub/food-hand-to-day.yml, env: { NAME: 'River salad', KCAL: '150', PROTEIN: '5', CARBS: '12', FAT: '9' } }
+- assertVisible:
+    id: 'food-entry'
+    index: 1
+- assertNotVisible:
+    id: 'food-group'
+
+# [FOOD-033] Grouped from the row menu, they are one meal with one total. Both foods are still there.
+- runFlow: sub/food-group-two.yml
+- assertVisible:
+    id: 'food-group'
+    text: '(?is).*\b2 foods.*\b340\b.*'
+- assertNotVisible:
+    id: 'food-group'
+    index: 1
+- assertVisible:
+    id: 'food-entry'
+    text: '(?is)(.*\W)?orchard toast\W.*\b190\b.*'
+- assertVisible:
+    id: 'food-entry'
+    text: '(?is)(.*\W)?river salad\W.*\b150\b.*'
+- takeScreenshot: screens/food-groups-1
+
+# [FOOD-033] Split separates them, and the day has not changed.
+- tapOn:
+    id: 'food-group'
+- extendedWaitUntil:
+    visible:
+      id: 'food-group-split'
+    timeout: 5000
+- tapOn:
+    id: 'food-group-split'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-group'
+    timeout: 10000
+- assertVisible:
+    id: 'food-entry'
+    index: 1
+- assertNotVisible:
+    id: 'food-entry'
+    index: 2
+- runFlow: sub/food-numbers.yml
+- assertTrue:
+    condition: ${output.kcal === 340}
+    label: 'The day still has 340 kcal'
+
+# Given the group again, when it is named and saved as a meal. The name differs with each try, because a saved meal stays.
+- evalScript: '${output.first = ["Amber", "Cedar", "Silver", "Golden", "Winter", "Summer", "Violet", "Marble", "Velvet", "Crystal", "Forest", "Desert"][Math.floor(Date.now() / 1000) % 12]}'
+- evalScript: '${output.meal = output.first + " " + ["harvest", "window", "garden", "bridge", "island", "valley", "lantern", "castle", "meadow", "harbor", "thunder", "ribbon", "candle"][Math.floor(Date.now() / 7000) % 13]}'
+- runFlow: sub/food-group-two.yml
+- tapOn:
+    id: 'food-group'
+- extendedWaitUntil:
+    visible:
+      id: 'food-group-save'
+    timeout: 5000
+- tapOn:
+    id: 'food-group-save'
+- extendedWaitUntil:
+    visible:
+      id: 'food-group-name'
+    timeout: 5000
+- tapOn:
+    id: 'food-group-name'
+- eraseText: 60
+- inputText: ${output.meal}
+- tapOn:
+    id: 'food-group-name-save'
+- waitForAnimationToEnd
+- takeScreenshot: screens/food-groups-2-named
+
+# [FOOD-034] After a new start the meal is in search under its name, as one row with its total.
+- runFlow: sub/food-saved.yml
+- runFlow: sub/food-search.yml
+- runFlow: { file: sub/food-type.yml, env: { Q: '${output.meal}' } }
+- assertVisible:
+    id: 'food-result'
+    text: '(?is)${output.meal}\W.*\b340\b.*'
+- assertNotVisible:
+    id: 'food-result'
+    text: '(?is)${output.meal}\W.*'
+    index: 1
+- takeScreenshot: screens/food-groups-3-search

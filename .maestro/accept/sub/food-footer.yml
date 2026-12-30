@@ -1,0 +1,7 @@
+# On food search: reads the calories left from the line at the bottom into output.footer. Below 0 when the day is over.
+appId: com.telic.ios
+---
+- waitForAnimationToEnd
+- copyTextFrom:
+    id: 'food-left'
+- evalScript: '${output.footer = Number((/[0-9][0-9,]*/.exec(maestro.copiedText) || ["NaN"])[0].replace(/,/g, "")) * (/kcal over|calories over/i.test(maestro.copiedText) ? -1 : 1)}'

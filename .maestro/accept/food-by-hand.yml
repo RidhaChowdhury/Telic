@@ -1,0 +1,78 @@
+# FOOD-010: a food typed in by hand. What was not typed is unknown, and that is not the same as zero.
+appId: com.telic.ios
+name: FOOD-010, log a food by hand
+---
+# Given nothing logged today.
+- runFlow: sub/food-start.yml
+- runFlow: sub/food-numbers.yml
+- evalScript: ${output.kcalStart = output.kcal}
+
+# [FOOD-010] A name with no calories is not saved: Add leaves the form open.
+- runFlow: sub/food-search.yml
+- tapOn: 'Log by hand'
+- extendedWaitUntil:
+    visible:
+      id: 'food-hand-name'
+    timeout: 10000
+- tapOn:
+    id: 'food-hand-name'
+- inputText: 'Garden rice'
+- tapOn:
+    id: 'food-hand-add'
+- waitForAnimationToEnd
+- assertVisible:
+    id: 'food-hand-name'
+    text: 'Garden rice'
+
+# [FOOD-010] With calories it is saved, and only the calories count.
+- tapOn:
+    id: 'food-hand-kcal'
+- inputText: '330'
+- takeScreenshot: screens/food-by-hand-1-typed
+- tapOn:
+    id: 'food-hand-add'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-hand-add'
+    timeout: 10000
+- runFlow: sub/food-day.yml
+- extendedWaitUntil:
+    visible:
+      id: 'food-entry'
+      text: '(?is)(.*\W)?garden rice\W.*\b330\b.*'
+    timeout: 10000
+- runFlow: sub/food-numbers.yml
+- assertTrue:
+    condition: ${output.kcal - output.kcalStart === 330}
+    label: 'The day has 330 kcal more'
+
+# [FOOD-010] Protein, carbs and fat are marked unknown, not zero.
+- runFlow: { file: sub/food-open.yml, env: { ROW: 'food-entry', NAME: 'garden rice' } }
+- assertVisible:
+    id: 'food-panel-kcal'
+    text: '(?is)(.*\D)?330(\D.*)?'
+- assertVisible:
+    id: 'food-panel-protein'
+    text: '(?is)(?!.*[0-9]).*unknown.*'
+- assertVisible:
+    id: 'food-panel-carbs'
+    text: '(?is)(?!.*[0-9]).*unknown.*'
+- assertVisible:
+    id: 'food-panel-fat'
+    text: '(?is)(?!.*[0-9]).*unknown.*'
+- takeScreenshot: screens/food-by-hand-2-unknown
+- tapOn:
+    id: 'food-panel-back'
+
+# [FOOD-010] A zero that was typed is a zero.
+- runFlow: sub/food-day.yml
+- runFlow:
+    file: sub/food-hand-to-day.yml
+    env: { NAME: 'Plain tea', KCAL: '2', PROTEIN: '0', CARBS: 'none', FAT: 'none' }
+- runFlow: { file: sub/food-open.yml, env: { ROW: 'food-entry', NAME: 'plain tea' } }
+- assertVisible:
+    id: 'food-panel-protein'
+    text: '(?is)(.*\D)?0 ?(g|grams)\b.*'
+- assertVisible:
+    id: 'food-panel-carbs'
+    text: '(?is)(?!.*[0-9]).*unknown.*'

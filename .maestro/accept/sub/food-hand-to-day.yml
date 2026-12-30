@@ -1,0 +1,11 @@
+# From Food day: logs a food by hand and comes back to Food day. Needs the same as food-hand.yml.
+appId: com.telic.ios
+---
+- runFlow: food-search.yml
+- runFlow: food-hand.yml
+- runFlow: food-day.yml
+- extendedWaitUntil:
+    visible:
+      id: 'food-entry'
+      text: '(?is)(.*\W)?${NAME}(\W.*)?'
+    timeout: 10000

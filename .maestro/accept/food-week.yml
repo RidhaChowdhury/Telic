@@ -1,0 +1,59 @@
+# FOOD-036: another day of the week, opened and changed.
+appId: com.telic.ios
+name: FOOD-036, a past day
+---
+# Given a food logged yesterday and nothing today. An earlier try may have left food there.
+- runFlow: sub/food-start.yml
+- runFlow: sub/food-yesterday.yml
+- runFlow: sub/food-clear.yml
+- tapOn:
+    id: 'food-day-add'
+- extendedWaitUntil:
+    visible:
+      id: 'food-search-field'
+    timeout: 10000
+- runFlow:
+    file: sub/food-hand.yml
+    env: { NAME: 'Lunar pasta', KCAL: '410', PROTEIN: '14', CARBS: '70', FAT: '8' }
+
+# When the week is opened on a new start, and yesterday is tapped.
+- runFlow: sub/food-saved.yml
+- assertNotVisible:
+    id: 'food-entry'
+- runFlow: sub/food-yesterday.yml
+
+# [FOOD-036] That day opens, with its own food and total.
+- assertVisible:
+    id: 'food-entry'
+    text: '(?is)(.*\W)?lunar pasta\W.*\b410\b.*'
+- assertVisible:
+    id: 'food-day-calories'
+    text: '(?is)(.*\D)?410 of [0-9].*'
+- takeScreenshot: screens/food-week-1-past
+
+# [FOOD-036] It can be edited: two servings, and the day's total follows.
+- runFlow: { file: sub/food-open.yml, env: { ROW: 'food-entry', NAME: 'lunar pasta' } }
+- runFlow: { file: sub/food-type-amount.yml, env: { KEY: '2' } }
+- tapOn:
+    id: 'food-panel-save'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-panel'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'food-day-calories'
+      text: '(?is)(.*\D)?820 of [0-9].*'
+    timeout: 10000
+- assertNotVisible:
+    id: 'food-entry'
+    index: 1
+
+# [FOOD-036] Today has not changed.
+- runFlow: sub/food-saved.yml
+- runFlow: sub/food-numbers.yml
+- assertTrue:
+    condition: ${output.kcal === 0}
+    label: 'Today still has nothing'
+- assertNotVisible:
+    id: 'food-entry'

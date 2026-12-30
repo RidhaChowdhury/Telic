@@ -1,0 +1,37 @@
+# Gives a made-up person a food target, and ends on Food day. The smoke flow leaves the body details empty, and without
+# them there is no target. Goal setup (S5-04) and the new Settings (S5-02) will ask for them on other screens. Then only
+# this file and food-body.yml change.
+appId: com.telic.ios
+---
+- runFlow: ../../sub/open.yml
+- tapOn: 'You, tab.*'
+- scrollUntilVisible:
+    element: 'About you\. .*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'About you\. .*'
+- extendedWaitUntil:
+    visible: 'Male'
+    timeout: 10000
+- tapOn: 'lb, in, mi'
+- tapOn: 'Male'
+- runFlow: { file: food-body.yml, env: { FIELD: 'Birth year', VALUE: '1990' } }
+- runFlow: { file: food-body.yml, env: { FIELD: 'Height', VALUE: '70' } }
+# A weight from Apple Health has no field.
+- runFlow:
+    when:
+      notVisible: 'From Apple Health'
+    file: food-body.yml
+    env: { FIELD: 'Weight', VALUE: '170' }
+# A number is kept when its field is left, so the last one needs a tap on another field.
+- tapOn: { text: 'Height', width: 85, height: 48, tolerance: 14 }
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: ../../sub/open.yml
+- runFlow: food-search.yml
+- runFlow: food-day.yml
+- assertVisible:
+    id: 'food-day-calories'
+    text: '.*[0-9] of [0-9].*'

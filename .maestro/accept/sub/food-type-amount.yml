@@ -1,0 +1,22 @@
+# On the food panel: types the amount KEY, one figure, with the keypad. The old number is deleted first.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'food-keypad'
+- extendedWaitUntil:
+    visible:
+      id: 'key-done'
+    timeout: 5000
+- repeat:
+    times: 5
+    commands:
+      - tapOn:
+          id: 'key-delete'
+- tapOn:
+    id: 'key-${KEY}'
+- tapOn:
+    id: 'key-done'
+- extendedWaitUntil:
+    notVisible:
+      id: 'key-done'
+    timeout: 5000

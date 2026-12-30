@@ -1,0 +1,12 @@
+# Opens the panel of the food called NAME: of its row in search, or of its entry in Food day. ROW is that row's id.
+appId: com.telic.ios
+---
+- tapOn:
+    id: ${ROW}
+    text: '(?is)(.*\W)?${NAME}(\W.*)?'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'food-panel'
+    timeout: 10000
+- waitForAnimationToEnd

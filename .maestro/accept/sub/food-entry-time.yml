@@ -1,0 +1,18 @@
+# On Food day: opens the food at INDEX, reads its time into output.time, and goes back.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'food-entry'
+    index: ${INDEX}
+- extendedWaitUntil:
+    visible:
+      id: 'food-panel'
+    timeout: 10000
+- runFlow: food-panel-time.yml
+- tapOn:
+    id: 'food-panel-back'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-panel'
+    timeout: 10000
+- waitForAnimationToEnd

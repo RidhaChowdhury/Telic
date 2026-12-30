@@ -1,0 +1,105 @@
+# FOOD-030 and FOOD-035: the foods of today, and one that is removed and put back.
+appId: com.telic.ios
+name: FOOD-030 and 035, the day's food
+---
+# Given four foods logged today, one after the other.
+- runFlow: sub/food-start.yml
+- runFlow: { file: sub/food-hand-to-day.yml, env: { NAME: 'Morning bun', KCAL: '210', PROTEIN: '6', CARBS: '34', FAT: '5' } }
+- runFlow: { file: sub/food-hand-to-day.yml, env: { NAME: 'Willow soup', KCAL: '180', PROTEIN: '9', CARBS: '22', FAT: '6' } }
+- runFlow: { file: sub/food-hand-to-day.yml, env: { NAME: 'Copper beans', KCAL: '260', PROTEIN: '15', CARBS: '40', FAT: '4' } }
+- runFlow: { file: sub/food-hand-to-day.yml, env: { NAME: 'Meadow fish', KCAL: '320', PROTEIN: '38', CARBS: '0', FAT: '18' } }
+
+# When Food day opens, also after a new start.
+- runFlow: sub/food-saved.yml
+- extendedWaitUntil:
+    visible:
+      id: 'food-entry'
+      index: 3
+    timeout: 10000
+- takeScreenshot: screens/food-day-1-four
+
+# [FOOD-030] The four are in the order of their times, the first one on top.
+- copyTextFrom: { id: 'food-entry', index: 0 }
+- assertTrue: { condition: '${/morning bun\b[^]*\b210\b/i.test(maestro.copiedText)}', label: 'First is Morning bun, 210' }
+- copyTextFrom: { id: 'food-entry', index: 1 }
+- assertTrue: { condition: '${/willow soup\b[^]*\b180\b/i.test(maestro.copiedText)}', label: 'Second is Willow soup, 180' }
+- copyTextFrom: { id: 'food-entry', index: 2 }
+- assertTrue: { condition: '${/copper beans\b[^]*\b260\b/i.test(maestro.copiedText)}', label: 'Third is Copper beans, 260' }
+- copyTextFrom: { id: 'food-entry', index: 3 }
+- assertTrue: { condition: '${/meadow fish\b[^]*\b320\b/i.test(maestro.copiedText)}', label: 'Fourth is Meadow fish, 320' }
+
+# [FOOD-030] The four targets are there, each with what was eaten of it.
+- runFlow: sub/food-numbers.yml
+- assertTrue:
+    condition: ${output.kcalOf > 0 && output.proteinOf > 0 && output.carbsOf > 0 && output.fatOf > 0}
+    label: 'Calories, protein, carbs and fat each have a target'
+- assertTrue:
+    condition: ${output.kcal === 970 && output.protein === 68 && output.carbs === 96 && output.fat === 33}
+    label: 'Eaten: 970 kcal, 68 g protein, 96 g carbs and 33 g fat'
+
+# [FOOD-030] The calories left are the target without what was eaten.
+- assertTrue:
+    condition: ${output.left === output.kcalOf - 970}
+    label: 'The calories left are the target less 970'
+
+# Given one of the four, when it is removed.
+- copyTextFrom: { id: 'food-entry', index: 2 }
+- evalScript: ${output.row = maestro.copiedText}
+- runFlow: { file: sub/food-entry-time.yml, env: { INDEX: '2' } }
+- evalScript: ${output.rowTime = output.time}
+- runFlow: { file: sub/food-open.yml, env: { ROW: 'food-entry', NAME: 'copper beans' } }
+- tapOn:
+    id: 'food-panel-remove'
+
+# [FOOD-035] A note says what was removed. Tapping it within 5 seconds puts the food back.
+- tapOn:
+    id: 'food-removed'
+    text: '(?is).*copper beans.*removed.*'
+    waitToSettleTimeoutMs: 200
+- extendedWaitUntil:
+    visible:
+      id: 'food-entry'
+      index: 3
+    timeout: 10000
+- waitForAnimationToEnd
+
+# [FOOD-035] It is the same entry: in its old place, with the same amount and calories, at the same time.
+- copyTextFrom: { id: 'food-entry', index: 2 }
+- assertTrue:
+    condition: ${maestro.copiedText === output.row}
+    label: 'The third row reads as before'
+- runFlow: { file: sub/food-entry-time.yml, env: { INDEX: '2' } }
+- assertTrue:
+    condition: ${output.time >= 0 && output.time === output.rowTime}
+    label: 'It has the time it had'
+- assertNotVisible:
+    id: 'food-entry'
+    index: 4
+- runFlow: sub/food-numbers.yml
+- assertTrue:
+    condition: ${output.kcal === 970 && output.left === output.kcalOf - 970}
+    label: 'The day adds up to 970 kcal again'
+
+# [FOOD-035] When nobody taps the note, it goes away and the food stays removed, also after a new start.
+- runFlow: { file: sub/food-open.yml, env: { ROW: 'food-entry', NAME: 'copper beans' } }
+- tapOn:
+    id: 'food-panel-remove'
+- extendedWaitUntil:
+    visible:
+      id: 'food-removed'
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-removed'
+    timeout: 12000
+- runFlow: sub/food-saved.yml
+- assertVisible:
+    id: 'food-entry'
+    index: 2
+- assertNotVisible:
+    id: 'food-entry'
+    text: '(?is).*copper beans.*'
+- runFlow: sub/food-numbers.yml
+- assertTrue:
+    condition: ${output.kcal === 710}
+    label: 'The day has 710 kcal without it'

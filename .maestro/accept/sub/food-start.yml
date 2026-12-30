@@ -1,0 +1,13 @@
+# Opens the app and ends on Food day of today, with a food target and nothing logged today.
+appId: com.telic.ios
+---
+- runFlow: ../../sub/open.yml
+- runFlow: food-search.yml
+- runFlow: food-day.yml
+- runFlow:
+    when:
+      notVisible:
+        id: 'food-day-calories'
+        text: '.*[0-9] of [0-9].*'
+    file: food-target.yml
+- runFlow: food-clear.yml

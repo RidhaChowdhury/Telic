@@ -1,0 +1,32 @@
+# FOOD-032: Food day before anything is logged. It is the first of the food flows, so no food was logged yesterday either.
+appId: com.telic.ios
+name: FOOD-032, Food day with nothing logged
+---
+# Given a person with a food target and nothing logged today, when Food day opens.
+- runFlow: sub/food-start.yml
+- runFlow: sub/food-numbers.yml
+
+# [FOOD-032] The target shows in full: all of its calories are left, and nothing is eaten of any of the four.
+- assertTrue:
+    condition: ${output.kcalOf > 1000 && output.left === output.kcalOf}
+    label: 'The calories left are the whole target'
+- assertTrue:
+    condition: ${output.kcal === 0 && output.protein === 0 && output.carbs === 0 && output.fat === 0}
+    label: 'Nothing is eaten'
+- takeScreenshot: screens/food-empty-1
+
+# [FOOD-032] Search and Scan are both offered.
+- assertVisible:
+    id: 'food-day-scan'
+    text: '(?i).*scan.*'
+- assertVisible:
+    id: 'food-day-search'
+    text: '(?i).*search.*'
+
+# [FOOD-032] Search opens food search.
+- tapOn:
+    id: 'food-day-search'
+- extendedWaitUntil:
+    visible:
+      id: 'food-search-field'
+    timeout: 10000

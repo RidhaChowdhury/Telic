@@ -1,0 +1,132 @@
+# FOOD-001, FOOD-002, FOOD-003 and FOOD-009: food search, before and after something is typed.
+# The foods are made up and typed by hand first, so every number is known. "Egg" has the name of a food that ships with the
+# app, so that one of the person's own and one that is not answer the same words.
+appId: com.telic.ios
+name: FOOD-001 to 003 and 009, find a food
+---
+# Given a person who logged Harbor oats four times near this hour, and one egg of their own.
+- runFlow: sub/food-start.yml
+- runFlow:
+    file: sub/food-hand-to-day.yml
+    env: { NAME: 'Egg', KCAL: '91', PROTEIN: '7', CARBS: '1', FAT: '6' }
+- runFlow:
+    file: sub/food-hand-to-day.yml
+    env: { NAME: 'Harbor oats', KCAL: '310', PROTEIN: '11', CARBS: '54', FAT: '6' }
+- repeat:
+    times: 3
+    commands:
+      - runFlow: sub/food-search.yml
+      - runFlow: { file: sub/food-type.yml, env: { Q: 'harbor oats' } }
+      - tapOn:
+          id: 'food-result-add'
+          index: 0
+      - extendedWaitUntil:
+          visible:
+            id: 'food-result-logged'
+          timeout: 10000
+      - runFlow: sub/food-day.yml
+
+# When food search opens and nothing is typed.
+- runFlow: sub/food-search.yml
+
+# [FOOD-001] Usual now lists the food that is often eaten near this hour.
+- assertVisible:
+    id: 'food-result'
+    text: '(?is).*harbor oats.*'
+    below: 'Usual now'
+    above: 'Lately'
+
+# [FOOD-001] Lately lists the food that was logged once.
+- assertVisible:
+    id: 'food-result'
+    text: '(?is)egg\W.*\b91\b.*'
+    below: 'Lately'
+- takeScreenshot: screens/food-find-1-open
+
+# [FOOD-001] The field is ready to type: nothing is tapped before the first letter.
+- inputText: 'egg'
+- assertVisible:
+    id: 'food-search-field'
+    text: '(?i)egg'
+
+# [FOOD-002] The person's own egg comes first. The ones that ship with the app come after it.
+- extendedWaitUntil:
+    visible:
+      id: 'food-result'
+      index: 1
+    timeout: 10000
+- waitForAnimationToEnd
+- copyTextFrom:
+    id: 'food-result'
+    index: 0
+- assertTrue:
+    condition: ${/^egg\b/i.test(maestro.copiedText) && /\b91\b/.test(maestro.copiedText)}
+    label: 'The first row is the egg that the person typed'
+- assertVisible:
+    id: 'food-result'
+    text: '(?is)(.*\W)?eggs?(\W.*)?'
+    below: 'All foods'
+
+# [FOOD-002] Each row shows a name, an amount, calories and protein.
+- assertNotVisible:
+    id: 'food-result'
+    text: '(?is)(?!.*[a-z].*[0-9].*[0-9]\s*(kcal|calories).*[0-9]\s*(g|grams)\b.*).*'
+- takeScreenshot: screens/food-find-2-results
+
+# [FOOD-003] The + logs the food at the amount shown: exactly the calories of its row are gone from what is left.
+- runFlow: sub/food-footer.yml
+- evalScript: ${output.before = output.footer}
+- tapOn:
+    id: 'food-result-add'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'food-result-logged'
+    timeout: 10000
+- runFlow: sub/food-footer.yml
+- assertTrue:
+    condition: ${output.before - output.footer === 91}
+    label: 'The + took 91 kcal from what is left'
+- takeScreenshot: screens/food-find-3-logged
+
+# [FOOD-003] Its check removes the food again.
+- tapOn:
+    id: 'food-result-logged'
+    index: 0
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-result-logged'
+    timeout: 10000
+- runFlow: sub/food-footer.yml
+- assertTrue:
+    condition: ${output.footer === output.before}
+    label: 'What is left is as it was'
+
+# [FOOD-003] And it stays removed: the day has one egg, the one from the start.
+- runFlow: sub/food-day.yml
+- assertVisible:
+    id: 'food-entry'
+    text: '(?is)(.*\W)?egg\W.*'
+- assertNotVisible:
+    id: 'food-entry'
+    text: '(?is)(.*\W)?egg\W.*'
+    index: 1
+
+# [FOOD-009] Given words that match no food, a photo, the barcode and typing it in are offered, and no food is shown.
+- runFlow: sub/food-search.yml
+- inputText: 'zzqxvw'
+- extendedWaitUntil:
+    visible: 'Scan the barcode'
+    timeout: 15000
+- assertVisible: 'Take a photo'
+- assertVisible: 'Log by hand'
+- assertNotVisible:
+    id: 'food-result'
+- takeScreenshot: screens/food-find-4-none
+
+# [FOOD-009] Log by hand opens the form.
+- tapOn: 'Log by hand'
+- extendedWaitUntil:
+    visible:
+      id: 'food-hand-name'
+    timeout: 10000

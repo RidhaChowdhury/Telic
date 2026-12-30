@@ -1,0 +1,7 @@
+# Types one number in Settings, About you. Needs FIELD and VALUE.
+# The name of the row reads the same as its field, so the field is told apart by its size: 80 to 90 wide, 44 or more high.
+appId: com.telic.ios
+---
+- tapOn: { text: '${FIELD}', width: 85, height: 48, tolerance: 14 }
+- eraseText: 8
+- inputText: ${VALUE}

@@ -1,0 +1,22 @@
+# FOOD-037: a day over its target. food-over.after.sh then looks at the colours of this screen, in light and in dark.
+appId: com.telic.ios
+name: FOOD-037, a day over its target
+---
+# Given one very large food, when Food day is read.
+- runFlow: sub/food-start.yml
+- runFlow:
+    file: sub/food-hand-to-day.yml
+    env: { NAME: 'Festival dinner', KCAL: '6000', PROTEIN: '400', CARBS: '700', FAT: '180' }
+- runFlow: sub/food-numbers.yml
+
+# [FOOD-037] The difference is stated in numbers.
+- assertVisible:
+    id: 'food-day-left'
+    text: '(?is).*[0-9]\s*(kcal|calories) over.*'
+- assertTrue:
+    condition: ${output.kcal === 6000 && output.left === output.kcalOf - 6000}
+    label: 'It says by how much 6,000 kcal are over the target'
+
+# [FOOD-037] No word on the screen judges.
+- assertNotVisible: '(?is)(.*\W)?(too much|too many|bad|worse|sorry|oops|careful|warning|exceeded|overate|overeating|cheat|guilt|failed|blown|off track|slow down)(\W.*)?'
+- takeScreenshot: screens/food-over
