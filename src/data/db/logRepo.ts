@@ -16,8 +16,12 @@ const KV_KEYS = [
   'lifting',
   'entitlement',
   'outbox',
+  'received',
   'rev',
   'lastSyncAt',
+  'water',
+  'consents',
+  'consentOutbox',
 ] as const;
 type KvKey = (typeof KV_KEYS)[number];
 

@@ -136,7 +136,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 |---|---|---|---|---|
 | **S2-01**  | Safety rules in one place: floors, loss limits, age, pregnancy, red flags and banned words. Remove the injury claim | S1-01 | 10 | opus |
 | **S2-02**  | Server base: migrations, routes from contracts, owner of each row, versions, stale writes refused, consent checked, safety limits | S1-01 | 3 | opus |
-| **S2-03**  | Phone base: migration 2, each set its own record, a changed mark on each record in place of the outbox, upgrade from version 1 | S2-02 | 2 | opus |
+| **S2-03**  | Phone base: migration 2, each set its own record, a changed mark on each record in place of the outbox, upgrade from version 1 | S2-01, S2-02 | 2 | opus |
 | **S2-04**  | One store with selectors. Fix every file on the boundary list and empty it | S2-01, S2-03 |  | opus |
 | **S2-05**  | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04 | 4 | fable |
 | **S2-06**  | Your data on the phone: nothing leaves before a yes, a switch for each kind, delete, export, restore | S2-05 | 6 | opus |
@@ -148,7 +148,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
 | **S3-01**  | Food rules: amounts, totals, targets, rounding, days | S2-04 | 6 | sonnet |
-| **S3-02**  | Food search and barcode on the server, with sources kept apart | S2-02 | 4 | sonnet |
+| **S3-02**  | Food search and barcode on the server, with sources kept apart | S2-02, S2-07 | 4 | sonnet |
 | **S3-03**  | Foods on the phone: own, recent, offline, and food from Apple Health | S3-01, S3-02 | 3 | sonnet |
 | **S3-04**  | Food day, search, amount panel, by hand, groups | S3-03, S2-05 | 16 | sonnet |
 | **S3-05**  | Barcode camera and its refusals | S3-04 | 4 | sonnet |
@@ -200,7 +200,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S7-01**  | Who has paid, on the server. _needs a RevenueCat account_ | S2-02 | 4 | opus |
+| **S7-01**  | Who has paid, on the server. _needs a RevenueCat account_ | S2-02, S3-02 | 4 | opus |
 | **S7-02**  | Subscribe, restore, and the locks on paid features. _needs the Paid Apps agreement, subscriptions in App Store Connect_ | S7-01, S2-05 | 13 | opus |
 | **S7-03**  | Photo food logging. _needs an Anthropic key in Cloudflare, weighed meals (card 3 in DECISIONS). cut 4_ | S6-03, S7-02, S3-05 | 12 | opus |
 
@@ -213,7 +213,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S8-03**  | Start-up speed and smooth lists | S8-02 | 1 | opus |
 | **S8-04**  | Store page, privacy answers, policies and notes for the reviewer, as drafts. _needs the owner to read every text, telicapp.com_ | S2-06, S7-02 |  | opus |
 | **S8-05**  | The owner uses it on his iPhone and goes through the phone checks. _with the owner. needs an iPhone, the people who check the safety texts (card 2 in DECISIONS)_ | S8-03, S8-06 | 3 | sonnet |
-| **S8-06**  | Move the app and the server to api.telicapp.com. The old address stays for installed apps. _with the owner. needs telicapp.com on the owner's Cloudflare account_ | S2-02, S0-10 |  | sonnet |
+| **S8-06**  | Move the app and the server to api.telicapp.com. The old address stays for installed apps. _with the owner. needs telicapp.com on the owner's Cloudflare account_ | S2-02, S3-02, S0-10 |  | sonnet |
 
 ### Release 1.1, mid February
 

@@ -21,6 +21,8 @@ export const SCREENS = [
   { name: 'Crew', route: '(tabs)/crew', path: '/crew', state: 'used' },
   { name: 'You', route: '(tabs)/you', path: '/you', state: 'used' },
   { name: 'Add', route: 'add', path: '/add', state: 'used' },
+  { name: 'AddWater', route: 'add/water', path: '/add/water', state: 'used' },
+  { name: 'ConsentBackup', route: 'consent/[kind]', path: '/consent/backup', state: 'used' },
   { name: 'Recovery', route: 'recovery', path: '/recovery', state: 'used' },
   { name: 'Coach', route: 'coach', path: '/coach', state: 'used' },
   { name: 'Food', route: 'food', path: '/food', state: 'used' },
