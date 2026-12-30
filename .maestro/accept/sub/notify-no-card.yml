@@ -1,0 +1,21 @@
+# On Today: no card about notifications anywhere on the page, and iOS is not asking. Ends at the top.
+appId: com.telic.ios
+---
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- assertNotVisible: '(?i).*would like to send you notifications.*'
+- repeat:
+    times: 4
+    commands:
+      - assertNotVisible:
+          id: 'notify-card'
+      - assertNotVisible: 'Turn on notifications.*'
+      - scroll
+- assertNotVisible:
+    id: 'notify-card'
+- scrollUntilVisible:
+    element:
+      id: 'daily-call'
+    direction: UP

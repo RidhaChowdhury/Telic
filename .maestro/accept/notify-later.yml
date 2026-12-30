@@ -1,0 +1,45 @@
+# NOTIF-002: the card on Today that offers the morning call, and Not now. iOS may not have been asked on this simulator, so
+# this and notify.yml run before any flow with a rest, whose alert asks iOS in today's app.
+# notify-later.before.sh gives a Telic that is set up and has nothing done.
+#
+# The testIDs of the card, in this flow and in notify.yml:
+#   notify-card      the whole card
+#   notify-turn-on   Turn on notifications
+#   notify-not-now   Not now
+appId: com.telic.ios
+name: NOTIF-002, the morning call is offered once, and not now is fine
+---
+# Given nothing was finished yet. [NOTIF-002] Today offers nothing, and iOS asks nothing.
+- runFlow: ../sub/open.yml
+- runFlow: sub/notify-no-card.yml
+
+# When the first session is finished and Today opens.
+- runFlow: sub/notify-session.yml
+- runFlow: ../sub/open.yml
+
+# [NOTIF-002] One card offers the morning call. iOS has not asked by itself.
+- runFlow: { file: sub/notify-card.yml, env: { SHOT: 'notify-later-1-card' } }
+
+# [NOTIF-002] Not now takes the card away, and iOS does not ask.
+- tapOn:
+    id: 'notify-not-now'
+- extendedWaitUntil:
+    notVisible:
+      id: 'notify-card'
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow: sub/notify-no-card.yml
+
+# [NOTIF-002] It is not there after a restart. The answer is saved a moment after the tap: wait before the app is closed.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: ../sub/open.yml
+- runFlow: sub/notify-no-card.yml
+
+# [NOTIF-002] And not after the next finished session.
+- runFlow: sub/notify-session.yml
+- runFlow: ../sub/open.yml
+- runFlow: sub/notify-no-card.yml
+- takeScreenshot: screens/notify-later-2-never-again

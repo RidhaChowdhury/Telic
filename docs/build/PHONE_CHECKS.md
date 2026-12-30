@@ -24,3 +24,11 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## Notifications
+
+The simulator can show the card on Today and iOS's question. This is the part it cannot do.
+
+- [NOTIF-002] The part after a no to iOS. On a fresh install finish a session, open Today, tap Turn on notifications and then Don't Allow. The card is gone, and it does not come back after you close Telic, finish another session or wait a day.
+- [NOTIF-003] Turn on notifications on the card, swipe Telic away in the evening and lock the phone. In the morning one notification is on the Lock Screen. It names no score, sleep, heart rate, weight, calories or any other number about your health. Tap it: Telic opens on Today.
+- [NOTIF-004] The part about another time zone. Open Telic in the evening and swipe it away. In iPhone Settings, General, Date & Time, turn off Set Automatically and pick a city 6 hours further east. Until 07:00 on the phone's new clock, nothing from Telic arrives. Then turn Set Automatically on again.

@@ -1,0 +1,21 @@
+# On Today: the card offers the morning call, with its two buttons, and iOS has not asked. Needs SHOT. Ends with both on screen.
+appId: com.telic.ios
+---
+- assertNotVisible: '(?i).*would like to send you notifications.*'
+- scrollUntilVisible:
+    element:
+      id: 'notify-not-now'
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: screens/${SHOT}
+- assertVisible:
+    text: '(?is).*morning call.*'
+    childOf:
+      id: 'notify-card'
+- assertVisible:
+    id: 'notify-turn-on'
+    text: 'Turn on notifications.*'
+- assertVisible:
+    id: 'notify-not-now'
+    text: 'Not now.*'
+- assertNotVisible: '(?i).*would like to send you notifications.*'

@@ -1,0 +1,36 @@
+# NOTIF-002: Turn on notifications on the card of Today. The testIDs are listed in notify-later.yml.
+# This spends the one question of iOS on this simulator. notify.before.sh gives a Telic that is set up and has nothing done.
+appId: com.telic.ios
+name: NOTIF-002, iOS asks only after Turn on notifications
+---
+# Given the first session is finished and notifications were never asked, when Today opens.
+- runFlow: ../sub/open.yml
+- runFlow: sub/notify-session.yml
+- runFlow: ../sub/open.yml
+
+# [NOTIF-002] The card is there, and iOS has not asked yet.
+- runFlow: { file: sub/notify-card.yml, env: { SHOT: 'notify-1-card' } }
+
+# [NOTIF-002] iOS asks now.
+- tapOn:
+    id: 'notify-turn-on'
+- extendedWaitUntil:
+    visible: '(?i).*would like to send you notifications.*'
+    timeout: 15000
+- takeScreenshot: screens/notify-2-ios-asks
+- tapOn: 'Allow'
+- extendedWaitUntil:
+    notVisible: '(?i).*would like to send you notifications.*'
+    timeout: 10000
+
+# [NOTIF-002] The card has done its work. It is gone, also after a restart.
+- extendedWaitUntil:
+    notVisible:
+      id: 'notify-card'
+    timeout: 10000
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: ../sub/open.yml
+- runFlow: sub/notify-no-card.yml

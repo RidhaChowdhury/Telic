@@ -1,0 +1,43 @@
+# From Today: starts a run from the + sheet and finishes it. A run, because it has no rest timer.
+# It works with the page of today and with the one of S4-07: session-start and session-done are there only on that one.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-run'
+- extendedWaitUntil:
+    visible:
+      id: 'session-start|session-finish'
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: 'session-start'
+    commands:
+      - tapOn:
+          id: 'session-start'
+- extendedWaitUntil:
+    visible:
+      id: 'session-finish'
+    timeout: 15000
+- tapOn:
+    id: 'session-finish'
+- extendedWaitUntil:
+    visible: 'Health Access'
+    timeout: 3000
+    optional: true
+- runFlow: ../../sub/health-sheet.yml
+- runFlow:
+    when:
+      visible:
+        id: 'session-done'
+    commands:
+      - tapOn:
+          id: 'session-done'
+      - runFlow: ../../sub/health-sheet.yml
+# The log is saved a moment after a change: wait, in case the app is closed next.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
