@@ -40,12 +40,18 @@ test('a task may build on one that has not landed, and landing keeps its one way
   for (const branch of ['main', 'build/cand-7', 'claude/x']) table('ask', ['git merge build/s2-03'], { ...later, branch });
 });
 
-test('an agent pushes only the branch it works on', () => {
-  const agent = { agent: 'implementer', branch: 'build/s3-01' };
-  table('ok', ['git push', 'git push origin HEAD', 'git push -u origin build/s3-01'], agent);
-  table('deny', ['git push origin HEAD:claude/x', 'git push origin HEAD:build/cand-7', 'git push origin HEAD:build/s3-02', 'git push origin build/s3-02'], agent);
-  table('deny', ['git push'], { ...agent, branch: 'build/cand-7' });
-  table('ok', ['git push origin HEAD:claude/x', 'git push origin HEAD:build/cand-7']);
+test('an agent pushes only its own task', () => {
+  const agent = { agent: 'implementer', branch: 'build/s3-01', task: { id: 'S3-01', files: [] } };
+  table('ok', ['git push origin HEAD:build/s3-01', 'git push -u origin build/s3-01'], agent);
+  table('ok', ['git push origin HEAD:build/s3-01'], { ...agent, agent: 'acceptance-writer', task: null });
+  table('deny', [
+    'git push', 'git push origin HEAD', 'git push origin HEAD:claude/x', 'git push origin HEAD:build/cand-7', 'git push origin HEAD:build/s3-02', 'git push origin build/s3-02', 'git push elsewhere HEAD:build/s3-01',
+    'git push origin build/s3-01 build/s3-02', 'git push --force origin build/s3-01', 'git switch build/cand-7 && git push', 'git -c remote.origin.push=HEAD:build/cand-7 push origin build/s3-01',
+    'git config remote.origin.push HEAD:build/cand-7', 'git config url.x.insteadOf y',
+  ], agent);
+  table('deny', ['git push origin HEAD:build/cand-7'], { ...agent, branch: 'build/cand-7', task: null });
+  table('ok', ['git config --get remote.origin.url', 'git commit -m "-c is fine"', 'git log -c'], agent);
+  table('ok', ['git push', 'git push origin HEAD:claude/x', 'git push origin HEAD:build/cand-7']);
 });
 
 test('a builder may add a file, unless another task has it or it is one that has to be planned', () => {

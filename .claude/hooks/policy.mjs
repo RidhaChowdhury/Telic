@@ -149,6 +149,8 @@ function writtenPaths(argv, writes) {
 function checkGit(raw, ctx) {
   let args = raw;
   if (args[0] === '-C' && args[1] && ctx.at) return checkGit(args.slice(2), ctx.at(args[1]) ?? ctx);
+  if (ctx.agent && args.some((a, i) => /^(-c|--config-env|--git-dir|--work-tree)/.test(a) && args.slice(0, i).every((b) => b.startsWith('-') || /^-/.test(args[args.indexOf(b) - 1] ?? '')))) return deny('Git runs with the settings it has.');
+  if (ctx.agent && args[0] === 'config' && args.some((a) => /^(remote|push|branch|url)\./i.test(a)) && !args.some((a) => /^--(get|list)/.test(a))) return deny('Where git pushes to is not to be changed.');
   while (args[0]?.startsWith('-')) args = args.slice(/^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(args[0]) ? 2 : 1);
   const [sub, ...rest] = args;
   const has = (...f) => rest.some((a) => f.includes(a) || f.some((x) => x.startsWith('--') && a.startsWith(`${x}=`)));
@@ -193,14 +195,18 @@ function checkPush(rest, ctx, has) {
   const valued = new Set(['-o', '--push-option', '--receive-pack', '--exec', '--repo']);
   const plain = rest.filter((a, i) => !a.startsWith('-') && !valued.has(rest[i - 1]));
   const refs = plain.slice(1);
+  if (ctx.agent) {
+    // Named in full and tied to the task, so neither a switch of branch in the same command nor a git setting can turn it elsewhere.
+    const mine = ctx.task ? `build/${ctx.task.id.toLowerCase()}` : /^build\/[su]\d-\d{2}$/.test(ctx.branch) ? ctx.branch : null;
+    const ok = mine && plain[0] === 'origin' && refs.length === 1 && [mine, `HEAD:${mine}`, `${mine}:${mine}`].includes(refs[0]) && !has('--repo');
+    return ok ? null : deny(`${ctx.agent} pushes only its own task: git push origin HEAD:${mine ?? 'build/<task>'}. The lead does the rest.`);
+  }
   for (const ref of refs.length ? refs : [ctx.branch]) {
     if (ref.startsWith('+')) return deny('Never force-push.');
     if (ref.startsWith(':')) return deny('Never delete a remote branch.');
     const [src, dst = src] = ref.split(':');
     const to = (dst === 'HEAD' ? ctx.branch : dst).replace(/^refs\/heads\//, '');
     const from = (src === 'HEAD' ? ctx.branch : src).replace(/^refs\/heads\//, '');
-    // The checks take what is on these branches as the lead's, so no agent the lead started may put anything there.
-    if (ctx.agent && (/^claude\/|^build\/(r1$|cand-)/.test(to) || to !== ctx.branch)) return deny(`${ctx.agent} pushes the branch it works on, not ${to}. The lead does the rest.`);
     if (to === RELEASE_BRANCH) {
       if (from !== RELEASE_BRANCH) return deny(ONE_WAY_MERGE);
       // The plan and the log are written on the release branch itself. Code gets there only by a walked merge, or in set-up.
