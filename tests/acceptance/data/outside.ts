@@ -6,7 +6,9 @@ import { generateKeyPairSync, sign, verify } from 'node:crypto';
  *
  * - Apple gives tokens for a code once, and only to somebody who signs with the app's own key.
  * - Apple answers 200 to a request to end a token it does not know. So `ended` says what really ended, not the status.
- * - RevenueCat answers 404 for a customer it has never heard of.
+ * - RevenueCat is asked at version 1 of its API, https://www.revenuecat.com/docs/api-v1/customers. Version 2 needs a
+ *   project id, and docs/ENV_SETUP.md has none. DELETE answers 404 for a customer it does not know. GET makes that
+ *   customer, so looking whether somebody is gone brings them back.
  *
  * Any other address is written down in `strangers` and gets no answer.
  */
@@ -59,8 +61,9 @@ function isOurSecret(secret: string) {
   }
 }
 
-/** `busy` answers 503. `silent` never answers: the connection fails. */
-export type Trouble = 'busy' | 'silent' | null;
+/** `silent` never answers: the connection fails. The others answer with their status, `refused` as with a wrong key. */
+export type Trouble = 'busy' | 'silent' | 'refused' | 'too often' | null;
+const STATUS = { busy: 503, refused: 401, 'too often': 429 };
 
 export function pretendOutside() {
   const trouble: { appleTokens: Trouble; appleEnds: Trouble; purchases: Trouble } = {
@@ -81,7 +84,7 @@ export function pretendOutside() {
 
   const orTrouble = (kind: Trouble, answer: () => Response) => {
     if (kind === 'silent') throw new TypeError('fetch failed');
-    return kind === 'busy' ? new Response('Service Unavailable', { status: 503 }) : answer();
+    return kind ? Response.json({ message: `Pretended: ${kind}` }, { status: STATUS[kind] }) : answer();
   };
 
   async function apple(req: Request, path: string): Promise<Response> {
@@ -119,10 +122,15 @@ export function pretendOutside() {
 
   function purchases(req: Request, id: string): Response {
     return orTrouble(trouble.purchases, () => {
-      if (req.headers.get('Authorization') !== `Bearer ${PURCHASES_KEY}`) return Response.json({ code: 7225 }, { status: 401 });
-      if (!customers.has(id)) return Response.json({ code: 7259 }, { status: 404 });
-      if (req.method === 'DELETE') customers.delete(id);
-      return Response.json({ app_user_id: id, deleted: req.method === 'DELETE' });
+      if (req.headers.get('Authorization') !== `Bearer ${PURCHASES_KEY}`) return Response.json({}, { status: 401 });
+      const known = customers.has(id);
+      if (req.method === 'GET') {
+        customers.add(id);
+        return Response.json({ subscriber: { original_app_user_id: id } }, { status: known ? 200 : 201 });
+      }
+      if (!known) return Response.json({}, { status: 404 });
+      customers.delete(id);
+      return Response.json({ app_user_id: id, deleted: true });
     });
   }
 
@@ -133,8 +141,7 @@ export function pretendOutside() {
       return Response.json({ keys: [{ ...appleSigns.publicKey.export({ format: 'jwk' }), kid: 'k', alg: 'RS256' }] });
     if (origin === APPLE && req.method === 'POST' && ['/auth/token', '/auth/revoke'].includes(pathname))
       return apple(req, pathname);
-    // Both versions of RevenueCat's API will do.
-    const customer = /^\/(?:v1\/subscribers|v2\/projects\/[^/]+\/customers)\/([^/]+)$/.exec(pathname)?.[1];
+    const customer = /^\/v1\/subscribers\/([^/]+)$/.exec(pathname)?.[1];
     if (origin === 'https://api.revenuecat.com' && customer !== undefined && ['GET', 'DELETE'].includes(req.method))
       return purchases(req, decodeURIComponent(customer));
     strangers.push(`${req.method} ${origin}${pathname}`);

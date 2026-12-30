@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import worker from '../../../server/src/index';
@@ -14,18 +14,24 @@ import { NOW, type Answer } from './server';
  */
 const server = worker as unknown as { fetch(request: Request, env: unknown, ctx: unknown): Promise<Response> };
 
+const drafts = join(__dirname, '../../../docs/contracts/db/server/migrations');
+
 /**
- * An empty database with every Release 1 table. Tables that are still a draft in docs/contracts come from there, so
- * these tests do not wait for the tasks that ship them.
+ * An empty database with every Release 1 table. A table the server has not shipped yet comes from the draft in
+ * docs/contracts, one by one, so these tests do not wait for the tasks that ship them, in whatever order or part.
  */
 export function wholeD1(): TestD1 {
   const db = emptyD1();
-  const drafts = join(__dirname, '../../../docs/contracts/db/server/migrations');
-  const files = existsSync(drafts) ? readdirSync(drafts).filter((f) => f.endsWith('.sql')) : [];
-  for (const f of files.sort()) {
-    const sql = readFileSync(join(drafts, f), 'utf8');
-    const makes = [...sql.matchAll(/CREATE (?:VIRTUAL )?TABLE (?:IF NOT EXISTS )?"?(\w+)/g)].map((m) => m[1] ?? '');
-    if (!makes.some((name) => tables(db).includes(name))) db.load(sql);
+  if (!existsSync(drafts)) return db;
+  const added = new Set<unknown>();
+  const planned = emptyD1(drafts).rows(
+    "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY rowid",
+  );
+  for (const { type, name, tbl_name, sql } of planned) {
+    const missing = type === 'table' ? !tables(db).includes(String(name)) : added.has(tbl_name);
+    if (!missing) continue;
+    db.load(String(sql));
+    added.add(name);
   }
   return db;
 }
@@ -177,6 +183,16 @@ export function haveAnOldLog(db: TestD1, person: string, name: string) {
   if (!tables(db).includes('entries')) return;
   for (const { id } of db.rows('SELECT id FROM devices WHERE person_id = ?', person))
     insert(db, 'entries', { device_id: id, id: 'food:old', kind: 'food', body: JSON.stringify({ name }), updated_at: NOW });
+}
+
+/**
+ * The first server signs a phone in. It writes only `account_id`, so `person_id` still says who had the phone before,
+ * and from then on the phone is the new person's (server/src/d1.ts). Without that column: signed in like any other.
+ */
+export function signInAtTheFirstServer(db: TestD1, phone: Phone, person: string) {
+  const kept = db.rows("SELECT name FROM pragma_table_info('devices')").some((c) => c.name === 'account_id');
+  const tokenHash = createHash('sha256').update(phone.token).digest('hex');
+  db.rows(`UPDATE devices SET ${kept ? 'account_id' : 'person_id'} = ? WHERE token_hash = ?`, person, tokenHash);
 }
 
 /** Totals that name nobody. */

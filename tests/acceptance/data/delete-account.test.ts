@@ -1,3 +1,5 @@
+import { format } from 'node:util';
+
 import { ApiError } from '@/contracts/api/errors';
 
 import {
@@ -11,17 +13,20 @@ import {
   namelessPhone,
   rowsHolding,
   signedInPhone,
+  signInAtTheFirstServer,
   addCoachAndPlan,
   wholeD1,
   type Phone,
 } from './accounts';
-import type { TestD1 } from './d1';
+import { emptyD1, type TestD1 } from './d1';
 import { pretendOutside, type Outside, type Trouble } from './outside';
 import { NOW, stopTheClock, type Answer } from './server';
 
 /**
  * DATA-006, on the server: DELETE /v1/me. Robin has two phones, a backup, coach history and a plan. Kim has the same,
  * with the same record ids. Both are invented, and so are Apple and RevenueCat (outside.ts).
+ *
+ * The contract's limit of 5 a minute is not part of S2-07, so it is not tested here.
  */
 const ROBIN = '000101.robin';
 const KIM = '000202.kim';
@@ -170,6 +175,30 @@ describe('somebody signed in, on two phones', () => {
     expectError(await robin.send('GET', '/v1/entries'), 401, 'unauthorized');
   });
 
+  it('[DATA-006] a phone the first server signed in to their account goes too', async () => {
+    const old = await namelessPhone(db, outside);
+    // Not its nameless person: that row says nothing of anybody.
+    const [, ...itsMarks] = marksOf(db, old.person);
+    signInAtTheFirstServer(db, old, robin.person);
+    const marks = [...marksOf(db, robin.person, ROBIN, 'Robin'), ...itsMarks];
+    const answer = await robin.deleteAccount(outside.freshCode(ROBIN));
+    expect(answer.status).toBe(204);
+    expect(rowsHolding(db, marks)).toEqual([]);
+    expectError(await old.send('GET', '/v1/me'), 401, 'unauthorized');
+  });
+
+  // Coach, plan and food tables come with later tasks. Deleting may not wait for them.
+  it('[DATA-006] it works with only the tables that the server has shipped', async () => {
+    db = emptyD1();
+    const phone = await signedInPhone(db, outside, ROBIN, 'Robin');
+    await backUpADrink(phone, 'Robin');
+    haveAnOldLog(db, phone.person, 'Robin');
+    const marks = marksOf(db, phone.person, ROBIN, 'Robin');
+    const answer = await phone.deleteAccount(outside.freshCode(ROBIN));
+    expect(answer.status).toBe(204);
+    expect(rowsHolding(db, marks)).toEqual([]);
+  });
+
   it('[DATA-006] with the same Apple ID on a new token they start again with nothing', async () => {
     await robin.deleteAccount(outside.freshCode(ROBIN));
     const fresh = await signedInPhone(db, outside, ROBIN, 'Robin');
@@ -196,6 +225,24 @@ describe('everybody else', () => {
     expect(answer.status).toBe(204);
     expect(everythingOf(kim, KIM, 'Kim')).toEqual(before);
     expectError(await robin.send('GET', '/v1/me'), 401, 'unauthorized');
+  });
+
+  it('[DATA-006] a phone the first server passed on to somebody else stays theirs', async () => {
+    const passedOn = await signedInPhone(db, outside, ROBIN, 'Robin');
+    signInAtTheFirstServer(db, passedOn, kim.person);
+    const answer = await robin.deleteAccount(outside.freshCode(ROBIN));
+    expect(answer.status).toBe(204);
+    expect(rowsHolding(db, [robin.person, ROBIN, 'Robin'])).toEqual([]);
+    expect((await readBack(passedOn))[DRINK]).toEqual(drink('Kim'));
+  });
+
+  // Refused, or deleted without Apple: that is for the owner (docs/build/BLOCKED.md). Either way Kim is left alone.
+  it("[DATA-006] an Apple code that is somebody else's does not end Sign in with Apple for them", async () => {
+    const before = everythingOf(kim, KIM, 'Kim');
+    const answer = await robin.deleteAccount(outside.freshCode(KIM));
+    expect([204, 400, 502]).toContain(answer.status);
+    expect(outside.ended).not.toContain(KIM);
+    expect(everythingOf(kim, KIM, 'Kim')).toEqual(before);
   });
 
   it('[DATA-006] the totals of the day, which name nobody, stay', async () => {
@@ -304,6 +351,8 @@ describe('when Apple or RevenueCat does not answer well', () => {
     ['Apple takes the code and is then gone', { appleEnds: 'silent' }],
     ['RevenueCat is busy', { purchases: 'busy' }],
     ['RevenueCat cannot be reached', { purchases: 'silent' }],
+    ['RevenueCat refuses our key', { purchases: 'refused' }],
+    ['RevenueCat is asked too often', { purchases: 'too often' }],
   ];
   const expectAllDeleted = (marks: string[]) => {
     expect(rowsHolding(db, marks)).toEqual([]);
@@ -351,5 +400,31 @@ describe('when Apple or RevenueCat does not answer well', () => {
     const answer = await robin.deleteAccount(code);
     expect(answer.status).toBe(502);
     expect(rowsHolding(db, [code, 'apple-access-', 'apple-refresh-'])).toEqual([]);
+  });
+});
+
+// docs/GUARDRAILS.md, section 6: nothing personal in logs.
+describe('what the server writes in its log', () => {
+  const METHODS = ['log', 'info', 'warn', 'error', 'debug', 'trace', 'dir'] as const;
+  let log: string[];
+
+  beforeEach(() => {
+    log = [];
+    for (const m of METHODS) jest.spyOn(console, m).mockImplementation((...said: unknown[]) => void log.push(format(...said)));
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each<[string, number, Partial<Record<'appleTokens' | 'appleEnds' | 'purchases', Trouble>>]>([
+    ['all is deleted', 204, {}],
+    ['Apple does not take the code', 502, { appleTokens: 'busy' }],
+    ['Apple takes the code and is then busy', 502, { appleEnds: 'busy' }],
+    ['RevenueCat cannot be reached', 502, { purchases: 'silent' }],
+  ])('[DATA-006] %s: no person, phone, name, Apple ID, code or token is in it', async (_, status, trouble) => {
+    const code = outside.freshCode(ROBIN);
+    const secrets = [...marksOf(db, robin.person, ROBIN, 'Robin'), robin.token, code, 'apple-access-', 'apple-refresh-'];
+    Object.assign(outside.trouble, trouble);
+    const answer = await robin.deleteAccount(code);
+    expect(answer.status).toBe(status);
+    expect(log.filter((line) => secrets.some((s) => line.includes(s)))).toEqual([]);
   });
 });
