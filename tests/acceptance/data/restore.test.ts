@@ -1,169 +1,273 @@
 import type { z } from 'zod';
 
 import { PullResponse } from '@/contracts/api/payloads';
-import { restore } from '@/data/restore';
-import { EMPTY_LOG, logReducer, syncable, waterOn } from '@/state/logStore';
+import { waterOn } from '@/state/logStore';
 import { restoreLine } from '@/ui/consent/restoreText';
 
-import { answer, at, BACKUP, DAY, drink, newPhoneOfThatPerson, readPage, sync, aDay } from './a-day';
+import { BACKUP, DAY, DAY_ACTIONS, at, drink, PLAN_ACTIONS, workout } from './a-day';
+import { newPhone, type Phone } from './app';
 import { emptyD1, type TestD1 } from './d1';
-import { newSignedInPhone, stopTheClock, type Phone } from './server';
+import { listenTo, partOf } from './listen';
+import { stopTheClock } from './server';
+import { flip } from './switches';
 
 /**
- * DATA-008. `restore(read, stopped?)` reads page after page, from the cursor "0", until there is no more. It always
- * resolves with how it went, the entries so far and where it was. One that stopped is given back to carry on.
+ * DATA-008, with the app's own restore: `runRestore(pullEntries, dispatch)`, as LogContext calls it. What it asked for
+ * is heard on the network, and what came back is read in the phone's log. It answers 'restored', 'nothing' or 'failed'.
  */
-type Page = z.infer<typeof PullResponse>;
-const water = (id: string, more: object = {}) => ({
-  id: `water:${id}`,
-  body: { id, day: DAY, at: at('08:00'), ml: 250, vessel: null, ...more },
-  updatedAt: at('08:00'),
-  version: 1,
-});
+const restoreOn = (phone: Phone) => {
+  const run = partOf(phone, () => ({
+    ...jest.requireActual<typeof import('@/state/syncRun')>('@/state/syncRun'),
+    ...jest.requireActual<typeof import('@/data/api')>('@/data/api'),
+  }));
+  return () => run((app) => app.runRestore(app.pullEntries, (action) => phone.doesAtOnce(action)));
+};
+const ids = (list: readonly { readonly id: string }[]) => list.map((x) => x.id).sort();
 const byId = <T extends { readonly id: string }>(list: readonly T[]) => [...list].sort((a, b) => a.id.localeCompare(b.id));
-const ids = (r: { entries: readonly { id: string }[] }) => r.entries.map((e) => e.id).sort();
 
-/** Three pages, and a list of what was asked for. The signal is gone while a cursor is in `lost`. */
-function server(pages: Record<string, Page>, lost: Set<string> = new Set()) {
-  const asked: string[] = [];
-  const read = async (since: string) => {
-    asked.push(since);
-    if (lost.has(since)) throw new Error('Network request failed');
-    const page = pages[since];
-    if (!page) throw new Error(`Nobody was given the cursor ${since}`);
-    return PullResponse.parse(page);
-  };
-  return { read, asked, lost };
+let db: TestD1;
+
+beforeEach(() => {
+  stopTheClock();
+  db = emptyD1();
+});
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+/** A phone on which nothing was logged, signed in with this person's Apple ID. */
+async function freshPhone() {
+  const phone = await newPhone(db);
+  await phone.signIn('000000.test');
+  return phone;
 }
+
+describe('a new phone of somebody with a backup, against the real server code', () => {
+  let old: Phone;
+
+  beforeEach(async () => {
+    old = await freshPhone();
+    await flip(old, BACKUP, true, '07:00');
+    await old.does(...DAY_ACTIONS, ...PLAN_ACTIONS);
+  });
+
+  it('[DATA-008] all records return, with the same ids and totals', async () => {
+    await old.sync();
+    const phone = await freshPhone();
+    expect(await restoreOn(phone)()).toBe('restored');
+    expect(byId(phone.log.food)).toEqual(byId(old.log.food));
+    expect(byId(phone.log.water)).toEqual(byId(old.log.water));
+    expect(phone.log.sessions).toEqual(old.log.sessions);
+    expect(phone.log.checks).toEqual(old.log.checks);
+    expect(phone.log.routines).toEqual(old.log.routines);
+    expect(phone.log.programs).toEqual(old.log.programs);
+    expect(phone.log.customExercises).toEqual(old.log.customExercises);
+    expect(phone.log.profile).toEqual(old.log.profile);
+    expect(phone.log.prefs).toEqual(old.log.prefs);
+    expect(phone.log.lifting).toEqual(old.log.lifting);
+    expect(waterOn(phone.log, DAY)).toBeCloseTo(723.176, 3);
+  });
+
+  it('[DATA-008] they are still there when the app opens again', async () => {
+    await old.sync();
+    const phone = await freshPhone();
+    await restoreOn(phone)();
+    await phone.open();
+    expect(waterOn(phone.log, DAY)).toBeCloseTo(723.176, 3);
+    expect(ids(phone.log.sessions)).toEqual(['legs-1']);
+  });
+
+  it('[DATA-008] 1,202 drinks return, more than fit in two pages (needs the server of S2-02, which reads in pages)', async () => {
+    await old.does(...Array.from({ length: 1200 }, (_, i) => drink(`many-${i}`, '09:00', 10)));
+    await old.sync();
+    const phone = await freshPhone();
+    const heard = listenTo(phone);
+    expect(await restoreOn(phone)()).toBe('restored');
+    expect(heard.filter((r) => r.url.includes('/v1/entries')).length).toBeGreaterThanOrEqual(3);
+    expect(new Set(ids(phone.log.water)).size).toBe(1202);
+    expect(phone.log.water).toHaveLength(1202);
+    expect(waterOn(phone.log, DAY)).toBeCloseTo(12723.176, 3);
+  });
+
+  it('[DATA-008] nothing is sent from the new phone, which has not said yes to anything', async () => {
+    await old.sync();
+    const phone = await freshPhone();
+    await restoreOn(phone)();
+    await phone.sync();
+    expect(phone.log.food).toHaveLength(1);
+    expect(phone.network.sent()).toEqual([]);
+  });
+
+  it('[DATA-008] somebody without a backup is told so, and nothing is added', async () => {
+    const phone = await newPhone(db);
+    await phone.signIn('111111.test');
+    expect(await restoreOn(phone)()).toBe('nothing');
+    expect(phone.log.water).toEqual([]);
+  });
+});
+
+type Page = z.infer<typeof PullResponse>;
+const record = (id: string, body: unknown) => ({ id, body, updatedAt: at('08:00'), version: 1 });
+const water = (id: string, more: object = {}) =>
+  record(`water:${id}`, { id, day: DAY, at: at('08:00'), ml: 250, vessel: null, ...more });
 const THREE_PAGES: Record<string, Page> = {
   '0': { entries: [water('a'), water('b')], cursor: 'c1', more: true },
   c1: { entries: [water('c'), water('d')], cursor: 'c2', more: true },
   c2: { entries: [water('e')], cursor: 'c3', more: false },
 };
-const ALL_FIVE = ['water:a', 'water:b', 'water:c', 'water:d', 'water:e'];
+const ALL_FIVE = ['a', 'b', 'c', 'd', 'e'];
 
-describe('a new phone of somebody with a backup, against the real server code', () => {
-  let db: TestD1;
-  let old: Phone;
-  const before = () => answer(aDay(), BACKUP, true, '12:00');
-
-  beforeEach(async () => {
-    stopTheClock();
-    db = emptyD1();
-    old = await newSignedInPhone(db);
+/** A signed-in phone and a server that has these pages. The signal goes when a page in `lost` is asked for. */
+async function phoneAndPages(pages: Record<string, Page>, ...lost: string[]) {
+  for (const page of Object.values(pages)) PullResponse.parse(page);
+  const phone = await freshPhone();
+  const gone = new Set(lost);
+  /** The cursor of every page that was asked for, "0" being the beginning. */
+  const asked: string[] = [];
+  listenTo(phone, ({ method, url }) => {
+    const { pathname, searchParams } = new URL(url);
+    if (method !== 'GET' || pathname !== '/v1/entries') return undefined;
+    const since = searchParams.get('since') ?? 'everything at once';
+    asked.push(since);
+    if (gone.has(since)) throw new TypeError('Network request failed');
+    const page = pages[since];
+    return page ? Response.json(page) : Response.json({ error: 'bad_request', message: `No cursor ${since}` }, { status: 400 });
   });
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
-  it('[DATA-008] all records return, with the same ids and totals', async () => {
-    await sync(old, before());
-    const phone = await newPhoneOfThatPerson(db);
-    const back = await restore((since) => readPage(phone, since));
-    const after = logReducer(EMPTY_LOG, { type: 'restore', entries: back.entries, at: at('17:00') });
-    expect(back.state).toBe('restored');
-    expect(byId(after.food)).toEqual(byId(before().food));
-    expect(byId(after.water)).toEqual(byId(before().water));
-    expect(after.sessions).toEqual(before().sessions);
-    expect(after.checks).toEqual(before().checks);
-    expect(after.profile).toEqual(before().profile);
-    expect(waterOn(after, DAY)).toBeCloseTo(723.176, 3);
-  });
-
-  it('[DATA-008] 1,202 drinks return, more than fit in two pages', async () => {
-    const many = Array.from({ length: 1200 }, (_, i) => drink(`many-${i}`, '09:00', 10)).reduce(logReducer, before());
-    await sync(old, many);
-    const phone = await newPhoneOfThatPerson(db);
-    const back = await restore((since) => readPage(phone, since));
-    const after = logReducer(EMPTY_LOG, { type: 'restore', entries: back.entries, at: at('17:00') });
-    expect(new Set(after.water.map((w) => w.id)).size).toBe(1202);
-    expect(after.water).toHaveLength(1202);
-    expect(waterOn(after, DAY)).toBeCloseTo(12723.176, 3);
-  });
-
-  it('[DATA-008] nothing is sent from the new phone, which has not said yes to anything', async () => {
-    await sync(old, before());
-    const phone = await newPhoneOfThatPerson(db);
-    const back = await restore((since) => readPage(phone, since));
-    const after = logReducer(EMPTY_LOG, { type: 'restore', entries: back.entries, at: at('17:00') });
-    expect(after.food).toHaveLength(1);
-    expect(syncable(after)).toEqual([]);
-  });
-
-  it('[DATA-008] somebody without a backup is told so, with nothing to add', async () => {
-    const phone = await newPhoneOfThatPerson(db);
-    expect(await restore((since) => readPage(phone, since))).toMatchObject({ state: 'none', entries: [] });
-  });
-});
+  return { phone, asked, gone, water: () => ids(phone.log.water) };
+}
 
 describe('page after page', () => {
   it('[DATA-008] reads every page once, from the beginning', async () => {
-    const { read, asked } = server(THREE_PAGES);
-    const back = await restore(read);
-    expect(back.state).toBe('restored');
-    expect(ids(back)).toEqual(ALL_FIVE);
+    const { phone, asked, water } = await phoneAndPages(THREE_PAGES);
+    expect(await restoreOn(phone)()).toBe('restored');
+    expect(water()).toEqual(ALL_FIVE);
     expect(asked).toEqual(['0', 'c1', 'c2']);
   });
 
   it('[DATA-008] a record removed since an earlier page does not return', async () => {
-    const { read } = server({ ...THREE_PAGES, c2: { entries: [], deleted: ['water:a'], cursor: 'c3', more: false } });
-    expect(ids(await restore(read))).toEqual(['water:b', 'water:c', 'water:d']);
+    const last: Page = { entries: [], deleted: ['water:a'], cursor: 'c3', more: false };
+    const { phone, water } = await phoneAndPages({ ...THREE_PAGES, c2: last });
+    await restoreOn(phone)();
+    expect(water()).toEqual(['b', 'c', 'd']);
   });
 
   it('[DATA-008] a record changed since an earlier page returns once, as it is now', async () => {
-    const { read } = server({ ...THREE_PAGES, c2: { entries: [water('a', { ml: 500 })], cursor: 'c3', more: false } });
-    const back = await restore(read);
-    expect(ids(back)).toEqual(['water:a', 'water:b', 'water:c', 'water:d']);
-    expect(back.entries.find((e) => e.id === 'water:a')?.body).toMatchObject({ ml: 500 });
+    const last: Page = { entries: [water('a', { ml: 500 })], cursor: 'c3', more: false };
+    const { phone, ...now } = await phoneAndPages({ ...THREE_PAGES, c2: last });
+    await restoreOn(phone)();
+    expect(now.water()).toEqual(['a', 'b', 'c', 'd']);
+    expect(phone.log.water.find((w) => w.id === 'a')?.ml).toBe(500);
   });
+});
+
+describe('what a record holds', () => {
+  const onePage = (...entries: Page['entries']) => phoneAndPages({ '0': { entries, cursor: 'c1', more: false } });
 
   it('[DATA-008] a field written by a newer version comes back as it was', async () => {
-    const { read } = server({ '0': { entries: [water('a', { mood: 'sparkling' })], cursor: 'c1', more: false } });
-    expect((await restore(read)).entries[0]?.body).toEqual(water('a', { mood: 'sparkling' }).body);
+    const { phone } = await onePage(water('a', { mood: 'sparkling' }));
+    await restoreOn(phone)();
+    expect(phone.log.water).toEqual([{ id: 'a', day: DAY, at: at('08:00'), ml: 250, vessel: null, mood: 'sparkling' }]);
+  });
+
+  it('[DATA-008] a workout from an older backup, with its sets inside it, comes back with every set', async () => {
+    // Builds before release 1 sent it like this, and the contract still knows that shape (WorkoutSession).
+    const { phone } = await onePage(record('session:legs-1', workout));
+    expect(await restoreOn(phone)()).toBe('restored');
+    const lifts = phone.log.sessions.flatMap((s) => s.exercises.map((e) => [e.name, e.sets.map((x) => [x.weightKg, x.reps])]));
+    expect(lifts).toEqual([
+      [
+        'Back squat',
+        [
+          [102.5, 5],
+          [105, 4],
+        ],
+      ],
+    ]);
+  });
+
+  it.each([
+    ['a drink that is not one', record('water:x', { nonsense: true })],
+    ['a food with nothing in it', record('food:x', null)],
+    ['a drink with words for its amount', water('x', { ml: 'a hundred glasses' })],
+    ['a workout without a day', record('session:x', { id: 'x', title: 'Legs' })],
+  ])('[DATA-008] %s is kept out of the log, and the good ones around it return', async (_, broken) => {
+    const { phone } = await onePage(water('a'), broken, water('b'));
+    expect(await restoreOn(phone)()).toBe('restored');
+    expect(ids(phone.log.water)).toEqual(['a', 'b']);
+    expect([phone.log.food, phone.log.sessions]).toEqual([[], []]);
+    expect(waterOn(phone.log, DAY)).toBe(500);
   });
 });
 
 describe('a restore that stops', () => {
-  it('[DATA-008] says that it stopped, and not that it is done', async () => {
-    const { read } = server(THREE_PAGES, new Set(['c1']));
-    expect((await restore(read)).state).toBe('stopped');
+  it('[DATA-008] says that it failed, and not that it is done or that there is no backup', async () => {
+    const { phone } = await phoneAndPages(THREE_PAGES, 'c1');
+    expect(await restoreOn(phone)()).toBe('failed');
   });
 
   it('[DATA-008] carries on where it was, and ends with every record', async () => {
-    const { read, asked, lost } = server(THREE_PAGES, new Set(['c1']));
-    const stopped = await restore(read);
-    lost.clear();
+    const { phone, asked, gone, water } = await phoneAndPages(THREE_PAGES, 'c1');
+    const restore = restoreOn(phone);
+    await restore();
+    gone.clear();
     asked.length = 0;
-    const back = await restore(read, stopped);
+    expect(await restore()).toBe('restored');
     expect(asked).toEqual(['c1', 'c2']);
-    expect(back.state).toBe('restored');
-    expect(ids(back)).toEqual(ALL_FIVE);
+    expect(water()).toEqual(ALL_FIVE);
   });
 
   it('[DATA-008] carries on after the app was closed in between', async () => {
-    const { read, asked, lost } = server(THREE_PAGES, new Set(['c2']));
-    const kept = JSON.stringify(await restore(read));
-    lost.clear();
+    const { phone, asked, gone, water } = await phoneAndPages(THREE_PAGES, 'c2');
+    await restoreOn(phone)();
+    await phone.open();
+    gone.clear();
     asked.length = 0;
-    const back = await restore(read, JSON.parse(kept));
+    expect(await restoreOn(phone)()).toBe('restored');
     expect(asked).toEqual(['c2']);
-    expect(ids(back)).toEqual(ALL_FIVE);
+    expect(water()).toEqual(ALL_FIVE);
   });
 
   it('[DATA-008] can stop twice', async () => {
-    const { read, lost } = server(THREE_PAGES, new Set(['c1']));
-    const once = await restore(read);
-    lost.clear();
-    lost.add('c2');
-    const twice = await restore(read, once);
-    expect(twice.state).toBe('stopped');
-    lost.clear();
-    expect(ids(await restore(read, twice))).toEqual(ALL_FIVE);
+    const { phone, gone, water } = await phoneAndPages(THREE_PAGES, 'c1', 'c2');
+    const restore = restoreOn(phone);
+    await restore();
+    gone.delete('c1');
+    expect(await restore()).toBe('failed');
+    gone.clear();
+    expect(await restore()).toBe('restored');
+    expect(water()).toEqual(ALL_FIVE);
   });
 
-  it('[DATA-008] with no signal from the start it stops, and does not say that there is no backup', async () => {
-    const { read } = server(THREE_PAGES, new Set(['0']));
-    expect(await restore(read)).toMatchObject({ state: 'stopped', entries: [] });
+  it('[DATA-008] a record removed while it had stopped does not return', async () => {
+    const last: Page = { entries: [water('e')], deleted: ['water:a'], cursor: 'c3', more: false };
+    const { phone, gone, ...now } = await phoneAndPages({ ...THREE_PAGES, c2: last }, 'c2');
+    const restore = restoreOn(phone);
+    await restore();
+    gone.clear();
+    await restore();
+    expect(now.water()).toEqual(['b', 'c', 'd', 'e']);
+  });
+
+  it('[DATA-008] with no signal from the start it fails, and does not say that there is no backup', async () => {
+    const { phone, water } = await phoneAndPages(THREE_PAGES, '0');
+    expect(await restoreOn(phone)()).toBe('failed');
+    expect(water()).toEqual([]);
+  });
+
+  it('[DATA-008] stores no yes to backup, so this phone cannot write over the good copy', async () => {
+    const { phone } = await phoneAndPages(THREE_PAGES, 'c1');
+    const { askForYes } = jest.requireActual<typeof import('@/state/backup')>('@/state/backup');
+    const account = { linked: true };
+    const end = await askForYes({
+      saved: async () => null,
+      signIn: async () => account,
+      restore: restoreOn(phone),
+      storeYes: () => phone.doesAtOnce({ type: 'consent', kinds: BACKUP, granted: true, at: at('09:00'), wording: '2026-12-30' }),
+    });
+    await phone.sync();
+    expect(end).toBe('not_restored');
+    expect(phone.log.consents).toEqual({});
+    expect(phone.network.sent()).toEqual([]);
   });
 });
 

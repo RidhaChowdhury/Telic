@@ -3,9 +3,10 @@ import { strFromU8, unzipSync } from 'fflate';
 import { exportZip } from '@/data/export';
 import { readTable } from '@/data/import/readTable';
 import { exportRecords } from '@/state/export';
-import { EMPTY_LOG, logReducer, type LogState } from '@/state/logStore';
+import { EMPTY_LOG, logReducer, syncable, type LogState } from '@/state/logStore';
 
-import { aDay, answer, at, BACKUP, DAY, eat, oats } from './a-day';
+import { aDay, at, BACKUP, DAY, eat, oats, PLAN_ACTIONS } from './a-day';
+import { answer } from './switches';
 
 /**
  * DATA-011: the file itself. One zip with one file for each kind of record, named after it: food.csv or food.json.
@@ -14,6 +15,11 @@ import { aDay, answer, at, BACKUP, DAY, eat, oats } from './a-day';
  */
 type Format = 'csv' | 'json';
 const FORMATS = ['csv', 'json'] as const;
+
+/** A day, and everything the person set up. */
+const everything = () => PLAN_ACTIONS.reduce(logReducer, aDay());
+/** The kinds a backup of this log would hold: the app's own list, so a kind that is added later is asked for too. */
+const kindsIn = (s: LogState) => [...new Set(syncable(answer(s, BACKUP, true, '12:00')).map((c) => c.id.split(':')[0]))];
 
 function open(s: LogState, format: Format) {
   const files = Object.entries(unzipSync(exportZip(exportRecords(s), format)));
@@ -48,16 +54,27 @@ afterEach(() => {
 });
 
 describe.each(FORMATS)('one zip, as %s', (format) => {
-  it(`[DATA-011] ${format}: has one file for each kind that was logged`, () => {
-    const { names } = open(aDay(), format);
-    expect(names).toEqual(expect.arrayContaining(['food', 'water', 'session', 'check', 'profile'].map((k) => `${k}.${format}`)));
+  it(`[DATA-011] ${format}: has one file for each kind of record`, () => {
+    const { names } = open(everything(), format);
+    const kinds = ['food', 'water', 'session', 'check', 'profile', 'routine', 'program', 'exercise', 'prefs', 'lifting'];
+    expect(names).toEqual(expect.arrayContaining(kinds.map((k) => `${k}.${format}`)));
     expect(names.filter((n) => !n.endsWith(`.${format}`))).toEqual([]);
     expect(new Set(names).size).toBe(names.length);
   });
 
+  it(`[DATA-011] ${format}: leaves out no kind that a backup would hold`, () => {
+    const missing = kindsIn(everything()).filter((k) => !open(everything(), format).names.includes(`${k}.${format}`));
+    expect(missing).toEqual([]);
+  });
+
   it(`[DATA-011] ${format}: holds the food, every set and the weight`, () => {
-    const { text } = open(aDay(), format);
+    const { text } = open(everything(), format);
     for (const logged of ['Overnight oats', 'Back squat', '102.5', '105', '81.4']) expect(text).toContain(logged);
+  });
+
+  it(`[DATA-011] ${format}: holds the routine, the program, the person's own exercise and what they chose`, () => {
+    const { text } = open(everything(), format);
+    for (const made of ['Pushing day', 'Spring plan', 'Landmine press', 'let-go', '205']) expect(text).toContain(made);
   });
 
   it(`[DATA-011] ${format}: is made without signal, by somebody who said no to everything`, () => {
@@ -84,11 +101,15 @@ describe.each(FORMATS)('one zip, as %s', (format) => {
 
 describe('the records in it', () => {
   it('[DATA-011] JSON has them exactly as they are stored', () => {
-    const s = aDay();
+    const s = everything();
     const zip = open(s, 'json');
     expect(zip.json('water')).toEqual(s.water);
     expect(zip.json('food')).toEqual(s.food);
     expect(zip.json('check')).toEqual(s.checks);
+    expect(zip.json('routine')).toEqual(s.routines);
+    expect(zip.json('program')).toEqual(s.programs);
+    expect(zip.json('exercise')).toEqual(s.customExercises);
+    expect(zip.json('lifting')).toEqual([s.lifting]);
   });
 
   it('[DATA-011] CSV has a row for each, with the same fields and numbers', () => {

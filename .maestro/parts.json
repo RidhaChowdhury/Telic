@@ -12,6 +12,9 @@
       "part": "daily",
       "flows": ["accept/lift-doing", "accept/lift-changing", "accept/lift-sheets", "accept/lift-leaving", "accept/lift-summary"]
     },
-    { "part": "coach", "flows": ["accept/water", "accept/backup"] }
+    {
+      "part": "coach",
+      "flows": ["accept/privacy", "accept/water", "accept/backup", "accept/export", "accept/delete"]
+    }
   ]
 }

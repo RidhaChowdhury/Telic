@@ -35,6 +35,21 @@ describe('without a subscription', () => {
   });
 });
 
-it.each(['none', 'active'] as const)('[DATA-007] %s: it says that Apple Health keeps its copies', (state) => {
+/**
+ * Cancelled but paid for: Pro runs until the last paid day, and Apple charges nothing more. It may say that. `pending`,
+ * a purchase that waits for somebody's approval, is a question for the owner (docs/build/BLOCKED.md).
+ */
+describe('with a subscription that was already cancelled', () => {
+  it('[DATA-007] cancelled: it does not say that Apple keeps billing, or that anything is left to cancel', () => {
+    expect(read('cancelled')).not.toMatch(/\b(keeps?|still|goes on|continues?)\b[^.]*\b(bill|charg)/i);
+    expect(read('cancelled')).not.toMatch(/\b(until|unless) (you|it is|it's)\b[^.]*\bcancel/i);
+  });
+
+  it('[DATA-007] cancelled: it has no link to cancel', () => {
+    expect(deleteText('cancelled').cancel).toBeNull();
+  });
+});
+
+it.each(['none', 'active', 'cancelled'] as const)('[DATA-007] %s: it says that Apple Health keeps its copies', (state) => {
   expect(read(state)).toMatch(/Apple Health/);
 });
