@@ -1425,6 +1425,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S5-04",
       "model": "fable",
+      "notes": "Connect limitGoal: today the onboarding stepper and the Settings field accept a target weight far below a healthy one, and a birth year such as 90. Food stays safe, the goal does not. paceLabel does not know the calorie floor, so it can promise more than the food target gives.",
       "status": "todo"
     },
     {
@@ -1609,7 +1610,8 @@
         "src/app/coach.tsx",
         "src/ui/coach/**",
         "src/data/api/coachStream.ts",
-        "src/state/coach.ts"
+        "src/state/coach.ts",
+        "src/contracts/safety.ts"
       ],
       "accept": [
         "COACH-001",
@@ -1628,7 +1630,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S6-04",
       "model": "fable",
       "status": "todo",
-      "notes": "No microphone button in Release 1: the keyboard's own dictation does it (ARCHITECTURE C37)."
+      "notes": "No microphone button in Release 1: the keyboard's own dictation does it (ARCHITECTURE C37). urgentHelp in src/contracts/safety.ts is not connected to anything yet. Run it against many real sentences before a screen uses it."
     },
     {
       "id": "S6-05",
@@ -1725,7 +1727,8 @@
         "server/src/consents.ts",
         "server/migrations/**",
         "docs/contracts/db/server/**",
-        "docs/SCHEMA.md"
+        "docs/SCHEMA.md",
+        "server/src/db/schema.ts"
       ],
       "accept": [
         "PAY-004",
