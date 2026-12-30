@@ -1,21 +1,21 @@
 # Telic handoff
 
-Written December 26, 2026, when work moved from the owner's PC to Claude cloud sessions. Read this first, then [AGENTS.md](../AGENTS.md). This repository is **public**: nothing private belongs in this file.
+Written December 26, 2026, when work moved from the owner's PC to Claude cloud sessions. Brought up to date December 29, when Release 1 was planned. Read [AGENTS.md](../AGENTS.md) first. This repository is **public**: nothing private belongs in this file.
 
 ## Start here
 
-- **Pick the branch.** `main` is the first version from December 16 and has none of the current app. Start a cloud session from **`workout-pages`** (newest) or `google-health`.
-- **The newest app code is on `workout-pages`.** It is `google-health` plus the Pages workout. It passed every simulator walk at `e0b4f19` (GitHub run 51690493278, parts js, start, workout and history).
+- **Pick the branch.** Release 1 is built on **`build/r1`**, made from `build-docs` when set-up starts. Until it exists, start from `build-docs`. `main` is the first version from December 16 and has none of the current app.
+- **`build-docs` is `workout-pages` plus the Release 1 documents, checks and Claude Code setup.** The app code passed every simulator walk at `e0b4f19` (GitHub run 51690493278, parts js, start, workout and history). Nothing after that commit has been walked.
 - Nothing from slice 1 is merged to `main`. The owner said "Not yet" to merging Pages into `google-health` and to a phone build (December 26).
 
 ## Rules the owner set
 
 - Spec first: the owner approves screens and acceptance checks before anything is built.
 - Tests, typecheck and lint pass, and the Maestro walk passes on GitHub, before anything reaches the owner. Say exactly what was and was not run. Lead with any workaround.
-- Ask before: merging anything, using an Expo build, anything on the Apple, Expo or App Store Connect accounts, submitting to TestFlight, changing the bundle ID `com.telic.ios`.
+- Ask before the things below, except as the dated rule in [GUARDRAILS](GUARDRAILS.md), section 3, allows: merging anything, using an Expo build, anything on the Apple, Expo or App Store Connect accounts, submitting to TestFlight, changing the bundle ID `com.telic.ios`.
 - Commits are authored by the owner only, with no Claude author or co-author line.
 - Never enter an Apple ID, password or 2FA code. Tokens are pasted by the owner and never echoed or stored.
-- Never commit RepDB data or pictures (`assets/exercises/`, `src/generated/`) or a workout export. RepDB's licence does not allow republishing.
+- Never commit RepDB data or pictures (`assets/repdb/`, `src/generated/`) or a workout export. RepDB's licence does not allow republishing.
 - Use subagents for parallel work: Sonnet by default, Opus for tricky work, Fable for taste.
 - Replies: short and plain, at most one question, on the last line. Do not ask a passed-over question again.
 
@@ -23,7 +23,8 @@ Written December 26, 2026, when work moved from the owner's PC to Claude cloud s
 
 | Branch | What it is |
 |---|---|
-| `workout-pages` | Newest. `google-health` plus the Pages workout. `slice1/pages-ci` is an older copy |
+| `build-docs` | Newest. `workout-pages` plus the Release 1 documents and checks. `build/r1` starts here |
+| `workout-pages` | `google-health` plus the Pages workout. `slice1/pages-ci` is an older copy |
 | `google-health` | Slice 1 lifting, the Almanac look, Google Health sign-in. `slice1/ci` is an older copy |
 | `v1-slice-0` | Foundations. Base of pull request 2 |
 | `slice1/all` | Pull request 2 (Slice 1: lifting, open). Behind `google-health` |
@@ -47,7 +48,7 @@ If neither works there, the owner can start it from GitHub's website: Actions, i
 
 It takes about 45 minutes. GitHub often has no Mac free: a part shows "cancelled" with no steps. Run `gh run rerun <id> --failed`. Look at every screenshot in the `screens-*` artifacts, not just the green tick.
 
-**Phone build** (uses 1 of Expo's 15 free iOS builds a month; ask first). It runs the walk, then builds only if everything passed:
+**Phone build** (uses 1 of Expo's 15 free iOS builds a month). The owner starts it, or the rule in [GUARDRAILS](GUARDRAILS.md), section 3, does. It runs the walk, then builds only if everything passed:
 
 ```bash
 gh workflow run ios-smoke.yml -R RidhaChowdhury/Telic --ref <branch> -f phone=true
@@ -79,7 +80,7 @@ Done by the owner on December 26, 2026, with one sign-in, so that later cloud bu
 
 ### Cloud environment
 
-Opening the repo in a cloud session runs `scripts/cloud-setup.sh` (from `.claude/settings.json`): packages, the exercise set and the owner's commit name. It has not run in a real cloud session yet, so read its first lines of output.
+Opening the repo in a cloud session runs `scripts/cloud-setup.sh` (from `.claude/settings.json`): packages, the exercise set and the owner's commit name. It works in a cloud session: it ends with "cloud-setup: ready".
 
 Allowed domains to add in the environment's network settings, on top of the default package managers: `expo.dev`, `*.expo.dev`, `telic-api.ridha-pulse.workers.dev`, `*.blob.core.windows.net` (GitHub's screenshot downloads). No tokens are needed.
 
@@ -95,7 +96,7 @@ Still missing: the Google Health iOS client ID. It is not secret, and goes in `e
 
 - **Design canvas:** https://claude.ai/artifact/WYPKDPNxd1FbJVfE8mJadC (private to the owner). Every screen and proposal, with the owner's comments. It holds 510 of 512 files, so something must go before anything is added. Ask before removing a board the owner has seen.
 - **Slice 1 spec page:** https://claude.ai/artifact/9NeKevB1TBwaXgBXqZwFWM
-- **Specs in the repo:** `docs/specs/` on `workout-pages`. Product scope: [PRD.md](PRD.md). The backlog is its section 7. Tooling: [roadmap.md](roadmap.md).
+- **Specs in the repo:** `docs/specs/`. Product scope: [PRD.md](PRD.md). The plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 ## State of the app
 
@@ -132,13 +133,10 @@ Design comments wait on the canvas. Only Pages and the trash can are approved fo
 ## Ideas, not started
 
 - **Telic devices.** Direct Bluetooth to a scale first, then maybe a band. The first step is a test of whether the owner's 8-electrode FITINDEX scale can be read, which needs a computer with Bluetooth next to it, so not a cloud session. Weight already reaches Telic through Apple Health. The open-source BLE Scale Sync tool is GPL-3.0: do not copy its code.
-- **Buddy sessions:** in the PRD, section 7.
+- **Buddy sessions:** see [PRD.md](PRD.md).
 
-## Next steps, in order
+## Next steps
 
-1. When the owner says so: merge `workout-pages` into `google-health`, then one phone build.
-2. The owner tries hold and drag, the trash and All on the phone.
-3. Fix the known bugs above. The finish count and the coach wording are small.
-4. Build the set panel, names and machines once the owner picks a design.
-5. Add the Google client ID, then compare one night's HRV with the Fitbit app.
-6. Slice 2 (food), starting with its spec.
+[IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) has the order. `node scripts/tasks/tasks.mjs next` says what can start now.
+
+Two things only the owner can do, still open from before the plan: try hold and drag, the trash and All on the phone, and compare one night's HRV with the Fitbit app once the Google client ID is in.

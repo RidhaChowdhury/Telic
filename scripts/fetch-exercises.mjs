@@ -16,7 +16,9 @@ const COMMIT = '240f80216db18050f19d9cd8402ca126476d2b96';
 const EXPECTED = { exercises: 708, pictures: 1231 };
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DATA = path.join(ROOT, 'src', 'generated');
-const OUT_PICTURES = path.join(ROOT, 'assets', 'exercises');
+const OUT_PICTURES = path.join(ROOT, 'assets', 'repdb');
+/** Our own drawings. RepDB's pictures used to be unpacked here. */
+const OURS = path.join(ROOT, 'assets', 'exercises');
 const STAMP = path.join(OUT_DATA, 'exercises.stamp');
 const CACHE = path.join(os.homedir(), '.cache', 'telic-repdb', COMMIT);
 const VERSION = createHash('sha256').update(fs.readFileSync(fileURLToPath(import.meta.url))).digest('hex').slice(0, 16);
@@ -89,6 +91,12 @@ async function main() {
   const bare = lifts.filter((l) => l.poses.length === 0 || l.primaryMuscles.length === 0);
   if (bare.length) throw new Error(`Lifts without a picture or muscles: ${bare.map((l) => l.id).join(', ')}`);
 
+  // Clear out copies an older version of this script left where our own drawings go now.
+  for (const f of pictures) {
+    const old = path.join(OURS, f);
+    if (fs.existsSync(old) && fs.readFileSync(old).equals(fs.readFileSync(path.join(pictureDir, f)))) fs.rmSync(old);
+  }
+
   fs.rmSync(OUT_PICTURES, { recursive: true, force: true });
   fs.mkdirSync(OUT_PICTURES, { recursive: true });
   fs.mkdirSync(OUT_DATA, { recursive: true });
@@ -97,7 +105,7 @@ async function main() {
   }
   fs.writeFileSync(path.join(OUT_DATA, 'exercises.json'), JSON.stringify(lifts));
   const rows = lifts.map(
-    (l) => `  ${JSON.stringify(l.id)}: [${l.poses.map((k) => `require('../../assets/exercises/${l.id}-${k}.webp')`).join(', ')}],`,
+    (l) => `  ${JSON.stringify(l.id)}: [${l.poses.map((k) => `require('../../assets/repdb/${l.id}-${k}.webp')`).join(', ')}],`,
   );
   fs.writeFileSync(
     path.join(OUT_DATA, 'exerciseImages.ts'),

@@ -30,8 +30,13 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# local env files and Cloudflare's local copy
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
 
 # typescript
 *.tsbuildinfo
@@ -41,11 +46,13 @@ yarn-error.*
 /android
 screens/
 maestro-debug/
+coverage/
 
 # RepDB exercise set: downloaded at install (scripts/fetch-exercises.mjs). Its
 # licence does not allow republishing it, and this repository is public.
+# assets/exercises/ holds our own drawings, which are committed.
 /src/generated/
-/assets/exercises/
+/assets/repdb/
 # Workout exports are personal data
 /private/
 
@@ -54,3 +61,6 @@ maestro-debug/
 
 # Claude Code worktrees
 .claude/worktrees/
+
+# Pictures of the design canvas
+/.design/
