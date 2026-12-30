@@ -1,5 +1,5 @@
 import { forgetRefused } from './consents';
-import { LATER_ANSWER, type Caller, type D1Database } from './d1';
+import { LATER_ANSWER, type Caller, type D1Database, type D1PreparedStatement } from './d1';
 
 /** A phone's first need for the server makes a nameless person. */
 export async function register(db: D1Database, tokenHash: string, adult: boolean, now: string): Promise<void> {
@@ -17,24 +17,43 @@ export async function register(db: D1Database, tokenHash: string, adult: boolean
 export async function callerOf(db: D1Database, tokenHash: string, now: string): Promise<Caller | null> {
   const phone = await db
     .prepare(
-      `SELECT d.id, d.person_id, d.account_id, a.apple_sub
-       FROM devices d LEFT JOIN accounts a ON a.id = d.account_id WHERE d.token_hash = ?`,
+      `SELECT d.id, d.person_id, d.account_id, a.apple_sub, p.apple_sub IS NOT NULL AS signed_in
+       FROM devices d LEFT JOIN accounts a ON a.id = d.account_id LEFT JOIN people p ON p.id = d.person_id
+       WHERE d.token_hash = ?`,
     )
     .bind(tokenHash)
-    .first<{ id: string; person_id: string | null; account_id: string | null; apple_sub: string | null }>();
+    .first<{ id: string; person_id: string | null; account_id: string | null; apple_sub: string | null; signed_in: number }>();
   if (!phone) return null;
   if (phone.account_id && phone.apple_sub && phone.account_id !== phone.person_id) {
     return signIn(db, { device: phone.id, person: phone.person_id }, { sub: phone.apple_sub, name: null }, now, true);
   }
-  if (phone.person_id) return { device: phone.id, person: phone.person_id };
+  if (phone.person_id) return { device: phone.id, person: phone.person_id, signedIn: phone.signed_in === 1 };
   await db.batch([
     db
       .prepare('INSERT INTO people (id, created_at, seen_at) VALUES (?1, ?2, ?2) ON CONFLICT (id) DO NOTHING')
       .bind(phone.id, now),
     db.prepare('UPDATE devices SET person_id = ?1 WHERE id = ?1 AND person_id IS NULL').bind(phone.id),
   ]);
-  return { device: phone.id, person: phone.id };
+  return { device: phone.id, person: phone.id, signedIn: false };
 }
+
+/** Each gets a new number, so the person's other phones read it as something new. */
+const moveRecords = (db: D1Database, from: string, to: string): D1PreparedStatement[] => [
+  db
+    .prepare(
+      `INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, deleted, device_id, received_at)
+       SELECT ?1, id, kind, version, edited_at, (SELECT seq FROM sync_clock) + row_number() OVER (ORDER BY seq, id),
+         body, deleted, device_id, received_at
+       FROM records WHERE person_id = ?2
+       ON CONFLICT (person_id, id) DO UPDATE SET version = max(records.version, excluded.version) + 1,
+         edited_at = excluded.edited_at, seq = excluded.seq, body = excluded.body, deleted = excluded.deleted,
+         device_id = excluded.device_id, received_at = excluded.received_at
+       WHERE excluded.edited_at > records.edited_at`,
+    )
+    .bind(to, from),
+  db.prepare('DELETE FROM records WHERE person_id = ?').bind(from),
+  db.prepare('UPDATE sync_clock SET seq = max(seq, coalesce((SELECT max(seq) FROM records WHERE person_id = ?1), 0))').bind(to),
+];
 
 /**
  * Names the nameless person of this phone, or joins the phone to the person who has this Apple ID. A yes given on this
@@ -42,8 +61,9 @@ export async function callerOf(db: D1Database, tokenHash: string, now: string): 
  * deleted here. For the whole person it would erase the backup of their other phones, on the way to getting it back.
  * `accounts` is written too, so the old server still knows the person if it has to come back.
  *
- * What a phone sent stays with the row it was sent under. So a phone that changes from one Apple ID to another gets
- * a new row: with the old one it would hand the first person's log to the second, and take it from the first.
+ * Records belong to a person. Those of a nameless one move along, and of two with the same id the later edit counts.
+ * Those of somebody with another Apple ID stay with them. What was sent before release 1 is in the old table, with the
+ * phone's row, so a phone that changes from one Apple ID to another gets a new row and leaves that behind too.
  * `already`: the old server made the change, and the second person has read and written under that row since. Then it
  * stays theirs, or the first person would get what the second one wrote.
  */
@@ -97,6 +117,7 @@ export async function signIn(
                ${LATER_ANSWER}`,
             )
             .bind(person, from.person),
+          ...moveRecords(db, from.person, person),
         ]
       : []),
     ...(token
@@ -123,5 +144,5 @@ export async function signIn(
       : []),
     ...forgetRefused(db, person),
   ]);
-  return { device, person };
+  return { device, person, signedIn: true };
 }

@@ -16,6 +16,8 @@ UPDATE devices SET person_id = coalesce(account_id, id) WHERE person_id IS NULL;
 
 -- The newest copy of each entry of a person, unless `records` has a later edit. Where the two owners of a phone
 -- differ, the old Worker moved it, and `account_id` counts (PHONES in server/src/d1.ts). seq 0 marks what is new here.
+-- The old Worker never asked, so it may have kept what the person had refused. That does not come back. Which yes a
+-- kind needs is in src/contracts/records.ts, and these are the kinds `entries` can hold.
 INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, deleted, device_id, received_at)
 SELECT owner, id, kind, 1, updated_at, 0, CASE WHEN deleted = 1 THEN NULL ELSE body END, deleted, device_id, updated_at
 FROM (
@@ -23,8 +25,13 @@ FROM (
     PARTITION BY coalesce(d.account_id, d.person_id), e.id ORDER BY e.updated_at DESC, e.device_id
   ) AS place
   FROM entries e JOIN devices d ON d.id = e.device_id
+) newest
+WHERE place = 1 AND (deleted = 1 OR body IS NOT NULL) AND NOT EXISTS (
+  SELECT 1
+  FROM json_each('{"profile":"body","prefs":"training","lifting":"training","session":"training","routine":"training","program":"training","exercise":"training","food":"food","water":"food","check":"recovery"}') needs
+  JOIN consents c ON c.kind = needs.value
+  WHERE needs.key = newest.kind AND c.person_id = newest.owner AND c.granted = 0
 )
-WHERE place = 1 AND (deleted = 1 OR body IS NOT NULL)
 ON CONFLICT (person_id, id) DO UPDATE SET
   version = records.version + 1, edited_at = excluded.edited_at, seq = 0, body = excluded.body,
   deleted = excluded.deleted, device_id = excluded.device_id, received_at = excluded.received_at
@@ -33,9 +40,10 @@ WHERE excluded.edited_at > records.edited_at;
 CREATE INDEX IF NOT EXISTS records_session ON records (person_id, json_extract(body, '$.sessionId')) WHERE kind = 'set';
 
 -- 1. Every lift gets its key: the one of its plan, or its place when it was typed in by name. An imported workout can
--- hold one lift twice, so the second gets a key of its own, or each would show the sets of both. From here to step 4
--- a lift with a key and its sets inside is one of a workout that is being taken apart.
-UPDATE records SET body = json_set(body, '$.exercises', json((
+-- hold one lift twice, so the second gets a key of its own, or each would show the sets of both.
+-- Only this step looks at the shape, and it marks what it took with seq -1. The next steps go by that mark alone: a
+-- body cannot make itself look checked, and one thing in it that is not a lift or a set would stop the whole deploy.
+UPDATE records SET seq = -1, body = json_set(body, '$.exercises', json((
   SELECT json_group_array(json(lift)) FROM (
     SELECT json_set(value, '$.key', CASE WHEN nth = 1 THEN name ELSE name || '~' || nth END) AS lift
     FROM (
@@ -48,12 +56,15 @@ UPDATE records SET body = json_set(body, '$.exercises', json((
     ORDER BY place
   )
 )))
-WHERE kind = 'session' AND deleted = 0 AND json_type(body, '$.exercises[0].sets') = 'array'
-  AND NOT EXISTS (
+WHERE kind = 'session' AND deleted = 0 AND CASE
+  WHEN NOT json_valid(body) THEN 0
+  WHEN json_type(body, '$.exercises') IS NOT 'array' OR json_array_length(body, '$.exercises') = 0 THEN 0
+  ELSE NOT EXISTS (
     SELECT 1 FROM json_each(records.body, '$.exercises') e
     WHERE CASE WHEN e.type <> 'object' THEN 1 WHEN json_type(e.value, '$.sets') IS NOT 'array' THEN 1
       ELSE EXISTS (SELECT 1 FROM json_each(e.value, '$.sets') s WHERE s.type <> 'object') END
-  );
+  )
+END;
 
 -- 2. A record for each set. Its place names it, unless it has an id. Two that would get the same id both stay.
 INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, deleted, device_id, received_at)
@@ -69,8 +80,7 @@ FROM (
         coalesce(json_extract(s.value, '$.id'),
           replace(substr(r.id, 9) || '.' || json_extract(e.value, '$.key') || '.' || s.key, ' ', '_')) AS named
       FROM records r, json_each(r.body, '$.exercises') e, json_each(e.value, '$.sets') s
-      WHERE r.kind = 'session' AND r.deleted = 0
-        AND json_type(r.body, '$.exercises[0].sets') = 'array' AND json_type(r.body, '$.exercises[0].key') = 'text'
+      WHERE r.seq = -1
     )
   )
 )
@@ -80,13 +90,14 @@ ON CONFLICT (person_id, id) DO UPDATE SET
   deleted = 0, device_id = excluded.device_id, received_at = excluded.received_at
 WHERE excluded.edited_at > records.edited_at;
 
--- 3. In a second run the workout may have been sent again, without a set it had.
-UPDATE records SET version = records.version + 1, edited_at = w.edited_at, seq = 0, body = NULL, deleted = 1
+-- 3. In a second run the workout may have been sent again without a set it had, or removed. Then the set goes too: a
+-- removed workout leaves nothing of itself behind but ids.
+UPDATE records SET version = records.version + 1, edited_at = max(records.edited_at, w.edited_at), seq = 0,
+  body = NULL, deleted = 1
 FROM records w
-WHERE records.kind = 'set' AND records.deleted = 0 AND records.edited_at < w.edited_at
+WHERE records.kind = 'set' AND records.deleted = 0
   AND w.person_id = records.person_id AND w.id = 'session:' || json_extract(records.body, '$.sessionId')
-  AND w.kind = 'session' AND w.deleted = 0
-  AND json_type(w.body, '$.exercises[0].sets') = 'array' AND json_type(w.body, '$.exercises[0].key') = 'text';
+  AND (w.deleted = 1 OR (w.seq = -1 AND records.edited_at < w.edited_at));
 
 -- 4. The session keeps its lifts, without their sets.
 UPDATE records SET body = json_set(body, '$.exercises', json((
@@ -94,8 +105,7 @@ UPDATE records SET body = json_set(body, '$.exercises', json((
     SELECT json_remove(e.value, '$.sets') AS lift FROM json_each(records.body, '$.exercises') e ORDER BY e.key
   )
 )))
-WHERE kind = 'session' AND deleted = 0
-  AND json_type(body, '$.exercises[0].sets') = 'array' AND json_type(body, '$.exercises[0].key') = 'text';
+WHERE seq = -1;
 
 -- Every row gets a number of its own, so a phone can go on from any of them. 0002 gave all its copies number 1.
 UPDATE records SET seq = (SELECT seq FROM sync_clock) + n.place
