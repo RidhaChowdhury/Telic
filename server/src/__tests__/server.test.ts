@@ -1,7 +1,7 @@
 import { Me, PushResponse } from '../../../src/contracts/api/payloads';
 import { emptyD1, type TestD1 } from '../../../tests/acceptance/data/d1';
 
-import { appleKeys, call, ELEVEN, food, newPhone, NINE, routine, signedInPhone, TEN, workout } from './phones';
+import { appleKeys, call, ELEVEN, food, newPhone, NINE, phoneWith, routine, signedInPhone, TEN, workout } from './phones';
 
 /** The kinds the app sent before release 1, each once, as it sent them. */
 const EVERY_OLD_KIND = {
@@ -361,11 +361,65 @@ describe('sign out', () => {
     expect((await call(db, out, PATH)).status).toBe(401);
   });
 
-  it('holds when a sign-in with another Apple ID runs at the same moment', async () => {
-    const a = await signedInPhone(db);
-    await Promise.allSettled([a.signIn('sub-b'), a.send(out, PATH)]);
-    // Whichever came last. After one more sign-out, if there still is a token, no row answers to it.
-    await a.send(out, PATH);
-    expect((await a.send('GET', '/v1/me')).status).toBe(401);
+  it('lets one phone after another sign out, and leaves each row with its person', async () => {
+    const [a, b] = [await signedInPhone(db), await signedInPhone(db)];
+    const rows = () => db.rows('SELECT id, person_id, account_id FROM devices ORDER BY id');
+    const before = rows();
+    for (const phone of [a, b]) expect((await phone.send(out, PATH)).status).toBe(204);
+    expect(rows()).toEqual(before);
+    // `parked:` would hide what was sent before release 1 from migration 0006.
+    expect(db.rows('SELECT token_hash FROM devices ORDER BY id')).toEqual(
+      before.map((d) => ({ token_hash: `ended:${String(d.id)}` })),
+    );
   });
+
+  /** The same database, with a whole other call run just before one of this call's own. */
+  function interrupted(at: number, other: () => Promise<unknown>) {
+    let asked = 0;
+    const turn = async () => {
+      if (asked++ === at) await other();
+    };
+    type Real = ReturnType<TestD1['prepare']>;
+    const wrap = (real: Real): Real =>
+      Object.assign(Object.create(real) as Real, {
+        real,
+        bind: (...values: unknown[]) => wrap(real.bind(...values)),
+        first: async () => (await turn(), real.first()),
+        all: async () => (await turn(), real.all()),
+        run: async () => (await turn(), real.run()),
+      });
+    const through = Object.assign(Object.create(db) as TestD1, {
+      prepare: (sql: string) => wrap(db.prepare(sql)),
+      batch: async (all: { real: Real }[]) => (await turn(), db.batch(all.map((s) => s.real))),
+    });
+    return { through, asked: () => asked };
+  }
+
+  it.each(['sub-a', 'sub-b'])(
+    'holds at every moment of a sign-in as %s, whichever of the two is inside the other',
+    async (sub) => {
+      for (const outInside of [true, false]) {
+        let at = 0;
+        for (; ; at += 1) {
+          db = emptyD1();
+          const a = await signedInPhone(db);
+          const b = await signedInPhone(db, 'sub-b');
+          await b.answer('food', true, NINE);
+          await b.push({ 'food:1': food('1') });
+          const answers: Record<string, number> = {};
+          const signIn = async (on: TestD1) => (answers.in = (await phoneWith(on, a.token).signIn(sub)).status);
+          const signOut = async (on: TestD1) => (answers.out = (await phoneWith(on, a.token).send(out, PATH)).status);
+          const { through, asked } = interrupted(at, () => (outInside ? signOut(db) : signIn(db)));
+          await (outInside ? signIn(through) : signOut(through));
+          // Past the last moment: the other call never ran.
+          if (asked() <= at) break;
+          expect({ outInside, at, ...answers }).toEqual({ outInside, at, in: expect.any(Number), out: 204 });
+          expect([200, 401]).toContain(answers.in);
+          expect({ outInside, at, status: (await a.send('GET', '/v1/entries')).status }).toEqual({ outInside, at, status: 401 });
+          expect(await b.held()).toEqual({ 'food:1': food('1') });
+        }
+        expect(at).toBeGreaterThan(1);
+      }
+    },
+  );
 });

@@ -26,8 +26,8 @@ const ROUTES: Routes = {
   'POST /v1/auth/apple': async ({ env, who, body, now }) => {
     const apple = await verifyAppleToken(body.identityToken, { audience: env.APPLE_AUDIENCE ?? 'com.telic.ios' });
     if (!apple) return refuse('bad_request', 'Not a valid Apple token', { field: 'identityToken' });
-    const { person } = await signIn(env.DB, who, { sub: apple.sub, name: body.name }, now);
-    return json({ account: person });
+    const caller = await signIn(env.DB, who, { sub: apple.sub, name: body.name }, now);
+    return caller ? json({ account: caller.person }) : refuse('unauthorized', 'This phone was signed out');
   },
 
   'GET /v1/me': ({ env, who }) => getMe(env.DB, who),

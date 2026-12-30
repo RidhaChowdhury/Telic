@@ -173,9 +173,14 @@ The lead adds a few lines after every round, newest last.
 - Written and pushed: the acceptance tests of S4-13, S4-14, S5-05, S5-06 and S6-02. No more are written ahead: the later ones would build on too many guesses.
 - The plan got their files and order. The longest chain is now 16 tasks.
 
-## December 30, 2026, 4:30 PM Houston: signing out on the server, and the second try of the walk
+## December 30, 2026, 4:18 PM Houston: signing out on the server, and the second try of the walk
 
 - S2-02 got `DELETE /v1/devices/current`, which its contract promised and nobody had built. It ends the phone's token and keeps the backup. 159 server tests pass.
 - It is server code, so the push of `build/cand-6` also puts the candidate on the test server, as ENV_SETUP describes. The guard had refused to start that workflow by hand. The guard was not changed.
 - The independent review of S2-02 was of the code before this route. The route gets its own review during the walk.
 - The lead gave the limits and `DELETE /v1/entries` to S2-07.
+
+## December 30, 2026, 4:34 PM Houston: a fault in signing out, found and fixed
+
+- The independent review failed the route: a phone that changed its Apple ID at the same moment as it signed out could get its ended token back. The walk of d69e4f2 (52851403933) was cancelled for it, 13 minutes in.
+- Fixed: the new row gets the token only when the same step has just taken it from the old one. Tests now run each call at every moment of the other, and all five wrong versions of the code fail them. 161 server tests pass.

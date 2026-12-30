@@ -13,6 +13,9 @@ export async function register(db: D1Database, tokenHash: string, adult: boolean
   ]);
 }
 
+/** What stands in `token_hash` once no token hashes to it. */
+const ENDED = /^(ended|left|parked):/;
+
 /**
  * Signs a phone out: nobody can call with this token again. The phone's row stays, because what was sent before release 1
  * hangs on it, and so does everything the person has backed up. It goes by the token and not by the phone, because a
@@ -130,6 +133,7 @@ const leaveEntries = (db: D1Database, device: string, first: string, sub: string
  * Records belong to a person. Those of a nameless one move along, and of two with the same id the later edit counts.
  * Those of somebody with another Apple ID stay with them. What was sent before release 1 is in the old table, with the
  * phone's row, so a phone that changes from one Apple ID to another gets a new row and leaves that behind too.
+ * Null when the phone was signed out while this ran: its token has ended, and must not come back with the new row.
  * `already`: the old server made the change. The row is the second person's from now on, and what is on it from before
  * is put away.
  */
@@ -139,26 +143,26 @@ export async function signIn(
   who: { sub: string; name: string | null },
   now: string,
   already = false,
-): Promise<Caller> {
+): Promise<Caller | null> {
   const first = await trySignIn(db, from, who, now, already);
-  if (first.took) return first.caller;
+  if (!first || first.took) return first && first.caller;
   // Another sign-in of this phone was first, so this person has a name by now, or is gone.
   const { device } = first.caller;
   const phone = await db.prepare('SELECT person_id FROM devices WHERE id = ?').bind(device).first<{ person_id: string | null }>();
   const second = await trySignIn(db, { device, person: phone?.person_id ?? null }, who, now, already);
-  if (second.took) return second.caller;
+  if (!second || second.took) return second && second.caller;
   // Better no answer than somebody else's log.
   throw new Error('The tables disagree about an Apple ID');
 }
 
-/** Changes nothing about the phone when `took` is false. */
+/** Changes nothing about the phone when `took` is false. Null when no phone can call with its token any more. */
 async function trySignIn(
   db: D1Database,
   from: { device: string; person: string | null },
   who: { sub: string; name: string | null },
   now: string,
   already: boolean,
-): Promise<{ took: boolean; caller: Caller }> {
+): Promise<{ took: boolean; caller: Caller } | null> {
   const known = await db
     .prepare('SELECT id FROM accounts WHERE apple_sub = ?1 UNION SELECT id FROM people WHERE apple_sub = ?1 LIMIT 1')
     .bind(who.sub)
@@ -178,6 +182,7 @@ async function trySignIn(
   const token = leaves
     ? await db.prepare('SELECT token_hash FROM devices WHERE id = ?').bind(from.device).first<{ token_hash: string }>()
     : null;
+  if (leaves && (!token || ENDED.test(token.token_hash))) return null;
   const done = await db.batch([
     db
       .prepare(
@@ -212,19 +217,21 @@ async function trySignIn(
     ...(wasElse ? leaveEntries(db, from.device, wasElse, who.sub) : []),
     ...(token
       ? [
-          // No token hashes to this, so nobody can call as the old row any more.
+          // No token hashes to this, so nobody can call as the old row any more. The token may have ended since it was
+          // read, so it is taken from the old row only while it is there, and the new row gets it only if this took it.
           db
             .prepare(
-              `UPDATE devices SET token_hash = 'left:' || id, person_id = ?1, account_id = ?1
-               WHERE id = ?2 AND EXISTS (SELECT 1 FROM people WHERE id = ?3 AND apple_sub = ?4)`,
+              `UPDATE devices SET token_hash = 'left:' || id || ':' || ?5, person_id = ?1, account_id = ?1
+               WHERE id = ?2 AND token_hash = ?6 AND EXISTS (SELECT 1 FROM people WHERE id = ?3 AND apple_sub = ?4)`,
             )
-            .bind(from.person, from.device, person, who.sub),
+            .bind(from.person, from.device, person, who.sub, device, token.token_hash),
           db
             .prepare(
               `INSERT INTO devices (id, token_hash, created_at, person_id, account_id, seen_at)
-               SELECT ?1, ?2, ?3, id, id, ?3 FROM people WHERE id = ?4 AND apple_sub = ?5`,
+               SELECT ?1, ?2, ?3, id, id, ?3 FROM people WHERE id = ?4 AND apple_sub = ?5
+                 AND EXISTS (SELECT 1 FROM devices WHERE id = ?6 AND token_hash = 'left:' || ?6 || ':' || ?1)`,
             )
-            .bind(device, token.token_hash, now, person, who.sub),
+            .bind(device, token.token_hash, now, person, who.sub, from.device),
         ]
       : joins
         ? [

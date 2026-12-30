@@ -32,6 +32,6 @@ export async function walkPerson(request: Request, env: Env, now: string): Promi
     if (!mine?.apple_sub.startsWith(MADE_UP)) return refuse('bad_request', 'Somebody has signed in on this phone');
     return json({ account: who.person });
   }
-  const { person } = await signIn(env.DB, who, { sub: MADE_UP + crypto.randomUUID(), name: null }, now);
-  return json({ account: person });
+  const caller = await signIn(env.DB, who, { sub: MADE_UP + crypto.randomUUID(), name: null }, now);
+  return caller ? json({ account: caller.person }) : refuse('unauthorized', 'This phone was signed out');
 }

@@ -430,7 +430,7 @@ describe('a phone with records of its own that joins a person', () => {
     expect(subOf("(SELECT * FROM records WHERE id = 'food:1')")).toEqual([{ sub: first }]);
     expect(subOf("(SELECT * FROM consents WHERE kind = 'body')")).toEqual([{ sub: first }]);
     // The phone itself is with who signed in last.
-    expect(db.rows('SELECT apple_sub AS sub FROM people WHERE id = ?', caller.person)).toEqual([{ sub: late }]);
+    expect(db.rows('SELECT apple_sub AS sub FROM people WHERE id = ?', caller?.person ?? '')).toEqual([{ sub: late }]);
     expect(db.rows('SELECT apple_sub AS sub FROM people ORDER BY sub')).toEqual([{ sub: 'sub-known' }, { sub: 'sub-new' }]);
     expect(await b.held()).toEqual({});
     expect(db.rows('PRAGMA foreign_key_check')).toEqual([]);
