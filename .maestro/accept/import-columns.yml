@@ -1,0 +1,118 @@
+# IMP-006, 002 and 003: a CSV of the person's own, from its columns to Add.
+# import-columns.before.sh puts my-training.csv in Files: Notes, Load, Set no., Movement, Started, Reps, with one workout in
+# November 2026 and one in December. import-columns.after.sh counts that two workouts were added. The person of the
+# walk uses pounds.
+#
+# The testIDs, beside those in import.yml:
+#   import-column-date, import-column-exercise, import-column-reps, import-column-weight
+#                          a row. Read as one, it says what is needed, the column that is used, and what the first row of the
+#                          file has there: "Date column: Started. First row: 2026-11-30. Change"
+#                          A tap goes on to the next column of the file
+#   import-columns-right   These are right
+#   import-unit-lb, import-unit-kg
+appId: com.telic.ios
+name: IMP-006, 002 and 003, any CSV
+---
+# Given a file of the person's own is chosen under Somewhere else.
+- runFlow: sub/import/open.yml
+- runFlow: sub/import/list.yml
+- scrollUntilVisible:
+    element:
+      id: 'import-app-other'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'import-app-other'
+# [IMP-001] Somewhere else has steps too, for any app.
+- extendedWaitUntil:
+    visible:
+      id: 'import-title'
+      text: 'Get a CSV file'
+    timeout: 5000
+- runFlow:
+    {
+      file: sub/import/step.yml,
+      env: { N: '1', BEFORE: 'import-title', SAYS: '(?s)(.*[^A-Za-z])?Find Export in that app or website' },
+    }
+- runFlow:
+    { file: sub/import/step.yml, env: { N: '2', BEFORE: 'import-step-1', SAYS: '(?s)(.*[^A-Za-z])?Choose CSV if it asks' } }
+- runFlow: { file: sub/import/step.yml, env: { N: '3', BEFORE: 'import-step-2', SAYS: '(?s)(.*[^A-Za-z])?Save to Files' } }
+- runFlow: { file: sub/import/choose.yml, env: { FILE: 'my-training', THEN: 'import-columns-right' } }
+
+# When its columns are matched, whatever was guessed. Reps is moved away first, so that one row is changed for certain.
+- runFlow: { file: sub/import/match.yml, env: { NEED: 'reps', COLUMN: '(?s).*column: Reps([^A-Za-z].*)?' } }
+- tapOn:
+    id: 'import-column-reps'
+- extendedWaitUntil:
+    notVisible:
+      id: 'import-column-reps'
+      text: '(?s).*column: Reps\b.*'
+    timeout: 5000
+- runFlow: { file: sub/import/match.yml, env: { NEED: 'date', COLUMN: '(?s).*column: Started([^A-Za-z].*)?' } }
+- runFlow: { file: sub/import/match.yml, env: { NEED: 'exercise', COLUMN: '(?s).*column: Movement([^A-Za-z].*)?' } }
+- runFlow: { file: sub/import/match.yml, env: { NEED: 'weight', COLUMN: '(?s).*column: Load([^A-Za-z].*)?' } }
+- runFlow: { file: sub/import/match.yml, env: { NEED: 'reps', COLUMN: '(?s).*column: Reps([^A-Za-z].*)?' } }
+- takeScreenshot: screens/import-columns-1
+
+# [IMP-006] The first row reads back right: November 30, Back Squat, 8 reps, 185.
+- assertVisible:
+    id: 'import-column-date'
+    text: '(?s).*Started.*(2026-11-30|Nov[a-z]* 30).*'
+- assertVisible:
+    id: 'import-column-exercise'
+    text: '(?s).*Movement.*Back Squat.*'
+- assertVisible:
+    id: 'import-column-reps'
+    text: '(?s).*Reps.*[^0-9]8([^0-9].*)?'
+- assertVisible:
+    id: 'import-column-weight'
+    text: '(?s).*Load.*[^0-9]185([^0-9].*)?'
+
+# When they are right.
+- tapOn:
+    id: 'import-columns-right'
+- extendedWaitUntil:
+    visible:
+      id: 'import-review'
+    timeout: 20000
+- takeScreenshot: screens/import-columns-2-found
+
+# [IMP-002] The count and the months show, and that nothing is added yet.
+- assertVisible:
+    id: 'import-save'
+    text: '(.*\W)?Add 2 workouts'
+- assertVisible: '(?s).*Nov 2026 to Dec 2026.*'
+- assertVisible: '.*Nothing is added until you tap.*'
+- assertNotVisible:
+    id: 'import-done'
+
+# [IMP-003] The file names no unit: the person's own is used and said, and it can be switched before adding.
+- scrollUntilVisible:
+    element:
+      id: 'import-unit-kg'
+    direction: DOWN
+- assertVisible: '(?s).*lb, as in your settings.*'
+- tapOn:
+    id: 'import-unit-kg'
+- extendedWaitUntil:
+    visible: '(?s).*Read as kg, shown in lb.*'
+    timeout: 5000
+- assertNotVisible: '(?s).*as in your settings.*'
+- takeScreenshot: screens/import-columns-3-kg
+- tapOn:
+    id: 'import-unit-lb'
+- extendedWaitUntil:
+    visible: '(?s).*lb, as in your settings.*'
+    timeout: 5000
+
+# [IMP-006] Add works.
+- tapOn:
+    id: 'import-save'
+- extendedWaitUntil:
+    visible:
+      id: 'import-done'
+    timeout: 20000
+- assertVisible: '(?s)(.*[^0-9])?2 workouts added.*'
+- takeScreenshot: screens/import-columns-4-done
+- tapOn:
+    id: 'import-close'

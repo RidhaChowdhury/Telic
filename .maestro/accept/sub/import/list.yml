@@ -1,0 +1,14 @@
+# From a place that was kept by an earlier flow, or an earlier try of this one, back to the list of apps.
+appId: com.telic.ios
+---
+- runFlow:
+    when:
+      visible:
+        id: 'import-choose'
+    commands:
+      - tapOn:
+          id: 'import-back'
+- extendedWaitUntil:
+    visible:
+      id: 'import-pick'
+    timeout: 10000

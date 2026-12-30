@@ -1,0 +1,120 @@
+# IMP-001, 005 and 007: the steps of an app, a place that is kept, and a file with no workouts in it.
+# import.before.sh puts bodyweight.csv in Files. import.after.sh counts that no workout was added.
+# The steps of all 11 choices are in tests/acceptance/import/apps.test.ts. Three of them are opened: Strava and Hevy here,
+# Somewhere else in import-columns.yml.
+#
+# The testIDs of the page Import, in this flow and in import-columns.yml:
+#   import-pick        the page with the list of apps
+#   import-app-strava, import-app-hevy, import-app-other
+#                      a row of that list
+#   import-title       the heading over the steps: "Get your file from Hevy"
+#   import-step-1      a step, with its number and its words, read as one
+#   import-choose      Choose file
+#   import-later       I'll come back when it arrives, only for an app that sends the file by email
+#   import-kept        the page after that
+#   import-problem     why a file gave nothing
+#   import-back        Back
+#   import-close       the X, which every page after the first one has
+# From today's page: import-review, what was found. import-save, Add. import-done, the end.
+appId: com.telic.ios
+name: IMP-001, 005 and 007, the steps, coming back and the wrong file
+---
+# Given import is open, when Strava is picked.
+- runFlow: sub/import/open.yml
+- runFlow: sub/import/list.yml
+- takeScreenshot: screens/import-1-apps
+- tapOn:
+    id: 'import-app-strava'
+- extendedWaitUntil:
+    visible:
+      id: 'import-title'
+      text: 'Get your file from Strava'
+    timeout: 5000
+
+# [IMP-001] Its steps show in order, with Choose file.
+- runFlow:
+    {
+      file: sub/import/step.yml,
+      env: { N: '1', BEFORE: 'import-title', SAYS: '(?s)(.*[^A-Za-z])?Sign in at strava[.]com in a browser' },
+    }
+- runFlow:
+    { file: sub/import/step.yml, env: { N: '2', BEFORE: 'import-step-1', SAYS: '(?s)(.*[^A-Za-z])?Settings, then My Account' } }
+- runFlow:
+    {
+      file: sub/import/step.yml,
+      env: { N: '3', BEFORE: 'import-step-2', SAYS: '(?s)(.*[^A-Za-z])?Download your account: Get Started' },
+    }
+- runFlow: { file: sub/import/step.yml, env: { N: '4', BEFORE: 'import-step-3', SAYS: '(?s)(.*[^A-Za-z])?Request download' } }
+- runFlow:
+    {
+      file: sub/import/step.yml,
+      env: { N: '5', BEFORE: 'import-step-4', SAYS: '(?s)(.*[^A-Za-z])?Save the emailed ZIP to Files' },
+    }
+- assertVisible:
+    id: 'import-choose'
+    text: '(.*\W)?Choose file'
+- takeScreenshot: screens/import-2-strava
+
+# [IMP-007] The file comes by email, so there is a way to come back later. It says that the place is kept.
+- tapOn:
+    id: 'import-later'
+- extendedWaitUntil:
+    visible:
+      id: 'import-kept'
+    timeout: 5000
+- assertVisible: '(.*\W)?Telic will keep your place.*'
+- takeScreenshot: screens/import-3-kept
+- tapOn:
+    id: 'import-close'
+
+# [IMP-007] After the app was closed, Bring in older workouts opens at the steps of Strava, with Choose file.
+- runFlow: sub/import/open.yml
+- assertVisible:
+    id: 'import-title'
+    text: 'Get your file from Strava'
+- assertVisible:
+    id: 'import-choose'
+- takeScreenshot: screens/import-4-again
+
+# When another app is picked instead.
+- runFlow: sub/import/list.yml
+- tapOn:
+    id: 'import-app-hevy'
+- extendedWaitUntil:
+    visible:
+      id: 'import-title'
+      text: 'Get your file from Hevy'
+    timeout: 5000
+
+# [IMP-001] The steps are those of that app. It saves the file on the phone, so nothing arrives later.
+- runFlow:
+    { file: sub/import/step.yml, env: { N: '1', BEFORE: 'import-title', SAYS: '(?s)(.*[^A-Za-z])?Open Profile, then Settings' } }
+- runFlow: { file: sub/import/step.yml, env: { N: '2', BEFORE: 'import-step-1', SAYS: '(?s)(.*[^A-Za-z])?Export & Import Data' } }
+- runFlow:
+    {
+      file: sub/import/step.yml,
+      env: { N: '3', BEFORE: 'import-step-2', SAYS: '(?s)(.*[^A-Za-z])?Export Data, then Export Workouts' },
+    }
+- runFlow: { file: sub/import/step.yml, env: { N: '4', BEFORE: 'import-step-3', SAYS: '(?s)(.*[^A-Za-z])?Save to Files' } }
+- assertNotVisible:
+    id: 'import-step-5'
+- assertNotVisible:
+    id: 'import-later'
+
+# When a list of body weights is chosen.
+- runFlow: { file: sub/import/choose.yml, env: { FILE: 'bodyweight', THEN: 'import-problem' } }
+- takeScreenshot: screens/import-5-problem
+
+# [IMP-005] It says that the file has no workouts, names the right one, and offers nothing to add.
+- assertVisible:
+    id: 'import-problem'
+    text: '(?s).*No workouts in that file.*Hevy.*'
+- assertNotVisible:
+    id: 'import-review'
+- assertNotVisible:
+    id: 'import-save'
+# [IMP-005] Another file can be chosen at once.
+- assertVisible:
+    id: 'import-choose'
+- tapOn:
+    id: 'import-close'

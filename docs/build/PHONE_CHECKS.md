@@ -24,3 +24,11 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## Bringing in workouts
+
+The tests read made-up files. No test can show that an app still writes its file that way today, or that its menus are still the same.
+
+- [IMP-001] In each app from the list that you have, do the steps that Telic shows. Every menu has the name that Telic gives it, in that order, and you end with a file in Files.
+- [IMP-002] Choose the real file of each of those apps. The number of workouts, the months and the unit are the ones that app shows, and Telic says that nothing is added yet. Tap Add and open one workout that you know: its lifts, weights and reps are right.
+- [IMP-007] Ask Strava for your file and tap I'll come back when it arrives. When the email is there, save its ZIP to Files, open Import again and choose it. Telic opened at the steps of Strava, and it takes the ZIP as it came.

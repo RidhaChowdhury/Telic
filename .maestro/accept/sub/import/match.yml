@@ -1,0 +1,17 @@
+# The row of one column: a tap goes on to the next column of the file, until it reads COLUMN. The file has 6 columns.
+# Needs NEED (date, exercise, reps or weight) and COLUMN.
+appId: com.telic.ios
+---
+- repeat:
+    times: 6
+    while:
+      notVisible:
+        id: 'import-column-${NEED}'
+        text: ${COLUMN}
+    commands:
+      - tapOn:
+          id: 'import-column-${NEED}'
+      - waitForAnimationToEnd
+- assertVisible:
+    id: 'import-column-${NEED}'
+    text: ${COLUMN}

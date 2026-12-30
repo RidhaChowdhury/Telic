@@ -1,0 +1,8 @@
+# Step N says SAYS, and stands below BEFORE: the step before it, or the title. Needs N, BEFORE and SAYS.
+appId: com.telic.ios
+---
+- assertVisible:
+    id: 'import-step-${N}'
+    text: ${SAYS}
+    below:
+      id: ${BEFORE}

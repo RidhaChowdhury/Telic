@@ -1,0 +1,48 @@
+# Picks FILE in Apple's Files sheet, which may open on Recents or Browse. The same steps as sub/pick-macrofactor-file.yml.
+appId: com.telic.ios
+---
+- waitForAnimationToEnd
+- takeScreenshot: screens/files-sheet
+- runFlow:
+    when:
+      notVisible: ${FILE + '.*'}
+    commands:
+      - tapOn:
+          text: 'Browse'
+          optional: true
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible: ${FILE + '.*'}
+    commands:
+      - tapOn:
+          text: 'On My iPhone.*'
+          optional: true
+      - waitForAnimationToEnd
+# Now and then the test sees nothing in Apple's sheet, so the taps go by position: Recents, then Browse,
+# which ends on Browse wherever the sheet opened. Every flow that uses this checks the screen that opens
+# next, so a file that never opened still fails.
+- runFlow:
+    when:
+      notVisible: ${FILE + '.*'}
+    commands:
+      - tapOn:
+          point: '28%,93%'
+      - waitForAnimationToEnd
+      - tapOn:
+          point: '71%,93%'
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ${FILE + '.*'}
+    timeout: 20000
+    optional: true
+- takeScreenshot: screens/files-sheet-before-tap
+# Tapping the name does nothing in Apple's picker; the icon above it opens the file. It is the only file there.
+- tapOn:
+    point: '18%,28%'
+# Some iOS versions only select on the first tap and need Open.
+- runFlow:
+    when:
+      visible: 'Open'
+    commands:
+      - tapOn: 'Open'

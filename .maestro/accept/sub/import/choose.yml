@@ -1,0 +1,27 @@
+# Choose file, then the only file in Apple's sheet, until THEN is on the screen. Needs THEN, and FILE without its ending.
+# The sheet may open somewhere without the file, so it is tried twice, as wk1-import does.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'import-choose'
+- runFlow: pick.yml
+- extendedWaitUntil:
+    visible:
+      id: ${THEN}
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: ${THEN}
+    commands:
+      - tapOn:
+          point: '77%,11%'
+      - waitForAnimationToEnd
+      - tapOn:
+          id: 'import-choose'
+      - runFlow: pick.yml
+- extendedWaitUntil:
+    visible:
+      id: ${THEN}
+    timeout: 20000

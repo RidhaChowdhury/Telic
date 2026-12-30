@@ -1,0 +1,26 @@
+# Opens the app anew, then Lift from the + sheet, its History, and there Bring in older workouts. No workout may be open.
+appId: com.telic.ios
+---
+- stopApp
+- runFlow: ../../../sub/open.yml
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-open-history'
+    timeout: 15000
+- tapOn:
+    id: 'lift-open-history'
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: 'history-import'
+    direction: DOWN
+- tapOn:
+    id: 'history-import'
+- extendedWaitUntil:
+    visible:
+      id: 'import-pick|import-choose'
+    timeout: 10000
