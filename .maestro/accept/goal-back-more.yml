@@ -1,0 +1,62 @@
+# GOAL-013: Back and Continue on the steps that a cut does not have: the range of Maintain, and what to go by and how far
+# under for a recomp.
+appId: com.telic.ios
+name: GOAL-013, Back and Continue on Maintain and Recomp
+---
+- runFlow: sub/goal-open.yml
+
+# Given Maintain with a range that is not the one it starts with.
+- tapOn:
+    id: 'goal-direction-maintain'
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How much room.' } }
+- runFlow: sub/goal-ruler.yml
+- evalScript: ${output.first = output.low + output.high}
+- tapOn:
+    id: 'goal-more'
+- runFlow: sub/goal-ruler.yml
+- assertTrue: ${output.low + output.high != output.first}
+- evalScript: ${output.myRange = output.low + output.high}
+
+# [GOAL-013] The range is kept.
+- runFlow: { file: sub/goal-back.yml, env: { TITLE: 'What are you after.' } }
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How much room.' } }
+- runFlow: sub/goal-ruler.yml
+- assertTrue: ${output.low + output.high == output.myRange}
+
+# Given a recomp that does not go by the waist, with a bigger gap than the one it starts with.
+- runFlow: { file: sub/goal-back.yml, env: { TITLE: 'What are you after.' } }
+- tapOn:
+    id: 'goal-direction-recomp'
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How will you know.' } }
+- tapOn:
+    id: 'goal-watch-waist'
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How far under.' } }
+- runFlow: sub/goal-ruler.yml
+- evalScript: ${output.first = output.low + output.high}
+- tapOn:
+    id: 'goal-more'
+- runFlow: sub/goal-ruler.yml
+- assertTrue: ${output.low + output.high != output.first}
+- evalScript: ${output.myGap = output.low + output.high}
+
+# [GOAL-013] The gap is kept.
+- runFlow: { file: sub/goal-back.yml, env: { TITLE: 'How will you know.' } }
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How far under.' } }
+- runFlow: sub/goal-ruler.yml
+- assertTrue: ${output.low + output.high == output.myGap}
+
+# [GOAL-013] What to go by is kept: the read-back names strength, and not the waist.
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How do you train.' } }
+- tapOn:
+    id: 'goal-skip'
+- extendedWaitUntil:
+    visible: 'How should I talk\?'
+    timeout: 5000
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'Does this sound right.' } }
+- copyTextFrom:
+    id: 'goal-part-watch'
+- assertTrue: ${/strength/i.test(maestro.copiedText) && !/waist/i.test(maestro.copiedText)}
+- takeScreenshot: screens/goal-back-3-recomp
+
+# Sets it, so the next flow does not find a setup left half way.
+- runFlow: sub/goal-tap.yml

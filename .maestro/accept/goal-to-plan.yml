@@ -1,0 +1,40 @@
+# GOAL-020: from a finished goal to Build a plan. 4 days, so a plan that opens with 2 or 3 of its own does not pass.
+# Build a plan itself comes from S4-09. Until then this flow cannot pass.
+appId: com.telic.ios
+name: GOAL-020, from the goal to a training plan
+---
+- runFlow: sub/goal-open.yml
+- tapOn:
+    id: 'goal-direction-maingain'
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How will you know.' } }
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How far over.' } }
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How do you train.' } }
+
+# Given 4 lifting days that Telic spaced, and no split. Telic names the days it chose.
+- runFlow: sub/goal-four-days.yml
+- copyTextFrom:
+    id: 'goal-week'
+- evalScript: ${output.days = (maestro.copiedText.match(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/g) || []).join()}
+- assertTrue: ${output.days.split(',').length == 4}
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How should I talk.' } }
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'Does this sound right.' } }
+- runFlow: sub/goal-tap.yml
+- takeScreenshot: screens/goal-plan-1-set
+
+# [GOAL-020] Build my training plan opens Build a plan with those same days filled in.
+- scrollUntilVisible:
+    element:
+      id: 'goal-build-plan'
+    direction: DOWN
+- assertVisible:
+    id: 'goal-build-plan'
+    text: 'Build my training plan'
+- tapOn:
+    id: 'goal-build-plan'
+- extendedWaitUntil:
+    visible: 'How long is a lifting day\?'
+    timeout: 10000
+- copyTextFrom:
+    text: '4 lifting days: .*'
+- assertTrue: ${(maestro.copiedText.match(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/g) || []).join() == output.days}
+- takeScreenshot: screens/goal-plan-2-days-filled-in

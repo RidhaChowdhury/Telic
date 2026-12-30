@@ -1,6 +1,23 @@
 {
   "parts": [
-    { "part": "start", "flows": ["wk1-start", "wk1-program", "wk1-import", "wk7-routines"] },
+    {
+      "part": "start",
+      "flows": [
+        "wk1-start",
+        "wk1-program",
+        "wk1-import",
+        "wk7-routines",
+        "accept/goal-direction",
+        "accept/goal-pregnant",
+        "accept/goal-no-weight",
+        "accept/goal-back",
+        "accept/goal-back-more",
+        "accept/goal-own-week",
+        "accept/goal-tap",
+        "accept/goal-change",
+        "accept/goal-to-plan"
+      ]
+    },
     { "part": "workout", "flows": ["wk2-workout", "wk6-rest", "wk2-lockscreen"] },
     {
       "part": "history",

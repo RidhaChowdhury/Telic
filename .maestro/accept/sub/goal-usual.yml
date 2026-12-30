@@ -1,0 +1,11 @@
+# From the first step: picks DIRECTION (cut, recomp, maintain, maingain or bulk) and takes the usual settings to the read-back.
+appId: com.telic.ios
+---
+- tapOn:
+    id: goal-direction-${DIRECTION}
+- tapOn:
+    id: 'goal-usual'
+- extendedWaitUntil:
+    visible: 'Does this sound right\?'
+    timeout: 5000
+- waitForAnimationToEnd

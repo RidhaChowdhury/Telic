@@ -1,0 +1,9 @@
+# Reads both ends of the range on a ruler, as VoiceOver says them, into output.low and output.high.
+appId: com.telic.ios
+---
+- copyTextFrom:
+    id: 'goal-low'
+- evalScript: ${output.low = maestro.copiedText}
+- copyTextFrom:
+    id: 'goal-high'
+- evalScript: ${output.high = maestro.copiedText}

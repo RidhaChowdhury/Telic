@@ -1,0 +1,14 @@
+# From the read-back: sets the goal with a tap in place of the hold. What the hold shows may play first, for 5.6 seconds.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element:
+      id: 'goal-tap'
+    direction: DOWN
+- tapOn:
+    id: 'goal-tap'
+- extendedWaitUntil:
+    visible:
+      id: 'goal-done'
+    timeout: 20000
+- waitForAnimationToEnd

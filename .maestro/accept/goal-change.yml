@@ -1,0 +1,82 @@
+# GOAL-019: changing one part of a goal that is already set, by somebody who uses kilograms.
+# goal-change.after.sh looks at the saved goal. That the old line is drawn dashed is judged on the pictures.
+appId: com.telic.ios
+name: GOAL-019, changing one part of a goal
+---
+# Given a cut, set in one go.
+- runFlow: sub/goal-open.yml
+- runFlow: { file: sub/goal-usual.yml, env: { DIRECTION: 'cut' } }
+- runFlow: sub/goal-tap.yml
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: sub/goal-open.yml
+- assertVisible: 'Your goal'
+- runFlow: sub/goal-parts.yml
+- evalScript: ${output.oldTarget = output.target}
+- evalScript: ${output.oldPace = output.pace}
+- evalScript: ${output.oldWeek = output.week}
+- evalScript: ${output.oldCoach = output.coach}
+# Weights are in the person's own unit.
+- assertTrue: ${/kg|kilogram/i.test(output.target) && !/lb|pound/i.test(output.target)}
+- takeScreenshot: screens/goal-change-1-goal
+
+# [GOAL-019] When the pace is changed, only the pace is asked.
+- tapOn:
+    id: 'goal-part-pace'
+- extendedWaitUntil:
+    visible: 'How fast\?'
+    timeout: 5000
+- waitForAnimationToEnd
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: 'goal-less'
+- assertVisible:
+    id: 'goal-continue'
+    text: 'Done'
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'Your goal, changed' } }
+
+# [GOAL-019] The read-back says that the dashed line is the old one. The picture shows it behind the new one.
+- assertVisible: '(?is).*dashed line is where you were heading.*'
+- takeScreenshot: screens/goal-change-2-old-line-dashed
+
+# [GOAL-019] Set, and opened again: the pace is the new one, and nothing else has changed.
+- runFlow: sub/goal-tap.yml
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: sub/goal-open.yml
+- runFlow: sub/goal-parts.yml
+- assertTrue: ${output.pace != output.oldPace}
+- assertTrue: ${output.target == output.oldTarget}
+- assertTrue: ${output.week == output.oldWeek}
+- assertTrue: ${output.coach == output.oldCoach}
+
+# [GOAL-019] When the direction is changed, where to and how fast are asked again. The week and the voice are not.
+- tapOn:
+    id: 'goal-part-direction'
+- extendedWaitUntil:
+    visible: 'What are you after\?'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: 'goal-direction-bulk'
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'Where to.' } }
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How fast.' } }
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'Your goal, changed' } }
+- assertVisible: '(?is).*dashed line is where you were heading.*'
+- takeScreenshot: screens/goal-change-3-direction
+- runFlow: sub/goal-tap.yml
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: sub/goal-open.yml
+- runFlow: sub/goal-parts.yml
+- assertTrue: ${output.target != output.oldTarget}
+- assertTrue: ${output.week == output.oldWeek}
+- assertTrue: ${output.coach == output.oldCoach}
