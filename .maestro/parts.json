@@ -1,0 +1,14 @@
+{
+  "parts": [
+    { "part": "start", "flows": ["wk1-start", "wk1-program", "wk1-import", "wk7-routines"] },
+    { "part": "workout", "flows": ["wk2-workout", "wk6-rest", "wk2-lockscreen"] },
+    {
+      "part": "history",
+      "flows": ["wk3-picker", "wk4-history", "wk5-summary", "wk8-settings"],
+      "offline": true,
+      "health": "required"
+    },
+    { "part": "daily", "flows": [] },
+    { "part": "coach", "flows": [] }
+  ]
+}
