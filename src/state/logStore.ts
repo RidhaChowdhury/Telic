@@ -164,8 +164,17 @@ function answered(s: LogState, a: Extract<LogAction, { type: 'consent' }>): LogS
     consents[kind] = { granted: a.granted, at: a.at, wording: a.wording };
   }
   // The server holds nothing of a kind before its yes, and deletes it after a no. So everything goes, not only what is new.
-  const fresh = new Set<ConsentKind>(a.granted ? a.kinds.filter((k) => !hasYes(s, k)) : []);
-  return { ...s, rev, consents, consentOutbox, outbox: { ...s.outbox, ...allOf(s, fresh, rev) } };
+  if (a.granted)
+    return {
+      ...s,
+      rev,
+      consents,
+      consentOutbox,
+      outbox: { ...s.outbox, ...allOf(s, new Set(a.kinds.filter((k) => !hasYes(s, k))), rev) },
+    };
+  // Not only once the server has answered: its answer can get lost, and the next one may be a yes from another phone.
+  const stopped = new Set(a.kinds.filter((k) => hasYes(s, k)));
+  return { ...s, rev, consents, consentOutbox, outbox: { ...ownOf(s, stopped, rev), ...s.outbox } };
 }
 
 /**
@@ -213,11 +222,11 @@ function consentsSynced(s: LogState, a: Extract<LogAction, { type: 'consents/syn
   const gone = BACKUP_KINDS.every((k) => consents[k]?.granted === false && !(k in consentOutbox) && !kept.has(k));
   // What was made here waits again, or a later restore would take an old copy from another phone for the newer one.
   // What only came from the server does not: this phone cannot know that its copy is still the last.
-  const own = Object.entries(allOf(s, emptied, s.rev + 1)).filter(([id]) => !(id in s.received));
-  const outbox = { ...Object.fromEntries(own), ...s.outbox };
+  const own = ownOf(s, emptied, s.rev + 1);
+  const outbox = { ...own, ...s.outbox };
   const next = {
     ...s,
-    rev: own.length > 0 ? s.rev + 1 : s.rev,
+    rev: Object.keys(own).length > 0 ? s.rev + 1 : s.rev,
     outbox,
     consents,
     consentOutbox,
@@ -238,6 +247,10 @@ const allOf = (s: LogState, kinds: ReadonlySet<ConsentKind>, rev: number) =>
       .filter((id) => kinds.has(consentFor(id) as ConsentKind))
       .map((id) => [id, rev]),
   );
+
+/** The same without what only came from the server: this phone cannot know that its copy of that is still the last. */
+const ownOf = (s: LogState, kinds: ReadonlySet<ConsentKind>, rev: number) =>
+  Object.fromEntries(Object.entries(allOf(s, kinds, rev)).filter(([id]) => !(id in s.received)));
 
 /** The sync id of every record on this phone. */
 const allIds = (s: LogState): string[] => [

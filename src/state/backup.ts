@@ -29,6 +29,12 @@ export async function askForYes<A extends { readonly linked: boolean }>(steps: {
   return 'agreed';
 }
 
+/** True once the server has every answer. The first sync may be one that was already on its way, so it gets a second. */
+export async function answersTold(waiting: () => boolean, sync: () => Promise<void>): Promise<boolean> {
+  for (let i = 0; i < 2 && waiting(); i += 1) await sync();
+  return !waiting();
+}
+
 export const backupAgreed = (s: LogState) => BACKUP_KINDS.some((k) => hasYes(s, k));
 
 /** The backup line in Account and on You. It may say "Backed up" only when nothing is left to send. */
