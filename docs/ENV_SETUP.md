@@ -159,7 +159,7 @@ The needed ones go under `[secrets]` as `required` in `wrangler.toml`. A deploy 
 | Deployed | by you, on GitHub, from `main` or a `v1-slice-*` branch only | on each push of server code to a `build/*` branch. The last one pushed is running |
 | Real people's data | yes | never |
 | Purchases | real | Apple's sandbox |
-| State | runs today | you said yes. Task S0-07 makes it |
+| State | runs today | runs since December 30, 2026 |
 
 Order for each deploy: migrations first, then the Worker, then one check that `/v1/health` answers. The old Worker must still work after the migration, because there is a moment between the two.
 

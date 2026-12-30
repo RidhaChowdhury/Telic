@@ -10,6 +10,7 @@ import {
   stepAmount,
   switchUnit,
   typeAmount,
+  typed,
   type WaterUnit,
 } from '../water';
 
@@ -19,6 +20,11 @@ describe('typing an amount', () => {
   it('keeps one decimal and drops the rest', () => {
     expect(typeAmount('12.34', 'oz').text).toBe('12.3');
     expect(typeAmount('12.', 'oz')).toMatchObject({ text: '12.', message: null });
+  });
+
+  it('loses a decimal point that nothing followed, once it is done', () => {
+    const texts = ['8.', '8,', '8.5', '16'].map((t) => typed(typeAmount(t, 'oz')).text);
+    expect(texts).toEqual(['8', '8', '8.5', '16']);
   });
 
   it('cannot add less than the records take', () => {

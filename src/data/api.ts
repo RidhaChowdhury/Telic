@@ -110,13 +110,27 @@ export async function pushChanges(
   return { accepted, invalid };
 }
 
-/** Everything this person has synced, from every linked phone. Empty with no backend, or when this phone never signed in. */
-export async function pullEntries(): Promise<{ id: string; body: unknown }[]> {
+interface Pulled {
+  readonly entries: readonly { id: string; body: unknown }[];
+  /** Missing from a server before release 1. */
+  readonly deleted?: readonly string[];
+}
+
+async function pull(): Promise<Pulled> {
   const t = await savedToken();
-  if (!t) return [];
+  if (!t) return { entries: [] };
   const res = await fetch(`${API_URL}/v1/entries`, { headers: headers(t) });
   if (!res.ok) throw new Error(`Restore failed: ${res.status}`);
-  return ((await res.json()) as { entries: { id: string; body: unknown }[] }).entries;
+  return (await res.json()) as Pulled;
+}
+
+/** Everything this person has synced, from every linked phone. Empty with no backend, or when this phone never signed in. */
+export const pullEntries = async () => (await pull()).entries;
+
+/** The id of every record the server knows of this person, also of those that were deleted. */
+export async function knownIds(): Promise<readonly string[]> {
+  const { entries, deleted = [] } = await pull();
+  return [...entries.map((e) => e.id), ...deleted];
 }
 
 /** Coach chat is a Pro feature and stubbed in v1: the server answers 501. Without a yes to the coach nothing is sent. */

@@ -14,6 +14,7 @@ import {
   stepAmount,
   switchUnit,
   typeAmount,
+  typed,
   type WaterAmount,
   type WaterUnit,
 } from '@/domain/water';
@@ -272,7 +273,7 @@ export function WaterSheet() {
             onKey={onKey}
             doneDisabled={!canAdd(shown)}
             onDone={() => {
-              setChosen(shown);
+              setChosen(typed(shown));
               setDraft(null);
             }}
           />

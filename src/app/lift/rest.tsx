@@ -10,7 +10,6 @@ import { LoggedLine } from '@/ui/lift/workout/LoggedLine';
 import { REST_STEP, RestButton, RestProgress } from '@/ui/lift/workout/RestControls';
 import { useRest } from '@/ui/lift/workout/useRest';
 import { Screen } from '@/ui/components';
-import { type } from '@/ui/theme';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/lift/workout'));
 
@@ -38,14 +37,7 @@ export default function RestScreen() {
   return (
     <Screen>
       <Column alignItems="center" gap="s">
-        <Text
-          variant="hero"
-          // A full line, so the tall digits are never clipped.
-          lineHeight={`${type.hero.fontSize}px`}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          aria-label={`${formatRest(clock.left)} left`}
-        >
+        <Text variant="hero" numberOfLines={1} adjustsFontSizeToFit aria-label={`${formatRest(clock.left)} left`}>
           {formatRest(clock.left)}
         </Text>
         <Text variant="meta" textAlign="center">

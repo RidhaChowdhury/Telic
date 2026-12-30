@@ -37,9 +37,10 @@ export async function callerOf(db: D1Database, tokenHash: string, now: string): 
 }
 
 /**
- * Names the nameless person of this phone, or joins the phone to the person who has this Apple ID. What was
- * answered on this phone comes along, and the later answer counts. `accounts` is written too, so the old
- * server still knows the person if it has to come back.
+ * Names the nameless person of this phone, or joins the phone to the person who has this Apple ID. A yes given on this
+ * phone comes along, and the later answer counts. A no does not: it was about what this one phone had sent, and that is
+ * deleted here. For the whole person it would erase the backup of their other phones, on the way to getting it back.
+ * `accounts` is written too, so the old server still knows the person if it has to come back.
  *
  * What a phone sent stays with the row it was sent under. So a phone that changes from one Apple ID to another gets
  * a new row: with the old one it would hand the first person's log to the second, and take it from the first.
@@ -86,12 +87,13 @@ export async function signIn(
            adult = coalesce(people.adult, excluded.adult), seen_at = excluded.seen_at`,
       )
       .bind(person, who.sub, before?.adult ?? null, now),
-    ...(joins
+    ...(joins && from.person
       ? [
+          ...forgetRefused(db, from.person),
           db
             .prepare(
               `INSERT INTO consents (person_id, kind, granted, at, wording)
-               SELECT ?1, kind, granted, at, wording FROM consents WHERE person_id = ?2
+               SELECT ?1, kind, granted, at, wording FROM consents WHERE person_id = ?2 AND granted = 1
                ${LATER_ANSWER}`,
             )
             .bind(person, from.person),

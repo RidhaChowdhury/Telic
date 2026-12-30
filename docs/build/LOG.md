@@ -66,3 +66,23 @@ The lead adds a few lines after every round, newest last.
 - The push and the walk wait for the owner (BLOCKED.md). Nothing has landed on `build/r1` since S0-05.
 - Not seen on iOS: S0-09, S0-10 and S1-01. The app with their packages compiles for the simulator, and that is all.
 - Next, once it may be pushed: the walk of `build/cand-3`, then S2-01 and S2-02, whose tests are written.
+
+## December 30, 2026, 2:50 AM Houston: `build/cand-4` replaces `build/cand-3`
+
+- `build/cand-3` (6f14338) was pushed after the owner's go. Walk 52708098915 passed whole, all five parts, at 3:01 AM.
+- It is not merged, whatever its walk says. A fresh check found two ways to lose a backup: a no given on a phone that never signed in erased the person's whole copy at sign in, and a second phone's yes made the first one send its old log over newer entries. Fixed on `build/cand-4`, with tests that run several phones against the real server code.
+- A second check found that the first repair could itself overwrite newer work after backup was stopped and started on two phones. Repaired too, in both orders. The cases that need an edit time on each record are written in S2-03, with what they cost: old values in the backup, not on the phone that made the newer ones.
+- Also fixed there: deleting the copy asks a second time, a restore no longer puts old values back, an undone drink stays undone.
+- Seen on iOS, not in a browser: the big numbers lost the tops of their figures. Their line is higher now.
+- The deploy job refuses a test server that would take a live address. Walks use the live server only from `main` and `v1-slice-*`.
+- The App Store Connect app number is in `eas.json`. The compiled app stays the same.
+- Known and left: somebody whose phone the old server moved to another person can still see that phone's older entries, as today.
+- The tests of S2-03, S2-05 and S2-06 failed their own review and are being corrected, on local branches.
+
+## December 30, 2026, 5:30 AM Houston: `build/cand-4` is on `build/r1`
+
+- Walk 52717213283 passed whole on 52852a4, all five parts. Three parts first got no Mac within 15 minutes and ran again, the coach part twice. No step failed.
+- Done with it: S0-09, S0-10 and S1-01. Water by any amount, one total everywhere, and nothing leaves the phone without a yes, seen on an iPhone simulator. Not walked on iOS: two phones, dark mode and large text on the water and backup screens.
+- The last review of the backup found no fault that has to hold it up, and one rare one: when the answer to a no gets lost, an older value from another phone can win. Fixed with a test on `build/round-1`, which comes with the next candidate.
+- Tests ready and tried against trial servers: S2-02, S2-07, S3-02. Written, not yet tried after their last corrections: S5-01, S5-03, S7-01.
+- Next: S2-01 and S2-02.
