@@ -320,6 +320,18 @@ describe('two lifts typed in by name', () => {
     expect(deleted).toEqual(['set:w1.x0.0']);
   });
 
+  it('[DATA-009] both keep their key and the ids of their sets when the last build swaps them', async () => {
+    await send(WALK, PRESS);
+    const { bodies, deleted } = await readAsNewBuild(updated);
+    expect(lifts(bodies)).toEqual([
+      { key: 'x1', ...CARRY },
+      { key: 'x0', name: PRESS.name },
+    ]);
+    expect(setsOf('x1', bodies)).toEqual([WALKED]);
+    expect(setsOf('x0', bodies)).toEqual([placeless('x0', 0, PRESS.sets[0]!)]);
+    expect(deleted).toEqual([]);
+  });
+
   it('[DATA-009] a correction to a set of the first, from a phone that still had it, never lands on the second', async () => {
     await send(WALK);
     laterAt('19:00');
