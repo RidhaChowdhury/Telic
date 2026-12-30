@@ -344,8 +344,6 @@
         "package-lock.json",
         "app.config.ts",
         "eas.json",
-        "src/domain/lifting/summary.ts",
-        "src/domain/lifting/__tests__/summary.test.ts",
         "scripts/looks/looks.mjs"
       ],
       "accept": [],
