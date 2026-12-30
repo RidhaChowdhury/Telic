@@ -15,7 +15,7 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 /** Fills every ${...} by running it. */
 function fill(text, run) {
   let out = '';
-  for (let i = 0; i < text.length; ) {
+  for (let i = 0; i < text.length;) {
     if (!text.startsWith('${', i)) {
       out += text[i++];
       continue;
@@ -33,8 +33,7 @@ function fill(text, run) {
 const filled = (value, run) => {
   if (typeof value === 'string') return fill(value, run);
   if (Array.isArray(value)) return value.map((v) => filled(v, run));
-  if (value && typeof value === 'object')
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, filled(v, run)]));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, filled(v, run)]));
   return value;
 };
 
@@ -68,7 +67,16 @@ export function player({ app, appId, env = {}, shots, log = () => {}, patience =
     let same = 0;
     while (Date.now() < end && same < 2) {
       const now = await page
-        .evaluate(() => document.body.innerHTML + document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity).length)
+        .evaluate(() => {
+          // A sum of the page, not the page: it is asked many times a second.
+          let sum = 0;
+          const html = document.body.innerHTML;
+          for (let i = 0; i < html.length; i++) sum = (sum * 31 + html.charCodeAt(i)) | 0;
+          const moving = document
+            .getAnimations()
+            .filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity);
+          return `${html.length} ${sum} ${moving.length}`;
+        })
         .catch(() => null);
       same = now !== null && now === before ? same + 1 : 0;
       before = now;
@@ -127,11 +135,16 @@ export function player({ app, appId, env = {}, shots, log = () => {}, patience =
 
   const missing = async (sel) => {
     const nodes = await look();
-    const hidden = find(nodes, sel, nodes.map((n, i) => ({ ...n, i })));
+    const hidden = find(
+      nodes,
+      sel,
+      nodes.map((n, i) => ({ ...n, i })),
+    );
     const why = hidden.length ? ' It is in the page, but off the screen, covered or transparent.' : '';
     return new Error(`Nothing on the screen matches ${describe(sel)}.${why}`);
   };
-  const need = async (sel, optional) => (await seek(sel, left(optional ? optionalLookup : lookup))) ?? Promise.reject(await missing(sel));
+  const need = async (sel, optional) =>
+    (await seek(sel, left(optional ? optionalLookup : lookup))) ?? Promise.reject(await missing(sel));
 
   const place = (text, area = { x: 0, y: 0, w: PHONE.width, h: PHONE.height }) => {
     const m = /^\s*([\d.]+)(%?)\s*,\s*([\d.]+)(%?)\s*$/.exec(text);
@@ -161,12 +174,14 @@ export function player({ app, appId, env = {}, shots, log = () => {}, patience =
   /** Where Maestro's finger goes for a direction, from the middle of the screen or from an element. */
   const swipeTo = (direction, from) => {
     const { width: w, height: h } = PHONE;
-    const start = from ?? {
-      UP: { x: w / 2, y: h * 0.9 },
-      DOWN: { x: w / 2, y: h * 0.2 },
-      LEFT: { x: w * 0.9, y: h / 2 },
-      RIGHT: { x: w * 0.1, y: h / 2 },
-    }[direction];
+    const start =
+      from ??
+      {
+        UP: { x: w / 2, y: h * 0.9 },
+        DOWN: { x: w / 2, y: h * 0.2 },
+        LEFT: { x: w * 0.9, y: h / 2 },
+        RIGHT: { x: w * 0.1, y: h / 2 },
+      }[direction];
     const end = {
       UP: { x: start.x, y: h * 0.1 },
       DOWN: { x: start.x, y: h * 0.9 },
@@ -223,13 +238,15 @@ export function player({ app, appId, env = {}, shots, log = () => {}, patience =
       await need(arg, optional);
     },
     async assertNotVisible({ arg }) {
-      if (!(await gone(arg, left(optionalLookup)))) throw new Error(`Still on the screen, or no screen to look at: ${describe(arg)}`);
+      if (!(await gone(arg, left(optionalLookup))))
+        throw new Error(`Still on the screen, or no screen to look at: ${describe(arg)}`);
     },
     async extendedWaitUntil({ arg, optional }) {
       const ms = Number(arg.timeout ?? (optional ? optionalLookup : lookup));
       running();
       if (arg.visible && !(await seek(arg.visible, ms))) throw await missing(arg.visible);
-      if (arg.notVisible && !(await gone(arg.notVisible, ms))) throw new Error(`Still on the screen after ${ms} ms: ${describe(arg.notVisible)}`);
+      if (arg.notVisible && !(await gone(arg.notVisible, ms)))
+        throw new Error(`Still on the screen after ${ms} ms: ${describe(arg.notVisible)}`);
     },
     async scrollUntilVisible({ arg, skip }) {
       running();

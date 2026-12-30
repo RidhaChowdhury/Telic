@@ -4,7 +4,8 @@
  * covered. The function is sent to the browser as text, so it uses nothing from outside.
  */
 export function snapshot() {
-  const CONTROL = 'button,a[href],[role=button],[role=link],[role=tab],[role=checkbox],[role=switch],[role=radio],[role=menuitem]';
+  const CONTROL =
+    'button,a[href],[role=button],[role=link],[role=tab],[role=checkbox],[role=switch],[role=radio],[role=menuitem]';
   // Paint order is read with every element taking the pointer: a layer that lets touches through still hides.
   const all = document.createElement('style');
   all.textContent = '*{pointer-events:auto !important}';
@@ -34,7 +35,12 @@ export function snapshot() {
   };
   /** The part of it inside the window and inside every box around it that cuts off. */
   const inside = (e, r) => {
-    const box = { l: Math.max(r.left, 0), t: Math.max(r.top, 0), r: Math.min(r.right, innerWidth), b: Math.min(r.bottom, innerHeight) };
+    const box = {
+      l: Math.max(r.left, 0),
+      t: Math.max(r.top, 0),
+      r: Math.min(r.right, innerWidth),
+      b: Math.min(r.bottom, innerHeight),
+    };
     let position = getComputedStyle(e).position;
     for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
       const s = getComputedStyle(p);

@@ -36,10 +36,10 @@ const stop = (m) => {
   process.exit(1);
 };
 const args = process.argv.slice(2);
-const option = (name) =>
-  args.includes(name) ? (args[args.indexOf(name) + 1] ?? stop(`${name} needs a value`)) : null;
+const option = (name) => (args.includes(name) ? (args[args.indexOf(name) + 1] ?? stop(`${name} needs a value`)) : null);
 const known = ['--only', '--workers', '--list'];
-for (const a of args.filter((a) => a.startsWith('--'))) if (!known.includes(a)) stop(`No option ${a}. There are ${known.join(', ')}.`);
+for (const a of args.filter((a) => a.startsWith('--')))
+  if (!known.includes(a)) stop(`No option ${a}. There are ${known.join(', ')}.`);
 
 const iphoneOnly = JSON.parse(readFileSync(join(HERE, 'iphone-only.json'), 'utf8'));
 /** "a.yml" is a whole flow or step file. "a.yml > words" is the one step of it that scrolls to those words. */
@@ -99,7 +99,9 @@ build(SITE);
 const built = Date.now();
 const server = await serve(SITE);
 const origin = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch().catch((error) => chromium.launch({ channel: 'chrome' }).catch(() => Promise.reject(error)));
+const launch = () =>
+  chromium.launch().catch((error) => chromium.launch({ channel: 'chrome' }).catch(() => Promise.reject(error)));
+let browser = await launch();
 
 async function play(name, state) {
   const began = Date.now();
@@ -118,7 +120,13 @@ async function play(name, state) {
     }
     const flow = load(file, skip);
     device = await phone({ browser, origin, state });
-    runner = player({ app: device, appId: flow.appId, env: { HEALTH: 'optional' }, shots: join(dir, 'shots'), log: (l) => log.push(l) });
+    runner = player({
+      app: device,
+      appId: flow.appId,
+      env: { HEALTH: 'optional' },
+      shots: join(dir, 'shots'),
+      log: (l) => log.push(l),
+    });
     await runner.play(flow);
     if (device.faults.length) throw new Error(device.faults[0]);
   } catch (error) {
@@ -127,9 +135,14 @@ async function play(name, state) {
     failure = { where, reason: error.message, also: device?.faults ?? [] };
     const page = runner?.page();
     if (page) {
-      await page.screenshot({ path: join(dir, 'failure.png') }).then(() => (failure.picture = join(dir, 'failure.png'))).catch(() => {});
+      await page
+        .screenshot({ path: join(dir, 'failure.png') })
+        .then(() => (failure.picture = join(dir, 'failure.png')))
+        .catch(() => {});
       const nodes = await runner.look().catch(() => []);
-      const seen = nodes.filter((n) => n.shown >= 0.1).map((n) => describe({ id: n.id ?? undefined, text: n.texts[0] ?? (n.holds || undefined) }));
+      const seen = nodes
+        .filter((n) => n.shown >= 0.1)
+        .map((n) => describe({ id: n.id ?? undefined, text: n.texts[0] ?? (n.holds || undefined) }));
       writeFileSync(join(dir, 'on-screen.txt'), `${seen.join('\n')}\n`);
     }
   }
@@ -148,6 +161,15 @@ async function play(name, state) {
     warned: runner?.warned ?? [],
     state: after,
   };
+}
+
+/** A browser the machine ended, for want of memory, says nothing about the app. Such a flow is played once more. */
+async function playTwice(name, state) {
+  const first = await play(name, state);
+  if (first.ok || !/Target crashed|has been closed|browser.*disconnected/i.test(first.failure.reason)) return first;
+  console.log(`      the browser crashed during ${name}. Playing it once more.`);
+  if (!browser.isConnected()) browser = await launch();
+  return { ...(await play(name, state)), crashedOnce: true };
 }
 
 const done = new Map();
@@ -169,7 +191,7 @@ while (waiting.length || running.size) {
     const need = before(name);
     if (need && !done.has(need)) continue;
     waiting.splice(i--, 1);
-    const job = play(name, done.get(need)).then((r) => {
+    const job = playTwice(name, done.get(need)).then((r) => {
       running.delete(job);
       done.set(name, r.state);
       delete r.state;

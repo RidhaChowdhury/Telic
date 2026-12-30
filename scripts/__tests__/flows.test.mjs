@@ -81,7 +81,12 @@ async function play(commands, { env, skip } = {}) {
     await page.goto(`http://flows.test/${path}`);
     return page;
   };
-  const app = { open: () => open(), link: (url) => open(url.replace('telic://', '')), close: () => page?.close(), clear: async () => {} };
+  const app = {
+    open: () => open(),
+    link: (url) => open(url.replace('telic://', '')),
+    close: () => page?.close(),
+    clear: async () => {},
+  };
   const p = player({ app, appId: 'test.app', env, patience: PATIENCE });
   try {
     await p.play(flow);
@@ -118,34 +123,43 @@ fails('transparent', see("'Clear as glass'"), /covered or transparent/);
 fails('inside something transparent', see("'Child of glass'"));
 fails('hidden', see("'Hidden word'"));
 fails('covered by something painted, black included', see("'Under a lid'"), /covered/);
-passes('an open sheet: what is in it is visible, what is behind it is not', `- tapOn: Open sheet
+passes(
+  'an open sheet: what is in it is visible, what is behind it is not',
+  `- tapOn: Open sheet
 ${see("'In the sheet'")}
 ${notSee("'Title of page'")}
 ${notSee('{ id: count }')}
 - tapOn: Close
-${see("'Title of page'")}`);
+${see("'Title of page'")}`,
+);
 fails('what is behind a sheet cannot be tapped', `- tapOn: Open sheet\n- tapOn: { id: count }`, /Nothing on the screen/);
 fails('what is behind a sheet is not visible', `- tapOn: Open sheet\n${see("'Title of page'")}`);
 fails('assertNotVisible of what is there', notSee("'Title of page'"), /Still on the screen/);
 fails('off the screen', see('{ id: deep }'));
 
 // Other selectors
-passes('index, top to bottom', `${see("{ text: 'Recover|Today|You', index: 0 }")}\n- copyTextFrom: { text: '(Outside|Inside) group', index: 1 }\n- assertTrue: \${maestro.copiedText == 'Outside group'}`);
+passes(
+  'index, top to bottom',
+  `${see("{ text: 'Recover|Today|You', index: 0 }")}\n- copyTextFrom: { text: '(Outside|Inside) group', index: 1 }\n- assertTrue: \${maestro.copiedText == 'Outside group'}`,
+);
 fails('index past the end', see("{ text: 'Inside group', index: 1 }"));
 passes('enabled', see('{ id: off, enabled: false }'));
 fails('enabled, wrong', see('{ id: off, enabled: true }'));
-passes('selected', see("{ text: Today, selected: true }"));
-fails('selected, wrong', see("{ text: You, selected: true }"));
+passes('selected', see('{ text: Today, selected: true }'));
+fails('selected, wrong', see('{ text: You, selected: true }'));
 passes('checked', see('{ id: box, checked: true }'));
 fails('checked, wrong', see('{ id: box, checked: false }'));
-passes('childOf', see("{ text: Inside group, childOf: { id: group } }"));
-fails('childOf, wrong parent', see("{ text: Outside group, childOf: { id: group } }"));
-passes('below and above', see("{ text: Outside group, below: Title of page, above: Hold me }"));
-fails('below, wrong', see("{ text: Title of page, below: Outside group }"));
-fails('above, wrong', see("{ text: Outside group, above: Title of page }"));
+passes('childOf', see('{ text: Inside group, childOf: { id: group } }'));
+fails('childOf, wrong parent', see('{ text: Outside group, childOf: { id: group } }'));
+passes('below and above', see('{ text: Outside group, below: Title of page, above: Hold me }'));
+fails('below, wrong', see('{ text: Title of page, below: Outside group }'));
+fails('above, wrong', see('{ text: Outside group, above: Title of page }'));
 passes('leftOf and rightOf', `${see("{ text: 'Today.*', leftOf: 'You' }")}\n${see("{ text: 'You', rightOf: 'Today' }")}`);
 fails('rightOf, wrong', see("{ text: 'Today', rightOf: 'You' }"));
-passes('containsDescendants and containsChild', `${see('{ id: group, containsDescendants: [Inside group] }')}\n${see('{ id: group, containsChild: Inside group }')}`);
+passes(
+  'containsDescendants and containsChild',
+  `${see('{ id: group, containsDescendants: [Inside group] }')}\n${see('{ id: group, containsChild: Inside group }')}`,
+);
 fails('containsDescendants, wrong', see('{ id: group, containsDescendants: [Outside group] }'));
 passes('size with a tolerance', see('{ id: hold, height: 244, width: 244, tolerance: 201 }'));
 fails('size, too small', see('{ id: hold, height: 100, tolerance: 2 }'));
@@ -154,7 +168,10 @@ fails('size, too small', see('{ id: hold, height: 100, tolerance: 2 }'));
 passes('tapOn, twice with repeat', `- tapOn: { id: count, repeat: 2, delay: 20 }\n${see('{ id: count, text: "2" }')}`);
 passes('tapOn a point', `- tapOn: { id: count }\n- tapOn: { point: '50%,1%' }\n${see('{ id: count, text: "1" }')}`);
 fails('tapOn what is not there', `- tapOn: Nothing`);
-passes('optional says nothing and goes on', `- tapOn: { text: Nothing, optional: true }\n- assertVisible: { text: Nothing, optional: true }\n${see('Hold me')}`);
+passes(
+  'optional says nothing and goes on',
+  `- tapOn: { text: Nothing, optional: true }\n- assertVisible: { text: Nothing, optional: true }\n${see('Hold me')}`,
+);
 passes('longPressOn holds', `- longPressOn: Hold me\n${see('Held long')}`);
 passes('a tap does not hold', `- tapOn: Hold me\n${see('Tapped short')}`);
 passes('erase and input', `- tapOn: { id: field }\n- eraseText\n- inputText: '62.5'\n${see("{ id: field, text: '62\\.5' }")}`);
@@ -162,33 +179,50 @@ fails('inputText with no field', `- inputText: x`, /keyboard/);
 fails('eraseText with no field', `- eraseText: 3`, /keyboard/);
 passes('pressKey Enter', `- pressKey: Enter\n${see("'.*Entered.*'")}`);
 fails('Home hides the app', `- pressKey: Home\n${see('Title of page')}`, /not running|in front|Home/);
-passes('launchApp without stopping brings it back as it was', `- tapOn: { id: count }\n- pressKey: Home\n- launchApp: { stopApp: false }\n${see('{ id: count, text: "1" }')}`);
+passes(
+  'launchApp without stopping brings it back as it was',
+  `- tapOn: { id: count }\n- pressKey: Home\n- launchApp: { stopApp: false }\n${see('{ id: count, text: "1" }')}`,
+);
 passes('stopApp and launchApp load anew', `- tapOn: { id: count }\n- stopApp\n- launchApp\n${see('{ id: count, text: "0" }')}`);
 fails('nothing is seen in a stopped app', `- stopApp\n${notSee('Nothing')}`, /not running/);
 fails('the lock screen', `- pressKey: Lock`, /iPhone/);
 fails('launch arguments', `- launchApp: { arguments: { A: b } }`, /arguments/);
 fails('another app', `- launchApp: { appId: com.example.nights }`, /iPhone/);
 passes('openLink', `- openLink: telic://settings\n${see('Title of page')}`);
-passes('extendedWaitUntil visible and notVisible', `- extendedWaitUntil: { visible: Came later, timeout: 3000 }\n- extendedWaitUntil: { notVisible: Nothing, timeout: 100 }`);
+passes(
+  'extendedWaitUntil visible and notVisible',
+  `- extendedWaitUntil: { visible: Came later, timeout: 3000 }\n- extendedWaitUntil: { notVisible: Nothing, timeout: 100 }`,
+);
 fails('extendedWaitUntil runs out', `- extendedWaitUntil: { visible: Never, timeout: 200 }`);
 fails('extendedWaitUntil notVisible of what stays', `- extendedWaitUntil: { notVisible: Title of page, timeout: 200 }`, /Still/);
 passes('scrollUntilVisible', `- scrollUntilVisible: { element: { id: wide }, direction: DOWN }`);
 fails('scrollUntilVisible to nothing', `- scrollUntilVisible: { element: Never, timeout: 800 }`);
-passes('swipe moves what is under the finger', `- scrollUntilVisible: { element: Left end }
+passes(
+  'swipe moves what is under the finger',
+  `- scrollUntilVisible: { element: Left end }
 ${see('Left end')}
 - swipe: { from: { id: wide }, direction: LEFT, duration: 200 }
-${notSee('Left end')}`);
+${notSee('Left end')}`,
+);
 passes('scroll', `- scroll`);
-passes('after Home, waiting and a picture are nothing', `- pressKey: Home\n- waitForAnimationToEnd\n- takeScreenshot: screens/home`);
+passes(
+  'after Home, waiting and a picture are nothing',
+  `- pressKey: Home\n- waitForAnimationToEnd\n- takeScreenshot: screens/home`,
+);
 test('one listed step is left out and named', async () => {
-  const p = await play('- scrollUntilVisible: { element: Never }', { skip: (f, words) => (words === 'Never' ? 'Apple Health.' : null) });
+  const p = await play('- scrollUntilVisible: { element: Never }', {
+    skip: (f, words) => (words === 'Never' ? 'Apple Health.' : null),
+  });
   assert.deepEqual(p.skipped, ['scrollUntilVisible "Never": Apple Health.']);
 });
 passes('waitForAnimationToEnd and takeScreenshot', `- waitForAnimationToEnd\n- takeScreenshot: screens/x`);
-passes('evalScript, copyTextFrom and assertTrue', `- copyTextFrom: { id: row }
+passes(
+  'evalScript, copyTextFrom and assertTrue',
+  `- copyTextFrom: { id: row }
 - evalScript: \${output.oz = parseInt(/([0-9]+) oz/.exec(maestro.copiedText)[1], 10)}
 - assertTrue: \${output.oz === 20}
-- assertTrue: { condition: '\${output.oz > 1}', label: More than one }`);
+- assertTrue: { condition: '\${output.oz > 1}', label: More than one }`,
+);
 fails('assertTrue of what is false', `- evalScript: \${output.a = 1}\n- assertTrue: \${output.a === 2}`, /false/);
 fails('a script that throws', `- evalScript: \${nothing.at.all}`);
 fails('an assertion that fails inside a subflow', `- runFlow:\n    commands:\n      - assertVisible: Never`);
@@ -203,7 +237,10 @@ test('runFlow: file, env and when', async () => {
 - runFlow: { when: { true: '\${1 == 2}' }, commands: [ { assertVisible: Never } ] }
 - runFlow: { when: { visible: '\${output.word}', true: '\${1 == 1}', platform: iOS }, commands: [ { tapOn: { id: count } } ] }
 - assertVisible: { id: count, text: "1" }`);
-  await assert.rejects(play(`- runFlow: { file: sub.yml, env: { WORD: Never } }`), (e) => /sub\.yml$/.test(e.at.file) && e.at.line === 3);
+  await assert.rejects(
+    play(`- runFlow: { file: sub.yml, env: { WORD: Never } }`),
+    (e) => /sub\.yml$/.test(e.at.file) && e.at.line === 3,
+  );
 });
 test('repeat: times and while', async () => {
   await play(`- repeat: { times: 3, commands: [ { tapOn: { id: count } } ] }

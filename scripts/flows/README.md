@@ -1,0 +1,42 @@
+# npm run flows
+
+Plays the Maestro flows of `.maestro/`, unchanged, on the web build with Playwright. Made-up data only.
+
+```bash
+npm run flows                      # every flow
+npm run flows -- --only wk3        # flows whose name starts with this, after the ones they need
+npm run flows -- --workers 2       # browsers at once (4 by default, fewer on a small machine)
+npm run flows -- --list            # what there is, and what only an iPhone can run
+```
+
+Results: a line for each flow, `screens/flows/result.json` with the commit, and for a failure the step, its line,
+`failure.png`, `on-screen.txt` and `steps.log` under `screens/flows/<flow>/`. Exit 1 on any failure.
+
+## What a pass here does not show
+
+It is the web build, not the app on an iPhone.
+
+- The log is kept in browser storage, not in SQLite.
+- No Apple Health, lock screen, Live Activities, notifications, Apple sheets, system text size or keyboard.
+- No server: the build has no server address, and every request that leaves the machine fails the flow. A
+  stand-in for our own server is not written yet. Flows that need the server fail until it is.
+- A tab's "name, tab, 2 of 5" is put together by the runner, as the iPhone does it.
+- A plain box with a `testID` is taken to say the words inside it, for selectors that name it by `id`.
+- "Home" only tells the app it went to the background.
+
+## How it plays
+
+- Meanings and waiting times are those of Maestro's `Orchestra.kt` and `Filters.kt`: a text selector matches the
+  whole text, whatever the case; 17 s to find, 7 s for an optional one.
+- Visible means: in the window and its scroll views, not transparent or hidden, and nothing painted over it.
+- A command, selector or option the runner does not know fails the flow with its name and line, also in a branch
+  that is not taken. So does a `.before.sh` or `.after.sh` beside a flow, unless `run.mjs` lists it as covered.
+- Each flow has a fresh browser context. As on the walk, a flow of a part (`.maestro/parts.json`) starts with what
+  the flow before it left, passed or not. Every flow but `smoke` starts after `prelude.yml`, the onboarding.
+- `HEALTH` is `optional`.
+
+## iphone-only.json
+
+`"flow.yml"` or `"sub/step.yml"`: not played. `"sub/step.yml > words"`: the one `scrollUntilVisible` of that file
+that looks for those words is left out. Each is named in the output. The reason has to be a thing only an iPhone
+has. "It fails" is not one.

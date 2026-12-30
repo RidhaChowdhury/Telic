@@ -42,8 +42,7 @@ export function find(nodes, sel, pool = onScreen(nodes)) {
     ['width', 'w'],
     ['height', 'h'],
   ]) {
-    if (sel[key] !== undefined)
-      basic.push((n) => Math.abs(Math.round(n[side]) - Number(sel[key])) <= Number(sel.tolerance ?? 0));
+    if (sel[key] !== undefined) basic.push((n) => Math.abs(Math.round(n[side]) - Number(sel[key])) <= Number(sel.tolerance ?? 0));
   }
   for (const key of ['enabled', 'selected', 'checked']) {
     if (sel[key] !== undefined) basic.push((n) => n[key] === (String(sel[key]) === 'true'));
