@@ -201,7 +201,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-06",
       "model": "opus",
       "owner": true,
-      "status": "todo",
+      "status": "done",
       "notes": "Run docs/build/patches/S0-06.sh. It moves src, scripts, lint and tables. The database files stay in docs/contracts/db until S2-02 and S2-03 use them."
     },
     {

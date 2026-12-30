@@ -118,7 +118,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S0-03**  | Turn on the look and boundary rules. Fix the 19 raw values. List the files that still break a boundary. _with the owner_ | S0-06 |  | sonnet |
 | **S0-04**  | Run the checks on GitHub for every push to build/*. _with the owner_ | S0-02 |  | sonnet |
 | **S0-05**  | Make GitHub count Expo builds, let build/* walks use the test server, read the list of flows from .maestro/parts.json, and add a TestFlight build for the team. _with the owner_ | S0-07 |  | opus |
-| **S0-06**  | Move the contracts into src/contracts and the boundary rules into scripts/lint. _with the owner_ | S0-02 |  | opus |
+| **S0-06** done | Move the contracts into src/contracts and the boundary rules into scripts/lint. _with the owner_ | S0-02 |  | opus |
 | **S0-07**  | Make the test server: its own Worker and database, deployed from build/r1. _with the owner_ | S0-06 |  | sonnet |
 | **S0-08**  | npm run looks: pictures of every screen from the web preview, light, dark and large text, with checks for cut-off text, small targets and missing labels. _with the owner_ | S0-06 |  | sonnet |
 | **S0-09**  | Put acceptance ids on the 44 workout checks that already exist, so they count and cannot be lost | S0-05 | 44 | sonnet |
