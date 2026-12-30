@@ -1,13 +1,13 @@
 import { changeSetting, listSettings, readSetting, whatChanged } from '@/domain/settings';
 
-import { doing, EVERYTHING, FOUR, LIFTS, otherValues, RUNS, settingsOf } from './table';
+import { doing, EVERYTHING, FOUR, LIFTS, otherValues, person, RUNS, settingsOf } from './table';
 
 /** What you changed, and putting it back. The names are explained in every-key.test.ts. The screen is SET-010, a flow. */
-const changedBy = (changed: Parameters<typeof readSetting>[0], sports = FOUR) => whatChanged({ sports, changed });
+const changedBy = (changed: Parameters<typeof person>[1], sports = FOUR) => whatChanged(person(sports, changed));
 
 describe('what you changed', () => {
   it('[SET-003] is nothing on a new install', () => {
-    expect(whatChanged({ sports: EVERYTHING, changed: {} })).toEqual([]);
+    expect(whatChanged(person(EVERYTHING))).toEqual([]);
   });
 
   it('[SET-003] says 3:30, was 3:00 when the rest after big lifts was changed', () => {
@@ -15,6 +15,15 @@ describe('what you changed', () => {
     expect(changedBy(changed)).toMatchObject([
       { key: 'lift.rest.big', title: 'Big compounds', path: 'Lifting › Rest timer', value: '3:30', was: '3:00' },
     ]);
+  });
+
+  it('[SET-003] writes what it was in the units and the clock of now', () => {
+    const rows = changedBy({ 'units.water': 'ml', 'water.goal': 3000, 'time.clock': '12_hour', 'notif.quiet.from': 1350 });
+    const of = (key: string) => rows.find((row) => row.key === key)!;
+    expect(of('water.goal').value).toBe('3,000 ml');
+    expect(of('water.goal').was).toMatch(/^2,8\d\d ml$/);
+    expect(of('notif.quiet.from').value.replace(/\s/g, ' ')).toBe('10:30 PM');
+    expect(of('notif.quiet.from').was.replace(/\s/g, ' ')).toBe('10:00 PM');
   });
 
   it('[SET-003] counts a switch turned off, a number set to 0 and what is kept on this phone only', () => {
@@ -64,6 +73,6 @@ describe('putting a setting back', () => {
     expect(changedBy(before, doing(LIFTS)).map((row) => row.key)).toEqual(['lift.rest.big']);
     const after = changeSetting(before, 'lift.rest.big', 180);
     expect(changedBy(after, doing(LIFTS, RUNS)).map((row) => row.key)).toEqual(['sport.run.effort']);
-    expect(listSettings({ sports: doing(LIFTS), changed: after }).map((row) => row.key)).not.toContain('sport.run.effort');
+    expect(listSettings(person(doing(LIFTS), after)).map((row) => row.key)).not.toContain('sport.run.effort');
   });
 });

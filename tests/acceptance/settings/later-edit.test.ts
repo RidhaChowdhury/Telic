@@ -2,7 +2,7 @@ import { checkBody, readSyncId } from '@/contracts/records';
 import { judge, type Change } from '@/contracts/sync';
 import { readSetting, settingChange } from '@/domain/settings';
 
-import { EVERYTHING, otherValues, settingsOf, type Value } from './table';
+import { EVERYTHING, impossibleValues, NOT_SETTINGS, otherValues, settingsOf, type Value } from './table';
 
 /**
  * SET-017, the part of Settings: every changed key goes into the backup as a change of its own, so that the later edit
@@ -67,6 +67,22 @@ describe('a changed setting in the backup', () => {
   });
 });
 
+describe('what must not leave the phone as a setting', () => {
+  // Settings go out under the yes for training. A fact about a body or a yes sent this way would go without its own.
+  it.each(NOT_SETTINGS)('[SET-017] %s is never sent: %s', (key, value) => {
+    expect(settingChange(key, value)).toBeNull();
+  });
+
+  it('[SET-017] a value that cannot be is never sent', () => {
+    const sent = kept('backup').flatMap((setting) =>
+      impossibleValues(setting)
+        .filter((value) => settingChange(setting[0], value as Value) !== null)
+        .map((value) => `${setting[0]}: ${String(value)}`),
+    );
+    expect(sent).toEqual([]);
+  });
+});
+
 describe('settings changed on two phones', () => {
   it('[SET-017] different ones are both kept, whichever arrives first', () => {
     for (const held of bothOrders(['units.weight', 'kg', '09:00'], ['units.water', 'ml', '10:00'])) {
@@ -93,6 +109,12 @@ describe('settings changed on two phones', () => {
   it('[SET-017] one put back earlier does not undo a later change', () => {
     for (const held of bothOrders(['sleep.target', 480, '09:00'], ['sleep.target', 510, '10:00']))
       expect(held.read('sleep.target')).toBe(510);
+  });
+
+  it('[SET-017] a setting of a sport the person named is kept like any other', () => {
+    const key = 'sport.custom:slackline.effort';
+    expect(settingChange(key, false)).toMatchObject({ id: `setting:${key}`, deleted: false, body: { value: false } });
+    for (const held of bothOrders([key, true, '09:00'], [key, false, '10:00'])) expect(held.read(key)).toBe(false);
   });
 
   it('[SET-017] the same setting of two sports is two settings', () => {

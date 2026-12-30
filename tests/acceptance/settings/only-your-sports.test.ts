@@ -1,12 +1,13 @@
+import { settingDef } from '@/contracts/settings';
 import { listSettings, searchSettings } from '@/domain/settings';
 
-import { BIKES, CLIMBS, doing, FOUR, LIFTS, MOBILITY, RUNS } from './table';
+import { BIKES, CLIMBS, doing, FLOW, FOUR, LIFTS, MOBILITY, person, RUNS } from './table';
 
 /** Settings and their search show a person's own sports and no other. The names are explained in every-key.test.ts. */
 type Sports = typeof FOUR;
 type Row = ReturnType<typeof listSettings>[number];
-const list = (sports: Sports) => listSettings({ sports, changed: {} });
-const find = (text: string, sports: Sports = FOUR) => searchSettings(text, { sports, changed: {} });
+const list = (sports: Sports) => listSettings(person(sports));
+const find = (text: string, sports: Sports = FOUR) => searchSettings(text, person(sports));
 const sportOf = (row: Row) => /^sport\.([^.]+)\./.exec(row.key)?.[1];
 /** The sports in a list, in the order they first appear. */
 const sportsIn = (rows: readonly Row[]) => [...new Set(rows.flatMap((row) => sportOf(row) ?? []))];
@@ -29,14 +30,18 @@ describe('the sports in Settings', () => {
     const of = (id: string) =>
       list(FOUR)
         .filter((row) => sportOf(row) === id)
-        .map((row) => row.key.split('.')[2])
-        .sort();
+        .map((row) => row.key.split('.')[2]);
     expect(['climb', 'bike', 'lift'].map(of)).toEqual([
       ['effort', 'health'],
       ['effort', 'health'],
       ['effort', 'health'],
     ]);
     expect(of('mobility')).toEqual(['effort', 'health', 'holdSound', 'sidePause']);
+  });
+
+  it.each(FLOW)('[SET-011] %s has timed holds and two sides', (id, name) => {
+    const keys = list(doing([id, name])).map((row) => row.key);
+    expect(keys).toEqual(expect.arrayContaining([`sport.${id}.holdSound`, `sport.${id}.sidePause`]));
   });
 
   it('[SET-011] each is called what the person calls it', () => {
@@ -82,7 +87,7 @@ describe('the search', () => {
   });
 
   it('[SET-011] shows the value of now', () => {
-    const found = searchSettings('compounds', { sports: FOUR, changed: { 'lift.rest.big': 210 } });
+    const found = searchSettings('compounds', person(FOUR, { 'lift.rest.big': 210 }));
     expect(found.find((row) => row.key === 'lift.rest.big')?.value).toBe('3:30');
   });
 
@@ -102,6 +107,42 @@ describe('the search', () => {
     expect(find(text).map((row) => row.key)).toContain(key);
   });
 
+  // The words are from "What it changes" in the settings spec. They stand on no row.
+  it.each([
+    ['squat', 'lift.rest.big'],
+    ['voiceover', 'a11y.speak'],
+    ['time sensitive', 'lift.rest.focus'],
+    ['bedtime', 'notif.winddown'],
+  ])('[SET-011] finds by a word that people use for it: "%s"', (text, key) => {
+    expect(find(text).map((row) => row.key)).toContain(key);
+  });
+
+  it('[SET-011] plates finds the switch and the link to the places', () => {
+    expect(find('plates')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: 'lift.plates.show', title: 'Show plates to load', value: 'On' }),
+        expect.objectContaining({ key: 'lift.gyms', title: 'Places you train', value: '' }),
+      ]),
+    );
+  });
+
+  it.each([
+    ['goal', 'food.goal'],
+    ['apple health', 'src.health'],
+    ['export everything', 'data.export'],
+    ['delete everything', 'data.delete'],
+  ])('[SET-011] "%s" finds what is no setting too', (text, key) => {
+    expect(find(text).map((row) => row.key)).toContain(key);
+  });
+
+  it.each(['crew', 'glp-1', 'demo data'])('[SET-018] "%s" finds nothing of the kind: it is not in this release', (text) => {
+    expect(about(find(text), /crew|glp|medicine|demo/i)).toEqual([]);
+  });
+
+  it.each(['', '   '])('[SET-011] finds nothing before anything is typed: "%s"', (text) => {
+    expect(find(text)).toEqual([]);
+  });
+
   it('[SET-011] finds nothing when one of the words is nowhere', () => {
     expect(find('zzz')).toEqual([]);
     expect(find('compounds zzz')).toEqual([]);
@@ -115,7 +156,9 @@ describe('the search', () => {
     expect(found.length).toBeGreaterThan(0);
     expect(found.length).toBeLessThanOrEqual(14);
     expect(new Set(found.map((row) => row.key)).size).toBe(found.length);
-    expect(found.filter((row) => listed.get(row.key) !== words(row))).toEqual([]);
+    const links = found.filter((row) => !settingDef(row.key));
+    expect(found.filter((row) => !links.includes(row) && listed.get(row.key) !== words(row))).toEqual([]);
+    expect(links.filter((row) => row.value !== '' || !row.title.trim() || RUNNING.test(words(row)))).toEqual([]);
   });
 
   it.each(['rest', 'water', 'sleep', 'weight', 'health'])(

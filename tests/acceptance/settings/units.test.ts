@@ -1,10 +1,11 @@
 import { changeSetting, listSettings, pickedUnits, pickUnits, readSetting } from '@/domain/settings';
 
-import { FOUR } from './table';
+import { FOUR, person } from './table';
 
 /**
  * US and Metric set weight, distance, height, water and temperature together. Neither is marked when these are mixed.
- * Whether they also set energy is a question in docs/build/BLOCKED.md, so no test looks at energy after a tap on them.
+ * Whether they also set energy is a question in docs/build/BLOCKED.md. So no test looks at energy after a tap on them, and
+ * where units are set one by one, energy goes with them.
  */
 const US = { 'units.weight': 'lb', 'units.distance': 'mi', 'units.height': 'ft_in', 'units.water': 'oz', 'units.temp': 'f' };
 const METRIC = { 'units.weight': 'kg', 'units.distance': 'km', 'units.height': 'cm', 'units.water': 'ml', 'units.temp': 'c' };
@@ -37,7 +38,9 @@ describe('US or Metric', () => {
   it('[SET-012] Metric is marked again when the last unit is set to metric by itself', () => {
     const mixed = changeSetting(pickUnits({}, 'metric'), 'units.weight', 'lb');
     expect(pickedUnits(changeSetting(mixed, 'units.weight', 'kg'))).toBe('metric');
-    expect(pickedUnits(EACH.reduce<Changed>((changed, key) => changeSetting(changed, key, METRIC[key]), {}))).toBe('metric');
+    expect(
+      pickedUnits(EACH.reduce<Changed>((changed, key) => changeSetting(changed, key, METRIC[key]), { 'units.energy': 'kj' })),
+    ).toBe('metric');
   });
 
   it('[SET-012] each makes mixed units all the same', () => {
@@ -65,8 +68,7 @@ describe('US or Metric', () => {
   });
 
   it('[SET-012] the water goal is read in ounces, then in milliliters, and stays the same amount', () => {
-    const goal = (changed: Changed) =>
-      listSettings({ sports: FOUR, changed }).find((row) => row.key === 'water.goal')?.value ?? '';
+    const goal = (changed: Changed) => listSettings(person(FOUR, changed)).find((row) => row.key === 'water.goal')?.value ?? '';
     expect(goal({})).toBe('96 oz');
     const metric = pickUnits({}, 'metric');
     expect(goal(metric)).toMatch(/^[\d,]+ ml$/);

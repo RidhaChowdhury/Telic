@@ -1,4 +1,6 @@
 import type { BodyOf } from '@/contracts/records';
+import { SETTINGS } from '@/contracts/settings';
+import type { readSetting } from '@/domain/settings';
 
 /**
  * The settings of Release 1, written out from "The full settings table" in docs/specs/settings.md. Which release
@@ -110,7 +112,8 @@ const TABLE: readonly Setting[] = [
   ['notif.quiet.on', 'switch', true],
   ['notif.quiet.from', { min: 1080, max: 1560, step: 30 }, 1320],
   ['notif.quiet.to', { min: 240, max: 660, step: 30 }, 420],
-  ['notif.numbers', 'switch', true],
+  // On or off at the start is a question to the owner (docs/build/BLOCKED.md), so no test decides it.
+  ['notif.numbers', 'switch', SETTINGS['notif.numbers'].default],
   ['notif.sound', 'switch', true, 'phone'],
   ['notif.badge', 'switch', false, 'phone'],
   ['notif.summary', 'switch', false],
@@ -119,6 +122,71 @@ const TABLE: readonly Setting[] = [
   ['privacy.crash', 'switch', false],
   ['privacy.usage', 'switch', false],
   ['backup.cell', 'switch', true],
+];
+
+/** What a choice is called on the screen, in the order of the table above and in the words of the spec. */
+export const WORDS: Readonly<Record<string, string>> = {
+  'units.weight': 'lb / kg',
+  'units.distance': 'mi / km',
+  'units.height': 'ft, in / cm',
+  'units.water': 'oz / ml',
+  'units.energy': 'kcal / kJ',
+  'units.temp': '°F / °C',
+  'time.weekStart': 'Monday / Sunday / Saturday',
+  'time.clock': 'iPhone / 12-hour / 24-hour',
+  'look.theme': 'iPhone / Light / Dark',
+  'feel.haptics': 'Off / Light / Full',
+  'a11y.motion': 'iPhone / Reduced',
+  'train.length': '30 min / 45 min / 60 min / 75 min / 90 min / No limit',
+  'train.missed': 'Let it go / Move it',
+  'hr.max': 'From your age / From your sessions / Set my own',
+  'lift.effort.scale': 'RPE / RIR',
+  'lift.effort.when': 'Every set / Last set',
+  'lift.rest.bump': '+15 s / +30 s / +1 min',
+  'lift.log.start': 'Last time / Empty',
+  'lift.log.formula': 'Epley / Brzycki',
+  'lift.log.dumbbell': 'Each / Both',
+  'today.checkin': 'Monday / Tuesday / Wednesday / Thursday / Friday / Saturday / Sunday',
+  'today.first': 'Let Today decide / Recovery / Training / Food',
+  'food.numbers': 'Calories and protein / Calories and all macros / Protein only',
+  'food.count': 'Eaten / Left',
+  'food.group': 'Meal / Time',
+  'food.dayEnds': 'Midnight / 2 am / 4 am',
+  'food.amounts': 'Servings / Grams / Hands',
+  'weight.show': 'Trend / Each day',
+  'recovery.show': 'Word and number / Word only',
+  'recovery.source': 'Best available / Apple Watch / Fitbit',
+  'recovery.baseline': '30 days / 60 days',
+  'notif.cap': 'Off / 1 / 2 / 3',
+};
+
+/** The keys as the table has them, with the star. */
+export const TABLE_KEYS = TABLE.map(([key]) => key);
+
+/** Rows of the spec's table that are no settings: facts, links, actions, permissions, and what needs a yes to a text. */
+export const LINKS = [
+  ...['me.sex', 'me.born', 'me.height', 'me.weight', 'me.activity', 'me.pregnant', 'units.system', 'look.text'],
+  ...['train.sports', 'train.week', 'train.time', 'lift.gyms', 'lift.routines', 'lift.import', 'today.places', 'today.forget'],
+  ...['food.goal', 'food.targets', 'water.bottle', 'recovery.how', 'notif.coach', 'privacy.coach'],
+  ...['perm.health', 'perm.notif', 'perm.location', 'perm.camera', 'perm.motion'],
+  ...['send.training', 'send.food', 'send.recovery', 'send.body', 'send.location', 'send.photos', 'backup.on', 'backup.now'],
+  ...['data.export', 'data.import', 'data.deleteSome', 'data.delete', 'acct.signin', 'src.health', 'src.fitbit'],
+  ...['plan.current', 'plan.manage', 'plan.restore', 'about.version', 'about.repdb', 'about.privacy'],
+];
+
+/** Never a setting: facts about a body, what needs a yes to a text, and what this version does not know. */
+export const NOT_SETTINGS: readonly (readonly [key: string, value: Value])[] = [
+  ['me.sex', 'female'],
+  ['me.born', 1996],
+  ['me.weight', 78],
+  ['me.pregnant', true],
+  ...['send.training', 'send.food', 'send.recovery', 'send.body', 'send.location', 'send.photos', 'send.medicine'].map(
+    (key) => [key, true] as const,
+  ),
+  ['backup.on', true],
+  ['coach', true],
+  ['lift.newer', true],
+  ['sport.climb.newer', true],
 ];
 
 /** Keys of later releases. */
@@ -161,6 +229,15 @@ export const BIKES = ['bike', 'Biking'] as const;
 export const LIFTS = ['lift', 'Lifting'] as const;
 export const MOBILITY = ['mobility', 'Mobility'] as const;
 export const RUNS = ['run', 'Running'] as const;
+/** The sports with timed holds and two sides: those of the shape `flow` in docs/specs/sports.md, part B. */
+export const FLOW = [
+  MOBILITY,
+  ['yoga', 'Yoga'],
+  ['pilates', 'Pilates'],
+  ['barre', 'Barre'],
+  ['tai-chi', 'Tai chi'],
+  ['dance', 'Dance'],
+] as const;
 
 /** The person of SET-011. */
 export const FOUR = doing(CLIMBS, BIKES, LIFTS, MOBILITY);
@@ -169,7 +246,7 @@ export const EVERYTHING = doing(
   CLIMBS,
   BIKES,
   LIFTS,
-  MOBILITY,
+  ...FLOW,
   RUNS,
   ['swim', 'Swimming'],
   ['row', 'Rowing'],
@@ -180,9 +257,16 @@ export const EVERYTHING = doing(
   ['crossfit', 'CrossFit'],
 );
 
-/** Only mobility and its like have timed holds and two sides. */
+type Changed = Parameters<typeof readSetting>[0];
+/** An invented person whose phone writes 24-hour time. Every setting is taken as built, so that all of them are there. */
+export const person = (sports: Sports, changed: Changed = {}, phoneClock: '12_hour' | '24_hour' = '24_hour') => ({
+  sports,
+  changed,
+  phoneClock,
+  notBuilt: [] as readonly string[],
+});
+
 const TIMED_HOLDS = ['holdSound', 'sidePause'];
-const FLOW = ['mobility', 'yoga', 'pilates'];
 
 /** Every setting of Release 1 for somebody who does these sports, with the sport's id in place of the star. */
 export const settingsOf = (sports: Sports): Setting[] =>
@@ -191,7 +275,7 @@ export const settingsOf = (sports: Sports): Setting[] =>
     if (!key.startsWith('sport.*.')) return [setting];
     const name = key.slice('sport.*.'.length);
     return sports
-      .filter(({ id }) => !TIMED_HOLDS.includes(name) || FLOW.includes(id))
+      .filter(({ id }) => !TIMED_HOLDS.includes(name) || FLOW.some(([flow]) => flow === id))
       .map(({ id }): Setting => [`sport.${id}.${name}`, ...rest]);
   });
 
