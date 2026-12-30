@@ -14,26 +14,40 @@ SELECT id, created_at, created_at FROM devices
 WHERE account_id IS NULL AND person_id IS NULL AND id NOT IN (SELECT id FROM people);
 UPDATE devices SET person_id = coalesce(account_id, id) WHERE person_id IS NULL;
 
--- Where the two owners of a phone differ, the old Worker moved it, and `account_id` counts (PHONES in server/src/d1.ts).
--- But what the phone had sent before that is the first person's, and must not go to the second. 0002 gave them a copy,
--- which is how to tell: the same id at the same time, or, as long as nothing else has written there (seq 1), at any time
--- up to that. It moves to a row that no phone can call as, as signing in does in server/src/people.ts. A nameless first
--- person is the same person, who had not signed in yet.
-INSERT OR IGNORE INTO devices (id, token_hash, account_id, created_at, person_id, seen_at)
-SELECT d.id || ':' || p.id, 'left:' || d.id || ':' || p.id, (SELECT id FROM accounts WHERE id = p.id), d.created_at, d.person_id, d.seen_at
-FROM devices d JOIN people p ON p.id = d.person_id
-WHERE d.account_id <> d.person_id AND p.apple_sub IS NOT NULL;
-UPDATE OR REPLACE entries SET device_id = entries.device_id || ':' || d.person_id
-FROM devices d JOIN people p ON p.id = d.person_id JOIN records r ON r.person_id = d.person_id
-WHERE d.id = entries.device_id AND d.account_id <> d.person_id AND p.apple_sub IS NOT NULL AND r.id = entries.id
-  AND (r.edited_at = entries.updated_at OR (r.seq = 1 AND r.edited_at > entries.updated_at));
-
 -- When a no deletes records, the highest version that went stays here. See forgetRefused in server/src/consents.ts.
 CREATE TABLE IF NOT EXISTS version_floors (
   person_id TEXT NOT NULL REFERENCES people (id) ON DELETE CASCADE,
   kind TEXT NOT NULL,
   version INTEGER NOT NULL,
   PRIMARY KEY (person_id, kind)
+);
+
+-- Where the two owners of a phone differ, the old Worker moved it, and `account_id` counts (PHONES in server/src/d1.ts).
+-- It did not say when, so an entry may be from before that, and the first person's must never go to the second. It
+-- stays with the first one when they have the same id from then or later, when they forgot that kind with a no, so
+-- nobody can tell any more, or when the second one had no account yet. It moves to a row that no phone can call as.
+-- The same rule is in leaveEntries in server/src/people.ts. A nameless first person is the same person, who had not
+-- signed in yet.
+INSERT OR IGNORE INTO devices (id, token_hash, account_id, created_at, person_id, seen_at)
+SELECT d.id || ':' || p.id, 'left:' || d.id || ':' || p.id, (SELECT id FROM accounts WHERE id = p.id), d.created_at, p.id, d.seen_at
+FROM devices d JOIN people p ON p.id = d.person_id
+WHERE d.account_id <> d.person_id AND p.apple_sub IS NOT NULL;
+UPDATE OR REPLACE entries SET device_id = entries.device_id || ':' || moved.first
+FROM (
+  SELECT d.id, p.id AS first, a.created_at AS second_since
+  FROM devices d JOIN people p ON p.id = d.person_id JOIN accounts a ON a.id = d.account_id
+  WHERE d.account_id <> d.person_id AND p.apple_sub IS NOT NULL
+) moved
+WHERE entries.device_id = moved.id AND (
+  EXISTS (SELECT 1 FROM records r WHERE r.person_id = moved.first AND r.id = entries.id AND r.edited_at >= entries.updated_at)
+  OR EXISTS (SELECT 1 FROM version_floors f WHERE f.person_id = moved.first AND f.kind = entries.kind)
+  OR EXISTS (
+    SELECT 1
+    FROM json_each('{"profile":"body","prefs":"training","lifting":"training","session":"training","routine":"training","program":"training","exercise":"training","food":"food","water":"food","check":"recovery"}') needs
+    JOIN consents c ON c.kind = needs.value
+    WHERE needs.key = entries.kind AND c.person_id = moved.first AND c.granted = 0
+  )
+  OR entries.updated_at < moved.second_since
 );
 
 -- The newest copy of each entry of a person, unless `records` has a later edit. seq 0 marks what is new here.

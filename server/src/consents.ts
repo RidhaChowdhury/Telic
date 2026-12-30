@@ -9,8 +9,9 @@ import { LATER_ANSWER, PHONES, type Caller, type D1Database, type D1PreparedStat
 import { json } from './http';
 
 /** {"water":"food","session":"training",...}, from the contract, for SQL. */
-const YES_FOR = JSON.stringify(Object.fromEntries(KINDS.map((k) => [k, RECORDS[k].consent])));
-const REFUSED = `SELECT m.key FROM json_each(?2) m JOIN consents c ON c.kind = m.value WHERE c.person_id = ?1 AND c.granted = 0`;
+export const YES_FOR = JSON.stringify(Object.fromEntries(KINDS.map((k) => [k, RECORDS[k].consent])));
+/** ?1 the person, ?2 YES_FOR: the kinds they have said no to. */
+export const REFUSED = `SELECT m.key FROM json_each(?2) m JOIN consents c ON c.kind = m.value WHERE c.person_id = ?1 AND c.granted = 0`;
 
 /** ?1 the person, ?2 YES_FOR. A change to the plan has whole records inside, and may have one of a refused kind. */
 const TO_FORGET = `person_id = ?1 AND (kind IN (${REFUSED}) OR (kind = 'change' AND deleted = 0 AND (

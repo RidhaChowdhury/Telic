@@ -1,4 +1,5 @@
 import { emptyD1, type TestD1 } from '../../../tests/acceptance/data/d1';
+import { signIn } from '../people';
 
 import { appleKeys, ELEVEN, food, newPhone, NINE, signedInPhone, TEN, workout } from './phones';
 
@@ -92,6 +93,22 @@ describe('a workout that is removed', () => {
     }
   });
 
+  it('is not removed again by the same removal, once it is back', async () => {
+    const a = await training();
+    await sync(a, edit('session:w', session('w'), NINE));
+    await sync(a, edit('session:w', null, TEN, 1));
+    // From a phone that knows of the removal, with a clock that is behind.
+    await sync(
+      a,
+      edit('session:w', session('w'), '2026-12-29T09:59:00.000Z', 2),
+      edit('set:w.row.0', set('w.row.0', 50), ELEVEN),
+    );
+    const before = db.rows('SELECT * FROM records ORDER BY id');
+    expect((await sync(a, edit('session:w', null, TEN, 1))).body.accepted).toEqual(['session:w']);
+    expect(db.rows('SELECT * FROM records ORDER BY id')).toEqual(before);
+    expect(JSON.stringify(await a.held())).toContain('"weightKg":50');
+  });
+
   it('comes back with a later edit of the workout, with the sets that come along, whichever is first in the list', async () => {
     for (const sessionFirst of [true, false]) {
       const a = await training(`sub-${sessionFirst}`);
@@ -155,6 +172,19 @@ describe('after a no and a yes', () => {
     await a.answer('food', false, ELEVEN);
     expect((await sync(a, edit('food:2', null, ELEVEN, 1))).body.accepted).toEqual(['food:2']);
     expect(db.rows('SELECT * FROM records')).toEqual([]);
+  });
+
+  /** What the app of today sends: no version, so only the floor says that there was something. */
+  it.each([
+    ['food:1', food('1')],
+    ['session:w', workout('w')],
+  ])('also from a phone that says no version, a removed %s does not come back', async (id, body) => {
+    const { a, b } = await forgotten(id, body);
+    expect((await a.push({ [id]: null })).body.accepted).toEqual([id]);
+    // The phone asks for this list first, and sends what is not on it.
+    expect((await b.send('GET', '/v1/entries')).body.deleted).toEqual([id]);
+    expect((await sync(b, edit(id, body, NINE, 1))).body.accepted).toEqual([]);
+    expect(await a.held()).toEqual({});
   });
 
   it('only a number for each kind is left of it, and a record that was never refused starts at 1', async () => {
@@ -317,6 +347,53 @@ describe('a phone with records of its own that joins a person', () => {
     expect(next.entries?.map((e) => e.id).sort()).toEqual(['food:1', 'food:3']);
     expect(await b.held()).toEqual({ 'food:1': food('1', 'Later'), 'food:2': food('2', 'Mine'), 'food:3': food('3', 'New') });
     expect(db.rows('SELECT count(*) AS n FROM people')).toEqual([{ n: 1 }]);
+  });
+
+  /** The other sign-in comes between what the first one read and what it writes. */
+  it.each([
+    ['sub-known', 'sub-new'],
+    ['sub-new', 'sub-known'],
+  ])('keeps its log and its yes with whoever was named first: %s, with %s in between', async (late, first) => {
+    await training('sub-known');
+    const b = await newPhone(db);
+    await b.answer('body', true, NINE);
+    holds('food:1', food('1'), NINE, 1);
+    const [phone] = db.rows(
+      'SELECT d.id AS device, p.id AS person FROM devices d JOIN people p ON p.id = d.person_id WHERE p.apple_sub IS NULL',
+    ) as { device: string; person: string }[];
+    let between = true;
+    const slow = {
+      prepare: db.prepare.bind(db),
+      batch: async (statements: Parameters<TestD1['batch']>[0]) => {
+        if (between) {
+          between = false;
+          await signIn(db as never, phone!, { sub: first, name: null }, TEN);
+        }
+        return db.batch(statements);
+      },
+    };
+    const caller = await signIn(slow as never, phone!, { sub: late, name: null }, TEN);
+    const subOf = (from: string) => db.rows(`SELECT p.apple_sub AS sub FROM ${from} t JOIN people p ON p.id = t.person_id`);
+    expect(subOf("(SELECT * FROM records WHERE id = 'food:1')")).toEqual([{ sub: first }]);
+    expect(subOf("(SELECT * FROM consents WHERE kind = 'body')")).toEqual([{ sub: first }]);
+    // The phone itself is with who signed in last.
+    expect(db.rows('SELECT apple_sub AS sub FROM people WHERE id = ?', caller.person)).toEqual([{ sub: late }]);
+    expect(db.rows('SELECT apple_sub AS sub FROM people ORDER BY sub')).toEqual([{ sub: 'sub-known' }, { sub: 'sub-new' }]);
+    expect(await b.held()).toEqual({});
+    expect(db.rows('PRAGMA foreign_key_check')).toEqual([]);
+  });
+
+  it("gets no answer, and nobody else's log, when the tables disagree about an Apple ID", async () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const a = await training();
+    await sync(a, edit('food:1', food('1'), NINE));
+    db.rows("UPDATE people SET apple_sub = 'sub-z' WHERE apple_sub = 'sub-a'");
+    const b = await newPhone(db);
+    const known = db.rows('SELECT id, person_id FROM devices ORDER BY id');
+    expect((await b.signIn('sub-a')).status).toBe(500);
+    expect((await b.send('GET', '/v1/entries')).status).toBe(401);
+    expect(db.rows('SELECT id, person_id FROM devices ORDER BY id')).toEqual(known);
+    errors.mockRestore();
   });
 
   it('empties the sets of a workout it had removed', async () => {

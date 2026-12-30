@@ -29,6 +29,11 @@ export class Draft {
     return this.rows.get(id) ?? null;
   }
 
+  /** Whether something of this kind went with a no. Then the server may have had a record that it does not know now. */
+  forgot(kind: string): boolean {
+    return this.floors.has(kind);
+  }
+
   /** The next version of a record. A phone may still have one from before a no, and must not take a new record for it. */
   put(row: Omit<Held, 'version'>): Held {
     const version = (this.get(row.id)?.version ?? this.floors.get(row.kind) ?? 0) + 1;

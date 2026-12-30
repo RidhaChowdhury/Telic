@@ -214,10 +214,66 @@ describe('0006, which makes `records` the truth', () => {
     });
   });
 
+  describe("what cannot be shown to be the second person's", () => {
+    const ofB = () => db.rows("SELECT id FROM records WHERE person_id = 'account-of-alone' ORDER BY id").map((r) => r.id);
+    const passOn = () => {
+      link(db, 'alone', 'sub-b', null);
+      db.rows("UPDATE devices SET account_id = 'account-of-alone' WHERE id = 'second'");
+    };
+
+    it('stays with the first after a no, which took away all that could tell', () => {
+      passOn();
+      db.rows("DELETE FROM records WHERE person_id = 'account-of-first' AND kind = 'food'");
+      db.rows("INSERT INTO consents VALUES ('account-of-first', 'food', 0, ?, 'x')", LATER);
+      store(db, 'second', 'food:only', { k: 'private' }, LATE);
+      for (const run of [() => migrate(), () => db.load(sql(LAST))]) {
+        run();
+        expect(ofB()).toEqual(['food:1', 'profile']);
+        expect(db.rows("SELECT id FROM records WHERE body LIKE '%private%'")).toEqual([]);
+      }
+    });
+
+    it('stays with the first when they removed that id since, and when the second had no account yet', () => {
+      store(db, 'second', 'food:gone-later', { k: 'private' }, LATE);
+      db.rows(
+        `INSERT INTO records SELECT person_id, 'food:gone-later', kind, 1, ?, 1, NULL, 1, NULL, ? FROM records
+         WHERE id = 'food:1' AND person_id = 'account-of-first'`,
+        LATER,
+        LATER,
+      );
+      store(db, 'second', 'food:early', { k: 'private' }, LATER);
+      passOn();
+      db.rows("UPDATE accounts SET created_at = ? WHERE id = 'account-of-alone'", LATEST);
+      migrate();
+      expect(ofB()).toEqual(['food:1', 'profile']);
+    });
+
+    it('stays with the first when the phone moved after the first run, and called the new server before the second', async () => {
+      store(db, 'second', 'food:only', { k: 'private' }, LATE);
+      migrate();
+      passOn();
+      store(db, 'second', 'food:b', { k: 'b' }, LATEST);
+      expect((await phone('second').send('GET', '/v1/me')).status).toBe(200);
+      expect(db.rows("SELECT person_id FROM devices WHERE id = 'second'")).toEqual([{ person_id: 'account-of-alone' }]);
+      for (let i = 0; i < 2; i++) {
+        db.load(sql(LAST));
+        expect(ofB()).toEqual(['food:1', 'food:b', 'profile']);
+        expect(await phone('first').held()).toHaveProperty('food:only');
+        expect(await phone('first').held()).not.toHaveProperty('food:b');
+      }
+      expect(db.rows('PRAGMA foreign_key_check')).toEqual([]);
+    });
+  });
+
   it('asks for the yes the contract asks for', () => {
-    const needs = JSON.parse(/json_each\('(\{[^']+\})'\) needs/.exec(sql(LAST))![1]!) as Record<string, string>;
-    expect(Object.keys(needs)).toHaveLength(10);
-    for (const [kind, yes] of Object.entries(needs)) expect([kind, isKind(kind) && RECORDS[kind].consent]).toEqual([kind, yes]);
+    const lists = [...sql(LAST).matchAll(/json_each\('(\{[^']+\})'\) needs/g)].map(
+      (m) => JSON.parse(m[1]!) as Record<string, string>,
+    );
+    expect(lists).toHaveLength(2);
+    for (const needs of lists) {
+      expect(Object.keys(needs)).toHaveLength(10);
+      for (const [kind, yes] of Object.entries(needs)) expect([kind, isKind(kind) && RECORDS[kind].consent]).toEqual([kind, yes]);
+    }
   });
 
   it('gives every row a number of its own, which the clock has passed', () => {
