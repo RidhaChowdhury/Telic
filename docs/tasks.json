@@ -103,7 +103,7 @@
       "model": "sonnet",
       "owner": true,
       "notes": "Apply docs/build/patches/S0-02.patch, then format once. IMPLEMENTATION_PLAN.md, section 4.",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "S0-03",

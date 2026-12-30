@@ -114,7 +114,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
 | **S0-01** done | Make build/r1 from build-docs. Fix the ignore rules, the picture folders and the type check. _with the owner_ | none |  | opus |
-| **S0-02**  | Add the scripts to package.json, split Jest into unit, acceptance and safety, fix the server types, format all code once. _with the owner_ | S0-01 |  | sonnet |
+| **S0-02** done | Add the scripts to package.json, split Jest into unit, acceptance and safety, fix the server types, format all code once. _with the owner_ | S0-01 |  | sonnet |
 | **S0-03**  | Turn on the look and boundary rules. Fix the 19 raw values. List the files that still break a boundary. _with the owner_ | S0-06 |  | sonnet |
 | **S0-04**  | Run the checks on GitHub for every push to build/*. _with the owner_ | S0-02 |  | sonnet |
 | **S0-05**  | Make GitHub count Expo builds, let build/* walks use the test server, read the list of flows from .maestro/parts.json, and add a TestFlight build for the team. _with the owner_ | S0-07 |  | opus |
