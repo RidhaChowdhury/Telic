@@ -1,6 +1,6 @@
 /** Reads and starts GitHub Actions runs through `gh api`. */
 import { execFileSync } from 'node:child_process';
-import { active, readParts } from '../ci/parts.mjs';
+import { active, readParts } from '../checks/parts.mjs';
 
 export const REPO = process.env.GITHUB_REPOSITORY || 'RidhaChowdhury/Telic';
 const api = (...args) => execFileSync('gh', ['api', ...args], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] });

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { flowFiles, matrix, problems, readParts } from '../ci/parts.mjs';
+import { flowFiles, matrix, problems, readParts } from '../checks/parts.mjs';
 import { walkParts, walkPassed } from '../release/github.mjs';
 import { countBuilds, mayBuild, mayMerge } from '../release/rule.mjs';
 

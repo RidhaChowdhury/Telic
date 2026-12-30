@@ -70,7 +70,7 @@ jobs:
       - name: Check that every flow has a Mac
         id: parts
         run: |
-          matrix=$(node scripts/ci/parts.mjs)
+          matrix=$(node scripts/checks/parts.mjs)
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "$matrix"
 

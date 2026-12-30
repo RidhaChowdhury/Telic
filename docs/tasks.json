@@ -166,7 +166,8 @@
         "scripts/ci/**",
         "scripts/release/github.mjs",
         "scripts/release/build.mjs",
-        "scripts/__tests__/release.test.mjs"
+        "scripts/__tests__/release.test.mjs",
+        "scripts/checks/parts.mjs"
       ],
       "accept": [],
       "why": "Holds the January 3 to 8 rule",

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Which flows run on which Mac. The list is .maestro/parts.json, so a new flow does not mean changing the workflow.
- *   node scripts/ci/parts.mjs    checks the list and prints it as the walk's matrix
+ *   node scripts/checks/parts.mjs    checks the list and prints it as the walk's matrix
  *
  * In "workout", wk2-lockscreen stays last: after its lock presses iOS can report no app in front.
  * "history" is the Mac that must prove Apple Health; the others only have to get past it.
