@@ -59,3 +59,10 @@ The lead adds a few lines after every round, newest last.
 - Read in the code, not seen on a phone: Done can miss the last edit with a Bluetooth keyboard. It is in S4-08's notes.
 - The new packages compile for iPhone: run 52702170255, `shell` passed at 1:54 AM. Its walk was stopped, because `build/cand-3` replaces it and reuses that app.
 - The deploy job works out its version before any step holds the Cloudflare token, and `scripts/ci/` is now among the rule files.
+
+## December 30, 2026, 2:00 AM Houston: `build/cand-3` is ready, not pushed
+
+- All checks pass on `build/cand-3`, except `safety`, which S2-01 adds. The last commits are on the build machine only.
+- The push and the walk wait for the owner (BLOCKED.md). Nothing has landed on `build/r1` since S0-05.
+- Not seen on iOS: S0-09, S0-10 and S1-01. The app with their packages compiles for the simulator, and that is all.
+- Next, once it may be pushed: the walk of `build/cand-3`, then S2-01 and S2-02, whose tests are written.
