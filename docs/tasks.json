@@ -1363,7 +1363,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-10",
       "model": "sonnet",
-      "notes": "kg is assumed today when a file has no unit. That is one of the bugs. POST /v1/exercises/match is this task's too: the contract has it and no other task did. Until there is an AI key, unsure names are asked on the phone. No real export of another app was at hand for the tests. A file whose columns are not known opens Check the columns. Without an answer from the server a lift is kept as the person's own.",
+      "notes": "kg is assumed today when a file has no unit. That is one of the bugs. POST /v1/exercises/match is this task's too: the contract has it and no other task did. Until there is an AI key, unsure names are asked on the phone. No real export of another app was at hand for the tests. A file whose columns are not known opens Check the columns. Without an answer from the server a lift is kept as the person's own. Seen on iOS, walk 52854714352, `wk1-import`: the same file picked a second time gave \"Telic couldn't read that file\". iOS keeps its copy at the same path for both picks (tmp/com.telic.ios-Inbox), and its log shows it asking to delete that copy 3 ms after the second pick, while expo-document-picker 58.0.5 still copies it. So the file can be gone before we read it. Make a second pick of one file work every time, or open the picker again by itself, with a test, and do not blame the file when it was not read at all.",
       "status": "todo"
     },
     {
