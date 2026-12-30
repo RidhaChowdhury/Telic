@@ -4,9 +4,10 @@ import { addDays } from '../dates';
 import { DEFAULT_PREFS, DEFAULT_PROFILE, mealFor, sumFood, type FoodEntry, type Profile, type WorkoutSession } from '../log';
 import { buildDailyMetrics } from '../metrics';
 import { planNotifications, MAX_PER_DAY } from '../notifications';
-import { CALORIE_FLOOR, foodTarget, MAX_LOSS_RATE } from '../nutrition';
+import { foodTarget } from '../nutrition';
 import { dailyPlan, workoutKindOf, type DailyPlan } from '../plan';
-import { BANNED_PHRASES, answer, pendingQuestion, snooze } from '../questions';
+import { answer, pendingQuestion, snooze } from '../questions';
+import { leastKcal, MAX_LOSS_RATE, shamingWords } from '../safety';
 import { scoreHistory } from '../score';
 import { DEFAULT_SETTINGS, type RecoveryResult } from '../types';
 import { expandRoutine, formatSeconds, ROUTINES, routineSeconds, volumeKg } from '../workout';
@@ -46,7 +47,7 @@ describe('food targets and guardrails', () => {
 
   it('never prescribes below the calorie floor or resting energy', () => {
     const t = foodTarget(beginner, 0, NOW)!;
-    expect(t.kcal).toBeGreaterThanOrEqual(CALORIE_FLOOR.female);
+    expect(t.kcal).toBeGreaterThanOrEqual(leastKcal({ sex: 'female', restingKcal: null }));
     expect(t.kcal).toBeGreaterThanOrEqual(t.restingKcal);
     expect(t.floored).toBe(true);
     expect(t.reason).toMatch(/minimum/);
@@ -57,6 +58,19 @@ describe('food targets and guardrails', () => {
       const t = foodTarget({ ...lifter, intensity }, 0, NOW)!;
       expect(-t.weeklyChangeKg).toBeLessThanOrEqual(MAX_LOSS_RATE * lifter.weightKg! + 0.01);
     }
+  });
+
+  it('plans no loss for someone at or under a body mass index of 18.5, and says so', () => {
+    const light = { ...beginner, weightKg: 42, targetWeightKg: 40 };
+    const t = foodTarget(light, 0, NOW)!;
+    expect(t.kcal).toBe(foodTarget({ ...light, goal: 'maintain' }, 0, NOW)!.kcal);
+    expect(t.weeklyChangeKg).toBeGreaterThanOrEqual(0);
+    expect(t.reason).toMatch(/holds your weight/);
+  });
+
+  it('gives no target in the year someone turns 18, because their birthday may be ahead', () => {
+    expect(foodTarget({ ...lifter, birthYear: 2008 }, 0, NOW)).toBeNull();
+    expect(foodTarget({ ...lifter, birthYear: 2007 }, 0, NOW)).not.toBeNull();
   });
 
   it('defaults to a gentle 0.5% a week at steady intensity', () => {
@@ -93,6 +107,7 @@ describe('daily plan', () => {
       profile: lifter,
       prefs: DEFAULT_PREFS,
       sleepNeedMin: 480,
+      now: NOW,
     });
     expect(plan.session.kind).toBe('mobility');
     expect(plan.session.routineId).not.toBeNull();
@@ -120,6 +135,7 @@ describe('daily plan', () => {
       profile: lifter,
       prefs: DEFAULT_PREFS,
       sleepNeedMin: 480,
+      now: NOW,
     });
     expect(plan.session.kind).toBe('run');
   });
@@ -134,6 +150,7 @@ describe('daily plan', () => {
       profile: lifter,
       prefs: DEFAULT_PREFS,
       sleepNeedMin: 480,
+      now: NOW,
     });
     expect(plan.reasons.map((r) => r.id)).toEqual(expect.arrayContaining(['hrv', 'sleep']));
     expect(plan.food?.kcal).toBeGreaterThan(0);
@@ -141,7 +158,7 @@ describe('daily plan', () => {
 
   it('trims after an over day only when the user asked for that, and never through the floor', () => {
     const { days, results } = setup();
-    const base = { today: DAY, history: days, results, sessions: [], sleepNeedMin: 480 };
+    const base = { today: DAY, history: days, results, sessions: [], sleepNeedMin: 480, now: NOW };
     const letGo = dailyPlan({
       ...base,
       profile: lifter,
@@ -161,7 +178,7 @@ describe('daily plan', () => {
       prefs: { ...DEFAULT_PREFS, onMissedFood: 'tighten' },
       overYesterdayKcal: 600,
     });
-    expect(floored.food!.kcal).toBeGreaterThanOrEqual(CALORIE_FLOOR.female);
+    expect(floored.food!.kcal).toBeGreaterThanOrEqual(leastKcal({ sex: 'female', restingKcal: null }));
   });
 
   it('classifies imported Apple Health workouts', () => {
@@ -295,11 +312,12 @@ describe('coach questions', () => {
           profile,
           prefs: DEFAULT_PREFS,
           sleepNeedMin: 480,
+          now: NOW,
         });
         strings.push(p.session.title, p.session.detail, p.food?.reason ?? '', ...p.reasons.map((r) => r.label));
       }
     }
-    for (const s of strings) for (const banned of BANNED_PHRASES) expect(s.toLowerCase()).not.toContain(banned);
+    expect(strings.flatMap(shamingWords)).toEqual([]);
   });
 });
 
