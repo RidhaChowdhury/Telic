@@ -51,22 +51,26 @@ export function decide(
       handBack(stored?.body === null ? stored : draft.put({ id, kind, editedAt: removedAt, body: null }));
       continue;
     }
-    if (whole !== undefined) layWorkout(draft, id, whole, now, random);
-    else if (stored || !deleted) {
+    if (deleted && !stored) {
+      // The server may have had it, until a no. There is a yes again, so another phone may still send its copy. And of a
+      // workout it never had, the sets may still come. Anything else is gone already, and nothing is noted about it.
+      const mayComeBack = (change.baseVersion ?? 0) > 0 || draft.forgot(kind) || kind === 'session';
+      if (mayComeBack && [...own.keys()].every((consent) => yes.has(consent))) {
+        for (const consent of own.keys()) needs.add(consent);
+        draft.put({ id, kind, editedAt: clampEdit(change.editedAt, now), body: null });
+      }
+    } else if (whole !== undefined) layWorkout(draft, id, whole, now, random);
+    else {
       const verdict = judge(change, stored, now);
       if (!verdict.take && verdict.why === 'stale' && stored) {
         handBack(stored);
         continue;
       }
       if (verdict.take) draft.put({ id, kind, editedAt: verdict.editedAt, body: deleted ? null : change.body });
-    } else if (((change.baseVersion ?? 0) > 0 || kind === 'session') && [...own.keys()].every((consent) => yes.has(consent))) {
-      // The server had it, until a no. There is a yes again, so an older copy may still come from another phone. And of
-      // a workout it never had, the sets may still come.
-      for (const consent of own.keys()) needs.add(consent);
-      draft.put({ id, kind, editedAt: clampEdit(change.editedAt, now), body: null });
     }
-    // Something the server never had is gone already, and it notes nothing about it.
-    if (kind === 'session' && deleted) emptySets(draft, id, draft.get(id)?.editedAt ?? clampEdit(change.editedAt, now));
+    // A removal that is sent twice may find the workout back, and then says nothing about its sets.
+    if (kind === 'session' && deleted && !draft.get(id)?.body)
+      emptySets(draft, id, draft.get(id)?.editedAt ?? clampEdit(change.editedAt, now));
     accepted.push(id);
     const held = draft.get(id);
     if (held) versions[id] = held.version;

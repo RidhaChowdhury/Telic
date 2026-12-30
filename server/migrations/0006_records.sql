@@ -6,27 +6,13 @@
 -- A second run takes only what is newer. Only a kind the person refused is left out. What does not look like a workout
 -- stays as it is.
 
--- A phone the old Worker registered after 0002 has no person yet.
+-- A phone the old Worker registered after 0002 has no person yet. A parked row never gets one (see below).
 INSERT INTO people (id, apple_sub, name, created_at, seen_at)
 SELECT id, apple_sub, name, created_at, created_at FROM accounts WHERE id NOT IN (SELECT id FROM people);
 INSERT INTO people (id, created_at, seen_at)
 SELECT id, created_at, created_at FROM devices
-WHERE account_id IS NULL AND person_id IS NULL AND id NOT IN (SELECT id FROM people);
-UPDATE devices SET person_id = coalesce(account_id, id) WHERE person_id IS NULL;
-
--- Where the two owners of a phone differ, the old Worker moved it, and `account_id` counts (PHONES in server/src/d1.ts).
--- But what the phone had sent before that is the first person's, and must not go to the second. 0002 gave them a copy,
--- which is how to tell: the same id at the same time, or, as long as nothing else has written there (seq 1), at any time
--- up to that. It moves to a row that no phone can call as, as signing in does in server/src/people.ts. A nameless first
--- person is the same person, who had not signed in yet.
-INSERT OR IGNORE INTO devices (id, token_hash, account_id, created_at, person_id, seen_at)
-SELECT d.id || ':' || p.id, 'left:' || d.id || ':' || p.id, (SELECT id FROM accounts WHERE id = p.id), d.created_at, d.person_id, d.seen_at
-FROM devices d JOIN people p ON p.id = d.person_id
-WHERE d.account_id <> d.person_id AND p.apple_sub IS NOT NULL;
-UPDATE OR REPLACE entries SET device_id = entries.device_id || ':' || d.person_id
-FROM devices d JOIN people p ON p.id = d.person_id JOIN records r ON r.person_id = d.person_id
-WHERE d.id = entries.device_id AND d.account_id <> d.person_id AND p.apple_sub IS NOT NULL AND r.id = entries.id
-  AND (r.edited_at = entries.updated_at OR (r.seq = 1 AND r.edited_at > entries.updated_at));
+WHERE account_id IS NULL AND person_id IS NULL AND token_hash NOT LIKE 'parked:%' AND id NOT IN (SELECT id FROM people);
+UPDATE devices SET person_id = coalesce(account_id, id) WHERE person_id IS NULL AND token_hash NOT LIKE 'parked:%';
 
 -- When a no deletes records, the highest version that went stays here. See forgetRefused in server/src/consents.ts.
 CREATE TABLE IF NOT EXISTS version_floors (
@@ -35,6 +21,39 @@ CREATE TABLE IF NOT EXISTS version_floors (
   version INTEGER NOT NULL,
   PRIMARY KEY (person_id, kind)
 );
+
+-- Where the two owners of a phone differ, the old Worker moved it to somebody else, and did not say when. Then nobody
+-- can tell who wrote an entry, except where the first person has the same id from then or later. Those go to a row of
+-- the first person. All others are parked on a row of nobody. The rule and its reason are in docs/SCHEMA.md, section 7;
+-- leaveEntries in server/src/people.ts does the same. Each move gets rows of its own, so no copy ever replaces another.
+-- A nameless first person is the same person, who had not signed in yet.
+INSERT INTO devices (id, token_hash, account_id, created_at, person_id, seen_at)
+SELECT d.id || ':left:' || n.at, 'left:' || d.id || ':' || n.at, (SELECT id FROM accounts WHERE id = p.id), d.created_at, p.id, d.seen_at
+FROM devices d JOIN people p ON p.id = d.person_id JOIN (
+  SELECT o.id, (SELECT count(*) FROM devices x WHERE x.id >= o.id || ':left:' AND x.id < o.id || ':left;') AS at FROM devices o
+) n ON n.id = d.id
+WHERE d.account_id <> d.person_id AND p.apple_sub IS NOT NULL;
+INSERT INTO devices (id, token_hash, account_id, created_at, person_id, seen_at)
+SELECT d.id || ':parked:' || n.at, 'parked:' || d.id || ':' || n.at, NULL, d.created_at, NULL, d.seen_at
+FROM devices d JOIN people p ON p.id = d.person_id JOIN (
+  SELECT o.id, (SELECT count(*) FROM devices x WHERE x.id >= o.id || ':parked:' AND x.id < o.id || ':parked;') AS at FROM devices o
+) n ON n.id = d.id
+WHERE d.account_id <> d.person_id AND p.apple_sub IS NOT NULL;
+UPDATE entries SET device_id = moved.id || CASE
+  WHEN EXISTS (SELECT 1 FROM records r WHERE r.person_id = moved.first AND r.id = entries.id AND r.edited_at >= entries.updated_at)
+  THEN ':left:' ELSE ':parked:' END || moved.at
+FROM (
+  SELECT d.id, p.id AS first,
+    (SELECT count(*) - 1 FROM devices x WHERE x.id >= d.id || ':parked:' AND x.id < d.id || ':parked;') AS at
+  FROM devices d JOIN people p ON p.id = d.person_id
+  WHERE d.account_id <> d.person_id AND p.apple_sub IS NOT NULL
+) moved
+WHERE entries.device_id = moved.id;
+-- What comes from now on is certain to be the second person's. Where the two tables name them differently, the phone
+-- waits, and so its entries are parked again next time.
+UPDATE devices SET person_id = account_id
+WHERE account_id <> person_id AND EXISTS (SELECT 1 FROM people p WHERE p.id = devices.person_id AND p.apple_sub IS NOT NULL)
+  AND EXISTS (SELECT 1 FROM people s JOIN accounts a ON a.id = s.id AND a.apple_sub = s.apple_sub WHERE s.id = devices.account_id);
 
 -- The newest copy of each entry of a person, unless `records` has a later edit. seq 0 marks what is new here.
 -- The old Worker never asked, so it may have kept what the person had refused. That does not come back. Which yes a
@@ -46,7 +65,7 @@ FROM (
   SELECT coalesce(d.account_id, d.person_id) AS owner, e.*, row_number() OVER (
     PARTITION BY coalesce(d.account_id, d.person_id), e.id ORDER BY e.updated_at DESC, e.device_id
   ) AS place
-  FROM entries e JOIN devices d ON d.id = e.device_id
+  FROM entries e JOIN devices d ON d.id = e.device_id AND d.token_hash NOT LIKE 'parked:%'
 ) newest
 WHERE place = 1 AND (deleted = 1 OR body IS NOT NULL) AND NOT EXISTS (
   SELECT 1

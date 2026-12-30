@@ -42,8 +42,15 @@ const raiseClock = (db: D1Database, person: string) =>
     .prepare('UPDATE sync_clock SET seq = max(seq, coalesce((SELECT max(seq) FROM records WHERE person_id = ?1), 0))')
     .bind(person);
 
+/**
+ * ?1 joins ?2, as long as ?2 is still nameless and ?1 is who has the Apple ID ?3. Another sign-in may have been first
+ * since the read, and D1 has no transaction over both, so every statement of a join asks again.
+ */
+const STILL_JOINS = `EXISTS (SELECT 1 FROM people WHERE id = ?2 AND apple_sub IS NULL)
+  AND EXISTS (SELECT 1 FROM people WHERE id = ?1 AND apple_sub = ?3)`;
+
 /** Each gets a new number, so the person's other phones read it as something new. */
-const moveRecords = (db: D1Database, from: string, to: string): D1PreparedStatement[] => [
+const moveRecords = (db: D1Database, to: string, from: string, sub: string): D1PreparedStatement[] => [
   db
     .prepare(
       `INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, deleted, device_id, received_at)
@@ -51,14 +58,14 @@ const moveRecords = (db: D1Database, from: string, to: string): D1PreparedStatem
          max(version, 1 + coalesce((SELECT f.version FROM version_floors f WHERE f.person_id = ?1 AND f.kind = records.kind), 0)),
          edited_at, (SELECT seq FROM sync_clock) + row_number() OVER (ORDER BY seq, id),
          body, deleted, device_id, received_at
-       FROM records WHERE person_id = ?2
+       FROM records WHERE person_id = ?2 AND ${STILL_JOINS}
        ON CONFLICT (person_id, id) DO UPDATE SET version = max(records.version, excluded.version) + 1,
          edited_at = excluded.edited_at, seq = excluded.seq, body = excluded.body, deleted = excluded.deleted,
          device_id = excluded.device_id, received_at = excluded.received_at
        WHERE excluded.edited_at > records.edited_at`,
     )
-    .bind(to, from),
-  db.prepare('DELETE FROM records WHERE person_id = ?').bind(from),
+    .bind(to, from, sub),
+  db.prepare(`DELETE FROM records WHERE person_id = ?2 AND ${STILL_JOINS}`).bind(to, from, sub),
   raiseClock(db, to),
   // A workout that this phone had removed leaves nothing of itself behind but ids, as in services/sync/decide.ts.
   db
@@ -77,6 +84,33 @@ const moveRecords = (db: D1Database, from: string, to: string): D1PreparedStatem
   raiseClock(db, to),
 ];
 
+/** The phone ?1, while it is still as the old server left it: moved from the person ?2 to who has the Apple ID ?3. */
+const MOVED = `devices d WHERE d.id = ?1 AND d.person_id = ?2 AND d.account_id <> d.person_id
+  AND EXISTS (SELECT 1 FROM people WHERE id = d.account_id AND apple_sub = ?3)`;
+/** How many rows of this name the phone has. Each move gets its own, so no copy ever replaces another. */
+const rowsOf = (name: 'left' | 'parked') =>
+  `(SELECT count(*) FROM devices x WHERE x.id >= ?1 || ':${name}:' AND x.id < ?1 || ':${name};')`;
+
+/**
+ * The old server moved this phone to somebody else, and did not say when. So nobody can tell who wrote what is in the
+ * old table for it, except where the first person has the same id from then or later. Those go to a row of the first
+ * person, and all others are parked on a row of nobody. The rule and its reason are in docs/SCHEMA.md, section 7.
+ * Migration 0006 does the same for the phones that had moved by then.
+ */
+const leaveEntries = (db: D1Database, device: string, first: string, sub: string): D1PreparedStatement[] =>
+  [
+    `INSERT INTO devices (id, token_hash, account_id, created_at, person_id, seen_at)
+     SELECT ?1 || ':left:' || ${rowsOf('left')}, 'left:' || ?1 || ':' || ${rowsOf('left')},
+       (SELECT id FROM accounts WHERE id = ?2), d.created_at, ?2, d.seen_at FROM ${MOVED}`,
+    `INSERT INTO devices (id, token_hash, created_at, seen_at)
+     SELECT ?1 || ':parked:' || ${rowsOf('parked')}, 'parked:' || ?1 || ':' || ${rowsOf('parked')}, d.created_at, d.seen_at
+     FROM ${MOVED}`,
+    `UPDATE entries SET device_id = ?1 || CASE
+       WHEN EXISTS (SELECT 1 FROM records r WHERE r.person_id = ?2 AND r.id = entries.id AND r.edited_at >= entries.updated_at)
+       THEN ':left:' ELSE ':parked:' END || (${rowsOf('parked')} - 1)
+     WHERE device_id = ?1 AND EXISTS (SELECT 1 FROM ${MOVED})`,
+  ].map((sql) => db.prepare(sql).bind(device, first, sub));
+
 /**
  * Names the nameless person of this phone, or joins the phone to the person who has this Apple ID. A yes given on this
  * phone comes along, and the later answer counts. A no does not: it was about what this one phone had sent, and that is
@@ -86,8 +120,8 @@ const moveRecords = (db: D1Database, from: string, to: string): D1PreparedStatem
  * Records belong to a person. Those of a nameless one move along, and of two with the same id the later edit counts.
  * Those of somebody with another Apple ID stay with them. What was sent before release 1 is in the old table, with the
  * phone's row, so a phone that changes from one Apple ID to another gets a new row and leaves that behind too.
- * `already`: the old server made the change, and the second person has read and written under that row since. Then it
- * stays theirs, or the first person would get what the second one wrote.
+ * `already`: the old server made the change. The row is the second person's from now on, and what is on it from before
+ * is put away.
  */
 export async function signIn(
   db: D1Database,
@@ -96,6 +130,25 @@ export async function signIn(
   now: string,
   already = false,
 ): Promise<Caller> {
+  const first = await trySignIn(db, from, who, now, already);
+  if (first.took) return first.caller;
+  // Another sign-in of this phone was first, so this person has a name by now, or is gone.
+  const { device } = first.caller;
+  const phone = await db.prepare('SELECT person_id FROM devices WHERE id = ?').bind(device).first<{ person_id: string | null }>();
+  const second = await trySignIn(db, { device, person: phone?.person_id ?? null }, who, now, already);
+  if (second.took) return second.caller;
+  // Better no answer than somebody else's log.
+  throw new Error('The tables disagree about an Apple ID');
+}
+
+/** Changes nothing about the phone when `took` is false. */
+async function trySignIn(
+  db: D1Database,
+  from: { device: string; person: string | null },
+  who: { sub: string; name: string | null },
+  now: string,
+  already: boolean,
+): Promise<{ took: boolean; caller: Caller }> {
   const known = await db
     .prepare('SELECT id FROM accounts WHERE apple_sub = ?1 UNION SELECT id FROM people WHERE apple_sub = ?1 LIMIT 1')
     .bind(who.sub)
@@ -111,10 +164,11 @@ export async function signIn(
   const joins = nameless && from.person !== null && from.person !== person;
   const leaves = !already && before !== null && !nameless && from.person !== person;
   const device = leaves ? crypto.randomUUID() : from.device;
+  const wasElse = already && !nameless && from.person !== person ? from.person : null;
   const token = leaves
     ? await db.prepare('SELECT token_hash FROM devices WHERE id = ?').bind(from.device).first<{ token_hash: string }>()
     : null;
-  await db.batch([
+  const done = await db.batch([
     db
       .prepare(
         `INSERT INTO accounts (id, apple_sub, name, created_at) VALUES (?1, ?2, ?3, ?4)
@@ -137,26 +191,45 @@ export async function signIn(
           db
             .prepare(
               `INSERT INTO consents (person_id, kind, granted, at, wording)
-               SELECT ?1, kind, granted, at, wording FROM consents WHERE person_id = ?2 AND granted = 1
+               SELECT ?1, kind, granted, at, wording FROM consents
+               WHERE person_id = ?2 AND granted = 1 AND ${STILL_JOINS}
                ${LATER_ANSWER}`,
             )
-            .bind(person, from.person),
-          ...moveRecords(db, from.person, person),
+            .bind(person, from.person, who.sub),
+          ...moveRecords(db, person, from.person, who.sub),
         ]
       : []),
+    ...(wasElse ? leaveEntries(db, from.device, wasElse, who.sub) : []),
     ...(token
       ? [
           // No token hashes to this, so nobody can call as the old row any more.
           db
-            .prepare("UPDATE devices SET token_hash = 'left:' || id, person_id = ?1, account_id = ?1 WHERE id = ?2")
-            .bind(from.person, from.device),
+            .prepare(
+              `UPDATE devices SET token_hash = 'left:' || id, person_id = ?1, account_id = ?1
+               WHERE id = ?2 AND EXISTS (SELECT 1 FROM people WHERE id = ?3 AND apple_sub = ?4)`,
+            )
+            .bind(from.person, from.device, person, who.sub),
           db
             .prepare(
-              'INSERT INTO devices (id, token_hash, created_at, person_id, account_id, seen_at) VALUES (?1, ?2, ?3, ?4, ?4, ?3)',
+              `INSERT INTO devices (id, token_hash, created_at, person_id, account_id, seen_at)
+               SELECT ?1, ?2, ?3, id, id, ?3 FROM people WHERE id = ?4 AND apple_sub = ?5`,
             )
-            .bind(device, token.token_hash, now, person),
+            .bind(device, token.token_hash, now, person, who.sub),
         ]
-      : [db.prepare('UPDATE devices SET person_id = ?1, account_id = ?1 WHERE id = ?2').bind(person, device)]),
+      : joins
+        ? [
+            db
+              .prepare(`UPDATE devices SET person_id = ?1, account_id = ?1 WHERE id = ?4 AND ${STILL_JOINS}`)
+              .bind(person, from.person, who.sub, device),
+          ]
+        : [
+            db
+              .prepare(
+                `UPDATE devices SET person_id = ?1, account_id = ?1
+                 WHERE id = ?2 AND EXISTS (SELECT 1 FROM people WHERE id = ?1 AND apple_sub = ?3)`,
+              )
+              .bind(person, device, who.sub),
+          ]),
     ...(joins
       ? [
           db
@@ -167,10 +240,13 @@ export async function signIn(
         ]
       : []),
     ...forgetRefused(db, person),
+    db
+      .prepare(
+        `SELECT 1 AS yes FROM devices d JOIN people p ON p.id = d.person_id
+         WHERE d.id = ?1 AND p.id = ?2 AND p.apple_sub = ?3`,
+      )
+      .bind(device, person, who.sub),
   ]);
-  // Two sign-ins of one phone at the same moment both saw a nameless person. The first has named them, so the second
-  // is somebody else, and is looked at again.
-  const named = await db.prepare('SELECT apple_sub FROM people WHERE id = ?').bind(person).first<{ apple_sub: string }>();
-  if (named?.apple_sub !== who.sub) return signIn(db, { device, person }, who, now, already);
-  return { device, person, signedIn: true };
+  const took = done.at(-1)?.results[0]?.yes === 1;
+  return { took, caller: { device: took ? device : from.device, person, signedIn: true } };
 }

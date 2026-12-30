@@ -172,52 +172,118 @@ describe('0006, which makes `records` the truth', () => {
   });
 
   describe('a phone the first server gave to somebody else', () => {
-    /** 'second' was a phone of A, with an older copy of food:1 than `newer`, and is now B's. */
+    const recordsOf = (person: string) =>
+      db.rows('SELECT id FROM records WHERE person_id = ? ORDER BY id', person).map((r) => r.id);
+    const [A, B] = ['account-of-first', 'account-of-alone'];
+    const parked = () =>
+      db
+        .rows("SELECT e.id FROM entries e JOIN devices d ON d.id = e.device_id WHERE d.token_hash LIKE 'parked:%' ORDER BY e.id")
+        .map((r) => r.id);
+    const passOn = () => db.rows('UPDATE devices SET account_id = ? WHERE id = ?', B, 'second');
+    const callIn = async () => expect((await phone('second').send('GET', '/v1/me')).body).toMatchObject({ signedIn: true });
+    /** 'second' was A's, and wrote food:sure and food:unclear there. Then it was B's, and wrote food:b. Nobody noted when. */
     beforeEach(() => {
-      db.rows(
-        "UPDATE records SET edited_at = ?, body = '{\"k\":\"newer\"}' WHERE id = 'food:1' AND person_id = 'account-of-first'",
-        LATER,
-      );
-      store(db, 'second', 'food:only', { k: 'private' }, LATE);
-      db.rows(
-        "INSERT INTO records SELECT person_id, 'food:only', kind, 1, ?, 1, '{\"k\":\"private\"}', 0, device_id, ? FROM records WHERE id = 'food:1' AND person_id = 'account-of-first'",
-        LATE,
-        LATE,
-      );
       link(db, 'alone', 'sub-b', null);
-      db.rows("UPDATE devices SET account_id = 'account-of-alone' WHERE id = 'second'");
-      store(db, 'second', 'food:b', { k: 'b' }, LATEST);
+      store(db, 'second', 'food:sure', { k: 'sure' }, LATE);
+      db.rows(
+        `INSERT INTO records SELECT person_id, 'food:sure', kind, 1, ?, 1, '{"k":"sure"}', 0, device_id, ? FROM records
+         WHERE id = 'food:1' AND person_id = ?`,
+        LATE,
+        LATE,
+        A,
+      );
     });
-    const ofB = () => db.rows("SELECT id FROM records WHERE person_id = 'account-of-alone' ORDER BY id").map((r) => r.id);
+    const unclear = () => {
+      store(db, 'second', 'food:unclear', { k: 'unclear' }, LATER);
+      passOn();
+      store(db, 'second', 'food:b', { k: 'unclear' }, LATEST);
+    };
+    /** No record, no route, no phone of either person, and a phone that signs in later. */
+    const nobodyReads = async () => {
+      expect(db.rows("SELECT id FROM records WHERE body LIKE '%unclear%'")).toEqual([]);
+      register(db, `new-${db.rows('SELECT id FROM devices').length}`);
+      const last = String(db.rows("SELECT id FROM devices WHERE id LIKE 'new-%' ORDER BY rowid DESC LIMIT 1")[0]?.id);
+      for (const sub of ['sub-a', 'sub-b']) {
+        await phone(last).signIn(sub);
+        expect(JSON.stringify(await phone(last).held())).not.toContain('unclear');
+      }
+      for (const id of ['first', 'alone', 'second'])
+        for (const path of ['/v1/entries', '/v1/entries?since=0'])
+          expect(JSON.stringify((await phone(id).send('GET', path)).body)).not.toMatch(/unclear|food:b/);
+    };
 
-    it('keeps the records of the first person from the second, in every run, also once the phone has called', async () => {
-      const before = entries().length;
+    it.each([
+      ['before the first run, and calls between the two', true, true],
+      ['before the first run, and calls after both', true, false],
+      ['after the first run, and calls before the second', false, true],
+      ['after the first run, and calls after both', false, false],
+    ])("gives neither person what may be the other one's, when it moved %s", async (_, movedBefore, callsBetween) => {
+      if (movedBefore) unclear();
       migrate();
-      expect(ofB()).toEqual(['food:1', 'food:b', 'profile']);
-      expect(Object.keys(await phone('second').held()).sort()).toEqual(['food:1', 'food:b', 'profile']);
-      // B's own food:1, from the other phone.
-      expect((await phone('second').held())['food:1']).toEqual({ k: 1 });
-      await phone('first').answer('food', true, LATER);
-      await phone('first').push({ 'food:only': null });
-      db.load(sql(LAST));
-      expect(ofB()).toEqual(['food:1', 'food:b', 'profile']);
-      expect(entries()).toHaveLength(before);
+      if (!movedBefore) unclear();
+      const all = entries().length;
+      if (movedBefore) await nobodyReads();
+      if (callsBetween) await callIn();
+      for (let run = 0; run < 2; run++) {
+        db.load(sql(LAST));
+        await callIn();
+        await nobodyReads();
+        expect(parked()).toEqual(['food:b', 'food:unclear']);
+        expect(recordsOf(A)).toContain('food:sure');
+        expect(recordsOf(B)).toEqual(['food:1', 'profile']);
+      }
+      expect(entries()).toHaveLength(all);
+      expect(db.rows("SELECT body FROM entries WHERE body LIKE '%unclear%'")).toHaveLength(2);
       expect(db.rows('PRAGMA foreign_key_check')).toEqual([]);
     });
 
-    it('a no of the first person still reaches what that phone had sent', async () => {
+    it('takes a no of the first person for no proof, and leaves what is parked alone after any no', async () => {
+      unclear();
+      db.rows("DELETE FROM records WHERE person_id = ? AND kind = 'food'", A);
+      db.rows("INSERT INTO consents VALUES (?, 'food', 0, ?, 'x')", A, LATER);
       migrate();
-      await phone('first').answer('food', false, LATEST);
+      await phone('alone').answer('food', false, LATEST);
       db.load(sql(LAST));
-      expect(db.tablesHolding('private')).toEqual([]);
-      expect(ofB()).toEqual(['food:1', 'food:b', 'profile']);
+      expect(parked()).toEqual(['food:1', 'food:b', 'food:gone', 'food:sure', 'food:unclear']);
+      await nobodyReads();
+    });
+
+    it('gives the second person what the first server was sent after that, because then it is certain', async () => {
+      unclear();
+      migrate();
+      store(db, 'second', 'food:b2', { k: 'mine' }, '2026-12-24T10:00:00.000Z');
+      db.load(sql(LAST));
+      expect(recordsOf(B)).toEqual(['food:1', 'food:b2', 'profile']);
+      expect(recordsOf(A)).not.toContain('food:b2');
+    });
+
+    it('keeps every copy when it moves back and forth', () => {
+      unclear();
+      migrate();
+      const all = entries().length;
+      for (const [person, k] of [
+        [A, 'two'],
+        [B, 'three'],
+      ] as const) {
+        db.rows("UPDATE devices SET account_id = ? WHERE id = 'second'", person);
+        store(db, 'second', 'food:b', { k: `unclear ${k}` }, LATEST);
+        db.load(sql(LAST));
+      }
+      expect(entries()).toHaveLength(all + 2);
+      expect(parked().filter((id) => id === 'food:b')).toHaveLength(3);
+      expect(db.rows("SELECT id FROM records WHERE body LIKE '%unclear%'")).toEqual([]);
     });
   });
 
   it('asks for the yes the contract asks for', () => {
-    const needs = JSON.parse(/json_each\('(\{[^']+\})'\) needs/.exec(sql(LAST))![1]!) as Record<string, string>;
-    expect(Object.keys(needs)).toHaveLength(10);
-    for (const [kind, yes] of Object.entries(needs)) expect([kind, isKind(kind) && RECORDS[kind].consent]).toEqual([kind, yes]);
+    const lists = [...sql(LAST).matchAll(/json_each\('(\{[^']+\})'\) needs/g)].map(
+      (m) => JSON.parse(m[1]!) as Record<string, string>,
+    );
+    expect(lists).toHaveLength(1);
+    for (const needs of lists) {
+      expect(Object.keys(needs)).toHaveLength(10);
+      for (const [kind, yes] of Object.entries(needs)) expect([kind, isKind(kind) && RECORDS[kind].consent]).toEqual([kind, yes]);
+    }
   });
 
   it('gives every row a number of its own, which the clock has passed', () => {
@@ -321,14 +387,14 @@ describe('phones the first server wrote after the migrations', () => {
     expect(db.tablesHolding('food:late')).toEqual([]);
   });
 
-  /** The old server only moves `account_id`, and then takes what the phone sends. */
-  it('a phone it gave to somebody else shows nothing to the first person, even before it calls', async () => {
+  /** The old server only moves `account_id`, and then takes what the phone sends. It does not note when. */
+  it('a phone it gave to somebody else shows nothing unclear to either person, before and after it calls', async () => {
     link(db, 'alone', 'sub-b', null);
     db.rows("UPDATE devices SET account_id = 'account-of-alone' WHERE id = 'second'");
     store(db, 'second', 'food:b', { k: 'b' }, '2026-12-22T10:00:00.000Z');
     again();
     expect(await phone('first').held()).not.toHaveProperty('food:b');
-    expect(await phone('second').held()).toHaveProperty('food:b');
+    expect(await phone('second').held()).toEqual({ profile: { goal: 'gain' }, 'food:1': { k: 1 } });
     // Now it has called, and the change stands. The first person still gets nothing of the second.
     expect(db.rows("SELECT person_id FROM devices WHERE id = 'second'")).toEqual([{ person_id: 'account-of-alone' }]);
     register(db, 'new');
