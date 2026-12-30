@@ -1,3 +1,5 @@
+import type { z } from 'zod';
+
 import { ERRORS, type ErrorCode } from '../../src/contracts/api/errors';
 
 export const json = (body: unknown, status = 200) =>
@@ -6,6 +8,9 @@ export const json = (body: unknown, status = 200) =>
 /** A refusal in the shape of the contract. `message` is for logs and never holds what a person sent. */
 export const refuse = (error: ErrorCode, message: string, more: { field?: string; consent?: string } = {}) =>
   json({ error, message, requestId: crypto.randomUUID(), ...more }, ERRORS[error].status);
+
+/** Where a shape does not fit, never what was there. */
+export const fieldOf = (error: z.ZodError) => error.issues[0]?.path.map(String).join('.') || '(body)';
 
 /** The body as text, or null when it is over the limit. Counts bytes while reading, so a huge one never fills the memory. */
 export async function readText(req: Request, maxKb: number): Promise<string | null> {

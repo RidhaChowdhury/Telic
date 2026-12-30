@@ -105,6 +105,8 @@ Only while building, read by `app.config.ts`:
 | `PHOTO_MODEL` | id of the model that reads photos | R1 |
 | `COACH_ON` | `0` stops the coach and photos for everyone at once | R1 |
 | `COACH_MEMORY_ON`, `COACH_REACH_ON` | the first two things to drop if we are late | R1 |
+| `ENVIRONMENT` | `staging`, in `[env.staging.vars]` only. The live server has none | now |
+| `WALK_SIGN_IN` | `1`, in `[env.staging.vars]` only: lets a walk sign its simulator in as somebody made up. Never in `[vars]`: a test fails then | now |
 
 Connections, not values: `DB` (the database, now), `OFF_DB` (Open Food Facts, kept apart, R1), `AI` (the decision model, R1), `RATE_LIMITS` (R1), `FILES` (R2 storage for heart readings and routes, R1.1).
 
@@ -159,6 +161,7 @@ The needed ones go under `[secrets]` as `required` in `wrangler.toml`. A deploy 
 | Deployed | by you, on GitHub, from `main` or a `v1-slice-*` branch only | on each push of server code to a `build/*` branch. The last one pushed is running |
 | Real people's data | yes | never |
 | Purchases | real | Apple's sandbox |
+| Sign-in | Apple only | Apple, and `POST /walk/person` for walks (`docs/API_SPEC.md`, section 2) |
 | State | runs today | runs since December 30, 2026 |
 
 Order for each deploy: migrations first, then the Worker, then one check that `/v1/health` answers. The old Worker must still work after the migration, because there is a moment between the two.
