@@ -117,8 +117,12 @@ const launch = () =>
  * is there while the rest still loads. Still means half a second and 20 drawn frames without a change, because a page
  * that is busy draws none, and a slow machine would otherwise take its picture too early.
  */
-const settle = (page) =>
-  page.waitForFunction(
+const settle = async (page) => {
+  // Counted afresh each time: what was still before the page was changed says nothing about it now.
+  await page.evaluate(() => {
+    delete globalThis.__looks;
+  });
+  await page.waitForFunction(
     () => {
       const w = globalThis;
       const now = document.body.innerHTML.length + document.body.innerText.length;
@@ -137,6 +141,7 @@ const settle = (page) =>
     null,
     { timeout: 60_000, polling: 'raf' },
   );
+};
 
 /** Tall enough that nothing has to be scrolled, so the picture and the checks see the whole screen. */
 const fit = async (page) => {
@@ -207,6 +212,7 @@ async function look(browser, origin, seed, screen, mode) {
       // Rows that came into view when the page grew.
       await page.evaluate(enlarge, mode.text);
       await fit(page);
+      await settle(page).catch(() => faults.push({ kind: 'blank', what: 'it never stops changing at this text size' }));
     }
     const now = new URL(page.url());
     if (now.pathname !== path.split('?')[0]) faults.push({ kind: 'moved', what: `opened ${path}, ended on ${now.pathname}` });

@@ -17,9 +17,12 @@ export function walkPassed(jobs, parts = walkParts()) {
   });
 }
 
+/** A pull request's run tests a merge that nobody will land, so only a run of the branch itself counts. */
+export const ofTheBranch = (runs) => runs.filter((r) => r.event === 'workflow_dispatch' || r.event === 'push');
+
 export function walkJobs(sha) {
   const { workflow_runs: runs } = JSON.parse(api(`repos/${REPO}/actions/workflows/ios-smoke.yml/runs?head_sha=${sha}&per_page=20`));
-  return runs.flatMap((r) => JSON.parse(api(`repos/${REPO}/actions/runs/${r.id}/jobs?filter=all&per_page=100`)).jobs);
+  return ofTheBranch(runs).flatMap((r) => JSON.parse(api(`repos/${REPO}/actions/runs/${r.id}/jobs?filter=all&per_page=100`)).jobs);
 }
 
 export function startWalk(ref, inputs = {}) {

@@ -3,6 +3,7 @@ import { verifyAppleToken } from './apple';
 /**
  * Telic API on Cloudflare Workers + D1.
  *
+ *   GET  /v1/health       -> { ok, version }      which code is running, so a walk knows whose server answers it
  *   POST /v1/devices      -> { token }            register a device (no account yet)
  *   POST /v1/auth/apple   { identityToken, name } -> { account }  verify Sign in with Apple, link this device
  *   POST /v1/entries      { changes } -> { accepted }  upsert or delete logged items
@@ -31,6 +32,8 @@ interface Env {
   DB: D1Database;
   /** iOS bundle ID; Apple identity tokens must be issued for it. */
   APPLE_AUDIENCE?: string;
+  /** Set by the deploy job (scripts/ci/same-server.sh). */
+  VERSION?: string;
 }
 
 const MAX_CHANGES = 500;
@@ -151,6 +154,8 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url);
     try {
+      if (req.method === 'GET' && pathname === '/v1/health') return json({ ok: true, version: env.VERSION ?? '' });
+
       if (req.method === 'POST' && pathname === '/v1/devices') {
         const token = randomToken();
         await env.DB.prepare('INSERT INTO devices (id, token_hash, created_at) VALUES (?, ?, ?)')

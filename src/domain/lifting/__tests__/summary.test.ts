@@ -127,6 +127,16 @@ describe('routineChanges', () => {
     expect(changesQuestion(c, 'Upper')).toBe('You added a set of lateral. Keep it in Upper?');
   });
 
+  it('keeps both an added set and the drop set it was made', () => {
+    const s = session(4);
+    const lateral = s.exercises[1]!;
+    const sets = lateral.sets.map((x, i) => (i === 3 ? { ...x, style: 'drop' as const } : x));
+    const c = routineChanges({ ...s, exercises: [s.exercises[0]!, { ...lateral, sets }] }, base);
+    expect(c.map((x) => x.kind)).toEqual(['sets', 'lastSet']);
+    expect(applyChanges(base, c).exercises.find((p) => p.key === 'lateral')).toMatchObject({ sets: 4, lastSet: 'drop' });
+    expect(changesQuestion(c, 'Upper')).toMatch(/Upper\?$/);
+  });
+
   it('does not count a block week built with more sets than the routine', () => {
     // The routine says 3; week 3 of a block built 4, and the user did all 4.
     const built = lift([
@@ -311,6 +321,19 @@ describe('changes to the last set and the rest', () => {
     expect(applyChanges(kept, [{ kind: 'lastSet', key: 'bench', name: 'bench', style: null }]).exercises[0]).not.toHaveProperty(
       'lastSet',
     );
+  });
+
+  it('sees a changed last set also when sets were added after it', () => {
+    const kept = applyChanges(r(), [{ kind: 'lastSet', key: 'bench', name: 'bench', style: 'failure' }]);
+    const e = benchEx();
+    const plus = (style: 'failure' | 'drop' | null) =>
+      lift([{ ...e, sets: [...e.sets.map((x, i) => (style && i === e.sets.length - 1 ? { ...x, style } : x)), done(80, 6)] }]);
+    const kinds = (style: 'failure' | 'drop' | null) => routineChanges(plus(style), kept).filter((c) => c.kind === 'lastSet');
+    expect(kinds('failure')).toEqual([]);
+    expect(kinds('drop')).toMatchObject([{ style: 'drop' }]);
+    expect(kinds(null)).toMatchObject([{ style: null }]);
+    // A plan without a mark: one marked in the middle is not the last set.
+    expect(routineChanges(plus('drop'), r()).filter((c) => c.kind === 'lastSet')).toEqual([]);
   });
 
   it('asks about a new rest', () => {

@@ -8,7 +8,10 @@
       "offline": true,
       "health": "required"
     },
-    { "part": "daily", "flows": ["accept/water", "accept/backup"] },
+    {
+      "part": "daily",
+      "flows": ["accept/lift-doing", "accept/lift-changing", "accept/lift-sheets", "accept/lift-leaving", "accept/lift-summary"]
+    },
     { "part": "coach", "flows": [] }
   ]
 }

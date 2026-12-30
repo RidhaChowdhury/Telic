@@ -740,7 +740,7 @@ flowchart TB
   server["server"] --> contracts
 ```
 
-An import may go down along the arrows, never up. Screens and components stop at `state`. The error message starts with the rule's name, so it leads back here. The rules move from `docs/contracts/lint` to `scripts/lint` in task S0-06 and need no new package.
+An import may go down along the arrows, never up. Screens and components stop at `state`. The error message starts with the rule's name, so it leads back here. The rules are in `scripts/lint` and need no package.
 
 | Rule | Says | Broken today |
 |---|---|---|

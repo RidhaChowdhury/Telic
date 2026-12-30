@@ -11,3 +11,33 @@ The lead adds a few lines after every round, newest last.
 - `npm run looks` found 49 faults in today's app. They are listed in `scripts/looks/known.json` and do not fail the gate: chart bars 7 points wide and faint chart labels (Progress), cut-off names (Food), and at large text a word broken in two (Today) and cut-off words (goal setup, workout). No task fixes them yet. Nothing but review stops that list from growing.
 - S0-02 formatted 112 files in a commit of its own.
 - Out of date: `docs/ARCHITECTURE.md` still says the boundary rules move in S0-06. They have.
+
+## December 30, 2026, 12:20 AM Houston: S0-07 and S0-05 done, S0-10 waits for its walk
+
+- `build/r1` exists. The test server answers, and only `build/*` deploys to it. The live job skipped, as it should.
+- The deploy job runs numbered migrations once `server/migrations/` exists. Tried locally over today's tables, twice: the second run changed nothing. Not yet run on the test database.
+- The walk's list of parts is `.maestro/parts.json`, read by `scripts/checks/parts.mjs`.
+- Found: `expo-observe` counts a person as having agreed unless told otherwise. It is now locked off in `app.config.ts`. S2-08 opens it after a yes.
+- Found: `looks` photographed screens before they had drawn on a slow machine, so faults looked fixed. It now waits for the screen itself. All 49 known faults are back, none new, at full and half speed.
+- Found by the S0-09 tests: an added set that was also made a drop set kept only the set. Fixed on `build/cand-2` with a unit test.
+- One slip: the S0-07 follow-up was committed after a `verify` that had failed, because a pipe hid the exit code. The two failures came from S0-07 being open at that moment. `verify` passed right after, on the same commit.
+- Walk of `build/cand-1` (97ed414) is run 52689991928: compiled, screens under way.
+
+## December 30, 2026, icons: Phosphor is the pick, not installed
+
+- The owner asked for a tastefully picked icon library. Lucide, Phosphor, Tabler and Iconoir were drawn side by side with Telic's ideas, font and colours.
+- Pick: Phosphor, regular, filled for the selected tab. It has a runner, swimmer, racket, glove and mountains, and a thinner line that suits Figtree. Free (MIT), no native code.
+- Against it: its weight icon is a pair of justice scales, so that one is drawn by hand. The canvas uses the present line style.
+- It needs a package that is not on the S0-10 list, so it waits for a yes (BLOCKED.md).
+
+## December 30, 2026, 1:05 AM Houston: review of `build/cand-2`, and a version to try
+
+- Ten agents reviewed `build/cand-2`: 15 findings, each confirmed by a second one. 14 are fixed. Left: a production build does not check that the live server has this release's code. It waits for the store build.
+- The live server deploys only from `main` and `v1-slice-*`, no longer from any branch by hand. The test job stops unless its settings name the test server and its database only. Ran once on the real test server.
+- A walk now fails when the test server runs another branch's code. A migration that was edited after it ran stops the deploy. Every flow file must be on a Mac, one Mac must prove Apple Health and one must log offline.
+- Updates: no request before the first run, and no crash text in one. The Health texts name everything that is read and written.
+- Lifting: an empty workout opened the picker again after leaving and coming back (LIFT-138). Fixed, seen in a browser only.
+- S0-09's five flows are on a fourth Mac, "daily". They have run in a browser, never on iOS.
+- Walk 52689991928 of `build/cand-1`: workout passed. History failed because iOS asked for Health access a second time after a relaunch, and it gets its one rerun.
+- The owner is awake and asked for something to try. The guard refused a hosted page, so the owner got the web build as one file. It is not in the repository.
+- The guard now and then takes a scratch file for a project file while a task is started. Stopping the task first is enough.

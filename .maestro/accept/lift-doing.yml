@@ -1,0 +1,206 @@
+# LIFT-101 to 112: one lift on a page, its sets, Done, the rest, and opening a finished set again.
+# Leaves no workout open and logs nothing.
+appId: com.telic.ios
+name: Accept, doing the sets of a lift
+---
+- runFlow: ../sub/clean-lift.yml
+- runFlow: sub/empty-workout.yml
+- runFlow: sub/three-lifts.yml
+- takeScreenshot: screens/accept-doing-1-one-lift
+
+# Given a workout with 3 lifts: only the first is on the page. The other two are only tabs in the bar.
+# [LIFT-101]
+- assertNotVisible: '(Arnold Press|Concentration Curl)\. Open its history'
+- assertNotVisible:
+    id: 'set-row-[12]-.*'
+# Its sets are rows, one under the other, warm-ups first.
+- assertVisible:
+    id: 'set-row-0-0'
+    text: 'Set W1, .*'
+    below:
+      id: 'exercise-menu-0'
+- assertVisible:
+    id: 'set-row-0-1'
+    text: 'Set W2, .*'
+    below:
+      id: 'set-row-0-0'
+- assertVisible:
+    id: 'set-row-0-2'
+    text: 'Set W3, .*'
+    below:
+      id: 'set-row-0-1'
+- scrollUntilVisible:
+    element:
+      id: 'set-row-0-3'
+      text: 'Set 1, .*'
+      below:
+        id: 'set-row-0-2'
+    direction: DOWN
+
+# Swiping the page goes to the next lift, and the next, and back.
+# [LIFT-102]
+- swipe:
+    start: 80%, 30%
+    end: 20%, 30%
+- assertVisible:
+    id: 'exercise-name-1'
+    text: 'Arnold Press\. Open its history'
+- assertNotVisible: 'Front Squat\. Open its history'
+- swipe:
+    start: 80%, 30%
+    end: 20%, 30%
+- assertVisible:
+    id: 'exercise-name-2'
+    text: 'Concentration Curl\. Open its history'
+- swipe:
+    start: 20%, 30%
+    end: 80%, 30%
+- assertVisible:
+    id: 'exercise-name-1'
+    text: 'Arnold Press\. Open its history'
+# With a lift on both sides, the same swipe on the panel does nothing, either way.
+# [LIFT-102]
+- swipe:
+    from:
+      id: 'set-panel'
+    direction: LEFT
+- waitForAnimationToEnd
+- assertVisible:
+    id: 'exercise-name-1'
+    text: 'Arnold Press\. Open its history'
+- swipe:
+    from:
+      id: 'set-panel'
+    direction: RIGHT
+- waitForAnimationToEnd
+- assertVisible:
+    id: 'exercise-name-1'
+    text: 'Arnold Press\. Open its history'
+- assertVisible: 'Set 1 of 3'
+
+# The warm-ups of the squat: still rows of their own while one is left.
+- tapOn:
+    id: 'lift-tab-0'
+- assertVisible: 'Warm-up 1 of 3'
+- tapOn:
+    id: 'set-done'
+- tapOn:
+    id: 'rest-skip'
+- assertVisible: 'Warm-up 2 of 3'
+- tapOn:
+    id: 'set-done'
+- tapOn:
+    id: 'rest-skip'
+- assertVisible: 'Warm-up 3 of 3'
+- assertNotVisible:
+    id: 'warmups-fold'
+- tapOn:
+    id: 'set-done'
+# All three done: one row in their place. It opens on a tap.
+# [LIFT-106]
+- assertVisible:
+    id: 'warmups-fold'
+    text: '3 warm-ups done'
+- assertNotVisible: 'Set W[1-3], .*'
+- takeScreenshot: screens/accept-doing-2-warmups-folded
+- tapOn:
+    id: 'warmups-fold'
+- assertVisible: 'Set W1, .*, done.*'
+- assertVisible: 'Set W2, .*, done.*'
+- scrollUntilVisible:
+    element: 'Set W3, .*, done.*'
+    direction: DOWN
+
+# A lift that was never done, with a weight and no reps.
+- tapOn:
+    id: 'rest-skip'
+- tapOn:
+    id: 'lift-tab-2'
+- assertVisible: 'Set 1 of 3'
+- tapOn:
+    id: 'set-weight'
+- eraseText
+- inputText: '25'
+- tapOn: 'Weight, .*'
+- assertVisible:
+    id: 'set-weight'
+    text: '25'
+- tapOn:
+    id: 'set-done'
+# Done asks for the reps. The set is still to do, no set counts, and no rest starts.
+# [LIFT-108]
+- assertVisible: 'Add the reps first, then tap Done\.'
+# Asking opens the keyboard. Closing it brings the row back into view.
+- tapOn: 'Weight, .*'
+- assertVisible: 'Set 1, 25, to do now'
+- assertVisible: '0 of 10 sets'
+- assertNotVisible:
+    id: 'rest-bar'
+- takeScreenshot: screens/accept-doing-3-reps-first
+
+# The reps are typed, and Done is tapped with the keyboard still open.
+- tapOn:
+    id: 'set-reps'
+- inputText: '12'
+- tapOn:
+    id: 'set-done'
+# [LIFT-107]
+- assertVisible: 'Set 1, 25 × 12, done\. Tap to open it again'
+
+# The same Done counted the set and started this lift's own rest: 1:30, not the squat's 3:00.
+# [LIFT-109]
+- assertVisible:
+    id: 'rest-bar'
+    text: 'Rest, 1:(30|[0-2][0-9]) left\. Open the rest timer'
+- assertVisible: '1 of 10 sets'
+# Twice +15 and once -15, then the time opens the full timer. Its length is 1:45, however long the taps took.
+- tapOn:
+    id: 'rest-plus'
+- tapOn:
+    id: 'rest-plus'
+- tapOn:
+    id: 'rest-minus'
+- tapOn:
+    id: 'rest-bar'
+- assertVisible:
+    id: 'rest-full-skip'
+- assertVisible: 'of 1:45 after Concentration Curl'
+- takeScreenshot: screens/accept-doing-4-full-timer
+- tapOn:
+    id: 'rest-full-back'
+# Skip ends the rest and brings the next set, filled in like the one before.
+# [LIFT-109]
+- tapOn:
+    id: 'rest-skip'
+- assertNotVisible:
+    id: 'rest-bar'
+- assertVisible: 'Set 2 of 3'
+
+# A finished set that is being rested from.
+- tapOn:
+    id: 'set-done'
+- assertVisible:
+    id: 'rest-bar'
+- assertVisible: '2 of 10 sets'
+- tapOn: 'Set 2, 25 × 12, done\. Tap to open it again'
+# It is open again with its numbers, says it was logged, and its rest is gone.
+# [LIFT-112]
+- assertVisible:
+    id: 'set-not-done'
+- assertVisible: 'This set was logged'
+- assertVisible: 'Set 2 of 3'
+- assertVisible:
+    id: 'set-weight'
+    text: '25'
+- assertVisible:
+    id: 'set-reps'
+    text: '12'
+- assertVisible: '1 of 10 sets'
+- assertNotVisible:
+    id: 'rest-bar'
+- takeScreenshot: screens/accept-doing-5-open-again
+
+# Leave no workout open.
+- runFlow: ../sub/discard.yml
+- assertVisible:
+    id: 'lift-all-routines'

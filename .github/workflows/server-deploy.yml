@@ -2,7 +2,7 @@
 #
 #   test   telic-api-staging and its database, on every push to build/*. A walk needs the new server
 #          before the code can land on build/r1. The branch pushed last is the one that is running.
-#   live   telic-api, on main and v1-slice-*, or by hand. Never from build/*: the job checks it twice.
+#   live   telic-api, from main and v1-slice-* only, also when started by hand. The job checks it twice.
 #
 # Needs one repository secret, added once by the owner:
 #   CLOUDFLARE_API_TOKEN   a token with Workers Scripts: Edit and D1: Edit
@@ -14,6 +14,11 @@ on:
     branches: [main, 'v1-slice-*', 'build/**']
     paths: ['server/**', 'src/contracts/**', '.github/workflows/server-deploy.yml']
   workflow_dispatch:
+    inputs:
+      reset:
+        description: Empty the test database first. Only on a build/* branch
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,18 +53,51 @@ jobs:
         working-directory: .
         run: npm ci --ignore-scripts
 
+      # The token below can reach both servers, so a wrong paste in wrangler.toml must stop here. Wrangler itself
+      # never compares a database's name with its id.
+      - name: Check that this is the test server
+        run: |
+          python3 - <<'PY'
+          import sys, tomllib
+          all = tomllib.load(open('wrangler.toml', 'rb'))
+          test = all.get('env', {}).get('staging', {})
+          live = {'telic-api', 'telic', 'fbc632a7-dbfd-4730-b965-1e98111b1c95'}
+          def named(x):
+              if isinstance(x, list):
+                  for y in x: yield from named(y)
+              elif isinstance(x, dict):
+                  for k, v in x.items():
+                      if isinstance(v, (dict, list)): yield from named(v)
+                      elif k == 'name' or k == 'service' or k == 'id' or k.endswith(('_name', '_id')): yield v
+          live |= set(named({k: v for k, v in all.items() if k != 'env'}))
+          main = [d['database_id'] for d in test.get('d1_databases', []) if d.get('database_name') == 'telic-staging']
+          bad = [str(v) for v in named(test) if v in live]
+          if test.get('name') != 'telic-api-staging' or main != ['b43a2209-a547-4b2d-b975-82777939f207'] or bad:
+              sys.exit(f"::error::[env.staging] in server/wrangler.toml does not name the test server and its database only. {', '.join(bad)}")
+          PY
+
+      - name: Empty the test database
+        if: inputs.reset
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node ../scripts/checks/test-database.mjs reset
+
       - name: Apply the schema
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         # Numbered migrations as soon as the server has them (docs/SCHEMA.md, section 7). Each runs once.
         run: |
-          if [ -d migrations ]; then npx -y "$WRANGLER" d1 migrations apply telic-staging --env staging --remote
+          if [ -d migrations ]; then
+            node ../scripts/checks/test-database.mjs before
+            npx -y "$WRANGLER" d1 migrations apply telic-staging --env staging --remote
+            node ../scripts/checks/test-database.mjs after
           else npx -y "$WRANGLER" d1 execute telic-staging --env staging --remote --yes --file=schema.sql; fi
 
       - name: Deploy the Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx -y "$WRANGLER" deploy --env staging
+        # The version is what the server is made of, so a walk can tell whose server answers it (scripts/ci/same-server.sh).
+        run: npx -y "$WRANGLER" deploy --env staging --var "VERSION:$(bash ../scripts/ci/same-server.sh version)"
 
       # A new address can take a minute. 401 is right: it is up, reads its database, and asks who you are.
       - name: Check that it answers
@@ -73,11 +111,11 @@ jobs:
           echo "::error::$url answered $code, not 401"; exit 1
 
   live:
-    if: ${{ !startsWith(github.ref, 'refs/heads/build/') }}
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/v1-slice-')
     runs-on: ubuntu-latest
     steps:
-      - name: Refuse a build branch
-        run: case "$GITHUB_REF" in refs/heads/build/*) echo "::error::The live server is never deployed from $GITHUB_REF"; exit 1 ;; esac
+      - name: Refuse any other branch
+        run: case "$GITHUB_REF" in refs/heads/main | refs/heads/v1-slice-*) ;; *) echo "::error::The live server is never deployed from $GITHUB_REF"; exit 1 ;; esac
 
       - uses: actions/checkout@v4
 
@@ -118,4 +156,4 @@ jobs:
         working-directory: server
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx -y "$WRANGLER" deploy --env=""
+        run: npx -y "$WRANGLER" deploy --env="" --var "VERSION:$(bash ../scripts/ci/same-server.sh version)"

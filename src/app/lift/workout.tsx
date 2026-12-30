@@ -61,6 +61,9 @@ import { settle, useKeyboardUp } from '@/ui/lift/workout/useSettled';
 import { useTodayBand } from '@/ui/lift/workout/useTodayBand';
 import { usePalette } from '@/ui/theme';
 
+/** The empty workout whose picker has opened. Kept outside the screen, or leaving and coming back would open it again. */
+let pickerOpenedFor: string | null = null;
+
 /** The sheet that is open, and the lift it is about. It keeps its own lift, so a page that changes by itself never switches it. */
 type Open =
   | { readonly kind: 'all' }
@@ -162,12 +165,11 @@ function Workout({
 
   // A workout that was just started empty opens the picker, once. Removing the last lift does not.
   const [startedEmpty] = useState(() => newest.exercises.length === 0 && Date.now() - Date.parse(newest.startedAt) < 15000);
-  const asked = useRef(false);
   useEffect(() => {
-    if (!startedEmpty || asked.current) return;
-    asked.current = true;
+    if (!startedEmpty || pickerOpenedFor === newest.id) return;
+    pickerOpenedFor = newest.id;
     router.push('/lift/picker?for=workout');
-  }, [startedEmpty]);
+  }, [startedEmpty, newest.id]);
 
   // The last time each lift was done, found again only when the lifts or the history change.
   const lifts = exercises.map((e) => e.exerciseId ?? e.name).join('|');

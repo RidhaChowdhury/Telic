@@ -1,0 +1,13 @@
+# From the Lift start screen: starts an empty workout and waits for the picker.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element:
+      id: 'lift-empty'
+    direction: DOWN
+- tapOn:
+    id: 'lift-empty'
+- extendedWaitUntil:
+    visible:
+      id: 'picker-search'
+    timeout: 15000

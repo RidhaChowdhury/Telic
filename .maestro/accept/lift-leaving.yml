@@ -1,0 +1,182 @@
+# LIFT-127, 135, 137 and 138: an empty workout, finishing early, and the app being closed.
+# Leaves no workout open and logs nothing.
+appId: com.telic.ios
+name: Accept, leaving a workout and coming back
+---
+- runFlow: ../sub/clean-lift.yml
+
+# An empty workout opens the picker by itself, once. Cancel goes to the workout. Leaving it and coming back at once
+# does not open the picker again. Nothing is checked in between: the app only opens it in a workout's first 15 seconds.
+- runFlow: sub/empty-workout.yml
+- tapOn:
+    id: 'picker-cancel'
+- tapOn:
+    id: 'workout-leave'
+- tapOn:
+    id: 'lift-resume'
+- waitForAnimationToEnd
+# [LIFT-138]
+- assertVisible: 'No lifts in this workout'
+- assertNotVisible:
+    id: 'picker-search'
+- takeScreenshot: screens/accept-leaving-1-empty
+
+# One lift, added by hand, and removed again.
+- tapOn:
+    id: 'workout-add-exercise'
+- runFlow:
+    file: ../sub/pick.yml
+    env:
+      Q: 'arnold press'
+      ROW: 'arnold-press'
+- tapOn:
+    id: 'picker-add'
+- assertVisible:
+    id: 'exercise-name-0'
+    text: 'Arnold Press\. Open its history'
+- assertNotVisible: 'No lifts in this workout'
+- tapOn:
+    id: 'exercise-menu-0'
+- scrollUntilVisible:
+    element:
+      id: 'menu-remove'
+    direction: DOWN
+- tapOn:
+    id: 'menu-remove'
+# Undo first: it is gone after 8 seconds.
+# [LIFT-127]
+- assertVisible:
+    id: 'lift-undo'
+    text: 'Undo removing Arnold Press'
+- assertVisible: 'No lifts in this workout'
+- assertVisible:
+    id: 'workout-add-exercise'
+    text: 'Add a lift'
+- assertNotVisible:
+    id: 'exercise-name-0'
+- takeScreenshot: screens/accept-leaving-2-only-lift-removed
+
+# Two lifts for the rest of this flow: Front Squat (4 sets) and Arnold Press (3 sets).
+- tapOn:
+    id: 'workout-add-exercise'
+- runFlow:
+    file: ../sub/pick.yml
+    env:
+      Q: 'front squat'
+      ROW: 'front-squat'
+- runFlow:
+    file: sub/pick-next.yml
+    env:
+      Q: 'arnold press'
+      ROW: 'arnold-press'
+- tapOn:
+    id: 'picker-add'
+- assertVisible:
+    id: 'exercise-name-0'
+    text: 'Front Squat\. Open its history'
+
+# Nothing logged yet: Finish lists every lift with what is left, and offers to leave without saving.
+- tapOn:
+    id: 'workout-finish'
+- assertVisible:
+    id: 'workout-discard-confirm'
+    text: 'Leave without saving'
+- assertVisible:
+    id: 'finish-lift-0'
+    text: 'Front Squat\. 4 left'
+- assertVisible:
+    id: 'finish-lift-1'
+    text: 'Arnold Press\. 3 left'
+# A tap on one goes there.
+# [LIFT-135]
+- tapOn:
+    id: 'finish-lift-1'
+- assertNotVisible: 'Leave without saving'
+- assertVisible:
+    id: 'exercise-name-1'
+    text: 'Arnold Press\. Open its history'
+
+- runFlow:
+    file: sub/type-set.yml
+    env:
+      W: '35'
+      R: '11'
+
+- tapOn:
+    id: 'set-done'
+
+# With one set logged, Finish lists what is left of each lift and offers to save the set, not to throw it away.
+- tapOn:
+    id: 'workout-finish'
+# [LIFT-135]
+- assertVisible: 'Finish early\?'
+- assertVisible:
+    id: 'finish-lift-0'
+    text: 'Front Squat\. 4 left'
+- assertVisible:
+    id: 'finish-lift-1'
+    text: 'Arnold Press\. 2 left'
+- assertVisible:
+    id: 'workout-finish-anyway'
+    text: 'Finish with 1 set'
+- assertNotVisible: 'Leave without saving'
+- takeScreenshot: screens/accept-leaving-3-finish-early
+- tapOn:
+    id: 'finish-lift-0'
+- assertNotVisible:
+    id: 'sheet-finish'
+- assertVisible:
+    id: 'exercise-name-0'
+    text: 'Front Squat\. Open its history'
+
+# Half way through the second lift, with numbers in the panel that are not logged yet, the app is closed.
+- tapOn:
+    id: 'lift-tab-1'
+- tapOn:
+    id: 'rest-skip'
+- tapOn:
+    id: 'set-weight-plus'
+- tapOn:
+    id: 'set-reps-plus'
+- assertVisible:
+    id: 'set-weight'
+    text: '40'
+- assertVisible:
+    id: 'set-reps'
+    text: '12'
+# Leaving the app saves at once, so no wait is needed before it is closed.
+- pressKey: Home
+- waitForAnimationToEnd
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+# The second lift again, not the first, with the set that was logged and the numbers that were not.
+# [LIFT-137]
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-name-1'
+      text: 'Arnold Press\. Open its history'
+    timeout: 15000
+- assertVisible:
+    id: 'set-row-1-0'
+- assertVisible: 'Set 1, 35 × 11, done\. Tap to open it again'
+- assertVisible: 'Set 2 of 3'
+- assertVisible:
+    id: 'set-weight'
+    text: '40'
+- assertVisible:
+    id: 'set-reps'
+    text: '12'
+- takeScreenshot: screens/accept-leaving-4-back
+
+# Leave no workout open.
+- runFlow: ../sub/discard.yml
+- assertVisible:
+    id: 'lift-all-routines'

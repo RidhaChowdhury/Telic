@@ -1,0 +1,21 @@
+# From the Lift start screen: an empty workout with Cable Curl and Spider Curl, 3 sets each, on the page of the first.
+appId: com.telic.ios
+---
+- runFlow: empty-workout.yml
+- runFlow:
+    file: ../../sub/pick.yml
+    env:
+      Q: 'cable curl'
+      ROW: 'cable-curl'
+- runFlow:
+    file: pick-next.yml
+    env:
+      Q: 'spider curl'
+      ROW: 'spider-curl'
+- tapOn:
+    id: 'picker-add'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-name-0'
+      text: 'Cable Curl\. Open its history'
+    timeout: 15000

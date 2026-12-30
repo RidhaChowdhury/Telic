@@ -167,7 +167,9 @@
         "scripts/release/github.mjs",
         "scripts/release/build.mjs",
         "scripts/__tests__/release.test.mjs",
-        "scripts/checks/parts.mjs"
+        "scripts/checks/parts.mjs",
+        "scripts/checks/acceptance.mjs",
+        "scripts/__tests__/tasks.test.mjs"
       ],
       "accept": [],
       "why": "Holds the January 3 to 8 rule",
@@ -223,7 +225,10 @@
         "server/wrangler.toml",
         "server/package.json",
         "server/package-lock.json",
-        ".github/workflows/server-deploy.yml"
+        ".github/workflows/server-deploy.yml",
+        "scripts/checks/test-database.mjs",
+        "scripts/__tests__/test-database.test.mjs",
+        "server/src/index.ts"
       ],
       "accept": [],
       "why": "Walks must not touch the live server",
@@ -266,7 +271,10 @@
       ],
       "files": [
         "tests/acceptance/lifting/**",
-        ".maestro/**"
+        ".maestro/**",
+        "src/domain/lifting/summary.ts",
+        "src/domain/lifting/__tests__/summary.test.ts",
+        "src/app/lift/workout.tsx"
       ],
       "accept": [
         "LIFT-101",
@@ -317,7 +325,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-09",
       "model": "sonnet",
       "status": "todo",
-      "notes": "acceptance-writer writes tests/acceptance/lifting. The lead adds the ids as comments in the .maestro flows, in a commit of its own."
+      "notes": "acceptance-writer writes tests/acceptance/lifting. The lead adds the ids as comments in the .maestro flows, in a commit of its own. The LIFT-142 test found a real fault: an added set that was also made a drop set offered only the set. The fix is in summary.ts, in a commit of its own. Writing the LIFT-138 flow found another: the picker of an empty workout opened again after leaving and coming back."
     },
     {
       "id": "S0-10",
@@ -334,7 +342,9 @@
       "files": [
         "package.json",
         "package-lock.json",
-        "app.config.ts"
+        "app.config.ts",
+        "eas.json",
+        "scripts/looks/looks.mjs"
       ],
       "accept": [],
       "why": "Each new package needs a new native build, so do it once",
@@ -574,7 +584,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-06",
       "model": "opus",
-      "status": "todo"
+      "status": "todo",
+      "notes": "telic.db sits in Documents, so an iCloud backup of the phone would hold the whole log (read in expo-sqlite, not seen on a phone). Keep it out, or change the words \"Never iCloud\"."
     },
     {
       "id": "S2-07",
@@ -612,7 +623,9 @@
         "src/native/errors.ts",
         "src/native/errors.ios.ts",
         "src/state/errors.ts",
-        "server/src/services/log/**"
+        "server/src/services/log/**",
+        "src/native/updates.ts",
+        "src/native/updates.ios.ts"
       ],
       "accept": [
         "QUAL-010",
@@ -621,7 +634,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-08",
       "model": "sonnet",
       "status": "todo",
-      "notes": "expo-observe counts as agreed unless told otherwise. app.config.ts sets consent to not-granted, so nothing goes from the first launch, also before our code runs. Call Observe.setConsent('granted') only after the yes, and 'not-granted' when it is taken back. Test both by listening."
+      "notes": "expo-observe counts as agreed unless told otherwise. app.config.ts sets consent to not-granted, so nothing goes from the first launch, also before our code runs. Call Observe.setConsent('granted') only after the yes, and 'not-granted' when it is taken back. Test both by listening. app.config.ts replaces the crash text that expo-updates puts in its update request (Expo-Fatal-Error) with a fixed word. Keep it that way, and listen for it too. The app also asks for an update itself, once the first run is over and it is opened again: nothing else does since checkAutomatically is NEVER."
     },
     {
       "id": "S3-01",
@@ -1049,7 +1062,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-08",
       "model": "opus",
-      "status": "todo"
+      "status": "todo",
+      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID."
     },
     {
       "id": "S4-09",
