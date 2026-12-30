@@ -1,0 +1,13 @@
+# Opens Places you train with its own link, over whatever screen is there.
+# The testIDs of these pages: gyms-title, gyms-back and gyms-add on the list, whose rows are gyms-row-0, gyms-row-1 and so on.
+# On the page of one place gym-title, gym-back, gym-plates, gym-dumbbells, gym-remove and gym-remove-confirm.
+appId: com.telic.ios
+---
+- openLink: telic://gyms
+- runFlow: ../say-open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'gyms-title'
+      text: 'Places you train'
+    timeout: 15000
+- waitForAnimationToEnd

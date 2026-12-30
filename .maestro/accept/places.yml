@@ -1,0 +1,174 @@
+# GYM-001, 006, 008, 009 and 011 on the screen, for somebody who refuses Location. The rules are in tests/acceptance/places, also
+# those of GYM-012. places.before.sh gives a plan with Upper today, and no place. Leaves no workout open.
+# In a workout workout-place is the name of the place in the header, sheet-place is what it opens, and lift-not-here with
+# lift-not-here-swap stand on the page of a lift that the place has nothing for.
+appId: com.telic.ios
+name: GYM-006, places added by hand, and a workout there
+---
+# Given Location is refused.
+- launchApp:
+    permissions:
+      location: never
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+    optional: true
+- runFlow: ../sub/health-sheet.yml
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+
+# [GYM-011] Without a place, Add by hand is the only way to add one. What comes later is not there, dimmed or promised.
+- runFlow: sub/places/open.yml
+- assertVisible:
+    id: 'gyms-add'
+    text: '.*Add.* by hand.*'
+- assertNotVisible: '(?is).*(near me|search by name|sharing|coming soon).*'
+- takeScreenshot: screens/places-1-none
+
+# [GYM-006] A gym with its bar and only two sizes of plates. It is the usual place, because it is the first.
+- runFlow: { file: sub/places/add.yml, env: { NAME: 'Zottish Hall', KIND: 'gym' } }
+- scrollUntilVisible:
+    element:
+      id: 'gym-plates'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'gym-plates'
+- tapOn:
+    id: 'plate-35'
+- tapOn:
+    id: 'plate-10'
+- tapOn:
+    id: 'plate-5'
+- tapOn:
+    id: 'plate-2.5'
+- assertVisible: { id: 'plate-35', text: '(?i).*none.*' }
+- assertVisible: { id: 'plate-45', text: '(?i).*plenty.*' }
+- takeScreenshot: screens/places-2-plates
+- tapOn:
+    id: 'sheet-close'
+- tapOn:
+    id: 'gym-back'
+- extendedWaitUntil:
+    visible:
+      id: 'gyms-row-0'
+      text: '.*Zottish Hall.*Usual.*'
+    timeout: 5000
+
+# [GYM-006] A home with dumbbells and nothing else. The gym stays the usual place.
+- runFlow: { file: sub/places/add.yml, env: { NAME: 'Zottish Garage', KIND: 'home' } }
+- scrollUntilVisible:
+    element:
+      id: 'gym-dumbbells'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'gym-dumbbells'
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: 'sheet-close'
+    commands:
+      - tapOn:
+          id: 'sheet-close'
+- extendedWaitUntil:
+    visible:
+      id: 'gym-dumbbells'
+      text: '.*[0-9]+ ?lb.*'
+    timeout: 5000
+- tapOn:
+    id: 'gym-back'
+- extendedWaitUntil:
+    visible: '.*Zottish Garage.*'
+    timeout: 5000
+- assertVisible: '.*Zottish Hall.*Usual.*'
+- assertNotVisible: '.*Zottish Garage.*Usual.*'
+- takeScreenshot: screens/places-3-two
+
+# [GYM-009] A workout starts at the usual place, and nothing asks for Location.
+- runFlow: sub/places/start-upper.yml
+- assertVisible:
+    id: 'workout-place'
+    text: '.*Zottish Hall.*'
+- assertNotVisible: '(?i).*(allow .*location|which one are you at).*'
+# [GYM-006] Its weights are used: of 45s and 25s, 195 lb is the nearest to last week's 205.
+- assertVisible: { id: 'set-weight', text: '195' }
+- takeScreenshot: screens/places-4-usual
+# [GYM-001] This gym has the cables.
+- tapOn:
+    id: 'lift-tab-1'
+- assertVisible:
+    id: 'exercise-name-1'
+    text: 'Seated Cable Row.*'
+- assertNotVisible:
+    id: 'lift-not-here'
+
+# [GYM-009] The header changes the place.
+- tapOn:
+    id: 'workout-place'
+- extendedWaitUntil:
+    visible:
+      id: 'sheet-place'
+    timeout: 5000
+- assertVisible: '.*Any gear.*'
+- tapOn: '.*Zottish Garage.*'
+- extendedWaitUntil:
+    visible:
+      id: 'workout-place'
+      text: '.*Zottish Garage.*'
+    timeout: 5000
+
+# [GYM-001] At home there is no cable row. The page says so, and Swap offers only what home has.
+- assertVisible:
+    id: 'lift-not-here'
+    text: 'No seated cable row here.*'
+- takeScreenshot: screens/places-5-not-here
+- tapOn:
+    id: 'lift-not-here-swap'
+- extendedWaitUntil:
+    visible:
+      id: 'taken-swap-0'
+    timeout: 5000
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: 'taken-swap-.*'
+    text: '(?i).*(cable|barbell|machine|smith|kettlebell|ez.bar|t-bar|pulldown|pull.?up|chin.?up|band|trx|rings).*'
+- takeScreenshot: screens/places-6-swaps
+- tapOn:
+    id: 'sheet-close'
+- runFlow: ../sub/discard.yml
+
+# [GYM-008] The current place is removed. It asks first.
+- runFlow: sub/places/open.yml
+- tapOn: '.*Zottish Garage.*'
+- extendedWaitUntil:
+    visible:
+      id: 'gym-title'
+      text: 'Zottish Garage'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: 'gym-remove'
+    direction: DOWN
+- tapOn:
+    id: 'gym-remove'
+- tapOn:
+    id: 'gym-remove-confirm'
+- extendedWaitUntil:
+    visible:
+      id: 'gyms-row-0'
+      text: '.*Zottish Hall.*'
+    timeout: 5000
+- assertNotVisible: '.*Zottish Garage.*'
+
+# [GYM-008] The next workout is at the usual place.
+- runFlow: sub/places/start-upper.yml
+- assertVisible:
+    id: 'workout-place'
+    text: '.*Zottish Hall.*'
+- takeScreenshot: screens/places-7-removed
+- runFlow: ../sub/discard.yml

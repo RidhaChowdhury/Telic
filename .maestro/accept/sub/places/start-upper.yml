@@ -1,0 +1,16 @@
+# Starts today's Upper without a new launch, because a launch that names no permission allows Location again.
+appId: com.telic.ios
+---
+- openLink: telic://lift
+- runFlow: ../say-open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'lift-start'
+    timeout: 15000
+- tapOn:
+    id: 'lift-start'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-name-0'
+      text: 'Barbell Bench Press.*'
+    timeout: 15000

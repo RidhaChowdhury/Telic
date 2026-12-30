@@ -1,0 +1,35 @@
+# From the list: adds a place by hand and ends on its own page. Needs NAME and KIND, such as home. The place is not pinned.
+# The return key only closes the keyboard.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element:
+      id: 'gyms-add'
+    direction: DOWN
+- assertVisible:
+    id: 'gyms-add'
+    text: '.*Add.* by hand.*'
+- tapOn:
+    id: 'gyms-add'
+- extendedWaitUntil:
+    visible:
+      id: 'gym-name'
+    timeout: 5000
+- tapOn:
+    id: 'gym-name'
+- inputText: ${NAME}
+- pressKey: Enter
+- tapOn:
+    id: 'gym-kind-${KIND}'
+- scrollUntilVisible:
+    element:
+      id: 'gym-save'
+    direction: DOWN
+- tapOn:
+    id: 'gym-save'
+- extendedWaitUntil:
+    visible:
+      id: 'gym-title'
+      text: ${NAME}
+    timeout: 10000
+- waitForAnimationToEnd
