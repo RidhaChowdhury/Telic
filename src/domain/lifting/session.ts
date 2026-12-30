@@ -1,9 +1,12 @@
 import { toKg, type LiftExercise, type LiftSet, type WeightUnit, type WorkoutSession } from '../log';
+import { heldTargets, lighterSets, type BuiltReason } from './lighter';
 import { blockPhase, blockSets, DELOAD_WEIGHT } from './programs';
-import { nextTargets, workSets, type TargetReason } from './progression';
+import { nextTargets, workSets } from './progression';
 import type { BlockProgress, ExercisePlan, LiftingSettings } from './types';
 import { warmupCounts, warmupSets } from './warmups';
 import { floorLoadable, inUnit } from './weights';
+
+export * from './lighter';
 
 export const normalName = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 
@@ -51,31 +54,48 @@ export interface BuildArgs {
   readonly unit: WeightUnit;
   readonly settings: LiftingSettings;
   readonly block?: BlockProgress | null;
-  /** One set less on each lift. */
+  /** The lighter version: one set less on each lift, at the weights and reps of last time. */
   readonly lighter?: boolean;
+  /** The weights and reps of last time, with every set of the plan. For a lift that is added to a lighter workout. */
+  readonly hold?: boolean;
 }
 
 export interface BuiltExercise {
   readonly exercise: LiftExercise;
   /** Why today's target is what it is, for the line above the sets. */
-  readonly reason: TargetReason;
+  readonly reason: BuiltReason;
 }
 
 /** The exercises of a session: warm-ups and today's targets filled in, nothing ticked. */
-export function buildExercises({ plans, sessions, unit, settings, block = null, lighter = false }: BuildArgs): BuiltExercise[] {
+export function buildExercises({
+  plans,
+  sessions,
+  unit,
+  settings,
+  block = null,
+  lighter = false,
+  hold = lighter,
+}: BuildArgs): BuiltExercise[] {
   const counts = blockSets(
     plans.map((p) => p.sets),
     block,
-  ).map((n) => (lighter ? Math.max(1, n - 1) : n));
+  ).map((n) => (lighter ? lighterSets(n) : n));
   const warmups = warmupCounts(plans);
   const deload = block !== null && blockPhase(block) === 'deload';
   return plans.map((plan, i) => {
     const past = pastFor(sessions, plan)[0]?.exercise ?? null;
-    const t = nextTargets(plan, past?.sets ?? null, unit, counts[i], past !== null && cutShort(past, plan));
+    const held = hold && past !== null ? heldTargets(past.sets, counts[i]!) : null;
+    const t = held
+      ? { sets: held, reason: 'held' as const }
+      : nextTargets(plan, past?.sets ?? null, unit, counts[i], past !== null && cutShort(past, plan));
     const work: LiftSet[] = t.sets.map((s) => {
       const weightKg =
         deload && s.weightKg !== null
-          ? toKg(floorLoadable(inUnit(s.weightKg, unit) * DELOAD_WEIGHT, plan.equipment, settings, unit), unit)
+          ? // Never up, also when less than the empty bar was lifted.
+            Math.min(
+              s.weightKg,
+              toKg(floorLoadable(inUnit(s.weightKg, unit) * DELOAD_WEIGHT, plan.equipment, settings, unit), unit),
+            )
           : s.weightKg;
       return { weightKg, reps: s.reps, done: false, kind: 'work', rir: null };
     });
