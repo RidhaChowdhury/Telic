@@ -32,6 +32,10 @@ export interface Answer {
     consent?: string;
     requestId?: string;
     accepted?: string[];
+    versions?: Record<string, number>;
+    stale?: { id: string; version: number; deleted: boolean }[];
+    cursor?: string;
+    more?: boolean;
     invalid?: { id: string; reason: string; field: string | null }[];
     entries?: { id: string; body: unknown }[];
     deleted?: string[];
@@ -79,3 +83,45 @@ export async function newPhone(db: TestD1, old = false) {
   const made = await call(db, 'POST', '/v1/devices');
   return phoneWith(db, made.body.token ?? '', old);
 }
+
+/** A phone may back up only once somebody has signed in on it. */
+export async function signedInPhone(db: TestD1, sub = 'sub-a', old = false) {
+  const phone = await newPhone(db, old);
+  await phone.signIn(sub);
+  return phone;
+}
+
+export const NINE = '2026-12-29T09:00:00.000Z';
+export const TEN = '2026-12-29T10:00:00.000Z';
+export const ELEVEN = '2026-12-29T11:00:00.000Z';
+
+/** Records as the app before release 1 sends them, small but right. */
+export const food = (id: string, name = 'Porridge') => ({
+  id,
+  day: '2026-12-29',
+  at: NINE,
+  meal: 'breakfast',
+  item: {
+    key: `quick:${name}:310`,
+    name,
+    brand: null,
+    servingLabel: '1 bowl',
+    perServing: { kcal: 310, proteinG: null, carbsG: null, fatG: null },
+    barcode: null,
+  },
+  quantity: 1,
+  source: 'quick',
+});
+export const routine = (id: string) => ({ id, name: 'Legs', exercises: [], order: 0 });
+export const workout = (id: string, exercises: unknown[] = []) => ({
+  id,
+  kind: 'lift',
+  title: 'Legs',
+  day: '2026-12-29',
+  startedAt: NINE,
+  endedAt: TEN,
+  run: null,
+  mobility: null,
+  notes: '',
+  exercises,
+});

@@ -1,6 +1,6 @@
 # Data
 
-The parts between "made by" marks come from `src/contracts` and `docs/contracts/db`. Change the contract, then run `npm run contracts:write`. If this page and the code disagree, the code wins.
+The parts between "made by" marks come from `src/contracts`, `docs/contracts/db` and `server/migrations`. Change the contract, then run `npm run contracts:write`. If this page and the code disagree, the code wins.
 
 ## 1. The shape of it
 
@@ -941,7 +941,7 @@ Indexes: `CREATE INDEX devices_account ON devices(account_id)`, `(person_id)`.
 
 #### `records`
 
-The backup: one row per record. **Kept:** until deleted. Deleted rows stay as empty rows.
+The backup: one row per record. **Kept:** until deleted. Deleted rows stay as empty rows, and a removed workout empties its sets too, whenever they were edited.
 
 | Column | Type | Rules |
 |---|---|---|
@@ -956,7 +956,17 @@ The backup: one row per record. **Kept:** until deleted. Deleted rows stay as em
 | `device_id` | text | may be null |
 | `received_at` | text |  |
 
-Indexes: `(person_id, kind)`, `(person_id, seq, id)`.
+Indexes: `(person_id, kind)`, `(person_id, seq, id)`, `(person_id, json_extract(body, '$.sessionId')) WHERE kind = 'set'`.
+
+#### `version_floors`
+
+After a no: the highest version that was deleted of each kind, so a new record starts above it. No id, no text. **Kept:** until the account is deleted.
+
+| Column | Type | Rules |
+|---|---|---|
+| `person_id` | text | key 1, people, deleted with it |
+| `kind` | text | key 2 |
+| `version` | integer |  |
 
 #### `sync_clock`
 
@@ -1204,10 +1214,15 @@ flowchart TB
 | `0003_plan.sql` | entitlement and use | Release 1 |
 | `0004_coach.sql` | coach turns, refusals, decision log | Release 1 |
 | `0005_foods.sql` | packaged and restaurant foods | Release 1 |
+| `0006_records.sql` | everything from `entries` once more, each set as a record of its own, a number for each row, and `version_floors` | Release 1. Safe to run again |
 | `off/0001_products.sql` | Open Food Facts, in its own database `telic-off` | Release 1, if you say yes to it |
 | `later/*.sql` | health files, Crew, routes, the shared gym list | numbered when they ship |
 
-The first run on the live database: `wrangler d1 migrations apply telic --remote` records `0001` and changes nothing, then adds the rest. The deploy workflow must switch to it from `schema.sql`. Between the migration and the new Worker, a phone may still write to the old table, so the copy in `0002` is run once more after the deploy.
+The first run on the live database: `wrangler d1 migrations apply telic --remote` records `0001` and changes nothing, then adds the rest. The deploy workflow must switch to it from `schema.sql`. Between the migration and the new Worker, a phone may still write to the old table. So once the new Worker answers, run `0006` a second time: it takes only what is newer.
+
+```bash
+npx wrangler d1 execute telic --remote --file=migrations/0006_records.sql   # in server/, with the owner
+```
 
 ## 8. How long things are kept
 
