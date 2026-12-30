@@ -1,0 +1,36 @@
+# TODAY-017: a cold start with no connection. today-offline.before.sh logs food for today, closes Telic and makes the Mac stop
+# answering for the Telic server, because Maestro cannot switch on airplane mode. A real iPhone is in docs/build/PHONE_CHECKS.md.
+# It may not run on the Mac of the workflow's own offline step: each would switch the server on for the other.
+appId: com.telic.ios
+name: TODAY-017, a cold start offline
+---
+# [TODAY-017] The last known day is there within 2 seconds: the session, the call and the food.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Upper\W.*'
+    timeout: 2000
+- takeScreenshot: screens/today-offline-1
+- assertVisible:
+    id: 'daily-call'
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-row-food', SAYS: '.*\b1,460\b.*' } }
+
+# [TODAY-017] No error covers it, then or when a request had time to fail, and the page works.
+- assertNotVisible: '(.*\W)?(error|failed|went wrong|no (internet|connection)|offline|could ?n.t|try again)(\W.*)?'
+- extendedWaitUntil:
+    visible: 'Never shown, only time for a request to fail'
+    timeout: 15000
+    optional: true
+- assertNotVisible: '(.*\W)?(error|failed|went wrong|no (internet|connection)|offline|could ?n.t|try again)(\W.*)?'
+- takeScreenshot: screens/today-offline-2
+- scrollUntilVisible:
+    element:
+      id: 'today-title'
+    direction: UP
+- runFlow: { file: sub/day/pick.yml, env: { ROW: 'pick-lighter' } }
+- extendedWaitUntil:
+    visible:
+      id: 'today-start'
+      text: 'Start lighter Upper'
+    timeout: 5000

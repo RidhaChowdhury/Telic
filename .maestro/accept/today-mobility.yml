@@ -1,0 +1,46 @@
+# TODAY-005 on a plan that rotates: Upper, rest, Lower, rest. today-mobility.before.sh makes Upper due today. The next training
+# day is in two days, because rest days keep their weekday.
+appId: com.telic.ios
+name: TODAY-005, mobility on a rotating plan
+---
+- runScript: sub/day/dates.js
+- runFlow: ../sub/open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Upper\W.*'
+    timeout: 10000
+
+# [TODAY-005] Before it is picked, the sheet says where Upper goes: to the next training day, by its name.
+- runFlow: sub/day/sheet.yml
+- assertVisible:
+    id: 'pick-mobility'
+    text: '(?s).*Upper moves to ${output.inTwoDays}.*'
+- takeScreenshot: screens/today-mobility-1-sheet
+
+# [TODAY-005] Picked: today is mobility, 7 minutes, and the call says that it is a day of rest.
+- tapOn:
+    id: 'pick-mobility'
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Mobility\W.*\b7 min.*'
+    timeout: 5000
+- assertVisible:
+    id: 'today-start'
+    text: 'Start mobility'
+- assertVisible:
+    id: 'daily-call'
+    text: '(?s).*Rest day\..*'
+- takeScreenshot: screens/today-mobility-2-picked
+
+# [TODAY-005] The row says that Upper is on the next training day.
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-row-lift', SAYS: '(?s).*Upper, ${output.inTwoDays}(\W.*)?' } }
+
+# [TODAY-005] It is still so after Telic was closed, and the week in Lift has Upper on that day.
+- runFlow: sub/day/again.yml
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-row-lift', SAYS: '(?s).*Upper, ${output.inTwoDays}(\W.*)?' } }
+- runFlow: sub/lift-open.yml
+- assertVisible: '.*Upper.*\b${output.inTwoDays}(\W.*)?'
+- assertNotVisible: '.*Lower.*\b${output.inTwoDays}(\W.*)?'
+- takeScreenshot: screens/today-mobility-3-lift

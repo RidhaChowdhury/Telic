@@ -1,0 +1,103 @@
+# TODAY-004: another version of today's session. today-session.before.sh plans Upper for today, 10 sets in 52 minutes.
+# That the pick is gone at 4 AM is TODAY-022, in tests/acceptance/today.
+#
+# The testIDs of Today, in this flow and in the other today-* flows. Where a text is asked for, it is the spoken label:
+#   daily-call            the block on top: "Recovery 16, usual 71. Lighter is an option."
+#   today-connect-health  its button while Apple Health is not connected
+#   today-title           the big words of the one card that changes. For a session it is a button: "Upper, 52 minutes"
+#   today-start           the main button of that card: "Start Upper", "Open plan"
+#   today-lighter         the lighter version, one tap away on a low day. It is selected while it is on
+#   today-back            "I'm back", while training is paused
+#   today-ask-yes, today-ask-no   the answers to "Show this whenever you're here?"
+#   today-row-lift, today-row-food, today-row-plan   the rows that are always there: "Lift, Upper"
+#   today-water           the water of the day, as in water.yml: "64 oz of 96 oz"
+#   today-entry           a line of Today so far
+#   pick-full, pick-lighter, pick-mobility, pick-other, pick-skip   the rows of the session sheet. The one that is on is selected
+#   pick-saved            a saved workout on its second page
+appId: com.telic.ios
+name: TODAY-004, another version of the session
+---
+# Given Upper is planned for today.
+- runFlow: ../sub/open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Upper\W.*\b52 min.*'
+    timeout: 10000
+- assertVisible:
+    id: 'today-start'
+    text: 'Start Upper'
+- takeScreenshot: screens/today-session-1-full
+
+# [TODAY-004] A tap on its name shows the versions there are, each with its minutes. The planned one is on.
+- runFlow: sub/day/sheet.yml
+- assertVisible:
+    id: 'pick-full'
+    text: 'Upper\W.*\b52 min.*'
+    selected: true
+- assertVisible:
+    id: 'pick-lighter'
+    text: 'Lighter Upper\W.*\b40 min.*'
+- assertVisible:
+    id: 'pick-mobility'
+    text: 'Mobility.*\b7 min.*'
+- assertVisible:
+    id: 'pick-other'
+    text: 'Another workout.*'
+- assertVisible:
+    id: 'pick-skip'
+    text: 'Skip today.*'
+- takeScreenshot: screens/today-session-2-sheet
+
+# [TODAY-004] Lighter is picked: the sheet closes, and the name, the minutes and the button on the card are of that version.
+- tapOn:
+    id: 'pick-lighter'
+- extendedWaitUntil:
+    notVisible:
+      id: 'pick-skip'
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Lighter Upper\W.*\b40 min.*'
+    timeout: 5000
+- assertVisible:
+    id: 'today-start'
+    text: 'Start lighter Upper'
+- assertVisible:
+    id: 'daily-call'
+    text: '(?s).*Lighter today\..*'
+- takeScreenshot: screens/today-session-3-lighter
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-row-lift', SAYS: '(?s).*Upper, lighter.*' } }
+
+# [TODAY-004] It is still so after Telic was closed.
+- runFlow: sub/day/again.yml
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Lighter Upper\W.*\b40 min.*'
+    timeout: 10000
+
+# [TODAY-004] Lift shows the same version: one set less on each lift, and its minutes.
+- runFlow: sub/lift-open.yml
+- assertVisible: 'Lighter Upper(\W.*)?'
+- assertVisible: '.*\b40 min.*'
+- assertVisible: '.*Bench Press.*3 sets of 6 to 8 reps.*'
+- assertVisible: '.*Cable Row.*2 sets of 8 to 12 reps.*'
+- assertVisible: '.*Pushdown.*2 sets of 10 to 15 reps.*'
+- takeScreenshot: screens/today-session-4-lift
+
+# [TODAY-004] The planned version is picked again, and everything is as it was.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/day/pick.yml, env: { ROW: 'pick-full' } }
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Upper\W.*\b52 min.*'
+    timeout: 5000
+- assertVisible:
+    id: 'today-start'
+    text: 'Start Upper'
+- runFlow: sub/day/again.yml
+- runFlow: sub/lift-open.yml
+- assertVisible: '.*Bench Press.*4 sets of 6 to 8 reps.*'

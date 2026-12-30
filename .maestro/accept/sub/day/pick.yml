@@ -1,0 +1,12 @@
+# On Today with a session card: taps the session's name, waits for the sheet that comes up, and picks one row of it.
+# Needs ROW, the testID of that row: pick-full, pick-lighter, pick-mobility or pick-skip. The sheet closes by itself.
+appId: com.telic.ios
+---
+- runFlow: sheet.yml
+- tapOn:
+    id: ${ROW}
+- extendedWaitUntil:
+    notVisible:
+      id: 'pick-skip'
+    timeout: 5000
+- waitForAnimationToEnd

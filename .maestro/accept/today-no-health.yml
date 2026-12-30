@@ -1,0 +1,45 @@
+# TODAY-013: Today while Apple Health is not connected. today-no-health.before.sh turns it off in Telic, and makes Upper due
+# today. It runs on a Mac where no made-up nights were ever saved, so there is nothing that Telic could know from before.
+appId: com.telic.ios
+name: TODAY-013, Today without Apple Health
+---
+- runFlow: ../sub/open.yml
+
+# [TODAY-013] The call offers to connect Health, and says to train as planned.
+- extendedWaitUntil:
+    visible:
+      id: 'today-connect-health'
+      text: 'Connect Health.*'
+    timeout: 15000
+- assertVisible:
+    id: 'daily-call'
+    text: '.*Train as planned\..*'
+- takeScreenshot: screens/today-no-health-1
+
+# [TODAY-013] There is no number in it, and no word for a score.
+- assertNotVisible:
+    id: 'daily-call'
+    text: '.*[0-9].*'
+- assertNotVisible: '(.*\W)?(Recover|Maintain|Push)(\W.*)?'
+
+# [TODAY-013] The rest of the page works: another version can be picked, and food and water are there.
+- runFlow: { file: sub/day/pick.yml, env: { ROW: 'pick-lighter' } }
+- extendedWaitUntil:
+    visible:
+      id: 'today-start'
+      text: 'Start lighter Upper'
+    timeout: 5000
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-row-food', SAYS: '.*Food.*' } }
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-row-plan', SAYS: '.*Plan.*' } }
+
+# [TODAY-013] Connect Health leads to Apple Health.
+- scrollUntilVisible:
+    element:
+      id: 'today-connect-health'
+    direction: UP
+- tapOn:
+    id: 'today-connect-health'
+- extendedWaitUntil:
+    visible: '.*Apple Health.*|Health Access'
+    timeout: 15000
+- takeScreenshot: screens/today-no-health-2-connect

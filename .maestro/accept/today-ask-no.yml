@@ -1,0 +1,37 @@
+# TODAY-009, No. today-ask-no.before.sh puts the phone at the same gym as in today-ask-yes.yml.
+appId: com.telic.ios
+name: TODAY-009, do not keep a card for a place
+---
+# Given Today asks whether to keep the plan on the card at this place.
+- runFlow: ../sub/open.yml
+- extendedWaitUntil:
+    visible: 'Show this whenever you.re here\?'
+    timeout: 20000
+
+# [TODAY-009] No: the question is gone, and the card is the one that the plan and the clock give.
+- tapOn:
+    id: 'today-ask-no'
+- extendedWaitUntil:
+    notVisible: 'Show this whenever you.re here\?'
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible:
+      id: 'today-start'
+      text: 'Open plan'
+    timeout: 5000
+- assertVisible:
+    id: 'today-title'
+- takeScreenshot: screens/today-ask-3-no
+
+# [TODAY-009] The next time at this place it is the same, and nothing is asked. The wait is for the phone to know where it is.
+- runFlow: sub/day/again.yml
+- extendedWaitUntil:
+    visible: 'Show this whenever you.re here\?'
+    timeout: 8000
+    optional: true
+- assertNotVisible: 'Show this whenever you.re here\?'
+- assertNotVisible:
+    id: 'today-start'
+    text: 'Open plan'
+- assertVisible:
+    id: 'today-title'

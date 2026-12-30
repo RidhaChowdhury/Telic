@@ -1,0 +1,12 @@
+# Opens the app, then Lift from the + sheet. No workout may be open.
+appId: com.telic.ios
+---
+- runFlow: ../../sub/open.yml
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'lift-open-history'
+    timeout: 15000

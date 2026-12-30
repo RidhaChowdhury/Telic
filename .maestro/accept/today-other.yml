@@ -1,0 +1,65 @@
+# TODAY-021: another saved workout in place of the planned one. today-other.before.sh makes Upper due today on a plan of Upper,
+# Lower, rest, rest. Leaves no workout open.
+appId: com.telic.ios
+name: TODAY-021, another workout today
+---
+- runScript: sub/day/dates.js
+- runFlow: ../sub/open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Upper\W.*'
+    timeout: 10000
+
+# [TODAY-021] Another workout has the saved ones, with their size. The one that is on today is not among them.
+- runFlow: sub/day/sheet.yml
+- tapOn:
+    id: 'pick-other'
+- extendedWaitUntil:
+    visible:
+      id: 'pick-saved'
+      text: '(?s)Lower\W.*2 lifts, 6 sets.*'
+    timeout: 5000
+- assertNotVisible:
+    id: 'pick-saved'
+    text: '(?s)Upper\W.*'
+- takeScreenshot: screens/today-other-1-saved
+
+# [TODAY-021] Lower is picked: the card, its button and the row are of Lower.
+- tapOn:
+    id: 'pick-saved'
+    text: '(?s)Lower\W.*'
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Lower\W.*'
+    timeout: 5000
+- assertVisible:
+    id: 'today-start'
+    text: 'Start Lower'
+- takeScreenshot: screens/today-other-2-lower
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-row-lift', SAYS: '(?s).*Lower.*' } }
+
+# [TODAY-021] Lift shows Lower for today, also after Telic was closed.
+- runFlow: sub/day/again.yml
+- runFlow: sub/lift-open.yml
+- assertVisible: '.*Squat.*3 sets of 6 to 8 reps.*'
+- assertVisible: '.*Lower.*today.*'
+- assertNotVisible: '.*Bench Press.*'
+
+# [TODAY-021] Upper is planned for the next training day, which is tomorrow. Lower is not there a second time.
+- assertVisible: '.*Upper.*\b${output.tomorrow}(\W.*)?'
+- assertNotVisible: '.*Lower.*\btomorrow(\W.*)?'
+- takeScreenshot: screens/today-other-3-lift
+
+# [TODAY-021] Start opens Lower.
+- runFlow: ../sub/open.yml
+- tapOn:
+    id: 'today-start'
+- extendedWaitUntil:
+    visible:
+      id: 'exercise-name-0'
+      text: 'Barbell Back Squat.*'
+    timeout: 15000
+- assertVisible: '0 of 6 sets'
+- runFlow: ../sub/discard.yml

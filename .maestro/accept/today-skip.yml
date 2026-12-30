@@ -1,0 +1,79 @@
+# TODAY-020: today's session is skipped, and put back. today-skip.before.sh makes Upper due today, and tomorrow a training day.
+# That the reminder of the day is cancelled and comes back is in docs/build/PHONE_CHECKS.md.
+appId: com.telic.ios
+name: TODAY-020, skip today and put it back
+---
+- runScript: sub/day/dates.js
+# Given Upper is due. How Today reads now is kept, to compare it at the end.
+- runFlow: ../sub/open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Upper\W.*'
+    timeout: 10000
+- copyTextFrom: { id: 'today-title' }
+- evalScript: ${output.title = maestro.copiedText}
+- copyTextFrom: { id: 'today-start' }
+- evalScript: ${output.start = maestro.copiedText}
+- copyTextFrom: { id: 'daily-call' }
+- evalScript: ${output.call = maestro.copiedText}
+- scrollUntilVisible: { element: { id: 'today-row-lift' }, direction: DOWN }
+- copyTextFrom: { id: 'today-row-lift' }
+- evalScript: ${output.row = maestro.copiedText}
+- scrollUntilVisible: { element: { id: 'today-title' }, direction: UP }
+
+# [TODAY-020] Skip today asks nothing. The session leaves the card, and there is no button left to start it.
+- runFlow: { file: sub/day/pick.yml, env: { ROW: 'pick-skip' } }
+- extendedWaitUntil:
+    notVisible:
+      id: 'today-title'
+      text: 'Upper\W.*'
+    timeout: 5000
+- assertNotVisible: 'Start .*'
+- takeScreenshot: screens/today-skip-1-skipped
+
+# [TODAY-020] The call is of a day of rest, and the row says that it was skipped and when Upper is back.
+- assertVisible:
+    id: 'daily-call'
+    text: '(?s).*Rest day\..*'
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-row-lift', SAYS: '(?s).*Skipped, back ${output.tomorrow}.*' } }
+
+# [TODAY-020] No text calls it missed, on Today or in Lift, also after Telic was closed.
+- assertNotVisible: '(?is)(.*\W)?(miss(ed)?|fail(ed)?|behind|lazy)(\W.*)?'
+- runFlow: sub/day/again.yml
+- assertNotVisible: '(?is)(.*\W)?(miss(ed)?|fail(ed)?|behind|lazy)(\W.*)?'
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-row-lift', SAYS: '(?s).*Skipped, back ${output.tomorrow}.*' } }
+- runFlow: sub/lift-open.yml
+- assertNotVisible: '(?is)(.*\W)?(miss(ed)?|fail(ed)?|behind|lazy)(\W.*)?'
+- takeScreenshot: screens/today-skip-2-lift
+
+# [TODAY-020] A tap on the row opens the sheet, with Skip today on.
+- runFlow: ../sub/open.yml
+- scrollUntilVisible: { element: { id: 'today-row-lift' }, direction: DOWN, centerElement: true }
+- tapOn:
+    id: 'today-row-lift'
+- extendedWaitUntil:
+    visible:
+      id: 'pick-skip'
+      selected: true
+    timeout: 5000
+- waitForAnimationToEnd
+- takeScreenshot: screens/today-skip-3-sheet
+
+# [TODAY-020] Skip today, tapped once more, puts everything back: the card, its button, the call and the row read as before.
+- tapOn:
+    id: 'pick-skip'
+- extendedWaitUntil:
+    notVisible:
+      id: 'pick-skip'
+    timeout: 5000
+- runFlow: sub/day/again.yml
+- copyTextFrom: { id: 'today-title' }
+- assertTrue: { condition: '${maestro.copiedText === output.title}', label: 'The card has the session as before' }
+- copyTextFrom: { id: 'today-start' }
+- assertTrue: { condition: '${maestro.copiedText === output.start}', label: 'The button is as before' }
+- copyTextFrom: { id: 'daily-call' }
+- assertTrue: { condition: '${maestro.copiedText === output.call}', label: 'The call is as before' }
+- scrollUntilVisible: { element: { id: 'today-row-lift' }, direction: DOWN }
+- copyTextFrom: { id: 'today-row-lift' }
+- assertTrue: { condition: '${maestro.copiedText === output.row}', label: 'The row is as before' }

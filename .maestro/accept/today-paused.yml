@@ -1,0 +1,37 @@
+# TODAY-015: Today while training is paused. today-paused.before.sh makes somebody sick since yesterday, on a day with Upper.
+appId: com.telic.ios
+name: TODAY-015, training is paused
+---
+# [TODAY-015] The card says Paused, and offers no session.
+- runFlow: ../sub/open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Paused(\W.*)?'
+    timeout: 10000
+- assertNotVisible: 'Start .*'
+- assertNotVisible:
+    id: 'today-lighter'
+- takeScreenshot: screens/today-paused-1
+
+# [TODAY-015] I'm back is there without scrolling, big enough to hit.
+- runFlow: { file: sub/control.yml, env: { ID: 'today-back', SAYS: 'I.m back.*' } }
+
+# [TODAY-015] The row says Paused, and nothing further down offers a session either.
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-row-lift', SAYS: '.*Paused.*' } }
+- assertNotVisible: 'Start .*'
+- scroll
+- assertNotVisible: 'Start .*'
+
+# [TODAY-015] One tap on it is enough to leave the pause.
+- scrollUntilVisible:
+    element:
+      id: 'today-back'
+    direction: UP
+- tapOn:
+    id: 'today-back'
+- extendedWaitUntil:
+    notVisible:
+      id: 'today-back'
+    timeout: 10000
+- takeScreenshot: screens/today-paused-2-back

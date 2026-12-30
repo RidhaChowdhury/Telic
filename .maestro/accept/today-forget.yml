@@ -1,0 +1,67 @@
+# TODAY-018: Forget what Today has learned. today-forget.before.sh gives 8 weeks in which the plan was opened first, each day at
+# this hour. The clock never brings up the plan, so while it is on the card, it was learned.
+# The page is telic://settings/today, which S5-02 builds: until then this flow cannot pass. Its testIDs:
+#   settings-today-forget          the row "Forget what Today has learned"
+#   settings-today-forget-confirm  Forget, in the question that takes its place
+appId: com.telic.ios
+name: TODAY-018, Today forgets
+---
+# Given the habit wins.
+- runFlow: ../sub/open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'today-start'
+      text: 'Open plan'
+    timeout: 10000
+- assertVisible: 'Usually around now'
+- takeScreenshot: screens/today-forget-1-learned
+
+# [TODAY-018] The first tap only asks. Today still knows.
+- openLink: telic://settings/today
+- runFlow: sub/say-open.yml
+- scrollUntilVisible:
+    element:
+      id: 'settings-today-forget'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'settings-today-forget'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-today-forget-confirm'
+      text: 'Forget'
+    timeout: 5000
+- takeScreenshot: screens/today-forget-2-ask
+- runFlow: sub/day/again.yml
+- extendedWaitUntil:
+    visible:
+      id: 'today-start'
+      text: 'Open plan'
+    timeout: 10000
+
+# [TODAY-018] Confirmed: the next card comes from the plan and the clock.
+- openLink: telic://settings/today
+- runFlow: sub/say-open.yml
+- scrollUntilVisible:
+    element:
+      id: 'settings-today-forget'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'settings-today-forget'
+- tapOn:
+    id: 'settings-today-forget-confirm'
+- extendedWaitUntil:
+    notVisible:
+      id: 'settings-today-forget-confirm'
+    timeout: 5000
+- runFlow: sub/day/again.yml
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+    timeout: 10000
+- assertNotVisible:
+    id: 'today-start'
+    text: 'Open plan'
+- assertNotVisible: 'Usually around now'
+- takeScreenshot: screens/today-forget-3-forgotten

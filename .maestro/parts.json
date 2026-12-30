@@ -1,17 +1,59 @@
 {
   "parts": [
-    { "part": "start", "flows": ["wk1-start", "wk1-program", "wk1-import", "wk7-routines"] },
+    {
+      "part": "start",
+      "flows": [
+        "wk1-start",
+        "wk1-program",
+        "wk1-import",
+        "wk7-routines",
+        "accept/today-session",
+        "accept/today-skip",
+        "accept/today-other",
+        "accept/today-mobility",
+        "accept/today-mobility-week",
+        "accept/today-paused"
+      ]
+    },
     { "part": "workout", "flows": ["wk2-workout", "wk6-rest", "wk2-lockscreen"] },
     {
       "part": "history",
-      "flows": ["wk3-picker", "wk4-history", "wk5-summary", "wk8-settings"],
+      "flows": [
+        "wk3-picker",
+        "wk4-history",
+        "wk5-summary",
+        "wk8-settings",
+        "accept/today-low-large",
+        "accept/today-low",
+        "accept/today-first-nights"
+      ],
       "offline": true,
       "health": "required"
     },
     {
       "part": "daily",
-      "flows": ["accept/lift-doing", "accept/lift-changing", "accept/lift-sheets", "accept/lift-leaving", "accept/lift-summary"]
+      "flows": [
+        "accept/lift-doing",
+        "accept/lift-changing",
+        "accept/lift-sheets",
+        "accept/lift-leaving",
+        "accept/lift-summary",
+        "accept/today-no-health"
+      ]
     },
-    { "part": "coach", "flows": ["accept/water", "accept/backup"] }
+    {
+      "part": "coach",
+      "flows": [
+        "accept/water",
+        "accept/backup",
+        "accept/today-ask-yes",
+        "accept/today-ask-no",
+        "accept/today-so-far",
+        "accept/today-numbers",
+        "accept/today-target",
+        "accept/today-forget",
+        "accept/today-offline"
+      ]
+    }
   ]
 }

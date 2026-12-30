@@ -1,0 +1,16 @@
+# FOOD-039, the part of Settings: the same saved target as on Today and in Food day. today-target.before.sh gives the day of
+# today-numbers.yml. The page is telic://settings/food, which S5-02 builds: until then this flow cannot pass.
+appId: com.telic.ios
+name: FOOD-039, the target in Settings
+---
+# [FOOD-039] Settings has the saved target, on a training day too.
+- runFlow: ../sub/open.yml
+- openLink: telic://settings/food
+- runFlow: sub/say-open.yml
+- scrollUntilVisible:
+    element: '.*\b2,800 kcal\b.*\b140 g protein.*'
+    direction: DOWN
+- takeScreenshot: screens/today-target-settings
+
+# [FOOD-039] And no other number for it.
+- assertNotVisible: '.*\b(?!2,800\b)[1-5],[0-9]{3} kcal\b.*'

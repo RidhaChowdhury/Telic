@@ -24,3 +24,13 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## Today
+
+The flows `today-*` in `.maestro/accept/` prove the tapping. This is the part they cannot do.
+
+- [TODAY-001] The look. On a morning with a low score, open Today in light, in dark and with the largest text. The score, usual, the word Recover and one sentence are there each time, nothing is cut off, and nothing is red. Scroll: the cards go under the clock at the top, and the clock stays easy to read, with no blur behind it.
+- [TODAY-004] Tap the name of today's session. Pick another version: you feel one light tap, the sheet closes and the card changes. Open it again and drag it down, then flick it away: it closes and nothing has changed. With VoiceOver on, draw a Z with two fingers: it closes, and VoiceOver is back on the name of the session.
+- [TODAY-009] At your gym, with location allowed, open the same screen first on 5 visits. The next time you arrive, Today shows it and asks once whether to keep it there. Tap Yes. At home nothing is asked, and the next time at the gym the card is there without a question.
+- [TODAY-017] Turn on airplane mode, close Telic and open it. Today is there within 2 seconds, with the same call, session, food and water as before, and no message covers it.
+- [TODAY-020] The reminder part, on a training day before the time of the reminder. Tap Skip today and lock the phone: no reminder comes. On another day skip, then put the session back: the reminder comes once, at its time.

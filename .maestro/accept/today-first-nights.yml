@@ -1,0 +1,42 @@
+# TODAY-012: the first days. today-first-nights.before.sh gives a plan with Upper today, and nothing was ever done.
+# There are four nights in Apple Health: three before last night, and last night itself, which does not count yet (REC-003).
+appId: com.telic.ios
+name: TODAY-012, three of seven nights
+---
+- launchApp:
+    appId: com.example.nights
+    arguments:
+      NIGHTS: '0/52/55/480/stages,1/50/56/470/stages,2/54/55/465/stages,3/51/54/490/stages'
+- extendedWaitUntil:
+    visible: 'Health Access|Nights (not )?saved.*'
+    timeout: 60000
+- runFlow: ../sub/health-sheet.yml
+- extendedWaitUntil:
+    visible: 'Nights saved'
+    timeout: 60000
+- runFlow: ../sub/open.yml
+
+# [TODAY-012] The call says how many nights there are, and to train as planned.
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+      text: '.*\b3 of 7 nights\b.*'
+    timeout: 30000
+- assertVisible:
+    id: 'daily-call'
+    text: '.*Train as planned\..*'
+- takeScreenshot: screens/today-first-nights
+
+# [TODAY-012] There is no score, no usual one and no band yet.
+- assertNotVisible:
+    id: 'daily-call'
+    text: '.*(usual|recovery [0-9]+(?! of)\b).*'
+- assertNotVisible: '(.*\W)?(Recover|Maintain|Push)(\W.*)?'
+
+# [TODAY-012] The next planned session is there, ready to start.
+- assertVisible:
+    id: 'today-title'
+    text: 'Upper\W.*\b52 min.*'
+- assertVisible:
+    id: 'today-start'
+    text: 'Start Upper'

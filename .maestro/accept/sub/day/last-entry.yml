@@ -1,0 +1,10 @@
+# Opens Telic, and goes down to the third line of Today so far.
+appId: com.telic.ios
+---
+- runFlow: ../../../sub/open.yml
+- scrollUntilVisible:
+    element:
+      id: 'today-entry'
+      index: 2
+    direction: DOWN
+- waitForAnimationToEnd

@@ -1,0 +1,10 @@
+# On Today with a session card: a tap on the session's name opens the sheet with the other versions.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'today-title'
+- extendedWaitUntil:
+    visible:
+      id: 'pick-skip'
+    timeout: 5000
+- waitForAnimationToEnd

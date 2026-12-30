@@ -1,0 +1,50 @@
+# TODAY-016: what was logged today, at the end of the page. today-so-far.before.sh logs a yogurt, a finished Upper and 16 oz of
+# water, 5, 8 and 16 minutes after an early hour, and writes the water first and the workout last.
+appId: com.telic.ios
+name: TODAY-016, Today so far
+---
+- runFlow: ../sub/open.yml
+- scrollUntilVisible:
+    element: 'Today so far'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'today-entry'
+      index: 2
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: screens/today-so-far
+
+# [TODAY-016] Each of the three is there once, the oldest on top: yogurt, Upper, water.
+- assertVisible: { id: 'today-entry', index: 0, text: '.*:05\W.*Greek yogurt.*\b255\b.*' }
+- assertVisible: { id: 'today-entry', index: 1, text: '.*:08\W.*Upper.*' }
+- assertVisible: { id: 'today-entry', index: 2, text: '.*:16\W.*Water.*\b16 (oz|ounces).*' }
+- assertNotVisible:
+    id: 'today-entry'
+    index: 3
+
+# [TODAY-016] The time is written as the iPhone writes it, here with AM or PM, as it is after a workout.
+- assertVisible: { id: 'today-entry', text: '.*\b(4|8|12):08\s?.?(AM|PM)\W.*Upper.*' }
+
+# [TODAY-016] A tap opens that entry: the food.
+- tapOn: { id: 'today-entry', text: '.*Greek yogurt.*' }
+- extendedWaitUntil:
+    visible:
+      id: 'food-panel'
+    timeout: 10000
+- assertVisible: '.*Greek yogurt.*'
+
+# [TODAY-016] The workout, with what was lifted.
+- runFlow: sub/day/last-entry.yml
+- tapOn: { id: 'today-entry', text: '.*Upper.*' }
+- extendedWaitUntil:
+    visible: '.*Bench Press.*205 × 8, 8, 7, 6.*'
+    timeout: 10000
+
+# [TODAY-016] The water.
+- runFlow: sub/day/last-entry.yml
+- tapOn: { id: 'today-entry', text: '.*Water.*' }
+- extendedWaitUntil:
+    visible:
+      id: 'water-sheet'
+    timeout: 10000

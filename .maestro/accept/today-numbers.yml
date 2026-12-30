@@ -1,0 +1,83 @@
+# TODAY-019 and FOOD-039: one day and one target, the same in every place that shows them. today-numbers.before.sh logs
+# 1,340 kcal, 113 g protein and 64 oz of water for today. The target is 2,800 kcal, 140 g protein, 371 g carbs and 84 g fat.
+# It is a training day and the day before went 700 kcal over: two things that once made Today show another target.
+# Settings is in today-target.yml.
+appId: com.telic.ios
+name: TODAY-019 and FOOD-039, the same numbers everywhere
+---
+# [TODAY-019] Today has what is left of the calories and the protein, and the water.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-row-food', SAYS: '.*\b1,460\b.*\b27\b.*protein.*' } }
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-water', SAYS: '(.*[^0-9])?64 oz.*' } }
+- takeScreenshot: screens/today-numbers-1-today
+
+# [TODAY-019] The + sheet has the same water.
+- runFlow: sub/log-sheet.yml
+- assertVisible:
+    id: 'log-water'
+    text: '(.*[^0-9])?64 oz.*'
+- tapOn:
+    id: 'sheet-close'
+
+# [TODAY-019] Food day has the same calories and protein.
+- runFlow: sub/food-saved.yml
+- runFlow: sub/food-numbers.yml
+- takeScreenshot: screens/today-numbers-2-food-day
+- assertTrue:
+    {
+      condition: '${output.left === 1460 && output.kcal === 1340 && output.protein === 113}',
+      label: 'Food day has 1,340 kcal and 113 g protein, and 1,460 kcal left',
+    }
+
+# [FOOD-039] Its four targets are the saved ones, and Today counts down from the same.
+- assertTrue:
+    {
+      condition: '${output.kcalOf === 2800 && output.proteinOf === 140 && output.carbsOf === 371 && output.fatOf === 84}',
+      label: 'The targets are 2,800 kcal, 140 g, 371 g and 84 g',
+    }
+
+# When a usual food of 310 kcal and 12 g protein, and 16 oz of water, are logged from the + sheet.
+- runFlow: ../sub/open.yml
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-row-add'
+    text: '.*harbor oats.*'
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 5000
+- runFlow: sub/log-sheet.yml
+- tapOn:
+    id: 'log-water'
+- extendedWaitUntil:
+    visible:
+      id: 'water-add'
+      text: 'Add 16 oz'
+    timeout: 10000
+- tapOn:
+    id: 'water-add'
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 10000
+
+# [TODAY-019] Today has them at once, in the same two rows.
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-row-food', SAYS: '.*\b1,150\b.*\b15\b.*protein.*' } }
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-water', SAYS: '(.*[^0-9])?80 oz.*' } }
+- takeScreenshot: screens/today-numbers-3-logged
+
+# [TODAY-019] The + sheet and Food day agree with it.
+- runFlow: sub/log-sheet.yml
+- assertVisible:
+    id: 'log-water'
+    text: '(.*[^0-9])?80 oz.*'
+- tapOn:
+    id: 'sheet-close'
+- runFlow: sub/food-saved.yml
+- runFlow: sub/food-numbers.yml
+- assertTrue:
+    {
+      condition: '${output.left === 1150 && output.kcal === 1650 && output.protein === 125}',
+      label: 'Food day has 1,650 kcal and 125 g protein, and 1,150 kcal left',
+    }

@@ -1,0 +1,31 @@
+# TODAY-001: the call on a low morning, in light. today-low-large.yml is the same in dark, with the largest text there is.
+# How it looks is compared with the canvas by design-checker, from the pictures of both. This proves that the words are there.
+# An invented person whose usual score is 72, after a short night: see sub/nights/state.js. Upper is due today.
+appId: com.telic.ios
+name: TODAY-001, a low morning
+---
+- runFlow: { file: sub/nights.yml, env: { STATE: 'low' } }
+# [TODAY-001] The score, the usual one, the word Recover and one sentence.
+- runFlow: { file: sub/day/low-call.yml, env: { LOOK: 'light' } }
+
+# [TODAY-003] The screen's part: beside the planned session, a lighter one is one tap away. The next tap goes back.
+- assertVisible:
+    id: 'today-start'
+    text: 'Start Upper'
+- assertVisible:
+    id: 'today-lighter'
+    text: 'Lighter.*\b40 min.*'
+- tapOn:
+    id: 'today-lighter'
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Lighter Upper\W.*'
+    timeout: 5000
+- tapOn:
+    id: 'today-lighter'
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Upper\W.*\b52 min.*'
+    timeout: 5000

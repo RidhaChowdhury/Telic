@@ -1,0 +1,41 @@
+# TODAY-005 on set weekdays. today-mobility-week.before.sh puts Upper on this weekday and Lower two days later.
+appId: com.telic.ios
+name: TODAY-005, mobility on set weekdays
+---
+- runScript: sub/day/dates.js
+- runFlow: ../sub/open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Upper\W.*'
+    timeout: 10000
+
+# [TODAY-005] The sheet says that mobility comes in place of Upper, and that a skip leaves the week alone. Nothing moves.
+- runFlow: sub/day/sheet.yml
+- assertVisible:
+    id: 'pick-mobility'
+    text: '(?s).*In place of Upper.*'
+- assertVisible:
+    id: 'pick-skip'
+    text: '(?s).*The rest of the week stays put.*'
+- assertNotVisible: '(?s).*moves to.*'
+- takeScreenshot: screens/today-week-1-sheet
+
+# [TODAY-005] Picked: the row says that mobility is done instead, and names no other day for Upper.
+- tapOn:
+    id: 'pick-mobility'
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Mobility\W.*'
+    timeout: 5000
+- runFlow: { file: sub/day/row.yml, env: { ID: 'today-row-lift', SAYS: '(?s).*Mobility instead.*' } }
+- takeScreenshot: screens/today-week-2-picked
+
+# [TODAY-005] The rest of the week stays put: in Lift, Lower is still on its day, and Upper did not come to it or to the day between.
+- runFlow: sub/day/again.yml
+- runFlow: sub/lift-open.yml
+- assertVisible: '.*Lower.*\b${output.lowerDay}(\W.*)?'
+- assertNotVisible: '.*Upper.*\b${output.lowerDay}(\W.*)?'
+- assertNotVisible: '.*Upper.*\b${output.restDay}(\W.*)?'
+- takeScreenshot: screens/today-week-3-lift

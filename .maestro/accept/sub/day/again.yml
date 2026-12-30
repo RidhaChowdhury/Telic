@@ -1,0 +1,8 @@
+# The log is saved a moment after a change, so a short wait comes before Telic is closed and opened again.
+appId: com.telic.ios
+---
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: ../../../sub/open.yml

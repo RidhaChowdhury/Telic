@@ -1,0 +1,18 @@
+# TODAY-001: the call on a low morning, in dark and with the largest text there is. today-low-large.before.sh sets both.
+appId: com.telic.ios
+name: TODAY-001, a low morning in the largest text
+---
+- runFlow: { file: sub/nights.yml, env: { STATE: 'low' } }
+# [TODAY-001] The score, the usual one, the word Recover and one sentence.
+- runFlow: { file: sub/day/low-call.yml, env: { LOOK: 'dark-large' } }
+
+# [TODAY-001] The card under it is still there to use.
+- scrollUntilVisible:
+    element:
+      id: 'today-start'
+    direction: DOWN
+    centerElement: true
+- assertVisible:
+    id: 'today-start'
+    text: 'Start Upper'
+- takeScreenshot: screens/today-low-dark-large-2

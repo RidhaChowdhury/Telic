@@ -1,0 +1,10 @@
+# From any tab: opens the + sheet and waits until it stands still.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'log-button'
+- extendedWaitUntil:
+    visible:
+      id: 'log-sheet'
+    timeout: 10000
+- waitForAnimationToEnd

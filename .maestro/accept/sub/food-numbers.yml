@@ -1,0 +1,29 @@
+# On Food day: reads the big number and the four rows under it.
+#   output.left               calories left. Below 0 when the day is over
+#   output.kcal, .kcalOf      calories eaten, and their target. The same for protein, carbs and fat
+appId: com.telic.ios
+---
+- extendedWaitUntil:
+    visible:
+      id: 'food-day-left'
+    timeout: 10000
+- waitForAnimationToEnd
+- copyTextFrom:
+    id: 'food-day-left'
+- evalScript: '${output.left = Number((/[0-9][0-9,]*/.exec(maestro.copiedText) || ["NaN"])[0].replace(/,/g, "")) * (/ over/i.test(maestro.copiedText) ? -1 : 1)}'
+- copyTextFrom:
+    id: 'food-day-calories'
+- evalScript: '${output.kcal = Number((/([0-9][0-9,]*) of [0-9]/.exec(maestro.copiedText) || ["", "NaN"])[1].replace(/,/g, ""))}'
+- evalScript: '${output.kcalOf = Number((/[0-9] of ([0-9][0-9,]*)/.exec(maestro.copiedText) || ["", "NaN"])[1].replace(/,/g, ""))}'
+- copyTextFrom:
+    id: 'food-day-protein'
+- evalScript: '${output.protein = Number((/([0-9][0-9,]*) of [0-9]/.exec(maestro.copiedText) || ["", "NaN"])[1].replace(/,/g, ""))}'
+- evalScript: '${output.proteinOf = Number((/[0-9] of ([0-9][0-9,]*)/.exec(maestro.copiedText) || ["", "NaN"])[1].replace(/,/g, ""))}'
+- copyTextFrom:
+    id: 'food-day-carbs'
+- evalScript: '${output.carbs = Number((/([0-9][0-9,]*) of [0-9]/.exec(maestro.copiedText) || ["", "NaN"])[1].replace(/,/g, ""))}'
+- evalScript: '${output.carbsOf = Number((/[0-9] of ([0-9][0-9,]*)/.exec(maestro.copiedText) || ["", "NaN"])[1].replace(/,/g, ""))}'
+- copyTextFrom:
+    id: 'food-day-fat'
+- evalScript: '${output.fat = Number((/([0-9][0-9,]*) of [0-9]/.exec(maestro.copiedText) || ["", "NaN"])[1].replace(/,/g, ""))}'
+- evalScript: '${output.fatOf = Number((/[0-9] of ([0-9][0-9,]*)/.exec(maestro.copiedText) || ["", "NaN"])[1].replace(/,/g, ""))}'

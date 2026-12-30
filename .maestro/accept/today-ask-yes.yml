@@ -1,0 +1,38 @@
+# TODAY-009, Yes. today-ask-yes.before.sh puts the phone at a gym where the plan was opened first on every day for 8 weeks, always
+# 6 hours away from this hour. So only the place can bring up the plan, and the clock never does.
+appId: com.telic.ios
+name: TODAY-009, keep a card for a place
+---
+# [TODAY-009] The habit wins for the first time: the plan is on the card, and Today asks whether to keep it here.
+- runFlow: ../sub/open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'today-start'
+      text: 'Open plan'
+    timeout: 20000
+- assertVisible: 'Show this whenever you.re here\?'
+- runFlow: { file: sub/control.yml, env: { ID: 'today-ask-yes', SAYS: 'Yes' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'today-ask-no', SAYS: 'No' } }
+- takeScreenshot: screens/today-ask-1-question
+
+# [TODAY-009] Yes: the question is gone, the card stays, and it says that this was your pick.
+- tapOn:
+    id: 'today-ask-yes'
+- extendedWaitUntil:
+    notVisible: 'Show this whenever you.re here\?'
+    timeout: 5000
+- assertVisible:
+    id: 'today-start'
+    text: 'Open plan'
+- assertVisible: '(?i).*at the gym, your pick.*'
+- takeScreenshot: screens/today-ask-2-yes
+
+# [TODAY-009] The next time at this place the card is there again, and nothing is asked.
+- runFlow: sub/day/again.yml
+- extendedWaitUntil:
+    visible: '(?i).*at the gym, your pick.*'
+    timeout: 20000
+- assertVisible:
+    id: 'today-start'
+    text: 'Open plan'
+- assertNotVisible: 'Show this whenever you.re here\?'

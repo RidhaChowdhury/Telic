@@ -1,0 +1,10 @@
+# One of the rows that are always on Today, wherever the page stands. Needs ID and SAYS.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element:
+      id: ${ID}
+    direction: DOWN
+- assertVisible:
+    id: ${ID}
+    text: ${SAYS}
