@@ -1,0 +1,81 @@
+# FOOD-012 and FOOD-013: the first time Scan is opened, and what follows from each answer to the question of iOS.
+#
+# The testIDs of the scan screen, in this flow and in the other food-scan-* flows:
+#   food-scan            the screen, in every state
+#   food-scan-close      its X
+#   food-scan-why        the line that explains why, while the camera was never asked
+#   food-scan-continue   Continue, under that line
+#   food-scan-settings   Open Settings, when the camera is refused
+#   food-scan-search     Search instead, when the camera is refused or nobody knows the code
+#   food-scan-label      Type the label, when nobody knows the code
+appId: com.telic.ios
+name: FOOD-012 and 013, the camera is asked for
+---
+# Given the camera was never asked, when Scan is opened.
+- runFlow: { file: sub/scan-launch.yml, env: { CAMERA: 'unset' } }
+- runFlow: sub/scan-open.yml
+
+# [FOOD-012] One line says why: to read the code. iOS has not asked yet.
+- assertVisible:
+    id: 'food-scan-why'
+    text: '(?i).*codes?\b.*'
+- runFlow: { file: sub/control.yml, env: { ID: 'food-scan-continue', SAYS: '(.*\W)?Continue(\W.*)?' } }
+- assertNotVisible: '(?i).*would like to .*camera.*'
+- assertNotVisible:
+    id: 'food-scan-settings'
+- takeScreenshot: screens/food-scan-ask-1-why
+
+# [FOOD-012] Closing it asks nothing, and the next time it explains again.
+- runFlow: sub/scan-close.yml
+- assertNotVisible: '(?i).*would like to .*camera.*'
+- runFlow: sub/scan-open.yml
+- assertVisible:
+    id: 'food-scan-why'
+
+# [FOOD-012] Continue brings up the question of iOS.
+- tapOn:
+    id: 'food-scan-continue'
+- extendedWaitUntil:
+    visible: '(?i).*would like to .*camera.*'
+    timeout: 10000
+- takeScreenshot: screens/food-scan-ask-2-ios
+
+# [FOOD-013] After a no to iOS, Open Settings and Search instead are both there at once.
+- tapOn: 'Don.t Allow'
+- runFlow: sub/scan-refused.yml
+- assertNotVisible:
+    id: 'food-scan-why'
+- takeScreenshot: screens/food-scan-ask-3-no
+
+# Given the camera was never asked, when it is allowed.
+- runFlow: { file: sub/scan-launch.yml, env: { CAMERA: 'unset' } }
+- runFlow: sub/scan-open.yml
+- tapOn:
+    id: 'food-scan-continue'
+- extendedWaitUntil:
+    visible: '(?i).*would like to .*camera.*'
+    timeout: 10000
+- tapOn: 'Allow|OK'
+
+# [FOOD-012] After a yes the explanation makes room for the camera.
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-scan-why'
+    timeout: 10000
+- waitForAnimationToEnd
+- assertVisible:
+    id: 'food-scan'
+- assertNotVisible:
+    id: 'food-scan-continue'
+- assertNotVisible:
+    id: 'food-scan-settings'
+- takeScreenshot: screens/food-scan-ask-4-yes
+
+# [FOOD-012] Once it was asked, Scan opens without the line and without a question.
+- runFlow: sub/scan-close.yml
+- runFlow: sub/scan-open.yml
+- assertNotVisible:
+    id: 'food-scan-why'
+- assertNotVisible:
+    id: 'food-scan-continue'
+- assertNotVisible: '(?i).*would like to .*camera.*'

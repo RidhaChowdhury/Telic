@@ -1,0 +1,16 @@
+# Opens Telic anew and scans the barcode CODE. A simulator has no camera, so the code comes with the link
+# telic://food/scan?code=... and the scan screen treats it as one that the camera has just read.
+# iOS may ask first whether to open Telic.
+appId: com.telic.ios
+---
+- runFlow: ../../sub/open.yml
+- openLink: telic://food/scan?code=${CODE}
+- extendedWaitUntil:
+    visible: 'Open'
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: 'Open'
+    commands:
+      - tapOn: 'Open'

@@ -1,0 +1,90 @@
+# FOOD-016: a barcode that no source knows. What the testIDs mean is written in food-scan-ask.yml.
+# The form and the panel are those of S3-04. That the camera itself reads such a code is in docs/build/PHONE_CHECKS.md.
+appId: com.telic.ios
+name: FOOD-016, a barcode that nobody knows
+---
+# Given a barcode that no source knows, when it is scanned.
+- runFlow: sub/scan-new-code.yml
+- evalScript: ${output.typed = output.code}
+- runFlow: { file: sub/scan-code.yml, env: { CODE: '${output.typed}' } }
+
+# [FOOD-016] Type the label and Search instead are both offered.
+- runFlow: sub/scan-unknown.yml
+- takeScreenshot: screens/food-scan-miss-1
+
+# When the label is typed and added. A panel that asks how much may come after the form.
+- tapOn:
+    id: 'food-scan-label'
+- extendedWaitUntil:
+    visible:
+      id: 'food-hand-name'
+    timeout: 10000
+- tapOn:
+    id: 'food-hand-name'
+- inputText: 'Lantern crackers'
+- tapOn:
+    id: 'food-hand-kcal'
+- inputText: '140'
+- tapOn:
+    id: 'food-hand-protein'
+- inputText: '3'
+- takeScreenshot: screens/food-scan-miss-2-typed
+- tapOn:
+    id: 'food-hand-add'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-hand-add'
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: 'food-panel-add'
+    commands:
+      - tapOn:
+          id: 'food-panel-add'
+      - extendedWaitUntil:
+          notVisible:
+            id: 'food-panel'
+          timeout: 10000
+# The food log is saved a moment after a change, so a short wait comes before the app is opened again.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+
+# [FOOD-016] The barcode is kept with the typed food: after a new start the same code finds it, with its numbers.
+- runFlow: { file: sub/scan-code.yml, env: { CODE: '${output.typed}' } }
+- extendedWaitUntil:
+    visible:
+      id: 'food-panel'
+    timeout: 20000
+- waitForAnimationToEnd
+- assertVisible: '(?is)(.*\W)?lantern crackers(\W.*)?'
+- assertVisible:
+    id: 'food-panel-kcal'
+    text: '(?is)(.*\D)?140(\D.*)?'
+- assertVisible:
+    id: 'food-panel-protein'
+    text: '(?is)(.*\D)?3 ?(g|grams)\b.*'
+- assertNotVisible:
+    id: 'food-scan-label'
+- takeScreenshot: screens/food-scan-miss-3-found
+
+# [FOOD-016] It is kept with that food only: another code that nobody knows still offers both.
+- runFlow: sub/scan-new-code.yml
+- runFlow: { file: sub/scan-code.yml, env: { CODE: '${output.code}' } }
+- runFlow: sub/scan-unknown.yml
+- assertNotVisible: '(?is)(.*\W)?lantern crackers(\W.*)?'
+
+# [FOOD-016] Search instead goes to food search.
+- tapOn:
+    id: 'food-scan-search'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-scan'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'food-search-field'
+    timeout: 10000

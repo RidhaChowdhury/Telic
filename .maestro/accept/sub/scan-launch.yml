@@ -1,0 +1,17 @@
+# Opens Telic anew on Today, with the camera as CAMERA says: unset (never asked), allow or deny.
+# ../../sub/open.yml cannot be used for this: Maestro allows everything at a launch that names no permission.
+appId: com.telic.ios
+---
+- launchApp:
+    permissions:
+      camera: ${CAMERA}
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+    optional: true
+- runFlow: ../../sub/health-sheet.yml
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000

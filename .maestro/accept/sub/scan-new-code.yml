@@ -1,0 +1,5 @@
+# Makes a barcode that no source can know, in output.code. It differs each second, so also with each try of a flow.
+# Codes that start with 952 are for examples only: GS1 gives them to no product. The last figure is the check digit.
+appId: com.telic.ios
+---
+- evalScript: '${output.code = (() => { const twelve = "952" + String(Math.floor(Date.now() / 1000)).slice(-9); let sum = 0; for (let i = 0; i < 12; i += 1) sum += Number(twelve[i]) * (i % 2 ? 3 : 1); return twelve + String((10 - (sum % 10)) % 10); })()}'

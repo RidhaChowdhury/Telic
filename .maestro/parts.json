@@ -4,13 +4,22 @@
     { "part": "workout", "flows": ["wk2-workout", "wk6-rest", "wk2-lockscreen"] },
     {
       "part": "history",
-      "flows": ["wk3-picker", "wk4-history", "wk5-summary", "wk8-settings"],
+      "flows": ["wk3-picker", "wk4-history", "wk5-summary", "wk8-settings", "accept/food-scan-offline"],
       "offline": true,
       "health": "required"
     },
     {
       "part": "daily",
-      "flows": ["accept/lift-doing", "accept/lift-changing", "accept/lift-sheets", "accept/lift-leaving", "accept/lift-summary"]
+      "flows": [
+        "accept/lift-doing",
+        "accept/lift-changing",
+        "accept/lift-sheets",
+        "accept/lift-leaving",
+        "accept/lift-summary",
+        "accept/food-scan-ask",
+        "accept/food-scan-denied",
+        "accept/food-scan-miss"
+      ]
     },
     { "part": "coach", "flows": ["accept/water", "accept/backup"] }
   ]

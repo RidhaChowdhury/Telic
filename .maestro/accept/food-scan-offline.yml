@@ -1,0 +1,18 @@
+# FOOD-017, the scan screen's part: a barcode with no signal. What it is made of is proven in tests/acceptance/food (S3-03).
+# food-scan-offline.before.sh makes the Telic server unreachable, and food-scan-offline.after.sh brings it back. If the flow
+# fails, the server stays away, so it belongs at the end of the part "history", next to food-offline: the offline step after
+# them cleans up.
+appId: com.telic.ios
+name: FOOD-017, a barcode with no signal
+---
+# Given no signal, when a barcode is scanned that is not among the person's own foods.
+- runFlow: sub/scan-new-code.yml
+- runFlow: { file: sub/scan-code.yml, env: { CODE: '${output.code}' } }
+
+# [FOOD-017] The scan screen says that the phone is offline.
+- extendedWaitUntil:
+    visible: 'Offline\. Brands and restaurants need a connection\.'
+    timeout: 20000
+- assertVisible:
+    id: 'food-scan'
+- takeScreenshot: screens/food-scan-offline

@@ -24,3 +24,11 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
+
+## The barcode camera
+
+The flows `food-scan-*` in `.maestro/accept/` prove the screens. A simulator has no camera, so this is the part they cannot do.
+
+- [FOOD-014] Take 20 packaged foods from a US supermarket into a room with its normal light. Start a screen recording, open Scan and hold each barcode in front of the camera once, flat and at reading distance. In the recording, at least 18 of the 20 are read within 2 seconds of the whole code being in the picture. A package that Telic does not know counts as read: this is about the camera.
+- [FOOD-016] The camera part. Scan the barcode on the back of a book: it reads like one on a package, and no food source knows it. Tap Type the label, type a name and calories, and add it. Scan the same code again: your food opens, with the calories you typed.
+- [FOOD-013] The switch itself. Turn the camera off for Telic in the iPhone's settings and open Scan. Tap Open Settings, turn the camera on, and go back to Telic. Open Scan: it shows the camera and reads a barcode, with no question.

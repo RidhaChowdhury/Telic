@@ -1,0 +1,13 @@
+# On the scan screen: the camera is refused, so the way to iOS settings and the way to search are both there.
+# There is no Continue: iOS never asks a second time, so it would do nothing.
+appId: com.telic.ios
+---
+- extendedWaitUntil:
+    visible:
+      id: 'food-scan-settings'
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow: { file: control.yml, env: { ID: 'food-scan-settings', SAYS: '(.*\W)?Open Settings(\W.*)?' } }
+- runFlow: { file: control.yml, env: { ID: 'food-scan-search', SAYS: '(.*\W)?Search instead(\W.*)?' } }
+- assertNotVisible:
+    id: 'food-scan-continue'

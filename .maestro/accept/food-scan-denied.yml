@@ -1,0 +1,51 @@
+# FOOD-013: Scan with the camera refused. What the testIDs mean is written in food-scan-ask.yml.
+appId: com.telic.ios
+name: FOOD-013, scan with the camera refused
+---
+# Given the camera is refused, when Scan is opened.
+- runFlow: { file: sub/scan-launch.yml, env: { CAMERA: 'deny' } }
+- runFlow: sub/scan-open.yml
+
+# [FOOD-013] Open Settings and Search instead are both offered. Nothing asks again.
+- runFlow: sub/scan-refused.yml
+- assertNotVisible: '(?i).*would like to .*camera.*'
+- takeScreenshot: screens/food-scan-denied-1
+
+# [FOOD-013] Search instead goes to food search.
+- tapOn:
+    id: 'food-scan-search'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-scan'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'food-search-field'
+    timeout: 10000
+
+# [FOOD-013] Open Settings opens Telic's page in the iPhone's settings, which has the switch for the camera.
+- runFlow: sub/scan-open.yml
+- tapOn:
+    id: 'food-scan-settings'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-scan'
+    timeout: 10000
+- extendedWaitUntil:
+    visible: 'Camera'
+    timeout: 15000
+- takeScreenshot: screens/food-scan-denied-2-settings
+
+# [FOOD-013] Once the camera is allowed there, Scan no longer sends anybody to the settings, and explains nothing.
+- runFlow: { file: sub/scan-launch.yml, env: { CAMERA: 'allow' } }
+- runFlow: sub/scan-open.yml
+- assertNotVisible:
+    id: 'food-scan-settings'
+- assertNotVisible:
+    id: 'food-scan-why'
+
+# [FOOD-013] When it is taken away later, both are offered again, and nothing asks.
+- runFlow: { file: sub/scan-launch.yml, env: { CAMERA: 'deny' } }
+- runFlow: sub/scan-open.yml
+- runFlow: sub/scan-refused.yml
+- assertNotVisible: '(?i).*would like to .*camera.*'

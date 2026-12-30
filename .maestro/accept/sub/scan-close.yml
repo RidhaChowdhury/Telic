@@ -1,0 +1,11 @@
+# Closes the scan screen with its X.
+appId: com.telic.ios
+---
+- runFlow: { file: control.yml, env: { ID: 'food-scan-close', SAYS: '(?i).*close.*' } }
+- tapOn:
+    id: 'food-scan-close'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-scan'
+    timeout: 10000
+- waitForAnimationToEnd

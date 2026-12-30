@@ -1,0 +1,11 @@
+# After a scan: nobody knows the code, so typing the label and searching are both offered. The app gives the food source
+# up to 8 seconds (FOOD-017), so this waits longer.
+appId: com.telic.ios
+---
+- extendedWaitUntil:
+    visible:
+      id: 'food-scan-label'
+    timeout: 20000
+- waitForAnimationToEnd
+- runFlow: { file: control.yml, env: { ID: 'food-scan-label', SAYS: '(.*\W)?Type the label(\W.*)?' } }
+- runFlow: { file: control.yml, env: { ID: 'food-scan-search', SAYS: '(.*\W)?Search instead(\W.*)?' } }

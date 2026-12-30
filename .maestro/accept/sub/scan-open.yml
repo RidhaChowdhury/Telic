@@ -1,0 +1,15 @@
+# To the scan screen as a person gets there: food search, words that match no food, Scan the barcode.
+# food-search.yml comes from S3-04 and starts from Today, from Food day or from food search itself.
+appId: com.telic.ios
+---
+- runFlow: food-search.yml
+- inputText: 'zzqxvw'
+- extendedWaitUntil:
+    visible: 'Scan the barcode'
+    timeout: 15000
+- tapOn: 'Scan the barcode'
+- extendedWaitUntil:
+    visible:
+      id: 'food-scan'
+    timeout: 10000
+- waitForAnimationToEnd
