@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { EMPTY_LOG, hydrate, type LogState } from '@/state/logStore';
+import { carryWater, EMPTY_LOG, hydrate, type LogState } from '@/state/logStore';
 
 import { getDb } from './db/client';
 import { isEmpty, loadLog, writeChanges } from './db/logRepo';
@@ -41,7 +41,8 @@ function sqlitePersistence(db: SyncDb): LogPersistence {
         writeChanges(db, EMPTY_LOG, imported);
       }
       saved = loadLog(db);
-      return saved;
+      // `saved` stays what is on disk, so the next save writes the carried drinks and the emptied counter together.
+      return carryWater(saved);
     },
     async save(next) {
       writeChanges(db, saved, next);
@@ -54,7 +55,7 @@ function asyncStoragePersistence(): LogPersistence {
   return {
     async load() {
       const raw = await AsyncStorage.getItem(LEGACY_KEY);
-      return hydrate(raw ? JSON.parse(raw) : null);
+      return carryWater(hydrate(raw ? JSON.parse(raw) : null));
     },
     async save(next) {
       await AsyncStorage.setItem(LEGACY_KEY, JSON.stringify(next));

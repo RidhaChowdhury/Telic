@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { rememberAppleSignIn } from '@/data/account';
+import { signInWithApple } from '@/data/account';
 import { useLog } from '@/state/LogContext';
 import { Button, Column, Text } from '@/ui/kit';
 import { radius, size, space } from '@/ui/tokens';
@@ -27,19 +27,19 @@ export default function Welcome() {
   const signIn = async () => {
     setError(null);
     try {
-      const c = await AppleAuthentication.signInAsync({
-        requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME],
-      });
-      const name = [c.fullName?.givenName, c.fullName?.familyName].filter(Boolean).join(' ') || null;
-      const account = await rememberAppleSignIn({ appleUserId: c.user, identityToken: c.identityToken, name });
+      const account = await signInWithApple();
+      if (!account) return; // Cancelling the Apple sheet is not an error worth showing.
       // Same Apple ID on a new phone: bring the logs back before Health is read.
-      if (account.linked) await restoreFromServer();
+      // Going on after a failure would start an empty log beside the one on the server.
+      if (account.linked && (await restoreFromServer()) === 'failed') {
+        setError(
+          'You are signed in, but your saved logs did not load. Check the connection and try again, or go on without them.',
+        );
+        return;
+      }
       router.push('/onboarding/health');
-    } catch (e) {
-      // Cancelling the Apple sheet is not an error worth showing.
-      const code = (e as { code?: string }).code;
-      if (code !== 'ERR_REQUEST_CANCELED')
-        setError('Sign in didn’t finish. You can try again, or continue and sign in later under You.');
+    } catch {
+      setError('Sign in didn’t finish. You can try again, or continue and sign in later under You.');
     }
   };
 
@@ -93,7 +93,7 @@ export default function Welcome() {
           </Text>
         ) : null}
         <Text variant="small" tone="muted" textAlign="center">
-          Your health data is uploaded so the coach can work. It is never sold or used for ads.
+          What you log stays on this iPhone until you agree to back it up. It is never sold or used for ads.
         </Text>
       </Column>
     </Column>

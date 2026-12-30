@@ -199,6 +199,7 @@ export interface RecoveryCheck {
   readonly viewedAt: string | null;
   /** 1 (rough) to 5 (great). */
   readonly feel: number | null;
+  /** Always 0. Water is its own record now; the server and logs saved by older builds still have this field. */
   readonly waterMl: number;
 }
 
@@ -213,9 +214,6 @@ export interface CoachPrefs {
 }
 
 export const DEFAULT_PREFS: CoachPrefs = { onSkippedWorkout: null, onMissedFood: null, snoozed: {} };
-
-/** One tap of the water button. */
-export const GLASS_ML = 250;
 
 export const KG_PER_LB = 0.45359237;
 export const toKg = (v: number, unit: WeightUnit) => (unit === 'kg' ? v : v * KG_PER_LB);

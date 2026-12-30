@@ -1,12 +1,9 @@
-# WK-2: once the connection is back, the workout backs up by itself.
+# WK-2: once the connection is back, the workout backs up by itself. The line below shows only when
+# the server took everything: nothing is left waiting on the phone.
 appId: com.telic.ios
 name: Offline, back up afterwards
 ---
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: 'daily-call'
-    timeout: 30000
+- runFlow: ../sub/open.yml
 - pressKey: Home
 - launchApp:
     stopApp: false
@@ -17,10 +14,13 @@ name: Offline, back up afterwards
     centerElement: true
 - tapOn: 'Account\. Data sources.*'
 - scrollUntilVisible:
-    element: '(?i)telic server.*'
+    element:
+      id: 'account-backup'
     direction: DOWN
 - extendedWaitUntil:
-    visible: '(?i).*last backup.*'
+    visible:
+      id: 'account-backup'
+      text: '(.*\W)?Backed up\. Last backup.*'
     timeout: 40000
-- assertNotVisible: '(?i).*error.*'
+- assertNotVisible: '(?i).*(error|did not go through).*'
 - takeScreenshot: screens/offline-3-backed-up

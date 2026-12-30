@@ -1,0 +1,432 @@
+import type { ConsentKind } from '@/contracts/consent';
+import type { RecoveryCheck } from '@/domain/log';
+
+import { emptyD1, type TestD1 } from '../../../tests/acceptance/data/d1';
+import { appleKeys, newPhone } from '../../../server/src/__tests__/phones';
+import { answersTold, askForYes, backupLine } from '../backup';
+import { BACKUP_KINDS, EMPTY_LOG, logReducer, type LogAction, type LogState } from '../logStore';
+import { runRestore, runSync } from '../syncRun';
+
+/** One person's phones and the real server code. Times are in the past, so the server's clock never cuts them. */
+const DAY = '2026-12-16';
+const at = (time: string) => `${DAY}T${time}:00.000Z`;
+type Answers = readonly { kind: ConsentKind; granted: boolean; at: string; wording: string }[];
+
+let db: TestD1;
+const realFetch = globalThis.fetch;
+beforeEach(() => {
+  db = emptyD1();
+  globalThis.fetch = appleKeys as unknown as typeof fetch;
+});
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+async function phone(...actions: LogAction[]) {
+  const p = await namelessPhone(...actions);
+  await p.signIn();
+  return p;
+}
+
+async function namelessPhone(...actions: LogAction[]) {
+  const line = await newPhone(db);
+  let state: LogState = actions.reduce(logReducer, EMPTY_LOG);
+  let lost = false;
+  const dispatch = (a: LogAction) => {
+    state = logReducer(state, a);
+  };
+  const say = (granted: boolean, time: string) =>
+    dispatch({ type: 'consent', kinds: BACKUP_KINDS, granted, at: at(time), wording: 'x' });
+  const sync = () =>
+    runSync(() => state, dispatch, {
+      putConsents: async (consents) => {
+        const { body } = await line.send('PUT', '/v1/consents', { consents });
+        if (lost) {
+          lost = false;
+          throw new Error('lost');
+        }
+        return body.consents as unknown as Answers;
+      },
+      getConsents: async () => (await line.send('GET', '/v1/me')).body.consents as unknown as Answers,
+      knownIds: async () => {
+        const { entries = [], deleted = [] } = (await line.send('GET', '/v1/entries')).body;
+        return [...entries.map((e) => e.id), ...deleted];
+      },
+      pushChanges: async (changes) => {
+        const { accepted = [], invalid = [] } = (await line.send('POST', '/v1/entries', { changes })).body;
+        return { accepted, invalid };
+      },
+    });
+  const restore = () => runRestore(async () => Object.entries(await line.held()).map(([id, body]) => ({ id, body })), dispatch);
+  return {
+    dispatch,
+    say,
+    sync,
+    state: () => state,
+    line: () => backupLine(state, false, () => 'today'),
+    signIn: () => line.signIn('sub-a'),
+    /** The server does what it is told next, and the phone never hears back. */
+    loseAnswer: () => {
+      lost = true;
+    },
+    bodies: () => line.held(),
+    held: async () => Object.keys(await line.held()).sort(),
+    restore,
+    /** The steps the app takes. */
+    agree: async (time: string) => {
+      const signIn = async () => {
+        const linked = (await line.signIn('sub-a')).status === 200;
+        // Apple's sheet closes, the app is active again, and that starts a sync before the restore.
+        await sync();
+        return { linked };
+      };
+      const tellNo = () => answersTold(() => Object.keys(state.consentOutbox).length > 0, sync);
+      const end = await askForYes({ saved: async () => null, tellNo, signIn, restore, storeYes: () => say(true, time) });
+      expect(end).toBe('agreed');
+      await sync();
+    },
+  };
+}
+
+const drink = (id: string): LogAction => ({ type: 'water/add', entry: { id, day: DAY, at: at('08:00'), ml: 250, vessel: null } });
+const check = (over: Partial<RecoveryCheck>): LogAction => ({
+  type: 'check/put',
+  check: { day: DAY, viewedAt: null, feel: null, waterMl: 0, ...over },
+});
+const routine = (id: string, name = id): LogAction => ({
+  type: 'routine/put',
+  routine: { id, name, order: 0, exercises: [] } as unknown as Extract<LogAction, { type: 'routine/put' }>['routine'],
+});
+
+describe('a second phone of the same person', () => {
+  it('keeps the plan made on it and gets the logs back, when nothing was logged yet', async () => {
+    const [a, b] = [await phone(drink('a'), routine('ra')), await phone(routine('rb'))];
+    await a.agree('09:00');
+    await b.agree('10:00');
+    expect(b.state().routines.map((r) => r.id)).toEqual(['rb', 'ra']);
+    expect(b.state().water.map((w) => w.id)).toEqual(['a']);
+    expect(await a.held()).toEqual(['lifting', 'prefs', 'profile', 'routine:ra', 'routine:rb', 'water:a']);
+  });
+
+  it('gets everything back after something was logged first, and writes no empty profile over the good one', async () => {
+    const a = await phone(drink('a'), check({ feel: 4 }), {
+      type: 'profile',
+      patch: { goal: 'gain', weightKg: 91, heightCm: 190 },
+    });
+    await a.agree('09:00');
+    const b = await phone(check({ viewedAt: at('09:30') }), drink('b'), { type: 'profile', patch: { heightCm: 189 } });
+    await b.agree('10:00');
+    expect(b.state().profile).toMatchObject({ goal: 'gain', weightKg: 91, heightCm: 189 });
+    expect(b.state().checks).toEqual([{ day: DAY, viewedAt: at('09:30'), feel: 4, waterMl: 0 }]);
+    expect(
+      b
+        .state()
+        .water.map((w) => w.id)
+        .sort(),
+    ).toEqual(['a', 'b']);
+  });
+
+  it('does not get back what was removed on it before it could tell the server', async () => {
+    const a = await phone(drink('a'), drink('b'));
+    await a.agree('09:00');
+    const b = await phone(drink('a'), { type: 'water/remove', id: 'a' });
+    await b.agree('10:00');
+    expect(b.state().water.map((w) => w.id)).toEqual(['b']);
+    expect(await a.held()).toEqual(['lifting', 'prefs', 'profile', 'water:b']);
+  });
+});
+
+describe('a yes and a no on two phones', () => {
+  it('sends its log again after the other phone stopped and started', async () => {
+    const [a, b] = [await phone(drink('a')), await phone(drink('b'))];
+    await a.agree('09:00');
+    await b.agree('09:10');
+    b.say(false, '10:00');
+    await b.sync();
+    expect(await a.held()).toEqual([]);
+    b.say(true, '10:05');
+    await b.sync();
+    a.dispatch({ type: 'water/remove', id: 'b' });
+    await a.sync();
+    expect(await a.held()).toContain('water:a');
+    expect(a.line()).toBe('Backed up. Last backup today.');
+  });
+
+  it('stops here too once the other phone said no', async () => {
+    const [a, b] = [await phone(drink('a')), await phone()];
+    await a.agree('09:00');
+    await b.agree('09:10');
+    b.say(false, '10:00');
+    await b.sync();
+    await a.sync();
+    expect(a.line()).toBe('Not backed up. Everything is on this iPhone.');
+    expect(await a.held()).toEqual([]);
+  });
+
+  it('with a clock that runs behind, does not claim the copy is gone, and a second no deletes it', async () => {
+    const [a, b] = [await phone(drink('a')), await phone()];
+    await b.agree('08:00');
+    await a.agree('09:05');
+    b.say(false, '09:00');
+    await b.sync();
+    expect(b.line()).toMatch(/A copy may still be/);
+    const known = Date.parse(b.state().consents.food?.at ?? '');
+    b.dispatch({ type: 'consent', kinds: BACKUP_KINDS, granted: false, at: new Date(known + 1).toISOString(), wording: 'x' });
+    await b.sync();
+    expect(b.line()).toBe('Not backed up. Everything is on this iPhone.');
+    expect(await a.held()).toEqual([]);
+  });
+
+  it('with a clock that ran ahead, does not undo the no of the other phone', async () => {
+    const [a, b] = [await phone(drink('a')), await phone()];
+    await a.agree('09:00');
+    await b.agree('09:10');
+    a.dispatch({ type: 'consent', kinds: BACKUP_KINDS, granted: true, at: '2099-01-01T00:00:00.000Z', wording: 'x' });
+    await a.sync();
+    b.dispatch({ type: 'consent', kinds: BACKUP_KINDS, granted: false, at: new Date().toISOString(), wording: 'x' });
+    await new Promise((done) => setTimeout(done, 5));
+    b.dispatch({ type: 'consent', kinds: BACKUP_KINDS, granted: false, at: new Date().toISOString(), wording: 'x' });
+    await b.sync();
+    a.dispatch(drink('later'));
+    await a.sync();
+    await a.sync();
+    expect(await a.held()).toEqual([]);
+    expect(a.line()).toBe('Not backed up. Everything is on this iPhone.');
+  });
+});
+
+it('a copy an older build made without asking can be deleted without agreeing first', async () => {
+  const a = await phone(drink('a'));
+  await a.agree('09:00');
+  const old = await phone();
+  old.dispatch({ type: 'load', state: { ...EMPTY_LOG, lastSyncAt: at('09:30') } });
+  expect(old.line()).toMatch(/A copy may still be/);
+  old.say(false, '10:00');
+  await old.sync();
+  expect(await a.held()).toEqual([]);
+  expect(old.line()).toBe('Not backed up. Everything is on this iPhone.');
+});
+
+describe('a second phone never costs the first one anything', () => {
+  const weight = (weightKg: number): LogAction => ({ type: 'profile', patch: { weightKg } });
+
+  it('that said no before it signed in, for its own old copy, leaves the backup alone', async () => {
+    const a = await phone(drink('a1'), drink('a2'));
+    await a.agree('09:00');
+    const b = await namelessPhone(drink('b1'));
+    b.dispatch({ type: 'load', state: { ...b.state(), lastSyncAt: at('08:30') } });
+    b.say(true, '08:40');
+    await b.sync();
+    b.say(false, '10:00');
+    await b.sync();
+    await b.agree('10:05');
+    expect(
+      b
+        .state()
+        .water.map((w) => w.id)
+        .sort(),
+    ).toEqual(['a1', 'a2', 'b1']);
+    expect(await a.held()).toEqual(['lifting', 'prefs', 'profile', 'water:a1', 'water:a2', 'water:b1']);
+  });
+
+  it('keeps what it changed and deleted when the first phone syncs again', async () => {
+    const a = await phone(drink('x'), drink('y'), routine('r'), weight(90));
+    await a.agree('09:00');
+    const b = await phone();
+    await b.agree('10:00');
+    b.dispatch({ type: 'water/remove', id: 'x' });
+    b.dispatch({ type: 'routine/remove', id: 'r' });
+    b.dispatch(weight(80));
+    await b.sync();
+    await a.sync();
+    expect(await a.held()).toEqual(['lifting', 'prefs', 'profile', 'water:y']);
+    expect((await a.bodies()).profile).toMatchObject({ weightKg: 80 });
+  });
+
+  it('restored a while ago, sends no old values when it agrees later', async () => {
+    const a = await phone(weight(90));
+    await a.agree('09:00');
+    const b = await phone();
+    expect(await b.restore()).toBe('restored');
+    a.dispatch(weight(85));
+    await a.sync();
+    await b.agree('11:00');
+    expect((await a.bodies()).profile).toMatchObject({ weightKg: 85 });
+    expect(b.state().profile.weightKg).toBe(85);
+  });
+
+  it('takes the newer routine too, and keeps the one that was changed here', async () => {
+    const a = await phone(routine('r', 'old'), routine('q', 'old'));
+    await a.agree('09:00');
+    const b = await phone();
+    await b.restore();
+    a.dispatch(routine('r', 'new'));
+    await a.sync();
+    b.dispatch(routine('q', 'mine'));
+    await b.agree('11:00');
+    expect(Object.fromEntries(b.state().routines.map((r) => [r.id, r.name]))).toEqual({ r: 'new', q: 'mine' });
+  });
+
+  it.each(['the phone with old copies', 'the phone with the new ones'])(
+    'after a stop on both, %s may start first and nothing new is lost',
+    async (first) => {
+      const a = await phone(weight(90), routine('r', 'old'));
+      await a.agree('09:00');
+      const b = await phone();
+      await b.agree('09:10');
+      a.dispatch(weight(80));
+      a.dispatch(routine('r', 'new'));
+      await a.sync();
+      b.say(false, '10:00');
+      await b.sync();
+      await a.sync();
+      expect(await a.held()).toEqual([]);
+      const order = first.includes('old') ? [b, a] : [a, b];
+      await order[0]!.agree('10:10');
+      await order[1]!.agree('10:20');
+      const kept = await a.bodies();
+      expect([kept.profile, kept['routine:r']]).toMatchObject([{ weightKg: 80 }, { name: 'new' }]);
+      expect(a.state().profile.weightKg).toBe(80);
+      expect(a.state().routines[0]?.name).toBe('new');
+    },
+  );
+
+  it('keeps what it changed after a restore, also when backup stops and starts', async () => {
+    const a = await phone(weight(90));
+    await a.agree('09:00');
+    const b = await phone();
+    await b.agree('09:10');
+    b.dispatch(weight(80));
+    await b.sync();
+    b.say(false, '10:00');
+    await b.sync();
+    await a.sync();
+    await a.agree('10:10');
+    await b.agree('10:20');
+    expect(b.state().profile.weightKg).toBe(80);
+    expect((await a.bodies()).profile).toMatchObject({ weightKg: 80 });
+  });
+
+  it('keeps the newer value when the answer to its no gets lost', async () => {
+    const a = await phone(weight(90));
+    await a.agree('09:00');
+    const b = await phone();
+    await b.agree('09:10');
+    b.dispatch(weight(80));
+    await b.sync();
+    b.say(false, '10:00');
+    b.loseAnswer();
+    await expect(b.sync()).rejects.toThrow('lost');
+    await a.sync();
+    await a.agree('10:10');
+    await b.sync();
+    await b.agree('10:20');
+    expect(b.state().profile.weightKg).toBe(80);
+    expect((await a.bodies()).profile).toMatchObject({ weightKg: 80 });
+  });
+
+  it('that said no without a connection before it signed in, leaves the backup alone', async () => {
+    const a = await phone(drink('a1'));
+    await a.agree('09:00');
+    const b = await namelessPhone(drink('b1'));
+    b.say(true, '08:40');
+    await b.sync();
+    b.say(false, '10:00');
+    await b.agree('10:05');
+    await b.sync();
+    expect(await a.held()).toEqual(['lifting', 'prefs', 'profile', 'water:a1', 'water:b1']);
+  });
+
+  it('does not bring back a drink that was undone, from an old count on the check', async () => {
+    const a = await phone(check({ waterMl: 500 }));
+    await a.agree('09:00');
+    const b = await phone({ type: 'water/remove', id: `w${DAY}` });
+    await b.agree('10:00');
+    expect(b.state().water).toEqual([]);
+  });
+});
+
+it('when the server cannot say what it holds, the first phone sends nothing and asks again next time', async () => {
+  const [a, b] = [await phone(drink('a')), await phone()];
+  await a.agree('09:00');
+  await b.agree('10:00');
+  const answers = [{ kind: 'food', granted: true, at: at('10:00'), wording: 'x' }] as const;
+  const before = a.state();
+  const after = logReducer(before, { type: 'consents/synced', sent: {}, answers });
+  expect(after.outbox).toEqual(before.outbox);
+  expect(after.consents.food).toEqual(before.consents.food);
+});
+
+describe('the steps of a yes', () => {
+  const steps = (over: object) => {
+    const done: string[] = [];
+    const step =
+      <T>(name: string, answer: T) =>
+      async () => {
+        done.push(name);
+        return answer;
+      };
+    const all = {
+      saved: step<{ linked: boolean } | null>('saved', null),
+      tellNo: step('tell no', true),
+      signIn: step<{ linked: boolean } | null>('sign in', { linked: true }),
+      restore: step<'restored' | 'nothing' | 'failed'>('restore', 'restored'),
+      storeYes: () => void done.push('yes'),
+      ...Object.fromEntries(Object.entries(over).map(([k, v]) => [k, step(k, v)])),
+    };
+    return askForYes(all).then((end) => ({ end, yes: done.includes('yes'), done }));
+  };
+
+  it('come in the one safe order', async () => {
+    expect(await steps({})).toEqual({ end: 'agreed', yes: true, done: ['saved', 'tell no', 'sign in', 'restore', 'yes'] });
+    expect((await steps({ saved: { linked: true } })).done).toEqual(['saved', 'restore', 'yes']);
+    expect((await steps({ saved: { linked: false } })).done).toContain('sign in');
+  });
+
+  it('wait for a sync that is on its way, and go no further when the no did not arrive', async () => {
+    let left = 2;
+    expect(
+      await answersTold(
+        () => left > 0,
+        async () => void (left -= 1),
+      ),
+    ).toBe(true);
+    expect(
+      await answersTold(
+        () => true,
+        async () => undefined,
+      ),
+    ).toBe(false);
+  });
+
+  it('store nothing when one of them did not work', async () => {
+    expect(await steps({ tellNo: false })).toEqual({ end: 'not_linked', yes: false, done: ['saved', 'tellNo'] });
+    expect(await steps({ signIn: null })).toMatchObject({ end: 'cancelled', yes: false });
+    expect(await steps({ signIn: { linked: false } })).toMatchObject({ end: 'not_linked', yes: false });
+    expect(await steps({ restore: 'failed' })).toMatchObject({ end: 'not_restored', yes: false });
+  });
+
+  it('a restore that failed says so, and one that worked is in the log', async () => {
+    const seen: LogAction[] = [];
+    expect(
+      await runRestore(
+        async () => Promise.reject(new Error('offline')),
+        (a) => seen.push(a),
+      ),
+    ).toBe('failed');
+    expect(
+      await runRestore(
+        async () => [],
+        (a) => seen.push(a),
+      ),
+    ).toBe('nothing');
+    expect(seen).toEqual([]);
+    expect(
+      await runRestore(
+        async () => [{ id: 'prefs', body: {} }],
+        (a) => seen.push(a),
+      ),
+    ).toBe('restored');
+    expect(seen.map((a) => a.type)).toEqual(['restore']);
+  });
+});

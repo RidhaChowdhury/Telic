@@ -1,0 +1,78 @@
+# WATER-001: water from the + sheet to Today. Works with any amount already logged today.
+# The log is saved a moment after a change, so a short wait comes before the app is opened again.
+appId: com.telic.ios
+name: WATER-001, water from the + sheet to Today
+---
+- runFlow: sub/today.yml
+- evalScript: ${output.more = output.water + 16}
+
+# Given the water sheet at 16 oz. The row in the + sheet opens it and adds nothing by itself.
+- tapOn:
+    id: 'log-button'
+- assertVisible:
+    id: 'log-sheet'
+- tapOn:
+    id: 'log-water'
+- extendedWaitUntil:
+    visible:
+      id: 'water-sheet'
+    timeout: 10000
+- assertVisible:
+    id: 'water-amount'
+    text: '16 ounces.*'
+- assertVisible:
+    id: 'water-add'
+    text: 'Add 16 oz'
+- takeScreenshot: screens/water-1-sheet
+
+# [WATER-001] Add 16 oz closes every sheet, and Today shows 16 oz more.
+- tapOn:
+    id: 'water-add'
+- extendedWaitUntil:
+    notVisible:
+      id: 'water-sheet'
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'today-water'
+    direction: DOWN
+- assertVisible:
+    id: 'today-water'
+    text: '(.*[^0-9])?${output.more} oz of [0-9]+ oz.*'
+- takeScreenshot: screens/water-2-today
+
+# [WATER-001] The + sheet shows the same total as Today.
+- tapOn:
+    id: 'log-button'
+- assertVisible:
+    id: 'log-water'
+    text: '(.*[^0-9])?${output.more} oz.*'
+- takeScreenshot: screens/water-3-add-sheet
+
+# [WATER-001] Closing the water sheet with the X adds nothing, and what was added is still there after a new start.
+- tapOn:
+    id: 'log-water'
+- extendedWaitUntil:
+    visible:
+      id: 'water-sheet'
+    timeout: 10000
+- tapOn:
+    id: 'water-plus'
+- waitForAnimationToEnd
+- tapOn:
+    id: 'sheet-close'
+- extendedWaitUntil:
+    notVisible:
+      id: 'water-sheet'
+    timeout: 10000
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: sub/today.yml
+- assertTrue: ${output.water == output.more}
+- takeScreenshot: screens/water-4-after-restart

@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 
 import type { FoodEntry, WorkoutSession } from '@/domain/log';
-import { EMPTY_LOG, logReducer, type LogState } from '@/state/logStore';
+import { carryWater, EMPTY_LOG, logReducer, waterOn, type LogState } from '@/state/logStore';
 
 import { counts, isEmpty, loadLog, writeChanges } from '../logRepo';
 import { MIGRATIONS, migrate } from '../migrations';
@@ -52,6 +52,23 @@ describe('migrations', () => {
 });
 
 describe('logRepo', () => {
+  it('saves every field there is, so a new one is not forgotten on the next start', () => {
+    const db = open();
+    migrate(db);
+    const marked = {
+      ...EMPTY_LOG,
+      outbox: { prefs: 3 },
+      received: { profile: true },
+      rev: 7,
+      lastSyncAt: '2026-12-16T12:00:00.000Z',
+      consents: { food: { granted: true, at: '2026-12-16T12:00:00.000Z', wording: 'x' } },
+      consentOutbox: { food: 2 },
+      entitlement: 'pro',
+    } as const satisfies LogState;
+    writeChanges(db, EMPTY_LOG, marked);
+    expect(loadLog(db)).toEqual(marked);
+  });
+
   it('round-trips a full log', () => {
     const db = open();
     migrate(db);
@@ -64,6 +81,8 @@ describe('logRepo', () => {
       { type: 'session/put', session: session('s1', null) },
       { type: 'check/put', check: { day: '2026-12-16', viewedAt: null, feel: 4, waterMl: 500 } },
       { type: 'entitlement', value: 'pro' },
+      { type: 'water/add', entry: { id: 'w1', day: '2026-12-16', at: '2026-12-16T12:00:00.000Z', ml: 473.176, vessel: null } },
+      { type: 'consent', kinds: ['food'], granted: true, at: '2026-12-16T12:00:00.000Z', wording: '2026-12-30' },
     );
     writeChanges(db, EMPTY_LOG, state);
     expect(isEmpty(db)).toBe(false);
@@ -110,6 +129,19 @@ describe('logRepo', () => {
     expect(back.food.map((f) => f.id)).toEqual(['b', 'c']);
     expect(back.sessions[0]?.endedAt).toBe('2026-12-16T19:00:00.000Z');
     expect(counts(db)).toMatchObject({ food: 2, sessions: 1, checks: 0 });
+  });
+
+  it('keeps water counted by an older build, also after the next check is saved', () => {
+    const db = open();
+    migrate(db);
+    const day = '2026-12-16';
+    writeChanges(db, EMPTY_LOG, run(EMPTY_LOG, { type: 'check/put', check: { day, viewedAt: null, feel: 4, waterMl: 750 } }));
+    const saved = loadLog(db);
+    const next = logReducer(carryWater(saved), { type: 'check/put', check: { day, viewedAt: null, feel: 5, waterMl: 0 } });
+    writeChanges(db, saved, next);
+    const back = carryWater(loadLog(db));
+    expect(waterOn(back, day)).toBe(750);
+    expect(back.checks).toEqual([{ day, viewedAt: null, feel: 5, waterMl: 0 }]);
   });
 
   it('keeps null values such as lastSyncAt', () => {
