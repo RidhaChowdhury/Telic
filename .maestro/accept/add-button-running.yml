@@ -1,6 +1,10 @@
 # LOG-013: the + while a workout or another session is running. Leaves neither open. The run stays in the log with no
 # distance, because it is finished and not thrown away.
-# The ring cannot be read by a script: design-checker looks at the pictures. What VoiceOver says changes with it.
+# add-button-running.after.sh then looks for the ring in the pictures: there in running-1 and 4, not there in running-3 and 6.
+#
+# The screen of a run is known by testIDs only, because S4-07 replaces it and its words:
+#   session-start   Start on a page that is ready but not running yet. A screen that starts at once has none.
+#   session-finish  the button that ends a session that is running.
 appId: com.telic.ios
 name: LOG-013, the + while something is running
 ---
@@ -18,7 +22,7 @@ name: LOG-013, the + while something is running
 - stopApp
 - runFlow: ../sub/open.yml
 
-# [LOG-013] On every tab the + says that a workout is running. The pictures show the ring.
+# [LOG-013] On every tab the + says that a workout is running. The ring is in the pictures.
 - runFlow: { file: sub/plus-says.yml, env: { TAB: 'Progress', SAYS: 'Log\. Workout running', SHOT: 'running-1' } }
 - runFlow: { file: sub/plus-says.yml, env: { TAB: 'Coach', SAYS: 'Log\. Workout running', SHOT: 'running-1' } }
 - runFlow: { file: sub/plus-says.yml, env: { TAB: 'You', SAYS: 'Log\. Workout running', SHOT: 'running-1' } }
@@ -32,6 +36,11 @@ name: LOG-013, the + while something is running
 
 # [LOG-013] When the workout ends, the + says only Log again on every tab, and the sheet has no Resume.
 - runFlow: ../sub/discard.yml
+# The log is saved a moment after a change: wait before the app is closed.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
 - runFlow: ../sub/open.yml
 - runFlow: { file: sub/plus-says.yml, env: { TAB: 'Progress', SAYS: 'Log', SHOT: 'running-3' } }
 - runFlow: { file: sub/plus-says.yml, env: { TAB: 'Coach', SAYS: 'Log', SHOT: 'running-3' } }
@@ -52,7 +61,19 @@ name: LOG-013, the + while something is running
 - tapOn:
     id: 'log-run'
 - extendedWaitUntil:
-    visible: 'Finish workout'
+    visible:
+      id: 'session-start|session-finish'
+    timeout: 10000
+- runFlow:
+    when:
+      visible:
+        id: 'session-start'
+    commands:
+      - tapOn:
+          id: 'session-start'
+- extendedWaitUntil:
+    visible:
+      id: 'session-finish'
     timeout: 10000
 - pressKey: Home
 - waitForAnimationToEnd
@@ -63,10 +84,17 @@ name: LOG-013, the + while something is running
 - runFlow: { file: sub/plus-says.yml, env: { TAB: 'Today', SAYS: 'Log\. .+ running', SHOT: 'running-4' } }
 - runFlow: { file: sub/resume-first.yml, env: { SHOT: 'running-5-sheet' } }
 
-# [LOG-013] Finished: the + says only Log.
+# [LOG-013] Resume goes back to that run. Finished: the + says only Log.
 - extendedWaitUntil:
-    visible: 'Finish workout'
+    visible:
+      id: 'session-finish'
     timeout: 15000
-- tapOn: 'Finish workout'
+- tapOn:
+    id: 'session-finish'
+# The log is saved a moment after a change: wait before the app is closed.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
 - runFlow: ../sub/open.yml
 - runFlow: { file: sub/plus-says.yml, env: { TAB: 'Today', SAYS: 'Log', SHOT: 'running-6' } }

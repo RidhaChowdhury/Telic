@@ -24,6 +24,10 @@ const inTheApp = (theme: Theme): Colours => {
     ...palette,
     recover: palette.recover ?? band?.recover,
     recoverFill: palette.recoverFill ?? bandFill?.recover,
+    push: band?.push,
+    pushFill: bandFill?.push,
+    maintain: band?.maintain,
+    maintainFill: bandFill?.maintain,
   };
 };
 
@@ -35,6 +39,16 @@ const PAIRS: [text: string, surface: string][] = [
   // The plus on the + button, at rest and while it is pressed.
   ['page', 'ink'],
   ['page', 'press'],
+];
+/**
+ * The green and amber of the day's call are retired, but a screen that has not moved over still puts text on them. They
+ * are checked for as long as the app has them, and leave this test together with the colours.
+ */
+const RETIRED: [text: string, surface: string][] = [
+  ['ink', 'pushFill'],
+  ['ink', 'maintainFill'],
+  ['onBand', 'push'],
+  ['onBand', 'maintain'],
 ];
 const USED = [...new Set(PAIRS.flat())];
 
@@ -53,7 +67,7 @@ function contrast(a: string, b: string): number {
 
 /** Every pair under 4.5 to 1, in words. A colour the app does not have is named too. */
 const tooFaint = (colours: Colours) =>
-  PAIRS.flatMap(([text, surface]) => {
+  [...PAIRS, ...RETIRED.filter(([, surface]) => colours[surface])].flatMap(([text, surface]) => {
     const [a, b] = [colours[text], colours[surface]];
     if (!a || !b) return [`the app has no colour "${a ? surface : text}"`];
     const ratio = contrast(a, b);

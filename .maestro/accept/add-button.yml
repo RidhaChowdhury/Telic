@@ -78,6 +78,26 @@ name: LOG-011, the + in the bar
     text: 'Today, tab.*'
     selected: true
 
+# [LOG-011] Slid off only just, 10 points over the edge: nothing opens. React Native by itself still counts a press up to
+# 20 points outside, so this is the slide that shows whether the area really ends there.
+- swipe:
+    start: '201,807'
+    end: '201,769'
+    duration: 800
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: 'log-sheet'
+- swipe:
+    start: '201,807'
+    end: '243,807'
+    duration: 800
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: 'log-sheet'
+- assertVisible:
+    text: 'Today, tab.*'
+    selected: true
+
 # [LOG-011] After sliding off, the next tap works as before.
 - runFlow: { file: sub/add-at.yml, env: { AT: '201,807' } }
 - takeScreenshot: screens/add-3-at-rest

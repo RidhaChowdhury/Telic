@@ -12,4 +12,5 @@ appId: com.telic.ios
       id: 'log-button'
       text: ${SAYS}
     timeout: 10000
+- waitForAnimationToEnd
 - takeScreenshot: screens/${SHOT}-${TAB}
