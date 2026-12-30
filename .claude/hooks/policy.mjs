@@ -120,13 +120,19 @@ function checkOne(c, ctx) {
     const r = path && checkFile(path, { ...ctx, shell: true });
     if (r) return r;
   }
-  if (name === 'git') return checkGit(args, ctx);
+  if (ctx.agent && Object.keys(all).some((k) => /^GIT_/.test(k) && !/^GIT_(PAGER|EDITOR|TERMINAL_PROMPT)$/.test(k))) return deny('Git runs with the settings it has.');
+  if (name === 'git') return checkGit(args, { ...ctx, more: c.more });
   if (name === 'gh') return checkGh(args);
   if (name === 'eas' || name === 'eas-cli') return checkEas(args);
   if (name === 'wrangler' || name === 'cf') return checkCloudflare(args);
   if (name === 'expo' && args[0] === 'install') return checkPackages(args.slice(1));
   if (name === 'fastlane' || name === 'altool') return deny(OWNER_ONLY);
   if (['npm', 'pnpm', 'yarn', 'bun'].includes(name)) return checkNpm(args);
+  if (name === 'node' && ctx.agent && args.some((a) => a.endsWith('tasks.mjs')) && args.includes('start')) {
+    const id = args[args.indexOf('start') + 1]?.toUpperCase();
+    const mine = /^build\/([su]\d-\d{2})$/.exec(ctx.branch)?.[1]?.toUpperCase() ?? ctx.task?.id;
+    if (mine && id !== mine) return deny(`This copy is on ${mine}. The lead gives out the tasks.`);
+  }
   if (name === 'node' && ctx.agent && args.some((a) => a.endsWith('tasks.mjs')) && /\b(set|render)\b/.test(args.join(' '))) return deny('Only the lead session changes the state of a task. Put it in your report.');
   return null;
 }
@@ -146,11 +152,28 @@ function writtenPaths(argv, writes) {
   return out.map((p) => p.replace(/\\/g, '/').replace(/^\.\//, '')).filter((p) => p && !p.startsWith('/dev/') && !p.startsWith('$'));
 }
 
+const GIT_READS = new Set([
+  'status', 'diff', 'log', 'show', 'blame', 'grep', 'ls-files', 'ls-tree', 'ls-remote', 'rev-parse', 'rev-list', 'merge-base', 'cat-file', 'for-each-ref', 'show-ref', 'describe', 'shortlog', 'reflog',
+  'diff-tree', 'name-rev', 'check-ignore', 'range-diff', 'cherry', '--version', 'version', 'help',
+]);
+const GIT_WORK = new Set(['add', 'commit', 'restore', 'checkout', 'switch', 'branch', 'stash', 'rm', 'mv', 'apply', 'merge', 'cherry-pick', 'revert', 'rebase', 'pull', 'fetch', 'worktree', 'push', 'reset', 'clean']);
+/** What an agent the lead started may do with git: a list of what is allowed, because a setting or an alias can turn any other command into a push elsewhere. */
+function checkAgentGit(args, ctx) {
+  const [sub, ...rest] = args[0] === '--no-pager' ? args.slice(1) : args;
+  if (sub === undefined) return null;
+  if (sub === 'config' && /^(--get|--get-all|--get-regexp|--list|-l|get|list)$/.test(rest[0] ?? '')) return null;
+  if (sub === 'remote' && (!rest.length || /^(-v|show|get-url)$/.test(rest[0]))) return null;
+  if (GIT_READS.has(sub)) return null;
+  if (!GIT_WORK.has(sub)) return deny(`git ${sub}: not something ${ctx.agent} does. Report it, and the lead will.`);
+  if (ctx.more) return deny('With xargs nobody can see what git would do. Name the files.');
+  return null;
+}
+
 function checkGit(raw, ctx) {
   let args = raw;
-  if (args[0] === '-C' && args[1] && ctx.at) return checkGit(args.slice(2), ctx.at(args[1]) ?? ctx);
-  if (ctx.agent && args.some((a, i) => /^(-c|--config-env|--git-dir|--work-tree)/.test(a) && args.slice(0, i).every((b) => b.startsWith('-') || /^-/.test(args[args.indexOf(b) - 1] ?? '')))) return deny('Git runs with the settings it has.');
-  if (ctx.agent && args[0] === 'config' && args.some((a) => /^(remote|push|branch|url)\./i.test(a)) && !args.some((a) => /^--(get|list)/.test(a))) return deny('Where git pushes to is not to be changed.');
+  if (args[0] === '-C' && args[1] && ctx.at) return checkGit(args.slice(2), { ...(ctx.at(args[1]) ?? ctx), more: ctx.more });
+  const agent = ctx.agent && checkAgentGit(args, ctx);
+  if (agent) return agent;
   while (args[0]?.startsWith('-')) args = args.slice(/^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(args[0]) ? 2 : 1);
   const [sub, ...rest] = args;
   const has = (...f) => rest.some((a) => f.includes(a) || f.some((x) => x.startsWith('--') && a.startsWith(`${x}=`)));
@@ -197,7 +220,7 @@ function checkPush(rest, ctx, has) {
   const refs = plain.slice(1);
   if (ctx.agent) {
     // Named in full and tied to the task, so neither a switch of branch in the same command nor a git setting can turn it elsewhere.
-    const mine = ctx.task ? `build/${ctx.task.id.toLowerCase()}` : /^build\/[su]\d-\d{2}$/.test(ctx.branch) ? ctx.branch : null;
+    const mine = /^build\/[su]\d-\d{2}$/.test(ctx.branch) && (!ctx.task || ctx.branch === `build/${ctx.task.id.toLowerCase()}`) ? ctx.branch : null;
     const ok = mine && plain[0] === 'origin' && refs.length === 1 && [mine, `HEAD:${mine}`, `${mine}:${mine}`].includes(refs[0]) && !has('--repo');
     return ok ? null : deny(`${ctx.agent} pushes only its own task: git push origin HEAD:${mine ?? 'build/<task>'}. The lead does the rest.`);
   }
