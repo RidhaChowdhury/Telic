@@ -78,7 +78,7 @@
       "model": "opus",
       "owner": true,
       "notes": "The documents, agents, hooks and scripts are already on build-docs. Apply docs/build/patches/S0-01.patch, then run node scripts/fetch-exercises.mjs before any git add: it moves RepDB's pictures to assets/repdb, which stays ignored, so assets/exercises is free for our own. Update README and HANDOFF where they are out of date.",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "S0-02",
