@@ -40,6 +40,14 @@ test('a task may build on one that has not landed, and landing keeps its one way
   for (const branch of ['main', 'build/cand-7', 'claude/x']) table('ask', ['git merge build/s2-03'], { ...later, branch });
 });
 
+test('an agent pushes only the branch it works on', () => {
+  const agent = { agent: 'implementer', branch: 'build/s3-01' };
+  table('ok', ['git push', 'git push origin HEAD', 'git push -u origin build/s3-01'], agent);
+  table('deny', ['git push origin HEAD:claude/x', 'git push origin HEAD:build/cand-7', 'git push origin HEAD:build/s3-02', 'git push origin build/s3-02'], agent);
+  table('deny', ['git push'], { ...agent, branch: 'build/cand-7' });
+  table('ok', ['git push origin HEAD:claude/x', 'git push origin HEAD:build/cand-7']);
+});
+
 test('a builder may add a file, unless another task has it or it is one that has to be planned', () => {
   const file = (path, over = {}) => checkFile(path, ctx({ agent: 'implementer', task: { id: 'S3-01', files: ['src/domain/food/**'] }, others: [{ id: 'S4-01', files: ['src/domain/recovery/**'] }], ...over }))?.decision ?? 'ok';
   assert.equal(file('src/domain/food/a.ts'), 'ok');
