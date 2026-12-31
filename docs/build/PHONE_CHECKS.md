@@ -26,6 +26,9 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 The flows in `.maestro/accept/` prove the rest of these. This is the part they cannot do.
 
 - [LIFT-010] With Apple Health connected, finish a workout, then look in Health, Browse, Activity, Workouts: it is there once. In Telic open Lift, History, that workout, change the weight of one set and save. In Health there is still one workout, with the same start and end, and Today shows it once.
+- [LIFT-011] Start an empty workout and flick the list of lifts hard, up and down. It runs smoothly and no row stays blank. Type "incline": each letter shows at once, and the list follows without a stutter. Tap Chest and Cable: the list starts at its top again.
+- [LIFT-013] Search for a name nobody has, tap Create, and tap Cancel: you are back in the list with your search. Create it again, with the keyboard up at first, and pick equipment and a muscle: Save can be reached, and the lift is in the list with a 1.
+- [LIFT-134] With VoiceOver on, open How to. It reads the name, then the pictures as one ("start and finish"), then each step with its number. In All it never stops on the handle for dragging.
 - [LIFT-016] In a set, drag the weight slowly along its dial. You feel one light tap for each weight it passes, it stops on a weight you can load, and a fast flick does not run off to a number you did not mean. With VoiceOver on, go to the dial and swipe up and down: it says each new weight.
 - [LIFT-107] With a Bluetooth keyboard connected, type a weight and tap Done at once, without leaving the field. The typed weight is in the row. Do it again with the last set and Finish. Then without that keyboard: tap the weight, type fast and tap Done while the keyboard is still sliding up. The typed weight is in the row each time.
 - [LIFT-143] Save a note on a lift, turn VoiceOver on and swipe down its page. It reads the name, the note, and how many reps the lift asks for, each by itself.

@@ -1,17 +1,27 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { LIFT_TYPE_LABEL, REP_RANGE, type LiftType } from '@/domain/lifting';
 import { KITS, type Kit } from '@/state/exercises';
 import { newId } from '@/state/logStore';
 import { useLog, useLogActions } from '@/state/LogContext';
 import { Screen } from '@/ui/components';
-import { Button, Card, Column, DoneIcon, Field, Hairline, Icon, Label, ListRow, Stepper, Text } from '@/ui/kit';
+import { Button, Card, Column, DoneIcon, Field, Hairline, Icon, Label, ListRow, Row, Stepper, Text } from '@/ui/kit';
 import { ChoiceChips } from '@/ui/lift/picker/ChoiceChips';
 import { buildExercise, CREATE_MUSCLES, missing, nameError, type OwnMuscle } from '@/ui/lift/picker/createExercise';
 import { HeaderButton } from '@/ui/lift/picker/HeaderButton';
+import { size } from '@/ui/tokens';
 
 const TYPES: readonly LiftType[] = ['compound', 'two-muscle', 'isolation'];
+
+function RepRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Row alignItems="center" flexWrap="wrap" columnGap="m">
+      <Text flexGrow={1}>{label}</Text>
+      <Column width={size.tap * 4}>{children}</Column>
+    </Row>
+  );
+}
 
 /** A lift of your own: name, equipment, main muscle, type and rep range. Goes back to the picker with it picked. */
 export default function CreateLift() {
@@ -103,22 +113,26 @@ export default function CreateLift() {
       <Column gap="s">
         <Label>Rep range</Label>
         <Card>
-          <Stepper
-            label="Fewest reps"
-            value={range[0]}
-            min={1}
-            max={range[1]}
-            onChange={(v) => v !== null && setRange([v, range[1]])}
-            testID="create-rep-min"
-          />
-          <Stepper
-            label="Most reps"
-            value={range[1]}
-            min={range[0]}
-            max={99}
-            onChange={(v) => v !== null && setRange([range[0], v])}
-            testID="create-rep-max"
-          />
+          <RepRow label="Fewest">
+            <Stepper
+              label="Fewest reps"
+              value={range[0]}
+              min={1}
+              max={range[1]}
+              onChange={(v) => v !== null && setRange([v, range[1]])}
+              testID="create-rep-min"
+            />
+          </RepRow>
+          <RepRow label="Most">
+            <Stepper
+              label="Most reps"
+              value={range[1]}
+              min={range[0]}
+              max={99}
+              onChange={(v) => v !== null && setRange([range[0], v])}
+              testID="create-rep-max"
+            />
+          </RepRow>
         </Card>
       </Column>
 
