@@ -58,6 +58,7 @@ export const SERVER_TABLES: Readonly<Record<string, TableNote>> = {
   consents: n('R1', 'DATA', 'What each person agreed to', 'Until the account is deleted', ''),
   counts: n('R1', 'PAY', 'How often something happened on a day, such as the plan sheet opening. No person, no phone', '13 months', ''),
   entitlements: n('R1', 'PAY', 'Free or paid, and until when', 'Until the account is deleted', ''),
+  purchase_ids: n('R1', 'PAY', 'Ids at RevenueCat from before signing in, so a purchase made then is still found', 'Until the account is deleted', ''),
   hook_events: n('R1', 'PAY', 'RevenueCat events already handled', '90 days', ''),
   usage: n('R1', 'PAY', 'Coach messages, photos and AI spend per period', '13 months', ''),
   counted: n('R1', 'PAY', 'Turn and photo ids already counted', '7 days', ''),

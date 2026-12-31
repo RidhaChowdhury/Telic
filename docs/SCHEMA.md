@@ -1022,8 +1022,21 @@ Free or paid, and until when. **Kept:** until the account is deleted.
 | `grace_ends_at` | text | may be null |
 | `founder` | integer | default 0 |
 | `checked_at` | text |  |
+| `customer_id` | text | may be null |
 
 Indexes: `(ends_at)`.
+
+#### `purchase_ids`
+
+Ids at RevenueCat from before signing in, so a purchase made then is still found. **Kept:** until the account is deleted.
+
+| Column | Type | Rules |
+|---|---|---|
+| `customer_id` | text | key |
+| `person_id` | text | people, deleted with it |
+| `added_at` | text |  |
+
+Indexes: `(person_id)`.
 
 #### `hook_events`
 
@@ -1220,6 +1233,7 @@ flowchart TB
 | `0004_coach.sql` | coach turns, refusals, decision log | Release 1 |
 | `0005_foods.sql` | packaged and restaurant foods | Release 1 |
 | `0006_records.sql` | everything from `entries` once more, each set as a record of its own, a number for each row, and `version_floors` | Release 1. Safe to run again |
+| `0007_purchases.sql` | the ids at RevenueCat that a person joined with, and the one a plan was found under | Release 1 |
 | `off/0001_products.sql` | Open Food Facts, in its own database `telic-off` | Release 1, if you say yes to it |
 | `later/*.sql` | health files, Crew, routes, the shared gym list | numbered when they ship |
 

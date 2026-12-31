@@ -305,7 +305,7 @@ export const ENDPOINTS = endpoints({
     body: P.RevenueCatHook,
     maxKb: 64,
     ok: { status: 200, body: z.object({ ok: z.literal(true) }).meta({ id: 'Ok' }) },
-    errors: ['bad_request'],
+    errors: ['bad_request', 'upstream'],
     perMinute: { limit: 600, by: 'address' },
     twice: 'Event ids are kept; a repeat is answered 200 and ignored',
   },

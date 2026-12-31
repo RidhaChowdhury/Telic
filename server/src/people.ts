@@ -105,6 +105,59 @@ const moveRecords = (db: D1Database, to: string, from: string, sub: string, toke
   raiseClock(db, to),
 ];
 
+/**
+ * The plan and the used tries of the nameless person ?2 go to ?1 with the rest. RevenueCat goes on knowing a purchase by
+ * the id it was made under, so that id is kept. Counts add up: what was used before and after a reinstall is used.
+ */
+const movePurchases = (
+  db: D1Database,
+  to: string,
+  from: string,
+  sub: string,
+  token: string,
+  now: string,
+): D1PreparedStatement[] => [
+  db
+    .prepare(
+      `INSERT INTO purchase_ids (customer_id, person_id, added_at) SELECT ?2, ?1, ?5 WHERE ${STILL_JOINS}
+       ON CONFLICT (customer_id) DO UPDATE SET person_id = excluded.person_id`,
+    )
+    .bind(to, from, sub, token, now),
+  ...[
+    `INSERT INTO usage (person_id, what, period, used)
+     SELECT ?1, what, period, used FROM usage WHERE person_id = ?2 AND ${STILL_JOINS}
+     ON CONFLICT (person_id, what, period) DO UPDATE SET used = usage.used + excluded.used`,
+    `DELETE FROM usage WHERE person_id = ?2 AND ${STILL_JOINS}`,
+    `INSERT OR IGNORE INTO counted (person_id, id, at) SELECT ?1, id, at FROM counted WHERE person_id = ?2 AND ${STILL_JOINS}`,
+    // A plan takes the place of none, or of one that ends earlier.
+    `INSERT INTO entitlements (person_id, plan, state, product, next_product, store, sandbox, ends_at, grace_ends_at,
+       founder, checked_at, customer_id)
+     SELECT ?1, plan, state, product, next_product, store, sandbox, ends_at, grace_ends_at, founder, checked_at,
+       coalesce(customer_id, ?2)
+     FROM entitlements WHERE person_id = ?2 AND ${STILL_JOINS}
+     ON CONFLICT (person_id) DO UPDATE SET plan = excluded.plan, state = excluded.state, product = excluded.product,
+       next_product = excluded.next_product, store = excluded.store, sandbox = excluded.sandbox, ends_at = excluded.ends_at,
+       grace_ends_at = excluded.grace_ends_at, founder = excluded.founder, checked_at = excluded.checked_at,
+       customer_id = excluded.customer_id
+     WHERE excluded.plan = 'pro'
+       AND (entitlements.plan <> 'pro' OR coalesce(excluded.ends_at, '9999') > coalesce(entitlements.ends_at, '9999'))`,
+  ].map((sql) => db.prepare(sql).bind(to, from, sub, token)),
+];
+
+/**
+ * A phone that changes from one Apple ID to another takes along how many free tries it has used, or signing in with a
+ * second one would start them again. ?1 who it is now, ?2 who it was, ?3 its token.
+ */
+const keepTries = (db: D1Database, to: string, from: string, token: string) =>
+  db
+    .prepare(
+      `INSERT INTO usage (person_id, what, period, used)
+       SELECT ?1, what, period, used FROM usage
+       WHERE person_id = ?2 AND period = 'taste' AND EXISTS (SELECT 1 FROM devices WHERE token_hash = ?3 AND person_id = ?1)
+       ON CONFLICT (person_id, what, period) DO UPDATE SET used = max(usage.used, excluded.used)`,
+    )
+    .bind(to, from, token);
+
 /** The phone ?1, while it is still as the old server left it: moved from the person ?2 to who has the Apple ID ?3. */
 const MOVED = `devices d WHERE d.id = ?1 AND d.token_hash = ?4 AND d.person_id = ?2 AND d.account_id <> d.person_id
   AND EXISTS (SELECT 1 FROM people WHERE id = d.account_id AND apple_sub = ?3)`;
@@ -238,6 +291,7 @@ async function trySignIn(
             )
             .bind(person, joins, who.sub, tokenHash),
           ...moveRecords(db, person, joins, who.sub, tokenHash),
+          ...movePurchases(db, person, joins, who.sub, tokenHash, now),
         ]
       : []),
     ...(wasElse ? leaveEntries(db, device, wasElse, who.sub, tokenHash) : []),
@@ -259,6 +313,7 @@ async function trySignIn(
                  AND EXISTS (SELECT 1 FROM devices WHERE id = ?6 AND token_hash = 'left:' || ?6 || ':' || ?1)`,
             )
             .bind(device, tokenHash, now, person, who.sub, phone.id),
+          keepTries(db, person, leaves, tokenHash),
         ]
       : joins
         ? [

@@ -17,7 +17,7 @@ export const deleteMe: NonNullable<Routes['DELETE /v1/me']> = async ({ env, who,
   const me = await read(env.DB, who.person);
   if (!me) return refuse('unauthorized', 'This account was deleted');
   const madeUp = me.sub !== null && isMadeUp(env, me.sub);
-  const customers = customersOf(env, me.ids, madeUp);
+  const customers = customersOf(env, me.customers, madeUp);
 
   let endSignIn = async () => {};
   if (me.sub !== null && !madeUp) {

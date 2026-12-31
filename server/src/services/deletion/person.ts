@@ -32,20 +32,25 @@ export interface ToDelete {
   readonly sub: string | null;
   /** The person, and who they were without a name (NAMELESS). */
   readonly ids: readonly string[];
+  /** Every id that RevenueCat may know them by: those, and the ones they joined with (`purchase_ids`). */
+  readonly customers: readonly string[];
 }
 
 /** Null when they are gone already. */
 export async function read(db: D1Database, person: string): Promise<ToDelete | null> {
-  const [me, others] = await db.batch<{ id?: string; apple_sub?: string | null }>([
+  const [me, others, joined] = await db.batch<{ id?: string; apple_sub?: string | null }>([
     db.prepare('SELECT apple_sub FROM people WHERE id = ?1').bind(person),
     db.prepare(`SELECT id FROM people WHERE id IN (${NAMELESS})`).bind(person),
+    db.prepare('SELECT customer_id AS id FROM purchase_ids WHERE person_id = ?1').bind(person),
   ]);
   const row = me?.results[0];
   if (!row) return null;
+  const ids = [person, ...(others?.results ?? []).map((r) => String(r.id))];
   return {
     person,
     sub: row.apple_sub ?? null,
-    ids: [person, ...(others?.results ?? []).map((r) => String(r.id))],
+    ids,
+    customers: [...new Set([...ids, ...(joined?.results ?? []).map((r) => String(r.id))])],
   };
 }
 
