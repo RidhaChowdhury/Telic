@@ -914,7 +914,30 @@
       "verify": "node scripts/tasks/tasks.mjs prove S3-02",
       "model": "sonnet",
       "notes": "Waits for S2-07 only because both add a route in server/src/index.ts. Filling the lists (USDA and packaged foods, rules in docs/specs/food.md) is not in here and not covered by its tests.",
-      "status": "todo"
+      "status": "doing"
+    },
+    {
+      "id": "S3-07",
+      "title": "Fill the food lists from USDA: plain foods into the app, packaged ones as load files for the server",
+      "release": "R1",
+      "lane": "food",
+      "deps": [
+        "S3-01",
+        "S2-02"
+      ],
+      "reads": [
+        "docs/specs/food.md"
+      ],
+      "files": [
+        "scripts/foods/**",
+        "assets/foods/**"
+      ],
+      "accept": [],
+      "why": "Without it every search on a real server is empty, and no task had it",
+      "verify": "node scripts/tasks/tasks.mjs prove S3-07",
+      "model": "opus",
+      "status": "doing",
+      "notes": "Rules in docs/specs/food.md, Where it lives and Loading rules. USDA is public domain and asks to be named. Restaurants are not in here. The free plan of Cloudflare allows 100,000 row writes a day for all databases together, the live one too, so the full packaged list waits for the owner. A small part of it may go to the test server."
     },
     {
       "id": "S3-03",
@@ -924,6 +947,7 @@
       "deps": [
         "S3-01",
         "S3-02",
+        "S3-07",
         "S2-06"
       ],
       "reads": [
@@ -943,7 +967,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-03",
       "model": "sonnet",
-      "notes": "The phone half of FOOD-017 and FOOD-044, with tests: what was found and typed stays when the brands cannot be reached, one line says so, and own foods come first. searchFoods and lookupBarcode in src/data/foods.ts keep their names: tests use them. The list of plain foods that ships with the app is made here, with its licence checked. Food from another app and from Telic on one day are added up, the same meal once. From S3-01: `sumFood` in src/domain/log.ts counts an unknown macro as 0. Use `dayTotals` and `dayNumbers`. Map FoodItem to SearchFood for `buildIndex`, and work out `mine` from the log.",
+      "notes": "The phone half of FOOD-017 and FOOD-044, with tests: what was found and typed stays when the brands cannot be reached, one line says so, and own foods come first. searchFoods and lookupBarcode in src/data/foods.ts keep their names: tests use them. The list of plain foods that ships with the app is in assets/foods, made by scripts/foods (S3-07). Food from another app and from Telic on one day are added up, the same meal once. From S3-01: `sumFood` in src/domain/log.ts counts an unknown macro as 0. Use `dayTotals` and `dayNumbers`. Map FoodItem to SearchFood for `buildIndex`, and work out `mine` from the log.",
       "status": "todo"
     },
     {

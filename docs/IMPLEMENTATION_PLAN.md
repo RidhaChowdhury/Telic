@@ -155,8 +155,9 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
 | **S3-01** passed | Food rules: amounts, totals, targets, rounding, days | S2-01 | 6 | sonnet |
-| **S3-02**  | Food search and barcode on the server, with sources kept apart | S2-02, S2-07 | 4 | sonnet |
-| **S3-03**  | Foods on the phone: own, recent, offline, and food from Apple Health | S3-01, S3-02, S2-06 | 2 | sonnet |
+| **S3-02** doing | Food search and barcode on the server, with sources kept apart | S2-02, S2-07 | 4 | sonnet |
+| **S3-07** doing | Fill the food lists from USDA: plain foods into the app, packaged ones as load files for the server | S3-01, S2-02 |  | opus |
+| **S3-03**  | Foods on the phone: own, recent, offline, and food from Apple Health | S3-01, S3-02, S3-07, S2-06 | 2 | sonnet |
 | **S3-04**  | Food day, search, amount panel, by hand, groups | S3-03, S2-05 | 17 | sonnet |
 | **S3-05**  | Barcode camera and its refusals | S3-04 | 4 | sonnet |
 | **S3-06**  | The + sheet with usuals | S3-04, S3-05, S4-06, S4-07 | 10 | sonnet |
