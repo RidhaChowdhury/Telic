@@ -27,10 +27,10 @@ const SITE = 'dist/flows';
 const LOOKS_SITE = 'dist/looks';
 /** The setup of a web phone after smoke.yml's onboarding, which every other flow finds done. */
 const PRELUDE = join(HERE, 'prelude.yml');
-/** Shell scripts beside a flow that the web run does in another way. */
-const COVERED = new Set([
-  // It checks that nothing was sent. Here every request that leaves the machine fails the flow.
-  'smoke.after.sh',
+/** Shell scripts beside a flow whose check only an iPhone can make. The flow is played, and each is named as left out. */
+const LEFT_TO_IPHONE = new Map([
+  // The build here has no server address, so the app never tries to send, whatever its code does.
+  ['smoke.after.sh', 'the check that the app never called the server without a yes. This build has no server to call'],
 ]);
 
 const stop = (m) => {
@@ -120,15 +120,15 @@ const launch = () =>
 let browser = await launch();
 
 const flowFile = (name) => (name === 'prelude' ? PRELUDE : join(FLOWS, `${name}.yml`));
-const shellScript = (name) => {
-  if (name === 'prelude') return null;
-  const found = ['before', 'after'].map((when) => `${name}.${when}.sh`);
-  return found.find((script) => existsSync(join(FLOWS, script)) && !COVERED.has(script)) ?? null;
+const shellScripts = (name) => {
+  if (name === 'prelude') return [];
+  return ['before', 'after'].map((when) => `${name}.${when}.sh`).filter((script) => existsSync(join(FLOWS, script)));
 };
 
 async function run(name, state) {
   const began = Date.now();
-  const script = shellScript(name);
+  const scripts = shellScripts(name);
+  const script = scripts.find((s) => !LEFT_TO_IPHONE.has(s));
   const result = await play({
     browser,
     origin,
@@ -138,6 +138,7 @@ async function run(name, state) {
     dir: join(OUT, name.replace(/\//g, '-')),
     refuse: script && `${script} is a shell script for the simulator, which the web run does not do`,
   });
+  for (const s of scripts.filter((s) => LEFT_TO_IPHONE.has(s))) result.skipped.push(`${s}: ${LEFT_TO_IPHONE.get(s)}`);
   return { name, seconds: Math.round((Date.now() - began) / 100) / 10, ...result };
 }
 
