@@ -1,6 +1,6 @@
 import type { LiftSet, WeightUnit } from '../log';
 import type { ExercisePlan } from './types';
-import { addInUnit, inUnit } from './weights';
+import { addInUnit, inUnit, kindOf } from './weights';
 
 /** 3 means "3 or more could have been done". */
 export const EASY_RIR = 3;
@@ -26,7 +26,8 @@ const isLowerBarbell = (p: Pick<ExercisePlan, 'equipment' | 'lowerBody'>) =>
 /** Weight added when every set tops the range, in the user's unit. */
 export function stepFor(plan: ExercisePlan, unit: WeightUnit): number {
   if (plan.stepKg !== null) return inUnit(plan.stepKg, unit);
-  const big = isLowerBarbell(plan);
+  // A pin stack goes up a whole plate of it.
+  const big = isLowerBarbell(plan) || kindOf(plan.equipment) === 'stack';
   return unit === 'lb' ? (big ? 10 : 5) : big ? 5 : 2.5;
 }
 

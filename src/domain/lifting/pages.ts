@@ -93,22 +93,25 @@ export function panelFor(s: WorkoutSession, shown: number): PanelState {
   return { kind: 'done', logged: last, next: currentSet(s) };
 }
 
-/** Work sets done and planned, without lifts skipped today. A skipped lift still counts the sets that were done. */
+/**
+ * Work sets done and planned, without lifts skipped today. A skipped lift still counts the sets that were done. A set
+ * that is half way, or was opened again, was lifted and will be saved, so it counts as done here. It is still something
+ * to do: see `liftsLeft`.
+ */
 export function setsDone(s: WorkoutSession): { done: number; total: number } {
   let done = 0;
   let total = 0;
   for (const e of s.exercises) {
     const work = workSets(e.sets);
-    const n = work.filter((x) => x.done).length;
+    const n = work.filter(wasLifted).length;
     done += n;
     total += e.skipped ? n : work.length;
   }
   return { done, total };
 }
 
-/** Work sets that finishing now would save: the done ones, and one that is half way or open again. */
-export const setsKept = (s: WorkoutSession): number =>
-  s.exercises.reduce((n, e) => n + workSets(e.sets).filter(wasLifted).length, 0);
+/** Work sets that finishing now would save: the same number as in the header. */
+export const setsKept = (s: WorkoutSession): number => setsDone(s).done;
 
 /** Lifts with work left, for "Finish early?". */
 export function liftsLeft(s: WorkoutSession): { exercise: number; left: number }[] {

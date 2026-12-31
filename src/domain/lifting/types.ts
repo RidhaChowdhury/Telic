@@ -31,7 +31,7 @@ export interface ExercisePlan {
   readonly sets: number;
   readonly repMin: number;
   readonly repMax: number;
-  /** Weight added when every set tops the range. Null = 5 lb, or 10 lb for lower-body barbell lifts. */
+  /** Weight added when every set tops the range. Null = 5 lb, or 10 lb for lower-body barbell lifts and pin stacks. */
   readonly stepKg: number | null;
   /** Null = the default for its lift type in lifting settings. */
   readonly restSec: number | null;
@@ -75,11 +75,16 @@ export interface Program {
   readonly block: BlockProgress | null;
 }
 
+/** What effort is called on screen. It is stored as reps left either way. */
+export type EffortScale = 'rpe' | 'rir';
+
 export interface LiftingSettings {
   readonly activeProgramId: string | null;
   /** The starter routines were added once; deleting them all must not bring them back. */
   readonly seeded: boolean;
   readonly askEffort: boolean;
+  /** Missing = RPE. */
+  readonly effortScale?: EffortScale;
   readonly restSec: Readonly<Record<LiftType, number>>;
   readonly warmupRestSec: number;
   readonly sound: boolean;

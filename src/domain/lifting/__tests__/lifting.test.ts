@@ -7,7 +7,7 @@ import {
   e1rmKg,
   editSet,
   exerciseHistory,
-  floorToBar,
+  floorLoadable,
   newBlock,
   nextSet,
   nextTargets,
@@ -113,8 +113,8 @@ describe('warm-ups and plates', () => {
   });
   it('rounds to the plates you own', () => {
     const rack = { bar: { lb: 45, kg: 20 }, plates: { lb: [45, 25], kg: [20] } };
-    expect(floorToBar(190, rack, 'lb')).toBe(185);
-    expect(floorToBar(100, rack, 'lb')).toBe(95);
+    expect(floorLoadable(190, 'barbell', rack, 'lb')).toBe(185);
+    expect(floorLoadable(100, 'barbell', rack, 'lb')).toBe(95);
   });
 });
 

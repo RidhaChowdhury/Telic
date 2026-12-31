@@ -585,7 +585,7 @@ describe('what was lifted is never lost', () => {
   it('counts it as something to save, and still as a set left to do', () => {
     const only = finishSet(setLastSet(session([exercise('a', [work()])]), 0, 'drop', S, 'lb'), { exercise: 0, set: 0 }, S, NOW);
     expect(setsKept(only)).toBe(1);
-    expect(setsDone(only)).toEqual({ done: 0, total: 1 });
+    expect(setsDone(only)).toEqual({ done: 1, total: 1 });
     expect(liftsLeft(only)).toEqual([{ exercise: 0, left: 1 }]);
     expect(setsKept(four())).toBe(0);
   });
@@ -686,7 +686,7 @@ describe('what was lifted is never lost', () => {
     expect(s.exercises[0]).not.toHaveProperty('skipped');
     expect(shownLift(s)).toBe(0);
     expect(panelFor(s, 0)).toEqual({ kind: 'set', at: { exercise: 0, set: 0 } });
-    expect(setsDone(s)).toEqual({ done: 0, total: 8 });
+    expect(setsDone(s)).toEqual({ done: 1, total: 8 });
   });
 });
 
