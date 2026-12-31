@@ -74,9 +74,9 @@ if (args.includes('--list')) {
   process.exit(0);
 }
 
-const only = option('--only');
-const chosen = names.filter((n) => !only || n.startsWith(only) || n.split('/').at(-1).startsWith(only));
-if (!chosen.length) stop(`No flow is called ${only}. They are: ${names.join(', ')}`);
+const only = args.flatMap((a, i) => (a === '--only' ? [args[i + 1] ?? stop('--only needs a value')] : []));
+const chosen = names.filter((n) => !only.length || only.some((o) => n.startsWith(o) || n.split('/').at(-1).startsWith(o)));
+if (!chosen.length) stop(`No flow is called ${only.join(', ')}. They are: ${names.join(', ')}`);
 const workers = Number(option('--workers') ?? Math.min(4, availableParallelism()));
 if (!(workers >= 1)) stop('--workers needs a number');
 
@@ -99,6 +99,12 @@ build(SITE);
 const built = Date.now();
 const server = await serve(SITE);
 const origin = `http://127.0.0.1:${server.address().port}`;
+// Playwright throws this out of its own loop when a browser dies with a request held. The flow that held it fails
+// by itself, and is then played again. Everything else still ends the run.
+process.on('uncaughtException', (error) => {
+  if (!/Invalid InterceptionId/.test(error.message)) throw error;
+});
+
 const launch = () =>
   chromium.launch().catch((error) => chromium.launch({ channel: 'chrome' }).catch(() => Promise.reject(error)));
 let browser = await launch();

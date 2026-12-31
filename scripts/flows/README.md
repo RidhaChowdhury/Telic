@@ -4,7 +4,7 @@ Plays the Maestro flows of `.maestro/`, unchanged, on the web build with Playwri
 
 ```bash
 npm run flows                      # every flow
-npm run flows -- --only wk3        # flows whose name starts with this, after the ones they need
+npm run flows -- --only wk3        # flows whose name starts with this, after the ones they need. May be repeated
 npm run flows -- --workers 2       # browsers at once (4 by default, fewer on a small machine)
 npm run flows -- --list            # what there is, and what only an iPhone can run
 ```
