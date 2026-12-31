@@ -413,7 +413,8 @@
       ],
       "files": [
         ".github/workflows/ios-smoke.yml",
-        "scripts/ci/**",
+        "scripts/ci/lean-walk.json",
+        "scripts/ci/health-ready.sh",
         "scripts/checks/parts.mjs",
         "scripts/__tests__/parts.test.mjs"
       ],
@@ -502,6 +503,26 @@
       "model": "opus",
       "status": "passed",
       "notes": "Found on December 30 because the picture check failed on Progress in four branches and once on GitHub."
+    },
+    {
+      "id": "S0-17",
+      "title": "The walk's set-up scripts write and count in the new tables",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S2-03"
+      ],
+      "files": [
+        "scripts/ci/say-yes.sh",
+        "scripts/ci/nothing-sent.sh"
+      ],
+      "accept": [],
+      "why": "Both scripts read kv, which the app stops reading with S2-03. It lands in the same batch as S2-03, or the walk fails",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-17",
+      "model": "opus",
+      "owner": true,
+      "status": "todo",
+      "notes": "say-yes.sh writes one row for each kind into consents, not sent yet. nothing-sent.sh counts the records marked dirty. They stay as strict as they were."
     },
     {
       "id": "S1-01",
@@ -655,7 +676,12 @@
         "src/contracts/sessionParts.ts",
         "src/contracts/entities/training.ts",
         "src/domain/log.ts",
-        "src/state/__tests__/**"
+        "src/state/__tests__/**",
+        "src/app/_layout.tsx",
+        "src/ui/LogGate.tsx",
+        "src/state/backup.ts",
+        "docs/ARCHITECTURE.md",
+        "docs/contracts/README.md"
       ],
       "accept": [
         "QUAL-008",
@@ -800,7 +826,7 @@
         "the Sign in with Apple key"
       ],
       "notes": "Build against a recorded Apple answer until the key is there. There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account. The limit per minute in src/contracts/api/endpoints.ts is not part of this task. The keys of Apple and RevenueCat do not go into server/wrangler.toml as required before they exist, or the deploy stops. A phone that changed Apple ID on the old server can have parked rows (docs/SCHEMA.md, section 7) that belong to neither person. Deleting the account of either of the two people, or the phone's row, must delete them too. Also builds what the contract promises and nobody owned: DELETE /v1/entries and the limits of requests a minute. From the review of signing out: (a) two sign-ins of one phone at once, with different Apple IDs or the same one twice, answer one of them 401 or 500 though the token still works. Answer with who has the phone now, or a refusal that does not say the token ended: only an ended token may give 401. (b) A sign-in that is refused because the phone signed out still writes the person with the Apple ID and name. Write nothing. (c) Test both, and the early check for an ended row.",
-      "status": "doing"
+      "status": "passed"
     },
     {
       "id": "S2-08",
@@ -1280,7 +1306,8 @@
       "lane": "app",
       "deps": [
         "S4-03",
-        "S2-05"
+        "S2-05",
+        "S6-01"
       ],
       "files": [
         "src/app/lift/**",
@@ -1294,6 +1321,7 @@
         "LIFT-002",
         "LIFT-003",
         "LIFT-004",
+        "LIFT-006",
         "LIFT-007",
         "LIFT-008",
         "LIFT-009",
@@ -1311,7 +1339,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-08",
       "model": "opus",
       "status": "todo",
-      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID. Read in the code, not seen on a phone: settle() in useSettled.ts acts at once when Keyboard.isVisible() is false. That is so with a Bluetooth keyboard, and while the keyboard is still sliding up, and a field saves only when its blur arrives, so Done or Finish can miss the last edit. Wait for the field's own blur instead, with a test for both. Seen on iOS, walk 52708098915 against the drawings: in a workout Finish and the set panel stand 8 points from the edge, the rest 16; the Lock Screen activity loses its top line and the bottoms of its three buttons, perhaps because Apple's own question stood over it. LIFT-006 is proven in S6-01, which has the rules for something that hurts. Keep accept/lift-hurting out of .maestro/parts.json until then: the acceptance-writer changes that file. The full-screen rest timer has a control with testID rest-settings (SET-016). The row Bring in older workouts is always in History (IMP-007)."
+      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID. Read in the code, not seen on a phone: settle() in useSettled.ts acts at once when Keyboard.isVisible() is false. That is so with a Bluetooth keyboard, and while the keyboard is still sliding up, and a field saves only when its blur arrives, so Done or Finish can miss the last edit. Wait for the field's own blur instead, with a test for both. Seen on iOS, walk 52708098915 against the drawings: in a workout Finish and the set panel stand 8 points from the edge, the rest 16; the Lock Screen activity loses its top line and the bottoms of its three buttons, perhaps because Apple's own question stood over it. LIFT-006: the rules for something that hurts are in src/domain/coach (S6-01). The screen uses the lifts of fittedPlan, not those of the routine, passes `today`, and says which lifts are out. A Pull day without a gym has no lift for the back: say why it is missing. Keep accept/lift-hurting out of .maestro/parts.json until then: the acceptance-writer changes that file. The full-screen rest timer has a control with testID rest-settings (SET-016). The row Bring in older workouts is always in History (IMP-007)."
     },
     {
       "id": "S4-09",
@@ -1772,12 +1800,12 @@
         "COACH-004",
         "COACH-007",
         "COACH-008",
-        "COACH-009",
-        "LIFT-006"
+        "COACH-009"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-01",
       "model": "opus",
-      "status": "todo"
+      "status": "doing",
+      "notes": "The physio still has to read the rules: the lifts and sports that load each part, the return on day 8 without an answer, and the plain stand-ins for a trip."
     },
     {
       "id": "S6-02",
