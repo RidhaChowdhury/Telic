@@ -6,17 +6,7 @@ import { motion, radius, size, space } from '../tokens';
 import { Text } from './index';
 
 /** One of many that can be on together: a muscle, a kind of equipment, a sport. On is an ink fill. */
-export function Chip({
-  label,
-  on,
-  onPress,
-  testID,
-}: {
-  label: string;
-  on: boolean;
-  onPress: () => void;
-  testID?: string;
-}) {
+export function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
   const t = useTheme();
   return (
     <Pressable

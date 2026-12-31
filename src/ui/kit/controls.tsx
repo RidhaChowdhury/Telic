@@ -74,7 +74,7 @@ export function Toggle({
   );
 }
 
-/** A setting that is on or off, as tall as any other row. */
+/** A setting that is on or off, as tall as every other row. */
 export function ToggleRow({
   label,
   detail,

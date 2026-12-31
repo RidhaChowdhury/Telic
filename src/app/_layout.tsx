@@ -15,7 +15,6 @@ import { motion } from '@/ui/tokens';
 /** Routes drawn as a sheet over the screen before them. Water opens over the + sheet, which stays to come back to. */
 const SHEETS = ['add', 'add/water'];
 const sheet = {
-  presentation: 'transparentModal',
   // The screen behind fades to dim. The sheet itself comes up from the bottom (SheetFrame).
   animation: 'fade',
   animationDuration: motion.fadeMs,
@@ -69,9 +68,9 @@ function RootStack() {
       <Stack.Screen name="lift/routine/[id]" options={{ title: 'Routine' }} />
       <Stack.Screen name="lift/program/[id]" options={{ title: 'Program' }} />
       <Stack.Screen name="lift/import" options={{ title: 'Import workouts' }} />
-      <Stack.Screen name="add" options={{ title: 'Log', ...sheet }} />
+      <Stack.Screen name="add" options={{ title: 'Log', presentation: 'transparentModal', ...sheet }} />
       {/* Opened from the + sheet, which stays underneath so Back returns to it. */}
-      <Stack.Screen name="add/water" options={{ title: 'Water', ...sheet }} />
+      <Stack.Screen name="add/water" options={{ title: 'Water', presentation: 'transparentModal', ...sheet }} />
       <Stack.Screen name="consent/[kind]" options={{ title: 'Back up', presentation: 'modal' }} />
       <Stack.Screen name="settings/[area]" options={{ title: '' }} />
     </Stack>

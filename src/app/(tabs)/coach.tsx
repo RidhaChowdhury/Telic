@@ -55,10 +55,7 @@ export default function CoachTab() {
       ) : reading ? (
         <StateLine text="Reading Apple Health" testID="coach-reading" />
       ) : (
-        <StateLine
-          text="No call yet today. It needs last night’s sleep and heart data from Apple Health."
-          testID="coach-empty"
-        />
+        <StateLine text="No call yet today. It needs last night’s sleep and heart data from Apple Health." testID="coach-empty" />
       )}
       <ListRow
         icon={RecoveryIcon}

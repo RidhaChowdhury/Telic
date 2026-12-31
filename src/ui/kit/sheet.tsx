@@ -225,8 +225,10 @@ export function SheetFrame({
       <Pressable
         style={StyleSheet.absoluteFill}
         onPress={onClose}
+        // VoiceOver has the X and its escape. A browser makes this a button all the same, and a button has a name.
         accessible={false}
         importantForAccessibility="no"
+        accessibilityLabel="Close"
         testID="sheet-outside"
       />
       <Animated.View
