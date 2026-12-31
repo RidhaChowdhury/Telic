@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useLog } from '@/state/LogContext';
+import { useLog, useLogActions } from '@/state/LogContext';
 
 import { Screen } from './components';
 import { Button, Text } from './kit';
@@ -14,7 +14,10 @@ import { space, usePalette } from './theme';
  * change could not be saved later on, the app stays and says so under it.
  */
 export function LogGate({ children }: { children: ReactNode }) {
-  const { ready, problem, openAgain, unsaved, saveNow } = useLog();
+  const ready = useLog((s) => s.ready);
+  const problem = useLog((s) => s.problem);
+  const unsaved = useLog((s) => s.unsaved);
+  const { openAgain, saveNow } = useLogActions();
   const p = usePalette();
   const insets = useSafeAreaInsets();
   // The frame around the app is always there, so the screens are not started anew when the notice comes or goes.

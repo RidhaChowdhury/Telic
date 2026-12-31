@@ -1,6 +1,6 @@
 import { ScrollView } from 'react-native';
 
-import { MUSCLE_GROUPS, type MuscleGroup } from '@/data/exercises/search';
+import { MUSCLE_GROUPS, type MuscleGroup } from '@/state/exercises';
 import { space } from '@/ui/tokens';
 
 import { ChipButton } from './ChoiceChips';

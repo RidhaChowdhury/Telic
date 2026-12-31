@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { muscleLabel } from '@/data/exercises/search';
 import { LIFT_TYPE_LABEL, REP_RANGE, type LiftType } from '@/domain/lifting';
+import { muscleLabel } from '@/state/exercises';
 import { newId } from '@/state/logStore';
-import { useLog } from '@/state/LogContext';
+import { useLog, useLogActions } from '@/state/LogContext';
 import { Screen } from '@/ui/components';
 import { Button, Card, Column, DoneIcon, Field, Hairline, Icon, Label, ListRow, Stepper, Text } from '@/ui/kit';
 import { ChoiceChips } from '@/ui/lift/picker/ChoiceChips';
@@ -15,7 +15,8 @@ const TYPES: readonly LiftType[] = ['compound', 'two-muscle', 'isolation'];
 /** A lift of your own: name, type, rep range, equipment and main muscle. Goes back to the picker with it selected. */
 export default function CreateExercise() {
   const params = useLocalSearchParams<{ name?: string; for?: string; id?: string; replace?: string }>();
-  const { state, putExercise } = useLog();
+  const customExercises = useLog((s) => s.log.customExercises);
+  const { putExercise } = useLogActions();
   const [name, setName] = useState(params.name ?? '');
   const [liftType, setLiftType] = useState<LiftType>('two-muscle');
   const [range, setRange] = useState<readonly [number, number]>(REP_RANGE['two-muscle']);
@@ -23,7 +24,7 @@ export default function CreateExercise() {
   const [muscleId, setMuscleId] = useState<string>(CREATE_MUSCLES[0].id);
   const [tried, setTried] = useState(false);
 
-  const error = nameError(name, state.customExercises);
+  const error = nameError(name, customExercises);
   // An empty name is only an error once they try to save; a taken name shows as they type.
   const shown = error && (tried || name.trim()) ? error : null;
 

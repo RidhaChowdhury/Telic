@@ -4,8 +4,9 @@ import { useEffect, useRef } from 'react';
 import { dayKey } from '@/domain/dates';
 import { upNext, type Program, type ProgramKind, withKind } from '@/domain/lifting';
 import { newBlock } from '@/domain/lifting/programs';
-import { useLog } from '@/state/LogContext';
-import { newId, openSession } from '@/state/logStore';
+import { useLog, useLogActions } from '@/state/LogContext';
+import { newId } from '@/state/logStore';
+import { openSession } from '@/state/training';
 import { useLifting } from '@/state/useLifting';
 import { Screen } from '@/ui/components';
 import { Button, Column, Field, Label, Text } from '@/ui/kit';
@@ -18,7 +19,11 @@ import { useNow } from '@/ui/lift/start/useNow';
 /** The program: its name, how it runs, its days, its block, and the other programs. */
 export default function ProgramEditor() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { ready, state, putProgram, removeProgram, updateLifting } = useLog();
+  const ready = useLog((s) => s.ready);
+  const sessions = useLog((s) => s.log.sessions);
+  const programs = useLog((s) => s.log.programs);
+  const activeProgramId = useLog((s) => s.log.lifting.activeProgramId);
+  const { putProgram, removeProgram, updateLifting } = useLogActions();
   const { routines, session, startRoutine } = useLifting();
   const now = useNow();
   const starting = useRef(false);
@@ -26,7 +31,7 @@ export default function ProgramEditor() {
     starting.current = false;
   }, [session]);
 
-  const program = state.programs.find((p) => p.id === id);
+  const program = programs.find((p) => p.id === id);
   if (!ready) return <Screen>{null}</Screen>;
   if (!program) {
     return (
@@ -37,10 +42,10 @@ export default function ProgramEditor() {
     );
   }
 
-  const open = openSession(state);
+  const open = openSession({ sessions });
   const today = dayKey(new Date(now));
   const next = upNext(program, routines, today);
-  const activeId = state.programs.find((p) => p.id === state.lifting.activeProgramId)?.id ?? state.programs[0]!.id;
+  const activeId = programs.find((p) => p.id === activeProgramId)?.id ?? programs[0]!.id;
   // A running workout points at its day by number, so the numbers stay put until it ends.
   const locked = session?.program?.programId === program.id;
 
@@ -48,7 +53,7 @@ export default function ProgramEditor() {
   const create = () => {
     const made: Program = {
       id: newId(),
-      name: `Program ${state.programs.length + 1}`,
+      name: `Program ${programs.length + 1}`,
       kind: 'rotation',
       days: [],
       position: 0,
@@ -59,7 +64,7 @@ export default function ProgramEditor() {
     router.replace(`/lift/program/${made.id}`);
   };
   const remove = () => {
-    const rest = state.programs.filter((p) => p.id !== program.id);
+    const rest = programs.filter((p) => p.id !== program.id);
     const target = rest.find((p) => p.id === activeId) ?? rest[0]!;
     updateLifting({ activeProgramId: target.id });
     router.replace(`/lift/program/${target.id}`);
@@ -109,7 +114,7 @@ export default function ProgramEditor() {
       <Column gap="s">
         <Label>Programs</Label>
         <ProgramList
-          programs={state.programs}
+          programs={programs}
           current={program}
           activeId={activeId}
           onOpen={(pid) => router.replace(`/lift/program/${pid}`)}

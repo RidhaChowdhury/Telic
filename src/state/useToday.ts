@@ -12,7 +12,12 @@ import { sessionMinutes } from '@/domain/workout';
 
 import { useHealth, type HealthExtras } from './HealthContext';
 import { useLog } from './LogContext';
-import { checkOn, foodOn, openSession, type LogState } from './logStore';
+import { foodOn } from './food';
+import type { LogState } from './logStore';
+import { checkOn, openSession } from './training';
+
+/** The parts of the log Today is made from. A drink is not one of them: the water line reads it by itself. */
+type TodayLog = Pick<LogState, 'sessions' | 'food' | 'profile' | 'prefs' | 'checks'>;
 
 export interface Eaten extends DayFood {
   /** 'telic' when logged here; 'apple-health' when only other apps logged food that day. */
@@ -39,7 +44,7 @@ export function effectiveProfile(profile: Profile, extras: HealthExtras): Profil
   return extras.latestWeight ? { ...profile, weightKg: Math.round(extras.latestWeight.kg * 10) / 10 } : profile;
 }
 
-export function eatenOn(log: LogState, extras: HealthExtras, day: DayKey): Eaten {
+export function eatenOn(log: Pick<LogState, 'food'>, extras: HealthExtras, day: DayKey): Eaten {
   const own = sumFood(foodOn(log, day));
   if (own.entries > 0) return { ...own, source: 'telic' };
   const kcal = extras.dietaryKcal.find((d) => d.day === day)?.value ?? 0;
@@ -50,9 +55,9 @@ export function eatenOn(log: LogState, extras: HealthExtras, day: DayKey): Eaten
     : { ...own, source: 'none' };
 }
 
-function trainingMinutesOn(day: DayKey, history: readonly DayMetrics[], sessions: readonly WorkoutSession[]): number {
+function trainingMinutesOn(day: DayKey, history: readonly DayMetrics[], sessions: readonly WorkoutSession[], now: Date): number {
   const imported = history.find((d) => d.day === day)?.workoutMin ?? 0;
-  const native = sessions.filter((s) => s.day === day && s.endedAt).reduce((a, s) => a + sessionMinutes(s), 0);
+  const native = sessions.filter((s) => s.day === day && s.endedAt).reduce((a, s) => a + sessionMinutes(s, now), 0);
   return imported + native;
 }
 
@@ -62,7 +67,7 @@ export function buildToday(args: {
   days: readonly DayMetrics[];
   results: readonly RecoveryResult[];
   extras: HealthExtras;
-  log: LogState;
+  log: TodayLog;
   sleepNeedMin: number;
 }): TodayView {
   const { now, focus, results, extras, log, sleepNeedMin } = args;
@@ -73,7 +78,7 @@ export function buildToday(args: {
   const profile = effectiveProfile(log.profile, extras);
 
   const ate = eatenOn(log, extras, yesterday);
-  const yTarget = foodTarget(profile, trainingMinutesOn(yesterday, days, log.sessions), now);
+  const yTarget = foodTarget(profile, trainingMinutesOn(yesterday, days, log.sessions, now), now);
   const overYesterdayKcal = ate.source !== 'none' && yTarget ? Math.round(ate.kcal - yTarget.kcal) : null;
 
   const plan = dailyPlan({
@@ -118,9 +123,22 @@ export function buildToday(args: {
 
 export function useToday(focus: Focus, now: Date): TodayView {
   const { days, results, extras, settings } = useHealth();
-  const { state } = useLog();
+  const sessions = useLog((s) => s.log.sessions);
+  const food = useLog((s) => s.log.food);
+  const profile = useLog((s) => s.log.profile);
+  const prefs = useLog((s) => s.log.prefs);
+  const checks = useLog((s) => s.log.checks);
   return useMemo(
-    () => buildToday({ now, focus, days, results, extras, log: state, sleepNeedMin: settings.sleepNeedMin }),
-    [now, focus, days, results, extras, state, settings.sleepNeedMin],
+    () =>
+      buildToday({
+        now,
+        focus,
+        days,
+        results,
+        extras,
+        log: { sessions, food, profile, prefs, checks },
+        sleepNeedMin: settings.sleepNeedMin,
+      }),
+    [now, focus, days, results, extras, sessions, food, profile, prefs, checks, settings.sleepNeedMin],
   );
 }

@@ -2,7 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import type { ConsentKind } from '@/contracts/consent';
 import { isKind, RECORDS, syncId, type Kind, type RecordKind } from '@/contracts/records';
-import { bodyReader, EMPTY_LOG, idParts, withBodies, type Answer, type LogState, type Mark } from '@/state/logStore';
+import { bodyReader, EMPTY_LOG, idParts, withBodies, type Answer, type LogState, type Mark } from '@/data/logModel';
 
 import type { SyncDb } from './migrations';
 import { consents, kv, records } from './schema';

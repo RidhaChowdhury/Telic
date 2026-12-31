@@ -5,7 +5,7 @@ import { Pressable } from 'react-native';
 import { fromKg, toKg, type Goal, type Intensity, type TrainingFocus } from '@/domain/log';
 import { paceLabel } from '@/domain/onboarding';
 import { useHealth } from '@/state/HealthContext';
-import { useLog } from '@/state/LogContext';
+import { useLog, useLogActions } from '@/state/LogContext';
 import {
   AddIcon,
   Button,
@@ -69,8 +69,8 @@ function Nudge({ label, icon, onPress }: { label: string; icon: IconComponent; o
 /** ON-3: three choices, then you're in. Everything else is learned when it matters. */
 export default function GoalStep() {
   const { updateSettings } = useHealth();
-  const { state, updateProfile } = useLog();
-  const prof = state.profile;
+  const prof = useLog((s) => s.log.profile);
+  const { updateProfile } = useLogActions();
   const unit = prof.weightUnit;
   const [goal, setGoal] = useState<Goal | null>(null);
   const [focus, setFocus] = useState<TrainingFocus>(prof.focus === 'general' ? 'hybrid' : prof.focus);

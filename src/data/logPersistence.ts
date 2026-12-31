@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { EMPTY_LOG, hydrate, type LogState } from '@/state/logStore';
+import { EMPTY_LOG, hydrate, type LogState } from '@/data/logModel';
 
 import { getDb } from './db/client';
 import { openLog } from './db/damaged';
