@@ -5,6 +5,7 @@
  *   npm run verify -- --tier fast   what an agent must pass before it may stop
  *   npm run verify -- --list        the table of gates
  *   npm run verify -- --only types  one gate
+ *   npm run verify -- --help        the options
  *
  * A gate that is not set up yet is named on every run with the task that adds it, and fails from the moment
  * that task is being proven or is done. Nothing is skipped in silence.
@@ -48,6 +49,26 @@ function due() {
   return new Set([...here, ...tasks.filter((t) => t.status === 'done').map((t) => t.id)]);
 }
 
+const OPTIONS = {
+  '--tier': { value: '<tier>', does: `the gates of one tier: ${[...new Set(GATES.flatMap((g) => g.tiers))].join(', ')}. Without it: full` },
+  '--only': { value: '<gate>', does: 'one gate, by the name --list gives it' },
+  '--task': { value: '<id>', does: 'the gates this task adds have to be there. tasks.mjs prove uses it' },
+  '--list': { does: 'the table of gates' },
+  '--help': { does: 'this' },
+};
+export const HELP = `node scripts/verify.mjs, or npm run verify -- <options>\n${Object.entries(OPTIONS)
+  .map(([name, o]) => `  ${`${name} ${o.value ?? ''}`.padEnd(15)} ${o.does}`)
+  .join('\n')}`;
+
+/** What is wrong with the arguments, or null. A word nobody reads would run every gate in place of what was meant. */
+export function wrongArgs(args) {
+  for (let i = 0; i < args.length; i++) {
+    if (!Object.hasOwn(OPTIONS, args[i])) return `verify does not know ${args[i]}.`;
+    if (OPTIONS[args[i]].value && (!args[++i] || args[i].startsWith('-'))) return `${args[i - 1]} needs a value.`;
+  }
+  return null;
+}
+
 const colour = process.stdout.isTTY ? (n, s) => `\x1b[${n}m${s}\x1b[0m` : (_, s) => s;
 
 function runGate(gate, needed) {
@@ -78,6 +99,15 @@ function runGate(gate, needed) {
 async function main() {
   const args = process.argv.slice(2);
   const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
+  const wrong = wrongArgs(args);
+  if (wrong) {
+    console.error(`${wrong} Nothing was run.\n\n${HELP}`);
+    return 1;
+  }
+  if (args.includes('--help')) {
+    console.log(HELP);
+    return 0;
+  }
   if (args.includes('--list')) {
     console.log('| Gate | Catches | When | Seconds |\n|---|---|---|---|');
     for (const g of GATES) console.log(`| \`${g.id}\` | ${g.catches} | ${g.tiers.join(', ')} | ${g.budget} |`);

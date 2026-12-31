@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { flowFiles, matrix, problems, readParts } from '../checks/parts.mjs';
 import { ofTheBranch, walkParts, walkPassed } from '../release/github.mjs';
 import { countBuilds, mayBuild, mayMerge } from '../release/rule.mjs';
+import { HELP, wrongArgs } from '../verify.mjs';
+
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 const at = (iso) => new Date(iso);
 const IN = at('2027-01-05T09:00:00-06:00');
@@ -106,4 +109,21 @@ test('a flow with another name or in another folder is not missed', () => {
     writeFileSync(join(root, '.maestro', f), '');
   }
   assert.deepEqual(flowFiles(root), ['accept/deep/x', 'accept/water.yaml', 'food1-log', 'offline/3-food']);
+});
+
+test('verify runs nothing when it does not know an option, and says which it has', () => {
+  const verify = (...args) => spawnSync('node', [join(ROOT, 'scripts/verify.mjs'), ...args], { cwd: ROOT, encoding: 'utf8', timeout: 10_000 });
+  const gates = /\b(pass|FAIL|LATER|MISSING)\b.*\d s/;
+  for (const args of [['--fast'], ['--teir', 'fast'], ['fast'], ['--only=types'], ['--only'], ['--tier', '--list'], ['--tier', 'fast', 'types'], ['-h']]) {
+    const r = verify(...args);
+    assert.equal(r.status, 1, args.join(' '));
+    assert.match(r.stderr, /Nothing was run[\s\S]*--tier[\s\S]*--only[\s\S]*--task[\s\S]*--list[\s\S]*--help/, args.join(' '));
+    assert.doesNotMatch(r.stdout, gates);
+  }
+  const help = verify('--help');
+  assert.equal(help.status, 0);
+  assert.equal(help.stdout.trim(), HELP);
+  assert.doesNotMatch(help.stdout, gates);
+  // What the hooks, tasks.mjs and GitHub pass.
+  for (const args of [[], ['--tier', 'fast'], ['--task', 'S0-14'], ['--only', 'types'], ['--list']]) assert.equal(wrongArgs(args), null);
 });
