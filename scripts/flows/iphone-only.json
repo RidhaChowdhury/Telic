@@ -19,6 +19,14 @@
     {
       "flow": "offline/2-backup",
       "reason": "Backup is switched on in the SQLite database on the phone, and needs a signed-in account."
+    },
+    {
+      "flow": "accept/add-button",
+      "reason": "Points on the iPhone 17's screen, and add-button.after.sh, which sets dark, Increase Contrast and the text size on the simulator and measures the + in its screenshots."
+    },
+    {
+      "flow": "accept/add-button-running",
+      "reason": "add-button-running.after.sh looks for the ring round the + in the simulator's screenshots, and the flow closes and opens the app to see that a session is kept."
     }
   ],
   "steps": [

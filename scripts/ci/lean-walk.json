@@ -19,7 +19,9 @@
       "offline": true,
       "flows": [
         { "flow": "accept/lift-leaving", "why": "A logged set is still there after the app was closed and opened again, which is SQLite on the phone" },
-        { "flow": "wk1-import", "why": "An export is picked in Apple's Files sheet, and becomes history and a routine" }
+        { "flow": "wk1-import", "why": "An export is picked in Apple's Files sheet, and becomes history and a routine" },
+        { "flow": "accept/add-button-running", "why": "The ring round the + while a workout or a session runs, looked for in the simulator's pictures. Leaves nothing open" },
+        { "flow": "accept/add-button", "why": "The + is pressed at points of the iPhone's screen, then measured in light, dark, more contrast and large text" }
       ]
     }
   ]
