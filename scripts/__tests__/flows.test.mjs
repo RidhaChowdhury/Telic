@@ -514,15 +514,14 @@ ${notSee('Left end')}`,
     assert.equal(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stdout, /FAIL .*smoke[\s\S]*0 passed, 1 failed/);
   });
-  test('a flow with a shell script beside it that nothing here does fails', async () => {
-    for (const script of ['smoke.before.sh', 'smoke.after.sh']) {
-      const name = script.replace('smoke', 'b');
-      const r = await runnerOn(APP, { '.maestro/b.yml': FLOW, '.maestro/smoke.yml': FLOW, [`.maestro/${name}`]: '' }, [
+  test('a shell script beside a flow is run, and fails the flow when it needs an iPhone', async () => {
+    for (const name of ['b.before.sh', 'b.after.sh']) {
+      const r = await runnerOn(APP, { '.maestro/b.yml': FLOW, '.maestro/smoke.yml': FLOW, [`.maestro/${name}`]: 'xcrun simctl install "$UDID" x.app\n' }, [
         'smoke',
         'b',
       ]);
       assert.equal(r.status, 1, r.stdout + r.stderr);
-      assert.ok(r.stdout.includes(`${name} is a shell script for the simulator`), r.stdout);
+      assert.match(r.stdout, new RegExp(`FAIL .* b\\n[\\s\\S]*${name} needs what only an iPhone has \\(xcrun simctl install`));
     }
   });
   test('what smoke.after.sh checks on the iPhone is named as skipped, not counted as checked', async () => {

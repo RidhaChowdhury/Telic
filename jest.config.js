@@ -10,6 +10,8 @@ const base = {
 
 /** No React Native runtime here: rules, storage and server only. Screens are proven by `npm run looks` and the walk. */
 module.exports = {
+  // A worker keeps what every test file loaded and grew to 5 GB, until the system killed it and called that a failed suite.
+  workerIdleMemoryLimit: '1GB',
   collectCoverageFrom: ['src/domain/**/*.ts', '!**/__tests__/**'],
   // Where the rules stood when this was set. Raise it, never lower it.
   coverageThreshold: { global: { lines: 95, branches: 85 } },

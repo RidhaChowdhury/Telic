@@ -5,7 +5,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, join } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -55,7 +55,7 @@ export async function beside(script, { stored, settings = SETTINGS, origin }) {
     mkdirSync(dirname(small), { recursive: true });
     writeFileSync(small, JSON.stringify(Object.fromEntries(mine.localStorage.filter((i) => i !== item).map((i) => [i.name, i.value]))));
 
-    const { ok, said } = await program('bash', [script], {
+    const { ok, said } = await program('bash', [resolve(script)], {
       // The browser's own time zone (app.mjs), so a script and the app agree on what today is.
       env: { UDID: 'web-phone', TELIC_WEB_PHONE: home, TZ: 'UTC', PATH: `${join(HERE, 'bin')}${delimiter}${process.env.PATH}` },
     });
