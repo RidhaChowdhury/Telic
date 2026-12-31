@@ -1,7 +1,7 @@
 import { toKg, type LiftExercise, type LiftSet, type WeightUnit, type WorkoutSession } from '../log';
 import { heldTargets, lighterSets, type BuiltReason } from './lighter';
 import { blockPhase, blockSets, DELOAD_WEIGHT } from './programs';
-import { nextTargets, workSets } from './progression';
+import { nextTargets, workSets, type Target } from './progression';
 import type { BlockProgress, ExercisePlan, LiftingSettings } from './types';
 import { warmupCounts, warmupSets } from './warmups';
 import { floorLoadable, inUnit } from './weights';
@@ -60,6 +60,15 @@ export interface BuildArgs {
   readonly hold?: boolean;
 }
 
+/**
+ * A held set asks for no more reps than the same set of the full workout. Only where the full one goes up in weight does it
+ * keep more reps, and not in the easy week either: there both have less weight.
+ */
+const noMoreReps = (held: Target, full: Target, deload: boolean): Target =>
+  held.reps !== null && full.reps !== null && (deload || held.weightKg === full.weightKg)
+    ? { ...held, reps: Math.min(held.reps, full.reps) }
+    : held;
+
 export interface BuiltExercise {
   readonly exercise: LiftExercise;
   /** Why today's target is what it is, for the line above the sets. */
@@ -84,10 +93,9 @@ export function buildExercises({
   const deload = block !== null && blockPhase(block) === 'deload';
   return plans.map((plan, i) => {
     const past = pastFor(sessions, plan)[0]?.exercise ?? null;
+    const full = nextTargets(plan, past?.sets ?? null, unit, counts[i], past !== null && cutShort(past, plan));
     const held = hold && past !== null ? heldTargets(past.sets, counts[i]!) : null;
-    const t = held
-      ? { sets: held, reason: 'held' as const }
-      : nextTargets(plan, past?.sets ?? null, unit, counts[i], past !== null && cutShort(past, plan));
+    const t = held ? { sets: held.map((s, k) => noMoreReps(s, full.sets[k]!, deload)), reason: 'held' as const } : full;
     const work: LiftSet[] = t.sets.map((s) => {
       const weightKg =
         deload && s.weightKg !== null
