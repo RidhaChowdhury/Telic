@@ -79,6 +79,8 @@ const config: ExpoConfig = {
         locationWhenInUsePermission: 'Telic checks which of your saved places you are at while you use it. Where you are stays on this iPhone.',
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
+        // Telic never asks for the exact place by itself, so the plugin's own text for that stays out.
+        locationFullAccuracyPermission: false,
         motionUsagePermission: false,
       },
     ],

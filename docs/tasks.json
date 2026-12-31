@@ -1604,7 +1604,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-13",
       "model": "sonnet",
       "status": "todo",
-      "notes": "The pin stays on the phone in its own table. expo-location gives one fix while the app is open. expo-location adds a text nobody wrote, 'Allow $(PRODUCT_NAME) to access your precise location'. Set locationFullAccuracyPermission to false in app.config.ts. It needs a new compile. S4-04 writes src/native/place.ts first. A pin never leaves the phone. What was picked in the header is kept on this phone only. The text for exact location is in app.config.ts, a rule file: ask the owner."
+      "notes": "The pin stays on the phone in its own table. expo-location gives one fix while the app is open. expo-location adds a text nobody wrote, 'Allow $(PRODUCT_NAME) to access your precise location'. app.config.ts leaves it out since December 30. S4-04 writes src/native/place.ts first. A pin never leaves the phone. What was picked in the header is kept on this phone only."
     },
     {
       "id": "S4-14",
