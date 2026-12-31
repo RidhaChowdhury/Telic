@@ -106,3 +106,10 @@ it('draws only the screens that show a workout when a set is ticked', async () =
 it('draws only the water line when a drink is added', async () => {
   expect(await drawnBy(() => actions.addWater(250))).toEqual({ water: 1 });
 });
+
+it('keeps both of two changes to a workout made before the next draw', async () => {
+  lifting.update((s) => ({ ...s, title: 'Legs' }));
+  lifting.update((s) => ({ ...s, notes: 'Slow on the way down' }));
+  await settled();
+  expect([lifting.session!.title, lifting.session!.notes]).toEqual(['Legs', 'Slow on the way down']);
+});
