@@ -16,7 +16,7 @@
 ## To add or change an everyday food
 
 1. Add a line to `everyday.mjs`. Its first comment says what goes where.
-2. Read both USDA rows. The second has to be another sample of the same food, not one made of the first.
-3. Run `node scripts/foods/build.mjs plain`. It stops and says what is wrong: numbers that differ without a reason, a word the name leaves out, a serving nobody eats.
+2. Read both USDA rows. The second has to be another sample of the same food, not one made of the first or of the same thing. Say "no second row" only after looking through all three lists.
+3. Run `node scripts/foods/build.mjs plain`. It stops and says what is wrong: numbers that are not what the line says, a second row that is the same sample or another food, a word the name leaves out, a serving nobody eats. A new kind of serving needs a line in `WEIGHS`.
 4. Look at what changed in `plain.json`, and write its new sha256 in `foods.test.mjs`.
 5. Run `node --test scripts/foods/foods.test.mjs`.
