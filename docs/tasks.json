@@ -413,7 +413,8 @@
       ],
       "files": [
         ".github/workflows/ios-smoke.yml",
-        "scripts/ci/**",
+        "scripts/ci/lean-walk.json",
+        "scripts/ci/health-ready.sh",
         "scripts/checks/parts.mjs",
         "scripts/__tests__/parts.test.mjs"
       ],
@@ -502,6 +503,26 @@
       "model": "opus",
       "status": "passed",
       "notes": "Found on December 30 because the picture check failed on Progress in four branches and once on GitHub."
+    },
+    {
+      "id": "S0-17",
+      "title": "The walk's set-up scripts write and count in the new tables",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S2-03"
+      ],
+      "files": [
+        "scripts/ci/say-yes.sh",
+        "scripts/ci/nothing-sent.sh"
+      ],
+      "accept": [],
+      "why": "Both scripts read kv, which the app stops reading with S2-03. It lands in the same batch as S2-03, or the walk fails",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-17",
+      "model": "opus",
+      "owner": true,
+      "status": "todo",
+      "notes": "say-yes.sh writes one row for each kind into consents, not sent yet. nothing-sent.sh counts the records marked dirty. They stay as strict as they were."
     },
     {
       "id": "S1-01",
@@ -655,7 +676,12 @@
         "src/contracts/sessionParts.ts",
         "src/contracts/entities/training.ts",
         "src/domain/log.ts",
-        "src/state/__tests__/**"
+        "src/state/__tests__/**",
+        "src/app/_layout.tsx",
+        "src/ui/LogGate.tsx",
+        "src/state/backup.ts",
+        "docs/ARCHITECTURE.md",
+        "docs/contracts/README.md"
       ],
       "accept": [
         "QUAL-008",
