@@ -1,0 +1,60 @@
+# FOOD-045: the first photo ever. One page says who sees the photo, before the camera opens.
+#
+# It needs a phone on which nobody has tapped Continue on that page yet. It sends nothing and needs no server, so it also
+# plays in a browser. That nothing is sent before Continue is in tests/acceptance/food/photo-ask.test.ts.
+#
+# The testIDs of the photo screen:
+#   food-search-photo     the camera button in the empty search field
+#   food-photo-ask        the page that says who sees the photo
+#   food-photo-continue   Continue, on that page
+#   food-photo-not-now    Not now, on that page
+appId: com.telic.ios
+name: FOOD-045, who sees the photo
+---
+# Given food search, where no photo was ever taken.
+- runFlow: sub/today.yml
+- runFlow: sub/food-search.yml
+
+# [FOOD-045] The camera button brings the page, and iOS has not asked for the camera.
+- tapOn:
+    id: 'food-search-photo'
+- extendedWaitUntil:
+    visible:
+      id: 'food-photo-ask'
+    timeout: 10000
+- waitForAnimationToEnd
+- assertNotVisible: '(?i).*would like to .*camera.*'
+- runFlow: { file: sub/control.yml, env: { ID: 'food-photo-not-now', SAYS: '(.*\W)?Not now(\W.*)?' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'food-photo-continue', SAYS: '(.*\W)?Continue(\W.*)?' } }
+
+# [FOOD-045] It says who gets the photo.
+- assertVisible: '(?s).*Anthropic.*'
+- assertVisible: '(?s).*Cloudflare.*'
+- takeScreenshot: screens/food-photo-ask-1
+
+# [FOOD-045] Not now goes back to search.
+- tapOn:
+    id: 'food-photo-not-now'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-photo-ask'
+    timeout: 10000
+- assertVisible:
+    id: 'food-search-field'
+
+# [FOOD-045] The next tap on the camera button asks again.
+- tapOn:
+    id: 'food-search-photo'
+- extendedWaitUntil:
+    visible:
+      id: 'food-photo-continue'
+    timeout: 10000
+
+# [FOOD-045] After Continue the page makes room for the camera.
+- tapOn:
+    id: 'food-photo-continue'
+- extendedWaitUntil:
+    notVisible:
+      id: 'food-photo-ask'
+    timeout: 10000
+- takeScreenshot: screens/food-photo-ask-2
