@@ -479,7 +479,9 @@
         "scripts/checks/parts.mjs",
         "scripts/__tests__/policy.test.mjs",
         "scripts/__tests__/hooks.test.mjs",
-        "scripts/__tests__/parts.test.mjs"
+        "scripts/__tests__/parts.test.mjs",
+        "scripts/ci/lean-walk.json",
+        "scripts/flows/iphone-only.json"
       ],
       "accept": [],
       "why": "The landing rule asks for the whole walk each time",
@@ -757,8 +759,6 @@
         ".maestro/smoke.yml",
         "scripts/looks/screens.mjs",
         "scripts/looks/known.json",
-        "scripts/flows/iphone-only.json",
-        "scripts/ci/lean-walk.json",
         "docs/ARCHITECTURE.md"
       ],
       "accept": [
