@@ -65,7 +65,8 @@ async function phone() {
   const made = await call('POST', '/v1/devices', '', { adult: true });
   const token = String(made.body.token);
   const me = phoneWith(db, token);
-  await call('PUT', '/v1/consents', token, { consents: [{ kind: 'coach', granted: true, at: NOW, wording: 'w' }] });
+  const yes = (kind: string) => ({ kind, granted: true, at: NOW, wording: 'w' });
+  await call('PUT', '/v1/consents', token, { consents: [yes('coach'), yes('food_photo')] });
   return {
     ...me,
     token,
@@ -169,6 +170,27 @@ describe('somebody who pays', () => {
     expect((await me.coach()).status).toBe(501);
   });
 
+  it('gets back what was taken today for answers that never ended, and only of that day', async () => {
+    const at = (now: string, id: string) => takeTry(env(), { ...one(me.person(), id), now });
+    const days = () => db.rows("SELECT period, used FROM usage WHERE what = 'coach' ORDER BY period");
+    for (const id of ['a', 'b']) expect(await at('2026-12-30T23:55:00.000Z', id)).toBe('taken');
+    expect(await at('2026-12-30T23:56:00.000Z', 'c')).toBe('none');
+    // The next day has its own, and what was lost the day before does not count for it.
+    expect(await at('2026-12-31T00:01:00.000Z', 'd')).toBe('taken');
+    expect(await at('2026-12-31T00:06:00.000Z', 'e')).toBe('taken');
+    expect(days()).toEqual([
+      { period: '2026-12-30', used: 0 },
+      { period: '2026-12-31', used: 2 },
+    ]);
+    expect(await at('2026-12-31T00:12:00.000Z', 'f')).toBe('taken');
+  });
+
+  it.each(['refused', 'failed', 'safety'] as const)('pays nothing of the day for an answer that ended as %s', async (outcome) => {
+    for (const id of ['a', 'b']) await takeTry(env(), one(me.person(), id));
+    await ends(one(me.person(), 'b'), outcome);
+    expect(await takeTry(env(), one(me.person(), 'c'))).toBe('taken');
+  });
+
   it('is told to rest once the spending of the day is reached', async () => {
     db.rows("INSERT INTO spend_days (day, micro_usd) VALUES ('2026-12-30', 100)");
     expect(await me.coach()).toMatchObject({ status: 503, body: { error: 'resting' } });
@@ -215,13 +237,20 @@ describe('a message sent again because its answer was lost, to a route that is b
     memories: [],
     prefs: { ...DEFAULT_COACH, enabled: true },
   });
-  const send = async (me: Phone, turnId: string) => {
-    const request = new Request('https://telic.test/v1/coach/turns', {
+  const photo = (photoId: string) => ({
+    photoId,
+    image: { type: 'image/jpeg', base64: '/9j/4AAQSkZJRg==' },
+    takenAt: NOW,
+    localHour: 12,
+  });
+  const send = async (me: Phone, id: string, what: Try['what'] = 'coach') => {
+    const request = new Request(`https://telic.test${what === 'coach' ? '/v1/coach/turns' : '/v1/foods/photo'}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${me.token}` },
-      body: JSON.stringify(turn(turnId)),
+      body: JSON.stringify(what === 'coach' ? turn(id) : photo(id)),
     });
-    const built = { 'POST /v1/coach/turns': async () => new Response(null, { status: 200 }) };
+    const ok = async () => new Response(null, { status: 200 });
+    const built = { 'POST /v1/coach/turns': ok, 'POST /v1/foods/photo': ok };
     return (await answer(built, request, env() as unknown as Env, new Date().toISOString())).status;
   };
 
@@ -238,6 +267,21 @@ describe('a message sent again because its answer was lost, to a route that is b
     for (const id of ['a', 'b']) await takeTry(env(), { ...one(payer.person(), id), now: new Date().toISOString() });
     expect(await send(payer, 'b')).toBe(200);
     expect(await send(payer, 'c')).toBe(429);
+  });
+
+  it('is let through for nobody else, whoever sends that id', async () => {
+    const [me, stranger] = [await phone(), await phone()];
+    await ends(one(me.person(), 'mine'), 'answered');
+    await ends(one(stranger.person(), 'theirs'), 'answered');
+    expect(await send(me, 'mine')).toBe(200);
+    expect(await send(stranger, 'mine')).toBe(402);
+  });
+
+  it('is also a photo, by its own id', async () => {
+    const me = await phone();
+    await ends(one(me.person(), 'a', 'photo'), 'answered');
+    expect(await send(me, 'a', 'photo')).toBe(200);
+    expect(await send(me, 'b', 'photo')).toBe(402);
   });
 });
 
