@@ -33,9 +33,11 @@ export class NotSetUp extends Error {
   }
 }
 
+/** A `signal` in `init` can end it sooner. */
 export async function ask(service: Service, url: string, init: RequestInit = {}): Promise<Response> {
   try {
-    return await fetch(url, { ...init, signal: AbortSignal.timeout(WAIT_MS) });
+    const late = AbortSignal.timeout(WAIT_MS);
+    return await fetch(url, { ...init, signal: init.signal ? AbortSignal.any([init.signal, late]) : late });
   } catch {
     // What fetch throws can hold the address, and that can hold a person's id.
     throw new Unanswered(service);

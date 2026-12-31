@@ -53,20 +53,21 @@ export async function handle(env: PlanEnv, { event }: z.infer<typeof RevenueCatH
     .bind(JSON.stringify([...new Set(ids.filter(Boolean))].slice(0, MOST_IDS)))
     .all<{ person: string; customer: string }>();
   for (const person of new Set(results.map((r) => r.person))) {
-    const owner = await refresh(
+    await refresh(
       env,
       person,
       now,
       results.filter((r) => r.person === person).map((r) => r.customer),
     );
-    // What RevenueCat only says in the message: the plan changes to this one at the next renewal.
+    // What RevenueCat only says in the message: the plan changes to this one at the next renewal. By now the person may
+    // have joined an account.
     if (event.type === 'PRODUCT_CHANGE' && more.new_product_id)
       await db
         .prepare(
           `UPDATE entitlements SET next_product = CASE WHEN product IS ?2 THEN NULL ELSE ?2 END
-           WHERE person_id = ?1 AND plan = 'pro'`,
+           WHERE person_id = coalesce((SELECT person_id FROM purchase_ids WHERE customer_id = ?1), ?1) AND plan = 'pro'`,
         )
-        .bind(owner, more.new_product_id)
+        .bind(person, more.new_product_id)
         .run();
   }
   await db.batch([

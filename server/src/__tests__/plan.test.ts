@@ -8,7 +8,7 @@ import { answer, type Env } from '../router';
 import { countAnswer, refresh, takeTry, type Outcome, type PlanEnv, type Try } from '../services/entitlement';
 import { limitsOf, NOTHING, standingOf, worthNow } from '../services/entitlement/rules';
 
-import { appleKeys, phoneWith } from './phones';
+import { appleKeys, interrupted, phoneWith } from './phones';
 
 const SECRET = 'hook-secret';
 const LIMITS = {
@@ -88,7 +88,7 @@ const buys = async (person: string, bought: Purchase = YEARLY) => {
   expect((await tell(message('INITIAL_PURCHASE', person, bought))).status).toBe(200);
 };
 const one = (person: string, id: string, what: Try['what'] = 'coach'): Try => ({ person, what, id, now: NOW });
-const ends = (answer: Try, outcome: Outcome) => countAnswer(env(), { ...answer, outcome });
+const ends = (answer: Try, outcome: Outcome) => countAnswer(env(), { ...answer, takenAt: answer.now, outcome });
 const used = () => db.rows("SELECT coalesce(sum(used), 0) AS n FROM usage WHERE what = 'coach'")[0]?.n;
 
 describe('taking a try before the model is asked', () => {
@@ -143,6 +143,27 @@ describe('taking a try before the model is asked', () => {
     await ends(one(person, 'a'), outcome);
     expect(used()).toBe(0);
     expect(await takeTry(env(), one(person, 'b'))).toBe('taken');
+  });
+
+  it('gives back the try of the run that ended, not of the one that took the same id after it', async () => {
+    const [first, second] = [NOW, '2026-12-30T12:11:00.000Z'];
+    expect(await takeTry(env(), { ...one(person, 'a'), now: first })).toBe('taken');
+    expect(await takeTry(env(), { ...one(person, 'a'), now: second })).toBe('taken');
+    const failed = (takenAt: string) =>
+      countAnswer(env(), { ...one(person, 'a'), now: '2026-12-30T12:12:00.000Z', takenAt, outcome: 'failed' });
+    await failed(first);
+    expect(used()).toBe(1);
+    expect(await takeTry(env(), { ...one(person, 'b'), now: '2026-12-30T12:12:00.000Z' })).toBe('none');
+    await failed(second);
+    expect(used()).toBe(0);
+  });
+
+  it('counts an id once when the run that was given up answers after all, however the second one ends', async () => {
+    const [first, second] = [NOW, '2026-12-30T12:11:00.000Z'];
+    for (const now of [first, second]) await takeTry(env(), { ...one(person, 'a'), now });
+    await countAnswer(env(), { ...one(person, 'a'), now: second, takenAt: first, outcome: 'answered' });
+    await countAnswer(env(), { ...one(person, 'a'), now: second, takenAt: second, outcome: 'failed' });
+    expect(used()).toBe(1);
   });
 
   it('does not give back what an answer has cost when the same id fails later', async () => {
@@ -298,6 +319,62 @@ describe('when the message about a first purchase was lost', () => {
   });
 });
 
+describe('RevenueCat that does not answer in time', () => {
+  /** A second is ten milliseconds here. A question ends only when we give it up. */
+  const hangs = () => {
+    const real = AbortSignal.timeout.bind(AbortSignal);
+    jest.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => real(ms / 100));
+    const before = globalThis.fetch;
+    const asked: string[] = [];
+    globalThis.fetch = ((input: RequestInfo, init?: RequestInit) => {
+      if (!String(input).includes('revenuecat')) return before(input, init);
+      if (init?.signal?.aborted) return Promise.reject(new Error('Given up'));
+      asked.push(String(input));
+      return new Promise((_, no) => init?.signal?.addEventListener('abort', () => no(new Error('Given up'))));
+    }) as typeof fetch;
+    return asked;
+  };
+  afterEach(() => jest.restoreAllMocks());
+  /** The account of 30 phones, whose plan was found under the first of them. */
+  const many = async () => {
+    const me = await phone();
+    await buys(me.person());
+    await me.signIn('sub-a');
+    for (let n = 0; n < 29; n += 1)
+      db.rows('INSERT INTO purchase_ids (customer_id, person_id, added_at) VALUES (?, ?, ?)', `old-${n}`, me.person(), NOW);
+    return me;
+  };
+
+  it('is given up as a whole before the app gives up on us, and the last answer stands', async () => {
+    const me = await many();
+    const asked = hangs();
+    expect((await call('POST', '/v1/plan/refresh', me.token)).status).toBe(502);
+    // Two rounds of six in 6 seconds. All five would take 15.
+    expect(asked.length).toBeGreaterThan(6);
+    expect(asked.length).toBeLessThanOrEqual(12);
+    expect(await me.me()).toMatchObject({ plan: 'pro' });
+  });
+
+  it('holds up a paid part once, not at every step, and the last answer opens it', async () => {
+    const me = await many();
+    later('2028-01-01T12:00:00.000Z');
+    const asked = hangs();
+    expect((await me.coach()).status).toBe(501);
+    expect(await takeTry(env(), { ...one(me.person(), 'a'), now: '2028-01-01T12:00:00.000Z' })).toBe('taken');
+    expect(asked.length).toBeLessThanOrEqual(12);
+  });
+
+  it('holds up a refusal no longer than that either', async () => {
+    const me = await many();
+    await ends(one(me.person(), 'a'), 'answered');
+    db.rows("UPDATE usage SET used = 5, period = 'taste'");
+    later('2028-03-01T12:00:00.000Z');
+    const asked = hangs();
+    expect((await me.coach()).status).toBe(402);
+    expect(asked.length).toBeLessThanOrEqual(12);
+  });
+});
+
 describe('messages', () => {
   it('are looked up once each, and again when RevenueCat could not be asked', async () => {
     const me = await phone();
@@ -370,6 +447,186 @@ describe('signing in', () => {
     expect(db.rows('SELECT person_id, plan, customer_id FROM entitlements')).toEqual([
       { person_id: account, plan: 'pro', customer_id: nameless },
     ]);
+  });
+
+  /** Phone 1 of an account that has never paid, and a phone nobody has signed in on, which has the yearly plan. */
+  const twoPhones = async () => {
+    const [first, me] = [await phone(), await phone()];
+    await first.signIn('sub-a');
+    await ends(one(first.person(), 'a'), 'answered');
+    await buys(me.person());
+    return { first, me, account: first.person(), nameless: me.person() };
+  };
+  const PAID = { plan: 'pro', productId: 'pro_yearly', founder: true };
+  const withAnOffer = () => (vars.PLAN_LIMITS = JSON.stringify({ ...LIMITS, foundingEndsAt: '2027-03-01T00:00:00.000Z' }));
+
+  it('keeps the plan it brings while the account is being asked about', async () => {
+    const { first, me, nameless } = await twoPhones();
+    later('2026-12-30T12:00:05.000Z');
+    during(() => me.signIn('sub-a'));
+    expect((await call('POST', '/v1/plan/refresh', first.token)).body).toMatchObject({ plan: 'pro' });
+    expect(revenueCat.asked).toContain(nameless);
+    later('2026-12-30T18:00:05.000Z');
+    expect(await first.me()).toMatchObject({ plan: 'pro' });
+    expect((await first.coach()).status).toBe(501);
+  });
+
+  /**
+   * Runs `act` again and again, on new phones, with `me` signing in just before its first call to the database, then
+   * before its second, and so on until it has ended before that.
+   */
+  const atEveryMoment = async (
+    act: (two: Awaited<ReturnType<typeof twoPhones>>) => Promise<unknown>,
+    check: (two: Awaited<ReturnType<typeof twoPhones>>, at: number) => Promise<unknown>,
+    prepare: (account: string) => Promise<unknown> = async () => {},
+  ) => {
+    for (let at = 0; ; at += 1) {
+      db = emptyD1();
+      later(NOW);
+      const two = await twoPhones();
+      await prepare(two.account);
+      later('2026-12-30T13:00:00.000Z');
+      const real = db;
+      let joined = false;
+      const { through } = interrupted(real, at, async () => {
+        db = real;
+        joined = (await two.me.signIn('sub-a')).status === 200;
+        db = through;
+      });
+      db = through;
+      await act(two);
+      db = real;
+      if (!joined) return at;
+      await check(two, at);
+    }
+  };
+
+  /** What has the server ask about the account, and what the account had before. */
+  const ASKS: [string, Purchase | null, (first: Phone, account: string) => Promise<unknown>][] = [
+    ['the app after a purchase', null, (first) => call('POST', '/v1/plan/refresh', first.token)],
+    ['a message', null, (_, account) => tell(message('EXPIRATION', account, YEARLY))],
+    ['a paid part', null, (first) => first.coach()],
+    ['GET /v1/me', { product: 'pro_monthly', until: '2026-12-30T12:30:00.000Z' }, (first) => first.me()],
+    [
+      'the app, with a plan of its own that ends sooner',
+      { product: 'pro_monthly', until: '2027-01-30T12:00:00.000Z' },
+      (first) => call('POST', '/v1/plan/refresh', first.token),
+    ],
+  ];
+  it.each(ASKS)('keeps it at whatever moment it happens, when we are asked by %s', async (_, had, asks) => {
+    withAnOffer();
+    const moments = await atEveryMoment(
+      ({ first, account }) => asks(first, account),
+      async ({ first }, at) => {
+        later('2026-12-30T18:00:00.000Z');
+        expect({ at, ...(await first.me()) }).toMatchObject({ at, ...PAID });
+      },
+      async (account) => had && buys(account, had),
+    );
+    expect(moments).toBeGreaterThan(4);
+  });
+
+  it('asks again only a few times when more and more phones join, and then the last answer stands', async () => {
+    const { first, me } = await twoPhones();
+    await me.signIn('sub-a');
+    const real = revenueCat.answer.bind(revenueCat);
+    // Everything bought is gone, and an answer that knew of every id would say so.
+    revenueCat.knows(revenueCat.asked[0] ?? '', null);
+    revenueCat.answer = async (request) => {
+      const said = await real(request);
+      if (revenueCat.asked.length < 60) await (await phone()).signIn('sub-a');
+      return said;
+    };
+    expect((await call('POST', '/v1/plan/refresh', first.token)).status).toBe(502);
+    expect(revenueCat.asked.length).toBeLessThan(60);
+    expect(db.rows("SELECT count(*) AS n FROM entitlements WHERE plan = 'pro'")).toEqual([{ n: 1 }]);
+  });
+
+  it('answers GET /v1/me for the account when it happens meanwhile', async () => {
+    const { first, me, account } = await twoPhones();
+    await buys(me.person(), { ...YEARLY, until: '2026-12-30T12:30:00.000Z' });
+    revenueCat.knows(account, YEARLY);
+    later('2026-12-30T13:00:00.000Z');
+    during(() => me.signIn('sub-a'));
+    expect(await me.me()).toMatchObject({ signedIn: true, plan: 'pro', consents: [{ kind: 'coach' }, { kind: 'food_photo' }] });
+    expect(me.person()).toBe(first.person());
+  });
+
+  it('tells which plan comes next, also when it happens while the message is handled', async () => {
+    const changes = { type: 'PRODUCT_CHANGE', new_product_id: 'pro_monthly' };
+    const moments = await atEveryMoment(
+      ({ nameless }) => tell(message('INITIAL_PURCHASE', nameless, YEARLY, changes)),
+      async ({ first }, at) =>
+        expect({ at, ...(await first.me()) }).toMatchObject({ at, plan: 'pro', nextProductId: 'pro_monthly' }),
+    );
+    expect(moments).toBeGreaterThan(4);
+  });
+
+  it('takes no better plan away for a lesser one when the id of the better one does not answer', async () => {
+    const { first, me, account, nameless } = await twoPhones();
+    await me.signIn('sub-a');
+    revenueCat.knows(account, { product: 'pro_monthly', until: '2027-01-30T12:00:00.000Z' });
+    const before = revenueCat.answer.bind(revenueCat);
+    revenueCat.answer = async (request) =>
+      request.url.endsWith(nameless) ? new Response(null, { status: 500 }) : before(request);
+    expect((await call('POST', '/v1/plan/refresh', first.token)).status).toBe(502);
+    expect(await first.me()).toMatchObject({ productId: 'pro_yearly' });
+    // One that ends later is good news, whoever else is silent.
+    revenueCat.knows(account, { ...YEARLY, product: 'pro_monthly', until: '2028-12-30T12:00:00.000Z' });
+    expect((await call('POST', '/v1/plan/refresh', first.token)).body).toMatchObject({ productId: 'pro_monthly' });
+  });
+
+  /** RevenueCat removes customers too, and a question about one it does not have makes it again. */
+  const removing = (meanwhile: () => Promise<unknown> = async () => {}) => {
+    const customers = new Set<string>();
+    const real = revenueCat.answer.bind(revenueCat);
+    revenueCat.answer = async (request) => {
+      const id = new URL(request.url).pathname.split('/').pop() ?? '';
+      if (request.method === 'DELETE') {
+        await meanwhile();
+        return customers.delete(id) ? Response.json({ deleted: true }) : new Response(null, { status: 404 });
+      }
+      customers.add(id);
+      return real(request);
+    };
+    return customers;
+  };
+  const deletes = (me: Phone) => {
+    // Nobody signed in, so Apple has no part in it.
+    db.rows('UPDATE people SET apple_sub = NULL WHERE id = ?', me.person());
+    return call('DELETE', '/v1/me', me.token, { appleCode: null });
+  };
+
+  it('leaves nobody behind at RevenueCat when it happens while the account is deleted', async () => {
+    const { first, me, account } = await twoPhones();
+    let joined = false;
+    const customers = removing(async () => {
+      if (joined) return;
+      joined = true;
+      db.rows("UPDATE people SET apple_sub = 'sub-a' WHERE id = ?", account);
+      await me.signIn('sub-a');
+    });
+    for (const p of [first, me]) await call('POST', '/v1/plan/refresh', p.token);
+    expect(customers.size).toBe(2);
+    expect((await deletes(first)).status).toBe(204);
+    expect(joined).toBe(true);
+    expect([...customers]).toEqual([]);
+    expect(db.rows('SELECT id FROM people')).toEqual([]);
+  });
+
+  it('a question that ends after the account was deleted leaves no customer behind', async () => {
+    const me = await phone();
+    const customers = removing();
+    const real = revenueCat.answer.bind(revenueCat);
+    revenueCat.answer = async (request) => {
+      // The question is on its way while the account goes.
+      if (request.method === 'GET') await deletes(me);
+      return real(request);
+    };
+    await tell(message('EXPIRATION', me.person(), YEARLY));
+    expect(revenueCat.asked).toHaveLength(1);
+    expect([...customers]).toEqual([]);
+    expect(db.rows('SELECT * FROM entitlements')).toEqual([]);
   });
 
   it('keeps of the two plans the one that ends later, whichever side it is on', async () => {
@@ -450,6 +707,15 @@ describe('signing in', () => {
 describe('two questions about one person', () => {
   let person: string;
   beforeEach(async () => (person = (await phone()).person()));
+
+  it('asks about every id a message names, also when the first of them has a plan', async () => {
+    const named = Array.from({ length: 8 }, (_, n) => `named-${n}`);
+    revenueCat.knows('named-0', { product: 'pro_monthly', until: '2027-01-30T12:00:00.000Z' });
+    revenueCat.knows('named-7', YEARLY);
+    await refresh(env(), person, NOW, named);
+    expect(db.rows('SELECT product, customer_id FROM entitlements')).toEqual([{ product: 'pro_yearly', customer_id: 'named-7' }]);
+  });
+
   const plan = () => db.rows('SELECT plan FROM entitlements WHERE person_id = ?', person)[0]?.plan;
 
   it('keeps what the one asked later heard, also when the other ends last', async () => {
@@ -484,14 +750,65 @@ describe('two questions about one person', () => {
 });
 
 describe('a founding member', () => {
-  it('is none after a plan that ended without a word and was bought again', async () => {
-    vars.PLAN_LIMITS = JSON.stringify({ ...LIMITS, foundingEndsAt: '2027-03-01T00:00:00.000Z' });
-    const me = await phone();
+  const OVER = '2027-03-01T00:00:00.000Z';
+  const END = '2027-12-30T12:00:00.000Z';
+  const GRACE = '2028-01-15T12:00:00.000Z';
+  const from = (boughtAt: string): Purchase => ({ product: 'pro_yearly', until: '2028-12-30T12:00:00.000Z', boughtAt });
+  let me: Phone;
+  beforeEach(async () => {
+    vars.PLAN_LIMITS = JSON.stringify({ ...LIMITS, foundingEndsAt: OVER });
+    me = await phone();
     await buys(me.person(), { ...YEARLY, boughtAt: NOW });
     expect(await me.me()).toMatchObject({ founder: true });
-    later('2028-06-01T09:00:00.000Z');
-    await buys(me.person(), { product: 'pro_yearly', until: '2029-06-01T08:55:00.000Z', boughtAt: '2028-06-01T08:55:00.000Z' });
-    expect(await me.me()).toMatchObject({ plan: 'pro', founder: false });
+  });
+  /** Nothing was heard since the last message. Then this is bought, and the server is told a minute later. */
+  const after = async (bought: Purchase) => {
+    later(new Date(Date.parse(bought.boughtAt ?? '') + 60_000).toISOString());
+    await buys(me.person(), bought);
+    return (await me.me()).founder;
+  };
+
+  it.each([
+    ['at the end of the old year', END],
+    ['a little before it, as Apple may', '2027-12-29T20:00:00.000Z'],
+  ])('is one still when the plan renews %s', async (_, boughtAt) => {
+    expect(await after(from(boughtAt))).toBe(true);
+  });
+
+  it.each([
+    ['a second', '2027-12-30T12:00:01.000Z'],
+    ['two days', '2028-01-01T12:00:00.000Z'],
+    ['months', '2028-06-01T12:00:00.000Z'],
+  ])('is none when the plan ended without a word and is bought again %s later', async (_, boughtAt) => {
+    expect(await after(from(boughtAt))).toBe(false);
+  });
+
+  it.each([
+    ['in the last second of the time Apple gives', GRACE, true],
+    ['a second after it', '2028-01-15T12:00:01.000Z', false],
+  ])('who did not pay in time, and pays %s: %s, %s', async (_, boughtAt, still) => {
+    later('2027-12-30T12:05:00.000Z');
+    const unpaid = { ...YEARLY, boughtAt: NOW, billingIssueAt: END, graceUntil: GRACE };
+    revenueCat.knows(me.person(), unpaid);
+    await tell(message('BILLING_ISSUE', me.person(), unpaid));
+    expect(await me.me()).toMatchObject({ state: 'billing_retry', founder: true });
+    expect(await after(from(boughtAt))).toBe(still);
+  });
+
+  it('is none after a refund we never heard of, when it is bought again', async () => {
+    expect(await after({ ...from('2027-06-01T12:00:00.000Z'), until: '2028-06-01T12:00:00.000Z' })).toBe(false);
+  });
+
+  it('is one still in a later year when RevenueCat moves the purchase to the account, and Apple moves its last day', async () => {
+    const nameless = me.person();
+    const first = await phone();
+    await first.signIn('sub-a');
+    expect(await after(from(END))).toBe(true);
+    await me.signIn('sub-a');
+    later('2028-06-01T12:00:00.000Z');
+    revenueCat.knows(nameless, null);
+    await buys(first.person(), { ...from(END), until: '2029-01-20T12:00:00.000Z' });
+    expect(await me.me()).toMatchObject({ founder: true, renewsAt: '2029-01-20T12:00:00.000Z' });
   });
 });
 

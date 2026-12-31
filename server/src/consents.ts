@@ -66,9 +66,16 @@ export async function putConsents(
   return getMe(env, who, now);
 }
 
-export async function getMe(env: PlanEnv, who: Caller, now: string): Promise<Response> {
+export async function getMe(env: PlanEnv, caller: Caller, now: string): Promise<Response> {
   // Before the rest is read: this may ask RevenueCat.
-  const plan = await planOf(env, who.person, now);
+  const plan = await planOf(env, caller.person, now);
+  // Signed in on this phone meanwhile: then all of it is about the account, as the plan is.
+  const phone = await env.DB.prepare(
+    `SELECT p.id AS person, p.apple_sub IS NOT NULL AS signed_in FROM devices d JOIN people p ON p.id = d.person_id WHERE d.id = ?`,
+  )
+    .bind(caller.device)
+    .first<{ person: string; signed_in: number }>();
+  const who = phone ? { ...caller, person: phone.person, signedIn: phone.signed_in === 1 } : caller;
   const pro = plan?.plan === 'pro';
   const { results } = await env.DB.prepare('SELECT kind, granted, at, wording FROM consents WHERE person_id = ? ORDER BY kind')
     .bind(who.person)
