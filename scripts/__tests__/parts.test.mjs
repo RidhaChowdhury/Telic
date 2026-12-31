@@ -1,7 +1,7 @@
 /** The two walks: what each Mac runs, and that the lean one never passes for the full one. */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -74,14 +74,38 @@ test('a lean list that would not prove what it says is refused', () => {
     f(copy);
     return leanProblems(copy, files).join('\n');
   };
-  assert.match(change((l) => (l.parts[0].flows[0].why = ' ')), /no reason/);
-  assert.match(change((l) => l.always.pop()), /"always" has to name it/);
-  assert.match(change((l) => (l.parts[0].flows[0].flow = 'wk9-gone')), /does not exist/);
-  assert.match(change((l) => l.parts[0].flows.reverse()), /after wk2-lockscreen/);
-  assert.match(change((l) => (l.parts[0].offline = true)), /after wk2-lockscreen/);
-  assert.match(change((l) => delete l.parts[0].health), /Apple Health/);
-  assert.match(change((l) => delete l.parts[1].offline), /switched off/);
-  assert.match(change((l) => l.parts.push({ part: 'third', flows: [{ flow: 'wk8-settings', why: 'x' }] })), /2 Macs at most/);
+  assert.match(
+    change((l) => (l.parts[0].flows[0].why = ' ')),
+    /no reason/,
+  );
+  assert.match(
+    change((l) => l.always.pop()),
+    /"always" has to name it/,
+  );
+  assert.match(
+    change((l) => (l.parts[0].flows[0].flow = 'wk9-gone')),
+    /does not exist/,
+  );
+  assert.match(
+    change((l) => l.parts[0].flows.reverse()),
+    /after wk2-lockscreen/,
+  );
+  assert.match(
+    change((l) => (l.parts[0].offline = true)),
+    /after wk2-lockscreen/,
+  );
+  assert.match(
+    change((l) => delete l.parts[0].health),
+    /Apple Health/,
+  );
+  assert.match(
+    change((l) => delete l.parts[1].offline),
+    /switched off/,
+  );
+  assert.match(
+    change((l) => l.parts.push({ part: 'third', flows: [{ flow: 'wk8-settings', why: 'x' }] })),
+    /2 Macs at most/,
+  );
 });
 
 test('what the browser leaves out has to be played by the lean walk, whole flows and steps apart', () => {
@@ -135,6 +159,107 @@ test('the full walk waits for Apple Health as long as it did, and only the lean 
   );
 });
 
+test('the walk job runs for every part, after the build, and each of its steps when it should', () => {
+  const { walk, js } = workflow.jobs;
+  assert.deepEqual(walk.needs, ['js', 'shell']);
+  assert.equal(
+    walk.if,
+    "${{ !cancelled() && needs.js.result == 'success' && (needs.shell.result == 'success' || needs.shell.result == 'skipped') }}",
+  );
+  assert.deepEqual(walk.strategy, { 'fail-fast': false, matrix: '${{ fromJSON(needs.js.outputs.parts) }}' });
+  assert.equal(js.outputs.parts, '${{ steps.parts.outputs.matrix }}');
+  assert.equal(walk.env.HEALTH, "${{ matrix.health || 'optional' }}");
+  // A step or a job that may fail and stay green would count as a walk that passed.
+  assert.doesNotMatch(text, /continue-on-error/);
+  const noCache = "steps.maestro-cache.outputs.cache-hit != 'true'";
+  assert.deepEqual(
+    walk.steps.map((s) => [s.name ?? s.uses, s.if ?? null]),
+    [
+      ['actions/checkout@v4', null],
+      ['Start booting a simulator', null],
+      ['actions/cache/restore@v4', null],
+      ['actions/download-artifact@v4', null],
+      ['Put the app together', null],
+      ['Restore Maestro', null],
+      ['Install Maestro', noCache],
+      ['Save Maestro', noCache],
+      ['Add Maestro to the path', null],
+      ['Install Telic on the simulator', null],
+      ['Run the smoke flow', null],
+      ['Put a made-up MacroFactor export in Files', null],
+      ['Run the lifting flows', null],
+      [
+        'Log a workout with the server unreachable, then back it up',
+        "${{ !cancelled() && matrix.offline && steps.main.outcome == 'success' }}",
+      ],
+      ["Check that the test server still runs this branch's code", "startsWith(github.head_ref || github.ref_name, 'build/')"],
+      ['Capture the screen and app logs on failure', 'failure()'],
+      ['Upload screenshots', 'always()'],
+    ],
+  );
+  assert.equal(walk.steps.find((s) => s.name === 'Run the smoke flow').id, 'main');
+});
+
+/**
+ * A step of the walk job, run as GitHub runs it, with a stand-in for scripts/ci/flow.sh that fails the flows named.
+ * The Mac's own commands are shell functions that do nothing, so nothing here touches this machine.
+ */
+function runStep(name, { flows = '', fails = [], says = '' } = {}) {
+  const step = workflow.jobs.walk.steps.find((s) => s.name === name);
+  const dir = mkdtempSync(join(tmpdir(), 'walk-'));
+  try {
+    mkdirSync(join(dir, 'scripts/ci'), { recursive: true });
+    writeFileSync(join(dir, 'ran'), '');
+    writeFileSync(join(dir, 'scripts/ci/health-ready.sh'), '');
+    writeFileSync(
+      join(dir, 'scripts/ci/flow.sh'),
+      `for a in "$@"; do case "$a" in *.yml) f=\${a#.maestro/}; f=\${f%.yml} ;; esac; done
+echo "$f" >> ran
+echo "$SAYS"
+case " $FAILS " in *" $f "*) exit 1 ;; esac
+`,
+    );
+    // curl: the server does not answer while it is meant to be off, and does when asked for its status.
+    const mac = `sudo() { :; }; xcrun() { :; }; curl() { case "$*" in *http_code*) return 0 ;; *) return 7 ;; esac; }\n`;
+    const script = mac + step.run.replaceAll('${{ matrix.flows }}', flows);
+    assert.doesNotMatch(script, /\$\{\{/, `${name}: a value this test does not fill in`);
+    const env = {
+      ...process.env,
+      FAILS: fails.join(' '),
+      SAYS: says,
+      UDID: 'made-up',
+      EXPO_PUBLIC_API_URL: 'https://made-up.invalid',
+    };
+    const r = spawnSync('bash', ['-e', '-c', script], { cwd: dir, env, input: '', encoding: 'utf8' });
+    return { status: r.status, ran: readFileSync(join(dir, 'ran'), 'utf8').split('\n').filter(Boolean) };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('each Mac plays all of its flows, and one that fails turns the job red', () => {
+  for (const { part, flows } of [...matrix(readParts(root)).include, ...matrix(leanParts(lean)).include]) {
+    const names = flows.split(' ');
+    const step = 'Run the lifting flows';
+    assert.deepEqual(runStep(step, { flows }), { status: 0, ran: names }, part);
+    // The first fails, and the rest still run.
+    assert.deepEqual(runStep(step, { flows, fails: [names[0]] }), { status: 1, ran: names }, part);
+  }
+});
+
+test('the smoke flow and both halves of the offline workout run, and each can turn the job red', () => {
+  assert.deepEqual(runStep('Run the smoke flow'), { status: 0, ran: ['smoke'] });
+  assert.deepEqual(runStep('Run the smoke flow', { fails: ['smoke'] }), { status: 1, ran: ['smoke'] });
+  // Apple Health not working on the simulator gets one more try, on an erased one. Its result counts.
+  const says = 'Assertion is false: "From Apple Health" is visible';
+  assert.deepEqual(runStep('Run the smoke flow', { fails: ['smoke'], says }), { status: 1, ran: ['smoke', 'smoke'] });
+  const offline = 'Log a workout with the server unreachable, then back it up';
+  const both = ['offline/1-log', 'offline/2-backup'];
+  assert.deepEqual(runStep(offline), { status: 0, ran: both });
+  assert.deepEqual(runStep(offline, { fails: [both[0]] }), { status: 1, ran: [both[0]] });
+  assert.deepEqual(runStep(offline, { fails: [both[1]] }), { status: 1, ran: both });
+});
+
 test('the workflow reads as YAML, and every script in it and beside it is bash', () => {
   const check = (script, what) => {
     const r = spawnSync('bash', ['-n'], { input: script, encoding: 'utf8' });
@@ -142,6 +267,16 @@ test('the workflow reads as YAML, and every script in it and beside it is bash',
   };
   for (const [name, { steps }] of Object.entries(workflow.jobs))
     for (const s of steps) if (s.run) check(s.run.replace(/\$\{\{.*?\}\}/g, 'x'), `${name}: ${s.name ?? s.run}`);
-  for (const f of ['assemble', 'bundle', 'empty-app', 'flow', 'health-ready', 'native-key', 'nothing-sent', 'same-server', 'say-yes'])
+  for (const f of [
+    'assemble',
+    'bundle',
+    'empty-app',
+    'flow',
+    'health-ready',
+    'native-key',
+    'nothing-sent',
+    'same-server',
+    'say-yes',
+  ])
     check(readFileSync(join(root, `scripts/ci/${f}.sh`), 'utf8'), f);
 });
