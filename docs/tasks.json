@@ -483,6 +483,27 @@
       "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. Before landing: every check, the browser flows, and the lean walk when the iPhone side changed. A walk of build/r1 each night. The full walk before a phone build."
     },
     {
+      "id": "S0-16",
+      "title": "Progress opens at once: one date formatter for all bars",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-08"
+      ],
+      "files": [
+        "src/domain/dates.ts",
+        "src/domain/__tests__/dates.test.ts",
+        "src/ui/BarChart.tsx",
+        "src/app/lift/exercise/[id].tsx"
+      ],
+      "accept": [],
+      "why": "Six charts built a new date formatter for each of 168 bars. On a busy machine the screen stayed blank for over a minute, or ran out of memory",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-16",
+      "model": "opus",
+      "status": "doing",
+      "notes": "Found on December 30 because the picture check failed on Progress in four branches and once on GitHub."
+    },
+    {
       "id": "S1-01",
       "title": "Water, all the way: + sheet, amount, yes to backup, phone database, sync, test server, tests, walk",
       "release": "R1",
@@ -652,7 +673,8 @@
       "lane": "app",
       "deps": [
         "S2-01",
-        "S2-03"
+        "S2-03",
+        "S0-16"
       ],
       "reads": [
         "docs/ARCHITECTURE.md"

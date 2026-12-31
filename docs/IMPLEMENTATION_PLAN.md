@@ -128,6 +128,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S0-13** doing | A lean walk for what only an iPhone can show, on one or two Macs. _with the owner_ | S0-05, S0-11 |  | opus |
 | **S0-15** doing | Cut the process: start behind passed work, deploy the test server, widen a task, review by risk. _with the owner_ | S0-05 |  | opus |
 | **S0-14**  | Land on the browser flows, and walk only what changed on the iPhone side. _with the owner_ | S0-12, S0-13, S0-15 |  | opus |
+| **S0-16** doing | Progress opens at once: one date formatter for all bars | S0-08 |  | opus |
 
 ### Step 1. Walking skeleton, alone
 
@@ -142,7 +143,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S2-01** done | Safety rules in one place: floors, loss limits, age, pregnancy, red flags and banned words. Remove the injury claim | S1-01 | 10 | opus |
 | **S2-02** done | Server base: migrations, routes from contracts, owner of each row, versions, stale writes refused, consent checked, safety limits | S1-01 | 3 | opus |
 | **S2-03** doing | Phone base: migration 2, each set its own record, a changed mark on each record in place of the outbox, upgrade from version 1 | S2-01, S2-02 | 2 | opus |
-| **S2-04**  | One store with selectors. Fix every file on the boundary list and empty it | S2-01, S2-03 |  | opus |
+| **S2-04**  | One store with selectors. Fix every file on the boundary list and empty it | S2-01, S2-03, S0-16 |  | opus |
 | **S2-05**  | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04 | 4 | fable |
 | **S2-06**  | Your data on the phone: nothing leaves before a yes, a switch for each kind, delete, export, restore | S2-05 | 6 | opus |
 | **S2-07** doing | Delete an account on the server, and end Sign in with Apple. _needs the Sign in with Apple key_ | S2-02 | 1 | opus |
