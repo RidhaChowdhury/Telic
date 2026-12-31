@@ -40,3 +40,7 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Screens read from the store
 
 - [QUAL-002] In a workout with a long history, tick sets quickly, then type a weight and tap Finish while the keyboard is up: each tap shows at once, and Finish opens the summary, not Lift. In a mobility routine, let two holds run out by themselves: each next hold waits for Start.
+
+## The coach reaching out
+
+- [COACH-033] With the coach and notifications on, set When it reaches out to at most 1 a day, plan a session for the afternoon, swipe Telic away and lock the phone. By the evening one notification from the coach has come, not two, and none between 22:00 and 07:00. It names no score, weight, calories, illness or part of the body. Tap it: the chat opens at that message.
