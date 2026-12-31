@@ -2,8 +2,10 @@ import { createHash } from 'node:crypto';
 
 import { emptyD1, type TestD1 } from '../../../tests/acceptance/data/d1';
 import { message, RevenueCat, REVENUECAT_KEY, type Purchase } from '../../../tests/acceptance/paying/revenuecat';
+import { DEFAULT_COACH } from '../../../src/contracts/entities/coach';
 import worker from '../index';
-import { countAnswer, takeTry, type Outcome, type PlanEnv, type Try } from '../services/entitlement';
+import { answer, type Env } from '../router';
+import { countAnswer, refresh, takeTry, type Outcome, type PlanEnv, type Try } from '../services/entitlement';
 import { limitsOf, NOTHING, standingOf, worthNow } from '../services/entitlement/rules';
 
 import { appleKeys, phoneWith } from './phones';
@@ -94,17 +96,44 @@ describe('taking a try before the model is asked', () => {
 
   it('gives the last one to one of two calls at once', async () => {
     const got = await Promise.all([takeTry(env(), one(person, 'a')), takeTry(env(), one(person, 'b'))]);
-    expect(got.filter(Boolean)).toHaveLength(1);
+    expect(got.sort()).toEqual(['none', 'taken']);
     expect(used()).toBe(1);
   });
 
-  it('takes nothing more for the same id, before and after its answer', async () => {
-    expect(await takeTry(env(), one(person, 'a'))).toBe(true);
-    expect(await takeTry(env(), one(person, 'a'))).toBe(true);
+  it('gives one of many calls with the same id the answering, and says of an answered one that it is', async () => {
+    const got = await Promise.all(Array.from({ length: 10 }, () => takeTry(env(), one(person, 'a'))));
+    expect(got.filter((t) => t === 'taken')).toHaveLength(1);
+    expect(got.filter((t) => t === 'running')).toHaveLength(9);
     await ends(one(person, 'a'), 'answered');
     await ends(one(person, 'a'), 'answered');
-    expect(await takeTry(env(), one(person, 'a'))).toBe(true);
+    expect(await takeTry(env(), one(person, 'a'))).toBe('answered');
     expect(used()).toBe(1);
+  });
+
+  it('gives back one whose answer never ended, after ten minutes', async () => {
+    expect(await takeTry(env(), one(person, 'dead'))).toBe('taken');
+    later('2026-12-30T12:09:00.000Z');
+    expect(await takeTry(env(), { ...one(person, 'b'), now: '2026-12-30T12:09:00.000Z' })).toBe('none');
+    later('2026-12-30T12:11:00.000Z');
+    expect(await takeTry(env(), { ...one(person, 'dead'), now: '2026-12-30T12:11:00.000Z' })).toBe('taken');
+    expect(used()).toBe(1);
+  });
+
+  it('gives it back before a phone with none left is refused', async () => {
+    const me = await phone();
+    await takeTry(env(), one(me.person(), 'dead'));
+    expect((await me.coach()).status).toBe(402);
+    later('2026-12-30T12:11:00.000Z');
+    expect((await me.coach()).status).toBe(501);
+  });
+
+  it('gives back what was lost before the clean-up of somebody else forgets it', async () => {
+    await takeTry(env(), one(person, 'dead'));
+    const other = await phone();
+    later('2027-01-20T12:00:00.000Z');
+    await ends({ ...one(other.person(), 'a'), now: '2027-01-20T12:00:00.000Z' }, 'failed');
+    expect(used()).toBe(0);
+    expect(db.rows('SELECT * FROM counted')).toEqual([]);
   });
 
   it.each(['refused', 'failed', 'safety'] as const)('gives it back when the answer ended as %s', async (outcome) => {
@@ -112,7 +141,7 @@ describe('taking a try before the model is asked', () => {
     await ends(one(person, 'a'), outcome);
     await ends(one(person, 'a'), outcome);
     expect(used()).toBe(0);
-    expect(await takeTry(env(), one(person, 'b'))).toBe(true);
+    expect(await takeTry(env(), one(person, 'b'))).toBe('taken');
   });
 
   it('does not give back what an answer has cost when the same id fails later', async () => {
@@ -130,8 +159,8 @@ describe('somebody who pays', () => {
   });
 
   it('has the cap of the day, told with when the next one starts', async () => {
-    for (const id of ['a', 'b']) expect(await takeTry(env(), one(me.person(), id))).toBe(true);
-    expect(await takeTry(env(), one(me.person(), 'c'))).toBe(false);
+    for (const id of ['a', 'b']) expect(await takeTry(env(), one(me.person(), id))).toBe('taken');
+    expect(await takeTry(env(), one(me.person(), 'c'))).toBe('none');
     expect(await me.coach()).toMatchObject({
       status: 429,
       body: { error: 'cap_reached', resetsAt: '2026-12-31T00:00:00.000Z' },
@@ -167,6 +196,48 @@ describe('somebody who pays', () => {
     expect(await me.me()).toMatchObject({ productId: 'pro_yearly', nextProductId: 'pro_monthly' });
     await buys(me.person(), { ...YEARLY, product: 'pro_monthly' });
     expect(await me.me()).toMatchObject({ productId: 'pro_monthly', nextProductId: null });
+  });
+});
+
+describe('a message sent again because its answer was lost, to a route that is built', () => {
+  const turn = (turnId: string) => ({
+    turnId,
+    text: 'What should I do today?',
+    image: null,
+    origin: 'typed',
+    about: null,
+    now: { at: NOW, day: '2026-12-30', clock: '12:00', zone: 'UTC' },
+    profile: 'Adult, 170 cm, 70 kg. Rows and climbs.',
+    today: null,
+    week: null,
+    history: [],
+    summary: null,
+    memories: [],
+    prefs: { ...DEFAULT_COACH, enabled: true },
+  });
+  const send = async (me: Phone, turnId: string) => {
+    const request = new Request('https://telic.test/v1/coach/turns', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${me.token}` },
+      body: JSON.stringify(turn(turnId)),
+    });
+    const built = { 'POST /v1/coach/turns': async () => new Response(null, { status: 200 }) };
+    return (await answer(built, request, env() as unknown as Env, new Date().toISOString())).status;
+  };
+
+  it('reaches the route with the last try or the cap used, and a new one does not', async () => {
+    const me = await phone();
+    await ends(one(me.person(), 'a'), 'answered');
+    expect(await send(me, 'a')).toBe(200);
+    expect(await send(me, 'b')).toBe(402);
+    later('2026-12-31T12:00:01.000Z');
+    expect(await send(me, 'a')).toBe(402);
+
+    const payer = await phone();
+    await buys(payer.person());
+    for (const id of ['a', 'b']) await takeTry(env(), { ...one(payer.person(), id), now: new Date().toISOString() });
+    expect(await send(payer, 'b')).toBe(200);
+    expect(await send(payer, 'c')).toBe(429);
   });
 });
 
@@ -228,6 +299,87 @@ describe('signing in', () => {
     expect(db.rows('SELECT * FROM purchase_ids')).toEqual([]);
   });
 
+  /** Something happens while RevenueCat is being asked for the first time. */
+  const during = (act: () => Promise<unknown>) => {
+    const real = revenueCat.answer.bind(revenueCat);
+    let done = false;
+    revenueCat.answer = async (request) => {
+      const said = await real(request);
+      if (!done) {
+        done = true;
+        await act();
+      }
+      return said;
+    };
+  };
+
+  it.each(['a message', 'the app'])('loses no purchase when it happens while %s has us ask', async (who) => {
+    const first = await phone();
+    await first.signIn('sub-a');
+    const account = first.person();
+    const me = await phone();
+    const nameless = me.person();
+    revenueCat.knows(nameless, YEARLY);
+    during(() => me.signIn('sub-a'));
+    if (who === 'the app') expect((await call('POST', '/v1/plan/refresh', me.token)).body).toMatchObject({ plan: 'pro' });
+    else expect((await tell(message('INITIAL_PURCHASE', nameless, YEARLY))).status).toBe(200);
+    expect(db.rows('SELECT person_id, plan, customer_id FROM entitlements')).toEqual([
+      { person_id: account, plan: 'pro', customer_id: nameless },
+    ]);
+  });
+
+  it('keeps of the two plans the one that ends later, whichever side it is on', async () => {
+    const monthly: Purchase = { product: 'pro_monthly', until: '2027-01-30T12:00:00.000Z' };
+    for (const [sub, had, brought] of [
+      ['sub-a', YEARLY, monthly],
+      ['sub-b', monthly, YEARLY],
+    ] as const) {
+      const first = await phone();
+      await first.signIn(sub);
+      await buys(first.person(), had);
+      const me = await phone();
+      await buys(me.person(), brought);
+      await me.signIn(sub);
+      expect(db.rows('SELECT product FROM entitlements WHERE person_id = ?', first.person())).toEqual([
+        { product: 'pro_yearly' },
+      ]);
+    }
+  });
+
+  it('counts an answer that ends after it for the account', async () => {
+    const first = await phone();
+    await first.signIn('sub-a');
+    const me = await phone();
+    const nameless = me.person();
+    await takeTry(env(), one(nameless, 'a'));
+    await me.signIn('sub-a');
+    await ends(one(nameless, 'a'), 'answered');
+    expect((await call('GET', '/v1/plan', me.token)).body).toMatchObject({ messagesLeft: 0 });
+    expect(db.rows('SELECT person_id, used FROM usage')).toEqual([{ person_id: first.person(), used: 1 }]);
+    expect(db.rows('SELECT id FROM counted')).toEqual([{ id: 'coach:a' }]);
+  });
+
+  it('asks about a purchase also under the oldest of many ids', async () => {
+    const first = await phone();
+    await first.signIn('sub-a');
+    for (let n = 0; n < 8; n += 1) {
+      later(`2026-12-30T12:0${n}:00.000Z`);
+      const me = await phone();
+      // Bought on the first of them, and no message ever came.
+      if (n === 0) revenueCat.knows(me.person(), YEARLY);
+      await me.signIn('sub-a');
+    }
+    expect((await call('POST', '/v1/plan/refresh', first.token)).body).toMatchObject({ plan: 'pro' });
+  });
+
+  it('gives no try back when deleting stops half way', async () => {
+    const me = await phone();
+    await ends(one(me.person(), 'a'), 'answered');
+    revenueCat.trouble = 'an error';
+    expect((await call('DELETE', '/v1/me', me.token, { appleCode: null })).status).toBe(502);
+    expect((await call('GET', '/v1/plan', me.token)).body).toMatchObject({ messagesLeft: 0 });
+  });
+
   it('takes no plan away when only one of the two ids answers', async () => {
     const first = await phone();
     await first.signIn('sub-a');
@@ -248,6 +400,54 @@ describe('signing in', () => {
     await ends(one(me.person(), 'a'), 'answered');
     await me.signIn('sub-b');
     expect((await call('GET', '/v1/plan', me.token)).body).toMatchObject({ messagesLeft: 0, photosLeft: 1 });
+  });
+});
+
+describe('two questions about one person', () => {
+  let person: string;
+  beforeEach(async () => (person = (await phone()).person()));
+  const plan = () => db.rows('SELECT plan FROM entitlements WHERE person_id = ?', person)[0]?.plan;
+
+  it('keeps what the one asked later heard, also when the other ends last', async () => {
+    const real = revenueCat.answer.bind(revenueCat);
+    let open = () => {};
+    let held: Promise<void> | null = new Promise((resolve) => (open = resolve));
+    revenueCat.answer = async (request) => {
+      const said = await real(request);
+      const wait = held;
+      held = null;
+      await wait;
+      return said;
+    };
+    const first = refresh(env(), person, NOW);
+    while (held) await new Promise((resolve) => setImmediate(resolve));
+    revenueCat.knows(person, YEARLY);
+    later('2026-12-30T12:00:01.000Z');
+    await refresh(env(), person, '2026-12-30T12:00:01.000Z');
+    open();
+    await first;
+    expect(plan()).toBe('pro');
+  });
+
+  it('goes by when RevenueCat was asked, not by when the request came in', async () => {
+    later('2026-12-30T12:00:01.000Z');
+    await refresh(env(), person, '2026-12-30T12:00:01.000Z');
+    revenueCat.knows(person, YEARLY);
+    // Came in first, and asks only now.
+    await refresh(env(), person, NOW);
+    expect(plan()).toBe('pro');
+  });
+});
+
+describe('a founding member', () => {
+  it('is none after a plan that ended without a word and was bought again', async () => {
+    vars.PLAN_LIMITS = JSON.stringify({ ...LIMITS, foundingEndsAt: '2027-03-01T00:00:00.000Z' });
+    const me = await phone();
+    await buys(me.person(), { ...YEARLY, boughtAt: NOW });
+    expect(await me.me()).toMatchObject({ founder: true });
+    later('2028-06-01T09:00:00.000Z');
+    await buys(me.person(), { product: 'pro_yearly', until: '2029-06-01T08:55:00.000Z', boughtAt: '2028-06-01T08:55:00.000Z' });
+    expect(await me.me()).toMatchObject({ plan: 'pro', founder: false });
   });
 });
 

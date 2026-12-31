@@ -53,7 +53,7 @@ export async function handle(env: PlanEnv, { event }: z.infer<typeof RevenueCatH
     .bind(JSON.stringify([...new Set(ids.filter(Boolean))].slice(0, MOST_IDS)))
     .all<{ person: string; customer: string }>();
   for (const person of new Set(results.map((r) => r.person))) {
-    await refresh(
+    const owner = await refresh(
       env,
       person,
       now,
@@ -66,7 +66,7 @@ export async function handle(env: PlanEnv, { event }: z.infer<typeof RevenueCatH
           `UPDATE entitlements SET next_product = CASE WHEN product IS ?2 THEN NULL ELSE ?2 END
            WHERE person_id = ?1 AND plan = 'pro'`,
         )
-        .bind(person, more.new_product_id)
+        .bind(owner, more.new_product_id)
         .run();
   }
   await db.batch([

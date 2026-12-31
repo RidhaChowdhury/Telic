@@ -25,8 +25,9 @@ export const getPlan: NonNullable<Routes['GET /v1/plan']> = async ({ env, who, n
 
 /** Right after a purchase or a restore. When RevenueCat does not answer it says so, and the last answer stays. */
 export const refreshPlan: NonNullable<Routes['POST /v1/plan/refresh']> = async ({ env, who, now }) => {
-  await refresh(env, who.person, now);
-  return getMe(env, who, now);
+  const person = await refresh(env, who.person, now);
+  // Signed in while we asked: the answer is about the account.
+  return getMe(env, person === who.person ? who : { ...who, person, signedIn: true }, now);
 };
 
 /** The router has checked the secret. */

@@ -111,7 +111,11 @@ export async function answer(routes: Routes, request: Request, env: Env, now: st
   const consented = async () => !endpoint.consent || !who || (await hasYes(env.DB, who.person, endpoint.consent));
   const noYes = () => refuse('consent_required', `No stored yes for ${endpoint.consent}`, { consent: endpoint.consent });
   /** The plan and the cap of a paid endpoint, asked after the yes. */
-  const unpaid = async () => (endpoint.paid && who ? refusalOf(env, who.person, endpoint.paid, now) : null);
+  const unpaid = async (body?: unknown) => {
+    if (!endpoint.paid || !who) return null;
+    const sent = body as { turnId?: string; photoId?: string } | undefined;
+    return refusalOf(env, who.person, endpoint.paid, now, endpoint.paid === 'coach' ? sent?.turnId : sent?.photoId);
+  };
   if (!run) {
     if (endpoint.release !== 'R1' || !endpoint.consent) return refuse('not_found', 'No answer is made for this');
     if (!(await consented())) return noYes();
@@ -125,5 +129,5 @@ export async function answer(routes: Routes, request: Request, env: Env, now: st
   const read = await bodyOf(request, key, endpoint);
   if (read instanceof Response) return read;
   if (!(await consented())) return noYes();
-  return (await unpaid()) ?? run({ env, request, now, who, params: params?.data, query: query?.data, body: read.body });
+  return (await unpaid(read.body)) ?? run({ env, request, now, who, params: params?.data, query: query?.data, body: read.body });
 }

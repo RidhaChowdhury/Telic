@@ -115,12 +115,13 @@ export const isFounder = (
 ): boolean =>
   is.plan === 'pro' &&
   is.product === 'pro_yearly' &&
-  ((before?.plan === 'pro' && before.founder) ||
+  // The stored plan may have ended without a word to us: what was bought after that does not carry it on.
+  ((before?.plan === 'pro' && before.founder && (is.boughtAt === null || worthNow(before, is.boughtAt).plan === 'pro')) ||
     (foundingEndsAt !== null && is.boughtAt !== null && is.boughtAt < foundingEndsAt));
 
 /** A missing or broken number is 0, and 0 refuses. So a forgotten value costs nothing (docs/ENV_SETUP.md). */
 const number = z.number().int().min(0).catch(0);
-const Limits = z.object({
+const Shape = z.object({
   tasteMessages: number,
   tastePhotos: number,
   messagesADay: number,
@@ -128,7 +129,7 @@ const Limits = z.object({
   stopADayMicroUsd: number,
   foundingEndsAt: time.catch(null),
 });
-export type Limits = z.infer<typeof Limits>;
+export type Limits = z.infer<typeof Shape>;
 
 export function limitsOf(text: string | undefined): Limits {
   let said: unknown;
@@ -137,7 +138,7 @@ export function limitsOf(text: string | undefined): Limits {
   } catch {
     said = {};
   }
-  return Limits.catch(Limits.parse({})).parse(said);
+  return Shape.catch(Shape.parse({})).parse(said);
 }
 
 export type What = 'coach' | 'photo';

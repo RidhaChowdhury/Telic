@@ -2,6 +2,11 @@ import type { D1Database, D1PreparedStatement } from '../../d1';
 
 /** Everything the server holds about what a person did, said or agreed to. A test compares this with the database. */
 const LOGS = ['records', 'consents', 'version_floors', 'coach_turns', 'coach_refusals', 'usage', 'counted'];
+/**
+ * The count of used free tries goes only with the person. Gone while the account still works, a deletion that stops half
+ * way would give the tries back.
+ */
+const KEPT_WHILE_IT_WORKS: Record<string, string> = { usage: " AND period <> 'taste'" };
 
 /**
  * The rows of ?1's phones, with those that a phone left behind. The old server passed some phones on without a word: then
@@ -56,13 +61,15 @@ export async function read(db: D1Database, person: string): Promise<ToDelete | n
 
 /** The phone's row, token and Apple ID stay, so the person can try again when something outside does not answer. */
 export async function deleteLogs(db: D1Database, who: ToDelete): Promise<void> {
-  await db.batch(logsOf(db, who));
+  await db.batch(logsOf(db, who, KEPT_WHILE_IT_WORKS));
 }
 
-const logsOf = (db: D1Database, { person, ids }: ToDelete): D1PreparedStatement[] => [
+const logsOf = (db: D1Database, { person, ids }: ToDelete, kept: Record<string, string> = {}): D1PreparedStatement[] => [
   db.prepare(`DELETE FROM entries WHERE device_id IN (${PHONES_OF} UNION ALL ${PARKED})`).bind(person),
   ...LOGS.map((table) =>
-    db.prepare(`DELETE FROM ${table} WHERE person_id IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(ids)),
+    db
+      .prepare(`DELETE FROM ${table} WHERE person_id IN (SELECT value FROM json_each(?1))${kept[table] ?? ''}`)
+      .bind(JSON.stringify(ids)),
   ),
 ];
 
