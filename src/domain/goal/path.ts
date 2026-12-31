@@ -30,7 +30,12 @@ export interface CutPath {
 const weekAt = (pct: number) => 1 - pct / 100;
 const holdsIn = (losingWeeks: number) => Math.max(0, Math.ceil((losingWeeks - LEFT_AFTER_HOLD) / LOSING_BLOCK) - 1);
 
-/** The way from today's weight to the landing weight of a cut, or null when there may be no cut. */
+/**
+ * The way from today's weight to the landing weight of a cut, or null when there may be no cut.
+ *
+ * The pace is limited once, by today's numbers. Close to the landing weight the least food can allow less than that, and then
+ * even the late date comes too early. Whether the path should slow down there waits for the owner (docs/build/BLOCKED.md).
+ */
 export function cutPath(person: SafetyPerson, plan: CutPlan): CutPath | null {
   const { weightKg } = person;
   if (weightKg === null || !Number.isFinite(plan.landKg)) return null;

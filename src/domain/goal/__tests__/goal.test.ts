@@ -1,6 +1,7 @@
 import { DEFAULT_PROFILE } from '../../log';
 import { foodTarget } from '../../nutrition';
-import { cutPace, cutPath, energyOf, foodGap } from '..';
+import { limitFoodTarget } from '../../safety';
+import { cutPace, cutPath, energyOf, foodGap, type GoalBody } from '..';
 
 /** Burns so much that only 1% a week can stop a cut. */
 const heavy = {
@@ -50,12 +51,49 @@ describe('the food gap', () => {
   it('is never past the floor or 300 kcal, to the calorie', () => {
     expect(foodGap(withRoom(120), 'recomp', 10)!.kcal).toBeLessThanOrEqual(120);
     expect(foodGap({ ...heavy, burnKcal: 3001 }, 'maingain', 10)!.kcal).toBeLessThanOrEqual(300);
-    expect(foodGap({ ...heavy, burnKcal: 3000 }, 'maingain', 10)).toEqual({ pct: 10, kcal: 300 });
+    expect(foodGap({ ...heavy, burnKcal: 3000 }, 'maingain', 10)).toEqual({ pct: 10, kcal: 300, eatKcal: 3300 });
   });
 
   it('is nothing for somebody who burns less than the least food, and for a pace that is no number', () => {
-    expect(foodGap({ ...heavy, restingKcal: 1200, burnKcal: 1450 }, 'recomp', 5)).toEqual({ pct: 0, kcal: 0 });
+    expect(foodGap({ ...heavy, restingKcal: 1200, burnKcal: 1450 }, 'recomp', 5)).toMatchObject({ pct: 0, kcal: 0 });
     expect(foodGap(heavy, 'maingain', Number.NaN)).toBeNull();
+  });
+
+  /** What the safety rules are told about somebody whose numbers come from energyOf. */
+  const known = (body: GoalBody) => ({ ...body, ...energyOf(body)!, noLossTargets: false });
+
+  it('says to eat the least food, not what is burned, where less than that is burned', () => {
+    // Burns 1,074 and may not eat under 1,200.
+    const small = known({ sex: 'female', ageYears: 80, heightCm: 150, weightKg: 45, activity: 'low' });
+    expect(small.burnKcal).toBeLessThan(1075);
+    expect(foodGap(small, 'recomp', 5)).toEqual({ pct: 0, kcal: 0, eatKcal: 1200 });
+    expect(foodGap(small, 'maingain', 5)).toMatchObject({ pct: 5, eatKcal: 1200 });
+  });
+
+  it('says to eat what is burned and the gap, where no limit is near', () => {
+    expect(foodGap(heavy, 'recomp', 5)).toEqual({ pct: 5, kcal: 180, eatKcal: 3420 });
+    expect(foodGap(heavy, 'maingain', 5)).toEqual({ pct: 5, kcal: 180, eatKcal: 3780 });
+  });
+
+  it('never says to eat less than the safety rules allow, for every size, age and activity', () => {
+    const wrong: unknown[] = [];
+    for (const sex of ['male', 'female'] as const)
+      for (const activity of ['low', 'moderate', 'high'] as const)
+        for (let ageYears = 18; ageYears <= 90; ageYears += 9)
+          for (let heightCm = 140; heightCm <= 200; heightCm += 10)
+            for (let weightKg = 36; weightKg <= 156; weightKg += 8)
+              for (const direction of ['recomp', 'maingain'] as const) {
+                const who = known({ sex, activity, ageYears, heightCm, weightKg });
+                const gap = foodGap(who, direction, 10);
+                // Nothing to lose, so no recomp.
+                if (gap === null) continue;
+                if (limitFoodTarget(who, gap.eatKcal).why !== null || gap.eatKcal < who.leastKcal) wrong.push({ who, gap });
+              }
+    expect(wrong.slice(0, 3)).toEqual([]);
+  });
+
+  it('has no number while the least food is not known', () => {
+    expect(foodGap({ ...heavy, restingKcal: null }, 'maingain', 5)).toBeNull();
   });
 });
 
