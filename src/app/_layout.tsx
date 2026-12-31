@@ -6,6 +6,7 @@ import { HealthProvider } from '@/state/HealthContext';
 import { LogProvider } from '@/state/LogContext';
 import { WorkoutEffects } from '@/state/WorkoutEffects';
 import { TamaguiProvider, useFontsReady } from '@/ui/kit';
+import { LogGate } from '@/ui/LogGate';
 import { config } from '@/ui/tamagui.config';
 import { type, usePalette } from '@/ui/theme';
 
@@ -81,8 +82,11 @@ export default function RootLayout() {
       <HealthProvider>
         <LogProvider>
           <StatusBar style="auto" />
-          <RootStack />
-          <WorkoutEffects />
+          {/* Screens and workout effects start with the log as it is on this phone, never with an empty one. */}
+          <LogGate>
+            <RootStack />
+            <WorkoutEffects />
+          </LogGate>
         </LogProvider>
       </HealthProvider>
     </TamaguiProvider>
