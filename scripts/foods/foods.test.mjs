@@ -565,6 +565,14 @@ test('a 0 is believed where the kind of food or its ingredients explain it, and 
   assert.equal(zero('SWEETENER', 'Sugar Substitutes', '10', 'SUGAR, STEVIA', 100), null);
 });
 
+test('a 0 is not believed where one serving has more than 5 kcal in it, or where fat is in the list', () => {
+  const paprika = { brand: '', text: 'PAPRIKA', category: 'Herbs & Spices', size: '30', ingredients: 'PAPRIKA' };
+  assert.equal(energyOf([0, null, null, null, 4, 16, 4], paprika), null);
+  const shake = { brand: '', text: 'SHAKE', category: 'Energy Drinks', size: '330' };
+  for (const fat of ['CANOLA OIL', 'ANIMAL FAT'])
+    assert.equal(energyOf([0, null, null, null, 0, 0, 0], { ...shake, ingredients: `WATER, ${fat}, SUCRALOSE` }), null, fat);
+});
+
 test('energy far below what is in it is a slip, unless fibre or sugar alcohols say otherwise', () => {
   const chew = { kcal: 41, protein: 0, carbs: 83, fat: 9, size: '29', unit: 'g', household: '6 pieces' };
   assert.equal(isPossible(chew), false);
@@ -622,7 +630,7 @@ const LABELS = [
   ['24', '', '2026-05-01', 'DISCONTINUED_OAT BAR', [400, 10, 60, 12.5]],
   ['25', '', '2026-05-01', 'DISCO  MADE UP OAT BAR', [400, 10, 60, 12.5]],
 ];
-const branded = () => {
+const branded = (labels = LABELS) => {
   const usual = {
     size: '40',
     unit: 'g',
@@ -635,11 +643,11 @@ const branded = () => {
   return archive({
     'food.csv': csv(
       ['fdc_id', 'description'],
-      LABELS.map(([id, , , name]) => [id, name]),
+      labels.map(([id, , , name]) => [id, name]),
     ),
     'food_nutrient.csv': csv(
       ['fdc_id', 'nutrient_id', 'amount'],
-      LABELS.flatMap(([id, , , , amounts]) => amounts.map((amount, i) => [id, [1008, 1003, 1005, 1004][i], amount ?? ''])),
+      labels.flatMap(([id, , , , amounts]) => amounts.map((amount, i) => [id, [1008, 1003, 1005, 1004][i], amount ?? ''])),
     ),
     'branded_food.csv': csv(
       [
@@ -658,25 +666,27 @@ const branded = () => {
         'data_source',
         'ingredients',
       ],
-      LABELS.map(([id, code, date, , , more]) => {
-        const { size, unit, household, kind, country, source: from, ingredients } = { ...usual, ...more };
-        return [
-          id,
-          'MADE UP FOODS, INC.',
-          'MADE UP',
-          code,
-          size,
-          unit,
-          household,
-          kind,
-          date,
-          date,
-          country,
-          '',
-          from,
-          ingredients,
-        ];
-      }).reverse(),
+      labels
+        .map(([id, code, date, , , more]) => {
+          const { size, unit, household, kind, country, source: from, ingredients } = { ...usual, ...more };
+          return [
+            id,
+            'MADE UP FOODS, INC.',
+            'MADE UP',
+            code,
+            size,
+            unit,
+            household,
+            kind,
+            date,
+            date,
+            country,
+            '',
+            from,
+            ingredients,
+          ];
+        })
+        .reverse(),
     ),
   });
 };
@@ -696,6 +706,18 @@ test('packaged foods: the newest label of each barcode, no row without energy, a
     packagedList(labels, '2026-10-29', 2).map(({ id }) => id),
     foods.slice(0, 2).map(({ id }) => id),
   );
+});
+
+test('zeros that nobody meant put the labels of a barcode in doubt, and a doubtful one is not confirmed', async () => {
+  const soda = { kind: 'Soda', ingredients: 'WATER, SUGAR' };
+  const label = (id, date, kcal) => [id, '036000291452', date, 'MADE UP SODA', [kcal, 0, kcal / 4, 0], soda];
+  const now = [label('31', '2026-05-01', 19), label('32', '2021-05-01', 40)];
+  const chosen = async (labels) => {
+    const [food] = packagedList(await readLabels(branded(labels)), '2026-10-29');
+    return [food.id, food.confirmed];
+  };
+  assert.deepEqual(await chosen(now), ['fdc:31', 1], 'without zeros the newest is used');
+  assert.deepEqual(await chosen([...now, label('33', '2020-05-01', 0)]), ['fdc:32', 0]);
 });
 
 test('the SQL goes into the real table, can be run again, and leaves the foods of others alone', async () => {
