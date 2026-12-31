@@ -75,7 +75,7 @@ export function DataSourcesSection() {
     <Column>
       <Setting
         label="Apple Health"
-        detail="HRV, resting HR, sleep, steps, workouts, weight, and food logged in other apps. Read only."
+        detail="Reads HRV, resting HR, sleep, steps, workouts, weight, and food logged in other apps. Saves the lifting workouts you finish, if you allow it."
         control={
           <Text variant="strong">
             {settings.useDemoData ? 'Paused' : appleConnected ? 'On' : Platform.OS === 'ios' ? 'Off' : 'iOS only'}
