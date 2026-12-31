@@ -26,7 +26,7 @@ import {
 } from '@/ui/kit';
 import { size, space } from '@/ui/theme';
 
-/** What is running, by its sport. Training in general has the pulse line, never the dumbbell. */
+/** The icon of what is running: its own sport, so a run does not show a dumbbell. */
 const RUNNING_ICON: Record<WorkoutKind, IconComponent> = { lift: LiftIcon, run: RunIcon, mobility: MobilityIcon };
 
 /** One logger: a full-width row under a hairline, with a muted line when there is something to say. */
