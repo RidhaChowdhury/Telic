@@ -473,11 +473,11 @@ async function withOldBackup() {
   return { phone, kept };
 }
 
-/** Ids of everything the server holds for this phone's person. */
-async function heldFor(phone: Phone) {
-  const { entries } = (await phone.network.ask('GET', '/v1/entries')) as { entries: { id: string }[] };
-  return entries.map((e) => e.id).sort();
-}
+/**
+ * Ids of everything the server holds for this phone's person, read page by page as this build does. Without `since`
+ * the server answers as older builds need it, with the sets inside their workout, so no set would be named.
+ */
+const heldFor = async (phone: Phone) => Object.keys((await phone.backup()).bodies).sort();
 
 /** The person's next phone, where nothing was ever logged. */
 async function nextPhone() {
