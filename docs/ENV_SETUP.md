@@ -108,7 +108,7 @@ Only while building, read by `app.config.ts`:
 | `ENVIRONMENT` | `staging`, in `[env.staging.vars]` only. The live server has none | now |
 | `WALK_SIGN_IN` | `1`, in `[env.staging.vars]` only: lets a walk sign its simulator in as somebody made up. Never in `[vars]`: a test fails then | now |
 
-Connections, not values: `DB` (the database, now), `OFF_DB` (Open Food Facts, kept apart, R1), `AI` (the decision model, R1), `RATE_LIMITS` (R1), `FILES` (R2 storage for heart readings and routes, R1.1).
+Connections, not values: `DB` (the database, now), `OFF_DB` (Open Food Facts, kept apart, R1), `AI` (the decision model, R1), `PER_MINUTE_3` to `PER_MINUTE_600` (the requests a minute, one rate limit binding for each number in `src/contracts/api/endpoints.ts`, in `wrangler.toml` for the live server only), `FILES` (R2 storage for heart readings and routes, R1.1).
 
 ### On the server: secrets in Cloudflare
 
