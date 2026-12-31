@@ -71,7 +71,7 @@ Figtree, 400 to 700, figures of equal width everywhere.
 
 | Space | Value |
 |---|---|
-| `xs` `s` `gap` `row` | 4, 8, 10, 12 |
+| `xs` `s` `gap` `parts` | 4, 8, 10, 12 |
 | `m` screen edge, block padding | 16 |
 | `l` `xl` between groups | 24, 40 |
 
@@ -286,7 +286,7 @@ Values to change in `src/ui/tokens.ts`.
 | size `addTargetHeight` | none | 61 |
 | size `grabberWidth` | none | 36 |
 | size `grabberHeight` | none | 5 |
-| space `row` | none | 12 |
+| space `parts` | none | 12 |
 | type `score` | none | 56/56 |
 | type `hero` | 84/88 | 64/64 |
 | type `readout` | none | 60/64 |

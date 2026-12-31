@@ -201,6 +201,8 @@ name: Slice 0, onboarding and every main screen
     element:
       id: 'ask-why'
     direction: DOWN
+    # In the middle, because the + floats over the bottom edge and would take the tap.
+    centerElement: true
 - tapOn:
     id: 'ask-why'
 - assertVisible:

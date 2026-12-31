@@ -18,7 +18,7 @@ export function Chip({ label, on, onPress, testID }: { label: string; on: boolea
       style={({ pressed }) => ({
         minHeight: size.tap,
         minWidth: size.tap,
-        paddingHorizontal: space.row,
+        paddingHorizontal: space.parts,
         borderRadius: radius.m,
         alignItems: 'center',
         justifyContent: 'center',

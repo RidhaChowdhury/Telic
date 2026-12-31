@@ -49,7 +49,7 @@ export default function CoachTab() {
                 {call.lines.map((line) => (
                   <Column key={line.id}>
                     <Hairline />
-                    <Text paddingVertical="row">{line.text}</Text>
+                    <Text paddingVertical="parts">{line.text}</Text>
                   </Column>
                 ))}
                 <Hairline />

@@ -71,8 +71,8 @@ export const dark: typeof light = {
 
 export type Palette = typeof light;
 
-/** `gap` is the space between blocks, `row` between the parts of one row. `hair` and `mark` are inside one small thing: two lines of a row, the marks of a lift's sets. `bar` is above the bar of lifts. */
-export const space = { hair: 2, mark: 3, xs: 4, bar: 6, s: 8, gap: 10, row: 12, m: 16, l: 24, xl: 40 } as const;
+/** `gap` is the space between blocks, `parts` between the parts of one row. `hair` and `mark` are inside one small thing: two lines of a row, the marks of a lift's sets. `bar` is above the bar of lifts. Never a word that styles use themselves, like `row` or `center`: on the iPhone the token wins. */
+export const space = { hair: 2, mark: 3, xs: 4, bar: 6, s: 8, gap: 10, parts: 12, m: 16, l: 24, xl: 40 } as const;
 
 /** Blocks and the main button 14, a compact button 12, other controls and chips 10, pills 6, progress segments 3. */
 export const radius = { segment: 3, pill: 6, s: 8, m: 10, l: 12, card: 14, sheet: 20 } as const;
