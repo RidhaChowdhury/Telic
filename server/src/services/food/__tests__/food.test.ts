@@ -1,6 +1,8 @@
+import { join } from 'node:path';
+
 import { emptyD1 } from '../../../../../tests/acceptance/data/d1';
 import type { D1Database } from '../../../d1';
-import { formsOf, inList } from '../barcode';
+import { formsOf, inList, inOpenFoodFacts, upcaOf } from '../barcode';
 import { searchList, wordQuery } from '../search';
 
 /** The real tables and word index, with made-up foods. */
@@ -87,5 +89,50 @@ describe('the ways one barcode is written', () => {
     const { db, add } = list();
     add('fdc:1', 'Oat bar');
     expect(await inList(db as unknown as D1Database, '000000')).toBeNull();
+  });
+});
+
+describe('a short UPC-E code, from a small package', () => {
+  it.each([
+    ['04252614', '042100005264'],
+    ['425261', '042100005264'],
+    ['01234531', '012300000451'],
+    ['01234543', '012340000053'],
+    ['01234558', '012345000058'],
+  ])('%s stands for %s', (short, full) => {
+    expect(upcaOf(short)).toBe(full);
+  });
+
+  it.each(['04252615', '96385074', '4252614', '042100005264'])('%s stands for no other code', (code) => {
+    expect(upcaOf(code)).toBeNull();
+  });
+
+  const coded = (db: ReturnType<typeof list>['db'], id: string, barcode: string) =>
+    db.rows(
+      `INSERT INTO foods (id, source, kind, name, barcode, serving_label, kcal, confirmed, checked_at)
+       VALUES (?, 'usda', 'brand', ?, ?, '1 cup', 100, 1, '2026-12-01')`,
+      ...[id, id, barcode],
+    );
+
+  it.each(['04252614', '425261', '0042100005264'])('%s finds the food listed under its 12 digits', async (code) => {
+    const { db } = list();
+    coded(db, 'fdc:1', '042100005264');
+    expect((await inList(db as unknown as D1Database, code))?.key).toBe('fdc:1');
+  });
+
+  it('is found in Open Food Facts by the 13 digits it stands for', async () => {
+    const db = emptyD1(join(__dirname, '../../../../migrations-off'));
+    db.rows(
+      `INSERT INTO products (barcode, name, serving_label, kcal, confirmed, checked_at)
+       VALUES ('0042100005264', 'Mints', '1', 5, 1, '2026-12-01')`,
+    );
+    expect((await inOpenFoodFacts(db as unknown as D1Database, '04252614'))?.name).toBe('Mints');
+  });
+
+  it('comes after a food listed under the 8 digits that were read', async () => {
+    const { db } = list();
+    coded(db, 'fdc:1', '042100005264');
+    coded(db, 'fdc:2', '04252614');
+    expect((await inList(db as unknown as D1Database, '04252614'))?.key).toBe('fdc:2');
   });
 });
