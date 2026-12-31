@@ -50,6 +50,11 @@ export interface Mark {
   readonly refused: string | null;
 }
 type Marks = Readonly<Record<string, Mark>>;
+/** A copy of the profile, the prefs or the lifting settings from before they were changed here, and its edit time. */
+interface Base {
+  readonly body: unknown;
+  readonly at: string;
+}
 type Bodies = Readonly<Record<string, unknown>>;
 
 export interface LogState {
@@ -73,8 +78,8 @@ export interface LogState {
   /** Records no list above holds: settings, kinds a newer app wrote, and a set whose workout is not here yet. */
   readonly loose: Bodies;
   /**
-   * What the profile, prefs and lifting settings were before they were changed here, to tell which fields that were.
-   * And of a workout, until it is known whether they have sets left, the lifts that the later of two copies has not.
+   * What the profile, prefs and lifting settings were before they were changed here (a `Base`), to tell which fields
+   * that were. And of a workout, until it is known whether they have sets left, the lifts that the later of two copies has not.
    */
   readonly bases: Bodies;
   /** How far this phone has read what the server holds. Null: from the start. */
@@ -225,6 +230,9 @@ export function logReducer(s: LogState, a: LogAction, now: string = new Date().t
     }
   }
 }
+
+/** Never edited, or nobody knows when: any copy with a time is later. */
+const LONG_AGO = '1970-01-01T00:00:00.000Z';
 
 // ---------- records ----------
 
@@ -396,6 +404,14 @@ const setsWith = (s: LogState, session: string) => [
   ...Object.keys(s.loose).filter((id) => id.startsWith('set:') && sessionOf(s.loose[id]) === session),
 ];
 
+/**
+ * Whether the server, or the phone's last backup, had the copy with this mark, so that a later copy can be held against
+ * it field by field. A copy that waits is one of those after a no and after the update to this build. Not one that was
+ * changed and not backed up before the update: what had changed in it is not known, so it counts as a whole.
+ */
+const wasShared = (mark: Mark | undefined, lastSyncAt: string | null) =>
+  !mark?.dirty || mark.version > 0 || (lastSyncAt !== null && mark.editedAt <= lastSyncAt);
+
 /** Notes the edit on each record that is not what it was. Every edit made on this phone gets its time here. */
 function marked(s: LogState, next: LogState, ids: readonly string[], now: string): LogState {
   // A set comes with its workout, so only those are taken apart. Two years of them for every set ticked is slow.
@@ -411,7 +427,8 @@ function marked(s: LogState, next: LogState, ids: readonly string[], now: string
     const [kind, key] = idParts(id);
     // Removed is noted also for what was not here: the server may hold it, such as a drink from an old count.
     if (after === undefined ? mark?.deleted : !mark?.deleted && sameContent(before, after)) continue;
-    if (isSingle(kind) && !mark?.dirty) bases[id] = before;
+    if (isSingle(kind) && !bases[id] && wasShared(mark, s.lastSyncAt))
+      bases[id] = { body: before, at: mark?.editedAt ?? LONG_AGO };
     marks[id] = {
       version: mark?.version ?? 0,
       editedAt: editTime(now, mark?.editedAt),
@@ -472,15 +489,18 @@ function desk(s: LogState, now: string) {
     delete bases[id];
   };
   /** The two copies as one, for a record that holds more than one answer. */
-  const joined = (id: string, body: unknown, mineIsLater: boolean): unknown => {
+  const joined = (id: string, body: unknown, theirs: Theirs, mineIsLater: boolean): unknown => {
     const mine = bodyOf(id);
     if (idParts(id)[0] === 'check') {
       const [later, earlier] = mineIsLater ? [mine, body] : [body, mine];
       return fillCheck(later as RecoveryCheck, earlier as RecoveryCheck);
     }
     if (!isSingle(id)) return mineIsLater ? mine : body;
-    // A phone that never spoke to the server started from an empty profile. An older build did not keep what it had been.
-    const base = bases[id] ?? (marks[id]?.version === 0 && s.lastSyncAt === null ? SINGLES[id] : null);
+    const kept = bases[id] as Base | undefined;
+    // A phone that never spoke to the server started from an empty profile.
+    const unused = marks[id]?.version === 0 && s.lastSyncAt === null ? SINGLES[id] : null;
+    // A copy older than the one mine was made from has not seen it. It fills a server that a no had emptied.
+    const base = kept ? (theirs.editedAt >= kept.at ? kept.body : null) : unused;
     const both = base ? mergeFields(mine as object, body as object, base, mineIsLater) : mineIsLater ? mine : body;
     return { ...SINGLES[id], ...(both as object) };
   };
@@ -514,7 +534,7 @@ function desk(s: LogState, now: string) {
       else if (!known || !sameContent(body, bodyOf(id))) take(id, body, theirs);
     } else {
       const mineIsLater = how !== 'lost' && mine.editedAt > theirs.editedAt;
-      const both = mine.deleted ? (mineIsLater ? undefined : body) : joined(id, body, mineIsLater);
+      const both = mine.deleted ? (mineIsLater ? undefined : body) : joined(id, body, theirs, mineIsLater);
       if (both === undefined) marks[id] = { ...mine, version: theirs.version };
       else if (sameContent(both, body)) {
         take(id, body, theirs);
@@ -526,7 +546,7 @@ function desk(s: LogState, now: string) {
         const editedAt = mineIsLater ? mine.editedAt : justAfter(theirs.editedAt);
         const refused = asIs ? mine.refused : null;
         marks[id] = { version: theirs.version, editedAt, dirty: true, deleted: false, refused };
-        if (isSingle(id)) bases[id] = body;
+        if (isSingle(id)) bases[id] = { body, at: theirs.editedAt };
       }
     }
     if (!counted) return;
@@ -637,7 +657,8 @@ function synced(s: LogState, a: Extract<LogAction, { type: 'synced' }>, now: str
     const version = versions[id] ?? mark.version;
     if (!still(id)) {
       d.marks[id] = { ...mark, version };
-      if (isSingle(id)) d.bases[id] = was.get(id)?.body;
+      const held = was.get(id);
+      if (isSingle(id) && held) d.bases[id] = { body: held.body, at: held.mark.editedAt };
     } else if (mark.deleted) d.drop(id);
     else {
       d.marks[id] = { ...mark, version, dirty: false };
@@ -837,9 +858,6 @@ function apply(s: LogState, a: Exclude<LogAction, { type: OwnReducer }>): [Parti
     }
   }
 }
-
-/** Never edited, or nobody knows when: any copy with a time is later. */
-const LONG_AGO = '1970-01-01T00:00:00.000Z';
 
 /** Builds before release 1 kept the ids that waited, and those that had come from the server, and no edit times. */
 interface OldLog extends Partial<LogState> {
