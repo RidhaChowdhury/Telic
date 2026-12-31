@@ -1326,7 +1326,7 @@
         "WATER-013"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-06",
-      "model": "fable",
+      "model": "sonnet",
       "notes": "Left from S1-01: the water sheet does not scroll, so at the largest text size Done on the keypad may fall below the screen; Undo on the + sheet does not show the amount it takes away; a sheet left open over midnight shows yesterday's total until something redraws it. Seen on iOS, walk 52708098915 against the drawings: the water sheet lacks the bottle with its scale, 'A small bottle / Holds 16.9 oz', the third size, Change and the Creatine row; minus and plus stand under the bar; the words are '50 of 96 oz today', the unit once. No picture yet of the sheet in dark, at the largest text, while reading the log, or when saving fails. The weight on Progress, with the flow accept/weight-progress, is proven with S4-11. Keep that flow out of .maestro/parts.json until then: the acceptance-writer changes that file. Its place in the old + sheet (src/app/add.tsx) stays as it is: S3-06 replaces that sheet.",
       "status": "todo"
     },
@@ -1855,7 +1855,7 @@
         "AVA-001"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S5-06",
-      "model": "fable",
+      "model": "sonnet",
       "status": "todo",
       "notes": "There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account. The old rows on You are tapped by these flows, so they change with the page. The acceptance-writer points accept/sub/privacy.yml to telic://settings/privacy first. Sign in opens the backup question, never Apple's sheet at once (DATA-002)."
     },
@@ -2320,7 +2320,7 @@
         "QUAL-005"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S8-03",
-      "model": "fable",
+      "model": "opus",
       "status": "todo"
     },
     {

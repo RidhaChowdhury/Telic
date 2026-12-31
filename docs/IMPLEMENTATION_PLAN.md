@@ -172,7 +172,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S4-03** done | Today rules: which session, the lighter offer, which card, load for every sport | S4-01 | 14 | opus |
 | **S4-04**  | Today screen | S4-03, S4-02, S2-05, S3-01, S3-03, S4-15, S5-01 | 13 | fable |
 | **S4-05**  | Recovery screen | S4-02, S4-01, S2-05, S4-04 | 6 | fable |
-| **S4-06**  | Water, weight and creatine | S2-05, S5-01 | 8 | fable |
+| **S4-06**  | Water, weight and creatine | S2-05, S5-01 | 8 | sonnet |
 | **S4-07**  | Any sport as a session, and mobility | S4-03, S2-05, S4-02, S7-01 | 7 | sonnet |
 | **S4-08**  | Lifting: start, history, records, picker, own lifts, RIR | S4-03, S2-05, S6-01, S4-15 | 18 | opus |
 | **S4-09**  | Plan builder and plan pages | S4-08, S5-04, S4-07 | 15 | fable |
@@ -191,7 +191,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S5-03** done | Goal rules: energy, pace, floors, holds | S2-01 | 7 | opus |
 | **S5-04**  | Goal setup | S5-03, S2-05 | 9 | fable |
 | **S5-05**  | First run: adults only, Health, what was found, sports | S2-06, S4-02, S5-04, S4-01, S4-12, S5-01 | 23 | fable |
-| **S5-06**  | You tab: goal, sports, sign-in, settings | S5-02, S5-05 | 1 | fable |
+| **S5-06**  | You tab: goal, sports, sign-in, settings | S5-02, S5-05 | 1 | sonnet |
 
 ### Step 6. Coach
 
@@ -220,7 +220,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 |---|---|---|---|---|
 | **S8-01**  | Whole app: every route, every label, airplane mode | S2-07, S2-08, S3-06, S4-04, S4-05, S4-07, S4-09, S4-10, S4-11, S4-13, S5-05, S5-06, S6-05, S6-06, S6-07, S7-03, S2-06, S4-12, S4-14, S6-04, S7-02, S0-11, S6-08 | 3 | fable |
 | **S8-02**  | Every screen against the canvas, light, dark and large | S8-01 | 2 | fable |
-| **S8-03**  | Start-up speed and smooth lists | S8-02 | 1 | fable |
+| **S8-03**  | Start-up speed and smooth lists | S8-02 | 1 | opus |
 | **S8-04**  | Store page, privacy answers, policies and notes for the reviewer, as drafts. _needs the owner to read every text, telicapp.com_ | S2-06, S7-02 |  | opus |
 | **S8-05**  | The owner uses it on his iPhone and goes through the phone checks. _with the owner. needs an iPhone, the people who check the safety texts (card 2 in DECISIONS)_ | S8-03, S8-06 | 3 | sonnet |
 | **S8-06**  | Move the app and the server to api.telicapp.com. The old address stays for installed apps. _with the owner. needs telicapp.com on the owner's Cloudflare account_ | S2-02, S3-02, S0-10, S2-08, S0-14 |  | sonnet |
