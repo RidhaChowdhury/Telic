@@ -1,0 +1,35 @@
+#!/usr/bin/env node
+/**
+ * Stands in for Apple's xcrun while a script beside a flow runs for the web phone (scripts/flows/beside.mjs). It does what a
+ * browser can do as well. Anything else is written down, and the flow then counts as one that only an iPhone can play.
+ */
+const { readFileSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+
+const home = process.env.TELIC_WEB_PHONE;
+const kept = join(home, 'settings.json');
+const settings = JSON.parse(readFileSync(kept, 'utf8'));
+const args = process.argv.slice(2);
+const [tool, verb, , ...rest] = args;
+const keep = (change) => writeFileSync(kept, JSON.stringify({ ...settings, ...change }));
+const cannot = () => {
+  writeFileSync(join(home, 'only-an-iphone'), `xcrun ${args.join(' ')}`);
+  console.error(`The web phone has no: xcrun ${args.join(' ')}`);
+  process.exit(1);
+};
+
+if (tool !== 'simctl') cannot();
+else if (verb === 'terminate') {
+  // The app is closed already: the scripts run before it opens and after the flow.
+} else if (verb === 'get_app_container' && rest[1] === 'data') console.log(join(home, 'Containers/Data/Application/web'));
+else if (verb === 'ui' && rest[0] === 'appearance' && ['light', 'dark'].includes(rest[1])) keep({ appearance: rest[1] });
+else if (verb === 'ui' && rest[0] === 'increase_contrast' && ['enabled', 'disabled'].includes(rest[1])) keep({ contrast: rest[1] === 'enabled' });
+// The usual size. The web build does not follow any other one.
+else if (verb === 'ui' && rest[0] === 'content_size' && rest[1] === 'large') keep({});
+else if (verb === 'location' && rest[0] === 'clear') keep({ place: null });
+else if (verb === 'location' && rest[0] === 'set' && /^-?[\d.]+,-?[\d.]+$/.test(rest[1] ?? '')) {
+  const [latitude, longitude] = rest[1].split(',').map(Number);
+  keep({ place: { latitude, longitude } });
+} else if (verb === 'privacy' && ['grant', 'revoke', 'reset'].includes(rest[0]) && /^location(-always)?$/.test(rest[1] ?? ''))
+  keep({ mayLocate: rest[0] === 'grant' });
+else cannot();

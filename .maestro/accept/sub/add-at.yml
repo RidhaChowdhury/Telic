@@ -1,0 +1,10 @@
+# A tap at one point of the screen, in points from its top left corner, opens the + sheet. Needs AT.
+appId: com.telic.ios
+---
+- tapOn:
+    point: ${AT}
+- extendedWaitUntil:
+    visible:
+      id: 'log-sheet'
+    timeout: 5000
+- runFlow: close-log-sheet.yml

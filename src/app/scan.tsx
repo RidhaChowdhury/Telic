@@ -4,9 +4,9 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { lookupBarcode } from '@/data/foods';
 import { mealFor, type FoodItem } from '@/domain/log';
-import { useLog } from '@/state/LogContext';
+import { lookupBarcode } from '@/state/foodSearch';
+import { useLogActions } from '@/state/LogContext';
 import { Screen } from '@/ui/components';
 import { PortionPicker } from '@/ui/food';
 import { Button, Column, Text } from '@/ui/kit';
@@ -16,7 +16,7 @@ import { space, usePalette } from '@/ui/theme';
 export default function Scan() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
-  const { logFood } = useLog();
+  const { logFood } = useLogActions();
   const [permission, requestPermission] = useCameraPermissions();
   const [item, setItem] = useState<FoodItem | null>(null);
   const [status, setStatus] = useState<'scanning' | 'looking' | 'missing' | 'error'>('scanning');

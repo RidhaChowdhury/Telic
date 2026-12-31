@@ -5,8 +5,8 @@ import { dayKey } from '@/domain/dates';
 import { blockPhase, upNext, weekStrip, type Routine } from '@/domain/lifting';
 import { endBlock, sessionPreview, startAnotherBlock } from '@/domain/lifting/programEdit';
 import { useLifting } from '@/state/useLifting';
-import { useLog } from '@/state/LogContext';
-import { openSession } from '@/state/logStore';
+import { useLog, useLogActions } from '@/state/LogContext';
+import { openSession } from '@/state/training';
 import { Screen } from '@/ui/components';
 import { AddIcon, Column, Hairline, ImportIcon, LiftIcon, ListRow, ProgramIcon } from '@/ui/kit';
 import { BlockFinishedCard, InProgressCard, NoDaysCard, NoRoutinesCard, OtherSessionCard } from '@/ui/lift/start/SessionCards';
@@ -19,12 +19,14 @@ import { useTodayBand } from '@/ui/lift/workout/useTodayBand';
 
 /** WK-1: today's session is one tap away. */
 export default function LiftStart() {
-  const { ready, state, putProgram } = useLog();
+  const ready = useLog((s) => s.ready);
+  const sessions = useLog((s) => s.log.sessions);
+  const { putProgram } = useLogActions();
   const { program, routines, session, settings, seed, startRoutine, startEmpty } = useLifting();
   const now = useNow();
   const band = useTodayBand();
   const today = dayKey(new Date(now));
-  const open = openSession(state);
+  const open = openSession({ sessions });
 
   // The starter split is added once, the first time Lift is opened.
   const seeded = useRef(false);
@@ -48,8 +50,8 @@ export default function LiftStart() {
   };
 
   const finished = useMemo(
-    () => state.sessions.filter((s) => s.kind === 'lift' && s.endedAt !== null).map((s) => ({ day: s.day, title: s.title })),
-    [state.sessions],
+    () => sessions.filter((s) => s.kind === 'lift' && s.endedAt !== null).map((s) => ({ day: s.day, title: s.title })),
+    [sessions],
   );
 
   if (!ready || (!settings.seeded && !program)) return <Screen>{null}</Screen>;

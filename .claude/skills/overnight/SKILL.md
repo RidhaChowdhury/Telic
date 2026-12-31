@@ -37,21 +37,22 @@ One task at a time, by you, directly on `build/r1`. The owner's yes for the rule
 ## Rounds
 
 1. **Pick.** `node scripts/tasks/tasks.mjs next`, lowest step first. At most 4 tasks at once, that share no files. Leave out tasks marked for the owner, except S0 tasks when `TELIC_OWNER_YES` holds a `rules:` that has not ended. Set each to `doing`.
-2. **Tests.** One `acceptance-writer` for each task.
-3. **Code.** One `implementer` for each, with the model its task names.
-4. **Judge.** One `acceptance-checker` for each, on the pushed branch. FAIL goes back to the implementer once, with the findings. A second FAIL sets the task to `blocked`.
-5. **Join**, only if merging is allowed (GUARDRAILS section 3). Make `build/cand-<n>` from `build/r1`, merge the passed branches, run `npm run verify`.
-   Not allowed? Leave each branch pushed and say in the log that it waits for the owner. Take only tasks whose needs are already on `build/r1`.
-6. **Walk** the candidate with the skill `walk`. While it runs, start the next round's tests and code.
-7. **Look.** `design-checker` on the pictures. Wrong things become fixes on the candidate, then walk again.
+2. **Tests.** Most tasks have theirs already, on `build/<id>`. Send an `acceptance-writer` only where a task has acceptance ids and no tests yet.
+3. **Code.** One `implementer` for each, with the model its task names. Do not wait for a round to end: whenever a task passes, set it to `passed` and start what waited for it.
+4. **Judge.** People's data, sign-in, health limits, payments and the coach: one `acceptance-checker` for each task, before it is `passed`. Other tasks: one for the whole candidate, before it lands. For these, a green run of Checks on GitHub is enough to be `passed`. FAIL goes back to the implementer once, with the findings. A second FAIL sets the task to `blocked`.
+5. **Join**, only if merging is allowed (GUARDRAILS section 3). Make `build/cand-<n>` from `build/r1`, merge everything that has passed. Push it. GitHub runs every check and every browser flow on it once, and `release:merge` reads that run. Do not run them here as well.
+   Not allowed? Leave each branch pushed, and go on building on what has passed.
+6. **Walk** the candidate, lean, with the skill `walk`, when the iPhone side changed: `node scripts/release/iphone-side.mjs` says so. While it runs, start the next round's tests and code. The full walk is for a phone build. Once a night, a lean walk of `build/r1`.
+7. **Look.** `design-checker` on the pictures of the screens that changed, and no others. They are in the walk's `screens-*` files, or from `npm run looks`. Wrong things become fixes on the candidate, and what lands is proven again.
 8. **Land.** `npm run release:merge -- build/cand-<n>`. Then set its tasks to `done`, commit and push.
-9. **Record** in `docs/build/LOG.md`: time, tasks, results, run id, what is next. Under 10 lines.
+9. **Record** one line in `docs/build/LOG.md`: time, tasks, commit, run id, and what went wrong if anything did.
 
 A new round starts from the new `build/r1`.
 
 ## Judgement
 
-- A finished small thing beats three half things. In the last 90 minutes start nothing new. Finish, walk, land.
+- A question with a sensible answer gets that answer. Build it, and write one line in `docs/build/BLOCKED.md`. Ask the owner only about what GUARDRAILS sections 1 to 3 leave to the owner, or a health safety number.
+- A finished small thing beats three half things. In the last 90 minutes start nothing new. Finish, prove, land.
 - If two rounds in a row land nothing, go down to 2 lanes and find out why before going on.
 - If a check is in the way, the work is wrong until you have shown the check is. You cannot change checks tonight.
 - If usage is running out, finish what is open and push. Prefer Sonnet for writing and keep Opus for judging.
@@ -66,4 +67,4 @@ A new round starts from the new `build/r1`.
 
 ## Morning summary, at the end of the log
 
-Lead with anything that is broken, or that was done another way than asked. Then: what works now and was seen on a simulator, what is written but not walked, what waits for the owner in order of what it holds up, and the next three tasks. No percentages. Do not call anything done that was not walked.
+Lead with anything that is broken, or that was done another way than asked. Then: what works now and was seen on a simulator, what was seen in a browser only, what is written and in neither, what waits for the owner in order of what it holds up, and the next three tasks. No percentages. Do not call anything done that neither a browser flow nor a walk has shown.

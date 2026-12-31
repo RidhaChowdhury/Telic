@@ -46,6 +46,10 @@ test('acceptance ids are covered, by a task that ships in time', () => {
 test('a task cannot wait for a later release, or be done before what it needs', () => {
   assert.match(errors(plan(task('S1-01', { deps: ['U1-01'] }), task('U1-01', { release: 'R1.1' }))), /ships later/);
   assert.match(errors(plan(task('S1-01'), task('S1-02', { deps: ['S1-01'], status: 'done' }))), /S1-01 is not done/);
+  const passed = task('S1-01', { status: 'passed' });
+  assert.equal(errors(plan(passed, task('S1-02', { deps: ['S1-01'], status: 'doing' }))), '');
+  assert.match(errors(plan(passed, task('S1-02', { deps: ['S1-01'], status: 'done' }))), /S1-01 is not done/);
+  assert.match(errors(plan(task('S1-01', { status: 'doing' }), task('S1-02', { deps: ['S1-01'], status: 'passed' }))), /has not passed/);
   assert.match(errors(plan(task('S1-01', { deps: ['S9-99'] }))), /does not exist/);
 });
 
@@ -70,6 +74,7 @@ test('VERIFICATION.md lists the gates that exist', () => {
 test('what can start', () => {
   const list = [task('S1-01', { status: 'done' }), task('S1-02', { deps: ['S1-01'] }), task('S1-03', { deps: ['S1-02'] }), task('S1-04', { status: 'doing', files: ['src/x/**'] }), task('S1-05', { files: ['src/x/y.ts'] })];
   assert.deepEqual(ready(list).map((t) => t.id), ['S1-02']);
+  assert.deepEqual(ready(list.map((t) => (t.id === 'S1-02' ? { ...t, status: 'passed' } : t))).map((t) => t.id), ['S1-03']);
 });
 
 test('ids come with their release', () => assert.deepEqual([...releases({ criteria: [{ id: 'A-1', release: 'R1' }] })], [['A-1', 'R1']]));

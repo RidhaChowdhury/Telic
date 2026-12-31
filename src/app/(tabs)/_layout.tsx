@@ -1,64 +1,50 @@
 import { Redirect, router, Tabs } from 'expo-router';
-import { Pressable, View } from 'react-native';
 
 import { useHealth } from '@/state/HealthContext';
-import { AddIcon, Icon } from '@/ui/kit';
-import { radius, size, space, type, usePalette, weight } from '@/ui/theme';
+import { useLog } from '@/state/LogContext';
+import { openSession } from '@/state/training';
+import { CoachIcon, ProgressIcon, TabBar, TodayIcon, YouIcon } from '@/ui/kit';
 
-/** Tabs are words only. Without this the navigator draws its missing-icon mark. */
-const noIcon = () => null;
+/** In the order of the bar. The + stands between the second and the third. */
+const TABS = [
+  { route: 'index', id: 'today', label: 'Today', icon: TodayIcon },
+  { route: 'trends', id: 'progress', label: 'Progress', icon: ProgressIcon },
+  { route: 'coach', id: 'coach', label: 'Coach', icon: CoachIcon },
+  { route: 'you', id: 'you', label: 'You', icon: YouIcon },
+] as const;
 
-/** The center button opens the log sheet instead of a screen. */
-function LogButton() {
-  const p = usePalette();
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Pressable
-        onPress={() => router.push('/add')}
-        testID="log-button"
-        accessibilityRole="button"
-        accessibilityLabel="Log food, a lift, a run or water"
-        hitSlop={8}
-        style={({ pressed }) => ({
-          width: size.button,
-          height: size.tap,
-          borderRadius: radius.m,
-          backgroundColor: p.ink,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: pressed ? 0.7 : 1,
-        })}
-      >
-        <Icon icon={AddIcon} color="page" />
-      </Pressable>
-    </View>
-  );
-}
-
-/** Today, Progress, log, Crew, You (spec, Dec 20). The coach lives on Today. Settings live under You, grouped by area. */
+/** Today, Progress, +, Coach, You (docs/DECISIONS.md, X18). Settings live under You, grouped by area. */
 export default function TabsLayout() {
-  const p = usePalette();
   const { settingsReady, settings } = useHealth();
+  const open = useLog((s) => openSession(s.log));
   // First launch (or never finished): onboarding before anything reads Health.
   if (settingsReady && !settings.onboardedAt) return <Redirect href="/onboarding" />;
   return (
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: p.ink,
-        tabBarInactiveTintColor: p.muted,
-        tabBarStyle: { backgroundColor: p.page, borderTopColor: p.hairline },
-        tabBarIcon: noIcon,
-        tabBarIconStyle: { display: 'none' },
-        // The navigator top-aligns an item, so the margin centres the word.
-        tabBarLabelStyle: { ...type.caption, fontWeight: weight.strong, marginTop: space.gap },
-      }}
+      screenOptions={{ headerShown: false }}
+      tabBar={({ state, emitter, navigateToTab }) => (
+        <TabBar
+          tabs={TABS.map((tab) => ({
+            ...tab,
+            onPress: () => {
+              const route = state.routes.find((r) => r.name === tab.route);
+              if (!route) return;
+              // As the navigator's own bar does it, so a screen can still hear a tap on its tab.
+              const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!event.defaultPrevented) navigateToTab(route.key);
+            },
+          }))}
+          selected={TABS.find((tab) => tab.route === state.routes[state.index]?.name)?.id ?? 'today'}
+          onAdd={() => router.push('/add')}
+          running={open ? (open.kind === 'lift' ? 'workout' : 'session') : null}
+        />
+      )}
     >
-      <Tabs.Screen name="index" options={{ title: 'Today' }} />
-      <Tabs.Screen name="trends" options={{ title: 'Progress' }} />
-      <Tabs.Screen name="log" options={{ title: 'Log', tabBarButton: () => <LogButton /> }} />
-      <Tabs.Screen name="crew" options={{ title: 'Crew' }} />
-      <Tabs.Screen name="you" options={{ title: 'You' }} />
+      {TABS.map((tab) => (
+        <Tabs.Screen key={tab.route} name={tab.route} options={{ title: tab.label }} />
+      ))}
+      {/* An old address of the + that draws nothing. It has no place in the bar. */}
+      <Tabs.Screen name="log" options={{ href: null }} />
     </Tabs>
   );
 }

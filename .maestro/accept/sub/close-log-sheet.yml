@@ -1,0 +1,11 @@
+# Closes the + sheet with a tap on the screen behind it, high up, where nothing else can be tapped.
+appId: com.telic.ios
+---
+- waitForAnimationToEnd
+- tapOn:
+    point: '50%,9%'
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 10000
+- waitForAnimationToEnd

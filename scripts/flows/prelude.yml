@@ -1,0 +1,21 @@
+# What a phone has done before any flow but smoke.yml: onboarding, without Apple Health.
+appId: com.telic.ios
+---
+- launchApp
+- tapOn:
+    id: 'onboarding-skip-signin'
+- tapOn:
+    id: 'onboarding-connect-health'
+- tapOn:
+    id: 'onboarding-health-confirm'
+- tapOn: 'Gain'
+- scrollUntilVisible:
+    element:
+      id: 'onboarding-start'
+    direction: DOWN
+- tapOn:
+    id: 'onboarding-start'
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 10000

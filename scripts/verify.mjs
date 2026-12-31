@@ -5,6 +5,7 @@
  *   npm run verify -- --tier fast   what an agent must pass before it may stop
  *   npm run verify -- --list        the table of gates
  *   npm run verify -- --only types  one gate
+ *   npm run verify -- --help        the options
  *
  * A gate that is not set up yet is named on every run with the task that adds it, and fails from the moment
  * that task is being proven or is done. Nothing is skipped in silence.
@@ -24,14 +25,14 @@ export const GATES = [
   { id: 'types', tiers: ['fast', 'full'], run: 'npx --no -- tsc --noEmit', budget: 20, catches: 'Type errors in the app' },
   { id: 'server-types', tiers: ['fast', 'full'], run: 'npx --no -- tsc --noEmit -p server/tsconfig.json', budget: 10, ready: () => /"types"/.test(readFileSync('server/tsconfig.json', 'utf8')), task: 'S0-02', catches: 'Type errors in the server' },
   { id: 'lint', tiers: ['fast', 'full'], run: 'npx --no -- expo lint --max-warnings 0', budget: 40, ready: () => readFileSync('eslint.config.js', 'utf8').includes('scripts/lint'), task: 'S0-03', catches: 'Screens that reach into the database, raw colours and sizes, hooks used wrongly' },
-  { id: 'format', tiers: ['full'], run: 'npx --no -- prettier --check --no-error-on-unmatched-pattern "src/**/*.{ts,tsx}" "server/src/**/*.ts" "tests/**/*.ts"', budget: 10, ready: () => 'verify' in scripts(), task: 'S0-02', catches: 'Noise in later changes' },
+  { id: 'format', tiers: ['full'], run: 'npx --no -- prettier --check --no-error-on-unmatched-pattern "src/**/*.{ts,tsx}" "server/src/**/*.ts" "server/evals/**/*.ts" "tests/**/*.ts"', budget: 10, ready: () => 'verify' in scripts(), task: 'S0-02', catches: 'Noise in later changes' },
   { id: 'contracts', tiers: ['full'], run: 'npm run contracts:check', budget: 30, ready: () => 'contracts:check' in scripts(), task: 'S0-06', catches: 'App, server, database and documents that disagree' },
   { id: 'related', tiers: ['fast'], run: 'node scripts/checks/related.mjs', budget: 60, catches: 'Broken tests next to what changed' },
   { id: 'unit', tiers: ['full'], run: 'npx --no -- jest --selectProjects unit --coverage', budget: 90, ready: () => readFileSync('jest.config.js', 'utf8').includes("'unit'"), task: 'S0-02', catches: 'Wrong rules, storage and server behaviour. Coverage floor on src/domain' },
   { id: 'safety', tiers: ['fast', 'full'], run: 'npx --no -- jest --selectProjects safety', budget: 20, ready: file('tests/acceptance/safety'), task: 'S2-01', catches: 'Any break of the health limits' },
   { id: 'accept', tiers: ['full'], run: 'npx --no -- jest --selectProjects acceptance', budget: 90, ready: file('tests/acceptance/lifting'), task: 'S0-09', catches: 'Behaviour that does not match the PRD' },
   { id: 'claims', tiers: ['full'], run: 'node scripts/checks/acceptance.mjs', budget: 2, catches: 'Tasks called done without a test' },
-  { id: 'tools', tiers: ['full'], run: 'node --test "scripts/__tests__/*.test.mjs"', budget: 30, catches: 'Broken hooks and checkers' },
+  { id: 'tools', tiers: ['full'], run: 'node --test "scripts/__tests__/*.test.mjs" "scripts/foods/*.test.mjs"', budget: 40, catches: 'Broken hooks and checkers, and a changed number in the foods that ship' },
   { id: 'looks', tiers: ['full'], run: 'npm run looks', budget: 240, ready: () => 'looks' in scripts(), task: 'S0-08', catches: 'Cut-off text, small targets, missing labels, crashes, in light, dark and large text' },
   { id: 'bundle', tiers: ['full'], run: 'bash scripts/ci/bundle.sh', budget: 180, catches: 'JavaScript that does not build for the iPhone' },
   { id: 'packages', tiers: ['night'], run: 'npm audit --omit=dev --audit-level=high', budget: 20, catches: 'Known security holes in packages' },
@@ -46,6 +47,26 @@ function due() {
   const branch = process.env.GITHUB_REF_NAME || spawnSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).stdout.trim();
   const here = [at > 0 ? process.argv[at + 1] : null, /^build\/(s\d-\d{2})\b/i.exec(branch)?.[1]].filter(Boolean).map((t) => t.toUpperCase());
   return new Set([...here, ...tasks.filter((t) => t.status === 'done').map((t) => t.id)]);
+}
+
+const OPTIONS = {
+  '--tier': { value: '<tier>', does: `the gates of one tier: ${[...new Set(GATES.flatMap((g) => g.tiers))].join(', ')}. Without it: full` },
+  '--only': { value: '<gate>', does: 'one gate, by the name --list gives it' },
+  '--task': { value: '<id>', does: 'the gates this task adds have to be there. tasks.mjs prove uses it' },
+  '--list': { does: 'the table of gates' },
+  '--help': { does: 'this' },
+};
+export const HELP = `node scripts/verify.mjs, or npm run verify -- <options>\n${Object.entries(OPTIONS)
+  .map(([name, o]) => `  ${`${name} ${o.value ?? ''}`.padEnd(15)} ${o.does}`)
+  .join('\n')}`;
+
+/** What is wrong with the arguments, or null. A word nobody reads would run every gate in place of what was meant. */
+export function wrongArgs(args) {
+  for (let i = 0; i < args.length; i++) {
+    if (!Object.hasOwn(OPTIONS, args[i])) return `verify does not know ${args[i]}.`;
+    if (OPTIONS[args[i]].value && (!args[++i] || args[i].startsWith('-'))) return `${args[i - 1]} needs a value.`;
+  }
+  return null;
 }
 
 const colour = process.stdout.isTTY ? (n, s) => `\x1b[${n}m${s}\x1b[0m` : (_, s) => s;
@@ -75,9 +96,25 @@ function runGate(gate, needed) {
   });
 }
 
+/** The end of what a gate said. node --test puts its failures wherever they happened, so those come first, or the end would hide them. */
+export function tail(out) {
+  const lines = out.trim().split('\n');
+  const failed = lines.flatMap((line, i) => (/^\s*not ok /.test(line) ? lines.slice(i, i + 30) : [])).slice(0, 300);
+  return [...failed, ...lines.slice(-40)].join('\n');
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
+  const wrong = wrongArgs(args);
+  if (wrong) {
+    console.error(`${wrong} Nothing was run.\n\n${HELP}`);
+    return 1;
+  }
+  if (args.includes('--help')) {
+    console.log(HELP);
+    return 0;
+  }
   if (args.includes('--list')) {
     console.log('| Gate | Catches | When | Seconds |\n|---|---|---|---|');
     for (const g of GATES) console.log(`| \`${g.id}\` | ${g.catches} | ${g.tiers.join(', ')} | ${g.budget} |`);
@@ -106,7 +143,7 @@ async function main() {
     }),
   );
   const bad = results.filter((r) => !r.ok);
-  for (const r of bad) console.log(`\n--- ${r.gate.id}: ${r.gate.run}\n${r.out.trim().split('\n').slice(-40).join('\n')}`);
+  for (const r of bad) console.log(`\n--- ${r.gate.id}: ${r.gate.run}\n${tail(r.out)}`);
   const later = results.filter((r) => r.later);
   if (later.length) console.log(`\nNot checked yet: ${later.map((r) => `${r.gate.id} (${r.gate.task} adds it)`).join(', ')}`);
   console.log(bad.length ? `\nNot good yet: ${bad.map((r) => r.gate.id).join(', ')}` : `\nAll gates that exist passed (${results.length - later.length} of ${results.length}).`);

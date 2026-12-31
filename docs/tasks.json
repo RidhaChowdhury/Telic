@@ -360,6 +360,183 @@
       "status": "done"
     },
     {
+      "id": "S0-11",
+      "title": "The walk signs its simulator in on the test server, as somebody made up",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-05",
+        "S0-07"
+      ],
+      "files": [
+        "scripts/ci/say-yes.sh",
+        ".maestro/offline/2-backup.before.sh"
+      ],
+      "accept": [],
+      "verify": "node scripts/tasks/tasks.mjs prove S0-11",
+      "model": "opus",
+      "owner": true,
+      "status": "done",
+      "notes": "The owner said yes to exactly this change in the session on December 30, 2026, 3:30 PM Houston. It needs the server of S2-02 to work, so both land together.",
+      "why": "Backup needs a signed-in person, and Apple's sign-in cannot be finished on a simulator"
+    },
+    {
+      "id": "S0-12",
+      "title": "Play the Maestro flows in a browser with Playwright, with made-up data",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-08",
+        "S0-05"
+      ],
+      "files": [
+        "scripts/flows/**",
+        "package.json",
+        "scripts/__tests__/flows.test.mjs"
+      ],
+      "accept": [],
+      "why": "A walk of an hour for each task holds everything up. Most flows need no iPhone",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-12",
+      "model": "opus",
+      "owner": true,
+      "status": "passed",
+      "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. npm run flows plays the same YAML files, unchanged, against the web build. A flow that cannot run there is on a list with its reason. It never passes a step it does not understand."
+    },
+    {
+      "id": "S0-13",
+      "title": "A lean walk for what only an iPhone can show, on one or two Macs",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-05",
+        "S0-11"
+      ],
+      "files": [
+        ".github/workflows/ios-smoke.yml",
+        "scripts/ci/lean-walk.json",
+        "scripts/ci/health-ready.sh",
+        "scripts/checks/parts.mjs",
+        "scripts/__tests__/parts.test.mjs"
+      ],
+      "accept": [],
+      "why": "Five Macs each spend most of their time waiting and installing",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-13",
+      "model": "opus",
+      "owner": true,
+      "status": "passed",
+      "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. The full walk stays as it is and can still be started."
+    },
+    {
+      "id": "S0-15",
+      "title": "Cut the process: start behind passed work, deploy the test server, widen a task, review by risk",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-05"
+      ],
+      "files": [
+        ".claude/**",
+        "scripts/tasks/**",
+        "scripts/checks/diff.mjs",
+        "docs/tasks.schema.json",
+        "docs/GUARDRAILS.md",
+        "scripts/__tests__/policy.test.mjs",
+        "scripts/__tests__/hooks.test.mjs",
+        "scripts/__tests__/tasks.test.mjs",
+        "scripts/__tests__/diff.test.mjs",
+        "CLAUDE.md",
+        "main.js",
+        ".gitignore"
+      ],
+      "accept": [],
+      "why": "The owner asked on December 30, 2026 to cut what holds the work up",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-15",
+      "model": "opus",
+      "owner": true,
+      "status": "done",
+      "notes": "The owner said yes in the session on December 30, 2026, 5:12 PM Houston, to a list of nine cuts that named the guard, the landing and task scripts, GUARDRAILS and the skills. Not changed: the live server, Apple, Expo and RevenueCat, phone builds, keys, packages, shipped migrations, acceptance tests, health safety, and the yes before data leaves the phone. Widened by the lead on December 30: the commit 0d0778a took in main.js, the app bundle that scripts/ci/bundle.sh writes for a moment, with RepDB's texts in it. main.js is only there to be removed, and .gitignore keeps it out from now on."
+    },
+    {
+      "id": "S0-14",
+      "title": "Land on the browser flows, and walk only what changed on the iPhone side",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-12",
+        "S0-13",
+        "S0-15"
+      ],
+      "files": [
+        "scripts/release/**",
+        "scripts/verify.mjs",
+        "scripts/__tests__/release.test.mjs",
+        "docs/GUARDRAILS.md",
+        "docs/TEST_PLAN.md",
+        ".claude/skills/**",
+        "AGENTS.md",
+        ".github/workflows/checks.yml",
+        ".claude/hooks/**",
+        "scripts/checks/parts.mjs",
+        "scripts/__tests__/policy.test.mjs",
+        "scripts/__tests__/hooks.test.mjs",
+        "scripts/__tests__/parts.test.mjs",
+        "scripts/ci/lean-walk.json",
+        "scripts/flows/iphone-only.json",
+        "jest.config.js",
+        "server/tsconfig.json",
+        "app.config.ts",
+        ".github/workflows/ios-smoke.yml"
+      ],
+      "accept": [],
+      "why": "The landing rule asks for the whole walk each time",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-14",
+      "model": "opus",
+      "owner": true,
+      "status": "doing",
+      "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. Before landing: every check, the browser flows, and the lean walk when the iPhone side changed. A walk of build/r1 each night. The full walk before a phone build. Also the two findings left from S0-15: agents may not use xargs at all, and `starts` in the guard reads an option of one letter too. verify.mjs refuses an option it does not know: `--help` ran everything six times in one night."
+    },
+    {
+      "id": "S0-16",
+      "title": "Progress opens at once: one date formatter for all bars",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-08"
+      ],
+      "files": [
+        "src/domain/dates.ts",
+        "src/domain/__tests__/dates.test.ts",
+        "src/ui/BarChart.tsx",
+        "src/app/lift/exercise/[id].tsx"
+      ],
+      "accept": [],
+      "why": "Six charts built a new date formatter for each of 168 bars. On a busy machine the screen stayed blank for over a minute, or ran out of memory",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-16",
+      "model": "opus",
+      "status": "done",
+      "notes": "Found on December 30 because the picture check failed on Progress in four branches and once on GitHub."
+    },
+    {
+      "id": "S0-17",
+      "title": "The walk's set-up scripts write and count in the new tables",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S2-03"
+      ],
+      "files": [
+        "scripts/ci/say-yes.sh",
+        "scripts/ci/nothing-sent.sh"
+      ],
+      "accept": [],
+      "why": "Both scripts read kv, which the app stops reading with S2-03. It lands in the same batch as S2-03, or the walk fails",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-17",
+      "model": "opus",
+      "owner": true,
+      "status": "passed",
+      "notes": "say-yes.sh writes one row for each kind into consents, not sent yet. nothing-sent.sh counts the records marked dirty. They stay as strict as they were."
+    },
+    {
       "id": "S1-01",
       "title": "Water, all the way: + sheet, amount, yes to backup, phone database, sync, test server, tests, walk",
       "release": "R1",
@@ -446,7 +623,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-01",
       "model": "opus",
       "notes": "Tests go in tests/acceptance/safety and are written first. The server may share only src/contracts with the app (rule B8). Keep the body part ids and the red flag list in src/contracts/safety.ts and read them from src/domain/safety, so the coach on the server uses the same ones. plan.ts takes up to 200 kcal off after a day over, also in pregnancy and past the 1% limit. The two data files hold error texts with a banned word that reach the screen: reword them, change nothing else.",
-      "status": "todo",
+      "status": "done",
       "reads": [
         "docs/GUARDRAILS.md"
       ]
@@ -469,7 +646,10 @@
         "scripts/contracts/**",
         "docs/SCHEMA.md",
         "docs/contracts/README.md",
-        "src/contracts/api/payloads.ts"
+        "src/contracts/api/payloads.ts",
+        "docs/ARCHITECTURE.md",
+        "docs/API_SPEC.md",
+        "docs/ENV_SETUP.md"
       ],
       "accept": [
         "DATA-009",
@@ -478,7 +658,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-02",
       "model": "opus",
-      "status": "todo",
+      "status": "done",
       "notes": "Migrations 0001 and 0002 and the consent check came with S1-01, still on the old entries table and with a phone token enough. Move to records, and to signed in, as the contract says. `entries` is the truth until this task: the copy in `records` from migration 0002 is not kept up to date. Copy once more in the migration that switches the reads, and never over a record edited later. A set keeps its id for good: work out from the whole workout an old build sends which set is which, never by position alone. The same for lifts typed in by name (x0, x1). `order` is only the place and may change: it follows the workout as it was sent last. own_food has to be taken too, S3-02 needs it. scripts/contracts/check.ts must find the tables of the packaged list in docs/contracts/db/server/off or in server/migrations-off, because S3-02 moves them. An edit from a phone that has not read the newest place of a set brings its old place back: accepted, because edits inside one record are not merged. The unit tests in server/src/__tests__ use phones that never signed in and have to be rewritten."
     },
     {
@@ -508,7 +688,12 @@
         "src/contracts/sessionParts.ts",
         "src/contracts/entities/training.ts",
         "src/domain/log.ts",
-        "src/state/__tests__/**"
+        "src/state/__tests__/**",
+        "src/app/_layout.tsx",
+        "src/ui/LogGate.tsx",
+        "src/state/backup.ts",
+        "docs/ARCHITECTURE.md",
+        "docs/contracts/README.md"
       ],
       "accept": [
         "QUAL-008",
@@ -516,8 +701,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-03",
       "model": "opus",
-      "status": "todo",
-      "notes": "Water entries, and the consents, are in kv after S1-01: move them too. A phone must also apply what it reads: two phone databases end up equal after both sync, also when one is answered `stale` (the phone half of SET-017 and DATA-009). Also: a record over the size limit waits for good and the backup line only says 'Waiting to back up.'; say what it is. If the saved log cannot be read at start, the app must not go on as if it were empty. A yes still sends every record here, also those the server has as they are. Losses that only edit times can close, left from S1-01, each needs a test with two phones: one phone stops and starts backup while the other does not sync in between, then the backup keeps the old copies of the first; both changed the same record before a stop, then the later yes wins; one changed field of the profile sends all of it, so a phone restored in onboarding can put an old value over a newer one at its yes; a record deleted on one phone comes back with the yes of another. Also `received` in src/state/logStore.ts goes away once records have edit times. splitSession numbers sets by position, but a set keeps its id and place for good (PRD): change it here. scripts/ci/say-yes.sh and nothing-sent.sh read consents and the outbox from kv, so they change with this task, by the lead. One more loss for edit times: a phone that was wiped and restored holds only received copies, so an older copy that another phone calls its own wins over its newest."
+      "status": "passed",
+      "notes": "Water entries, and the consents, are in kv after S1-01: move them too. A phone must also apply what it reads: two phone databases end up equal after both sync, also when one is answered `stale` (the phone half of SET-017 and DATA-009). Also: a record over the size limit waits for good and the backup line only says 'Waiting to back up.'; say what it is. If the saved log cannot be read at start, the app must not go on as if it were empty. A yes still sends every record here, also those the server has as they are. Losses that only edit times can close, left from S1-01, each needs a test with two phones: one phone stops and starts backup while the other does not sync in between, then the backup keeps the old copies of the first; both changed the same record before a stop, then the later yes wins; one changed field of the profile sends all of it, so a phone restored in onboarding can put an old value over a newer one at its yes; a record deleted on one phone comes back with the yes of another. Also `received` in src/state/logStore.ts goes away once records have edit times. splitSession numbers sets by position, but a set keeps its id and place for good (PRD): change it here. scripts/ci/say-yes.sh and nothing-sent.sh read consents and the outbox from kv, so they change with this task, by the lead. One more loss for edit times: a phone that was wiped and restored holds only received copies, so an older copy that another phone calls its own wins over its newest. A removed workout that comes back by a later edit comes back without its sets on the server: the phone sends them again with a new edit time. Put the layout of scripts/contracts/tables.ts back as it was before 6f73d40, one table a line."
     },
     {
       "id": "S2-04",
@@ -526,7 +711,8 @@
       "lane": "app",
       "deps": [
         "S2-01",
-        "S2-03"
+        "S2-03",
+        "S0-16"
       ],
       "reads": [
         "docs/ARCHITECTURE.md"
@@ -535,15 +721,17 @@
         "src/state/**",
         "src/data/**",
         "src/native/**",
-        "src/domain/**",
         "src/ui/**",
-        "src/app/**"
+        "src/app/**",
+        "src/domain/coach.ts",
+        "src/domain/workout.ts"
       ],
       "accept": [],
       "why": "Lets lanes work side by side without reaching into each other",
       "verify": "node scripts/tasks/tasks.mjs prove S2-04",
       "model": "opus",
-      "status": "todo"
+      "status": "passed",
+      "notes": "Only the two files of src/domain that are on the boundary list are part of this task: src/domain/nutrition.ts goes with S5-03, which takes it off the list. The rules in src/domain are built at the same time by other tasks."
     },
     {
       "id": "S2-05",
@@ -551,7 +739,9 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S2-04"
+        "S2-04",
+        "S0-12",
+        "S0-13"
       ],
       "reads": [
         "docs/DESIGN_SYSTEM.md",
@@ -570,7 +760,10 @@
         "src/app/add.tsx",
         "src/app/coach.tsx",
         "src/app/workout.tsx",
-        ".maestro/smoke.yml"
+        ".maestro/smoke.yml",
+        "scripts/looks/screens.mjs",
+        "scripts/looks/known.json",
+        "docs/ARCHITECTURE.md"
       ],
       "accept": [
         "QUAL-004",
@@ -580,8 +773,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-05",
       "model": "fable",
-      "status": "todo",
-      "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it. The new sizes hero 64/64 and score 56/56 lose the tops of their figures on iOS: a line has to be about 1.05 times the type size. Seen at 84/80 on a simulator, never in a browser. src/app/coach.tsx has the address of the new Coach tab: move it or take it away in the same commit. The Crew steps in .maestro/smoke.yml go with the tab, and its step after ask-why looks for Telic Pro. The finish button of a run gets the testID session-finish. scripts/looks/screens.mjs names both old files: by the lead. Seen on iOS, walk 52708098915 against the drawings: sheets float in from the sides with an empty strip below the main button, drawn at full width; a dark arc of the screen below shows at the top corner of the modals."
+      "status": "doing",
+      "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it. The new sizes hero 64/64 and score 56/56 lose the tops of their figures on iOS: a line has to be about 1.05 times the type size. Seen at 84/80 on a simulator, never in a browser. src/app/coach.tsx has the address of the new Coach tab: move it or take it away in the same commit. The Crew steps in .maestro/smoke.yml go with the tab, and its step after ask-why looks for Telic Pro. The finish button of a run gets the testID session-finish. scripts/looks/screens.mjs names both old files. Until S6-04 the Coach tab shows only what works today: the call of the day with its reasons, and the way to the recovery check. Nothing is sold there and nothing is promised for later. Seen on iOS, walk 52708098915 against the drawings: sheets float in from the sides with an empty strip below the main button, drawn at full width; a dark arc of the screen below shows at the top corner of the modals."
     },
     {
       "id": "S2-06",
@@ -636,7 +829,10 @@
         "server/src/services/deletion/**",
         "server/src/apple.ts",
         "server/src/index.ts",
-        "server/src/__tests__/**"
+        "server/src/__tests__/**",
+        "server/src/people.ts",
+        "server/src/walk.ts",
+        "server/src/routes/entries.ts"
       ],
       "accept": [
         "DATA-006"
@@ -646,8 +842,8 @@
       "needs": [
         "the Sign in with Apple key"
       ],
-      "notes": "Build against a recorded Apple answer until the key is there. There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account. The limit per minute in src/contracts/api/endpoints.ts is not part of this task. The keys of Apple and RevenueCat do not go into server/wrangler.toml as required before they exist, or the deploy stops.",
-      "status": "todo"
+      "notes": "Build against a recorded Apple answer until the key is there. There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account. The limit per minute in src/contracts/api/endpoints.ts is not part of this task. The keys of Apple and RevenueCat do not go into server/wrangler.toml as required before they exist, or the deploy stops. A phone that changed Apple ID on the old server can have parked rows (docs/SCHEMA.md, section 7) that belong to neither person. Deleting the account of either of the two people, or the phone's row, must delete them too. Also builds what the contract promises and nobody owned: DELETE /v1/entries and the limits of requests a minute. From the review of signing out: (a) two sign-ins of one phone at once, with different Apple IDs or the same one twice, answer one of them 401 or 500 though the token still works. Answer with who has the phone now, or a refusal that does not say the token ended: only an ended token may give 401. (b) A sign-in that is refused because the phone signed out still writes the person with the Apple ID and name. Write nothing. (c) Test both, and the early check for an ended row.",
+      "status": "passed"
     },
     {
       "id": "S2-08",
@@ -655,7 +851,10 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S2-05"
+        "S2-05",
+        "S3-02",
+        "S7-01",
+        "S4-15"
       ],
       "files": [
         "src/native/errors.ts",
@@ -663,7 +862,10 @@
         "src/state/errors.ts",
         "server/src/services/log/**",
         "src/native/updates.ts",
-        "src/native/updates.ios.ts"
+        "src/native/updates.ios.ts",
+        "server/src/index.ts",
+        "server/wrangler.toml",
+        "src/app/_layout.tsx"
       ],
       "accept": [
         "QUAL-010",
@@ -672,7 +874,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-08",
       "model": "sonnet",
       "status": "todo",
-      "notes": "expo-observe counts as agreed unless told otherwise. app.config.ts sets consent to not-granted, so nothing goes from the first launch, also before our code runs. Call Observe.setConsent('granted') only after the yes, and 'not-granted' when it is taken back. Test both by listening. app.config.ts replaces the crash text that expo-updates puts in its update request (Expo-Fatal-Error) with a fixed word. Keep it that way, and listen for it too. The app also asks for an update itself, once the first run is over and it is opened again: nothing else does since checkAutomatically is NEVER."
+      "notes": "expo-observe counts as agreed unless told otherwise. app.config.ts sets consent to not-granted, so nothing goes from the first launch, also before our code runs. Call Observe.setConsent('granted') only after the yes, and 'not-granted' when it is taken back. Test both by listening. app.config.ts replaces the crash text that expo-updates puts in its update request (Expo-Fatal-Error) with a fixed word. Keep it that way, and listen for it too. The app also asks for an update itself, once the first run is over and it is opened again: nothing else does since checkAutomatically is NEVER. The server's log line for each request is written in server/src/index.ts. If Cloudflare's logs are switched on, set invocation_logs = false, or the words of a food search are kept. React Native puts the text of an error into Apple's crash report, and expo-observe sends it as native.exception: clean that too. An error while a screen is drawn may not pass the global handler."
     },
     {
       "id": "S3-01",
@@ -680,7 +882,7 @@
       "release": "R1",
       "lane": "food",
       "deps": [
-        "S2-04"
+        "S2-01"
       ],
       "files": [
         "src/domain/food/**"
@@ -695,7 +897,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-01",
       "model": "sonnet",
-      "status": "todo",
+      "status": "done",
       "reads": [
         "docs/specs/food.md"
       ],
@@ -730,7 +932,30 @@
       "verify": "node scripts/tasks/tasks.mjs prove S3-02",
       "model": "sonnet",
       "notes": "Waits for S2-07 only because both add a route in server/src/index.ts. Filling the lists (USDA and packaged foods, rules in docs/specs/food.md) is not in here and not covered by its tests.",
-      "status": "todo"
+      "status": "passed"
+    },
+    {
+      "id": "S3-07",
+      "title": "Fill the food lists from USDA: plain foods into the app, packaged ones as load files for the server",
+      "release": "R1",
+      "lane": "food",
+      "deps": [
+        "S3-01",
+        "S2-02"
+      ],
+      "reads": [
+        "docs/specs/food.md"
+      ],
+      "files": [
+        "assets/foods/**",
+        "scripts/foods/**"
+      ],
+      "accept": [],
+      "why": "Without it every search on a real server is empty, and no task had it",
+      "verify": "node scripts/tasks/tasks.mjs prove S3-07",
+      "model": "opus",
+      "status": "doing",
+      "notes": "Rules in docs/specs/food.md, Where it lives and Loading rules. USDA is public domain and asks to be named. Restaurants are not in here. The free plan of Cloudflare allows 100,000 row writes a day for all databases together, the live one too, so the full packaged list waits for the owner. A small part of it may go to the test server."
     },
     {
       "id": "S3-03",
@@ -739,23 +964,29 @@
       "lane": "food",
       "deps": [
         "S3-01",
-        "S3-02"
+        "S3-02",
+        "S3-07",
+        "S2-06",
+        "S4-15"
       ],
       "reads": [
         "docs/specs/food.md"
       ],
       "files": [
         "src/data/foods/**",
-        "src/state/food.ts"
+        "src/state/food.ts",
+        "src/data/foods.ts",
+        "src/data/api.ts",
+        "src/data/health/appleHealth.ios.ts",
+        "src/state/useToday.ts"
       ],
       "accept": [
-        "FOOD-011",
         "FOOD-038",
         "FOOD-042"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-03",
       "model": "sonnet",
-      "notes": "The phone half of FOOD-017 and FOOD-044, with tests: what was found and typed stays when the brands cannot be reached, one line says so, and own foods come first.",
+      "notes": "The phone half of FOOD-017 and FOOD-044, with tests: what was found and typed stays when the brands cannot be reached, one line says so, and own foods come first. searchFoods and lookupBarcode in src/data/foods.ts keep their names: tests use them. The list of plain foods that ships with the app is in assets/foods, made by scripts/foods (S3-07). Food from another app and from Telic on one day are added up, the same meal once. From S3-01: `sumFood` in src/domain/log.ts counts an unknown macro as 0. Use `dayTotals` and `dayNumbers`. Map FoodItem to SearchFood for `buildIndex`, and work out `mine` from the log.",
       "status": "todo"
     },
     {
@@ -774,7 +1005,9 @@
       "files": [
         "src/app/food/**",
         "src/app/food.tsx",
-        "src/ui/food/**"
+        "src/ui/food/**",
+        "src/domain/usuals.ts",
+        "src/domain/__tests__/usuals.test.ts"
       ],
       "accept": [
         "FOOD-001",
@@ -792,12 +1025,13 @@
         "FOOD-035",
         "FOOD-036",
         "FOOD-041",
-        "FOOD-043"
+        "FOOD-043",
+        "FOOD-011"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-04",
       "model": "sonnet",
       "status": "todo",
-      "notes": "Also prove the screen half of FOOD-037: over the target, the headline and the bars never use the `recover` colour, light and dark. Also the link that names Open Food Facts on the food panel (FOOD-044)."
+      "notes": "Also prove the screen half of FOOD-037: over the target, the headline and the bars never use the `recover` colour, light and dark. Also the link that names Open Food Facts on the food panel (FOOD-044). Food in the add sheet opens the search. The rule for usual foods is written here once, and S3-06 uses it. Take a photo is left out until S7-03. Its place in the old + sheet (src/app/add.tsx) stays as it is: S3-06 replaces that sheet."
     },
     {
       "id": "S3-05",
@@ -810,7 +1044,9 @@
       "files": [
         "src/app/food/scan.tsx",
         "src/app/scan.tsx",
-        "src/ui/food/scan/**"
+        "src/ui/food/scan/**",
+        "src/app/food/hand.tsx",
+        "src/state/food.ts"
       ],
       "accept": [
         "FOOD-012",
@@ -820,7 +1056,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-05",
       "model": "sonnet",
-      "status": "todo"
+      "status": "todo",
+      "notes": "A simulator has no camera: the scan screen also takes a code from its address, looks it up as if scanned, and logs nothing by itself. Photograph the label is left out until S7-03."
     },
     {
       "id": "S3-06",
@@ -828,14 +1065,19 @@
       "release": "R1",
       "lane": "food",
       "deps": [
-        "S3-04"
+        "S3-04",
+        "S3-05",
+        "S4-06",
+        "S4-07"
       ],
       "files": [
         "src/app/add/index.tsx",
         "src/app/add.tsx",
         "src/ui/add/**",
         "src/domain/usuals.ts",
-        "src/domain/__tests__/usuals.test.ts"
+        "src/domain/__tests__/usuals.test.ts",
+        "src/state/usuals.ts",
+        "scripts/looks/screens.mjs"
       ],
       "accept": [
         "LOG-001",
@@ -851,7 +1093,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-06",
       "model": "sonnet",
-      "status": "todo"
+      "status": "todo",
+      "notes": "Its icons open Scan, Weight, Run and Mobility, so those come first. TODAY-019 compares Today with this sheet and is proven again here."
     },
     {
       "id": "S4-01",
@@ -859,7 +1102,7 @@
       "release": "R1",
       "lane": "today",
       "deps": [
-        "S2-04"
+        "S2-01"
       ],
       "files": [
         "src/domain/score.ts",
@@ -878,7 +1121,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-01",
       "model": "sonnet",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "S4-02",
@@ -892,7 +1135,10 @@
         "src/data/health/**",
         "src/native/healthWorkout.ts",
         "src/native/healthWorkout.ios.ts",
-        "src/state/health.ts"
+        "src/state/health.ts",
+        "src/domain/health/**",
+        "src/domain/sports.ts",
+        "src/domain/sports/**"
       ],
       "accept": [
         "ONB-004",
@@ -902,8 +1148,36 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-02",
       "model": "opus",
-      "notes": "Account settings says of Apple Health \"Read only\", but finished workouts are saved there. Make the text true.",
-      "status": "todo"
+      "notes": "Account settings says of Apple Health \"Read only\", but finished workouts are saved there. Make the text true. No acceptance id proves that food, water and weight are written to Apple Health, or taken out again. Write unit tests for them.",
+      "status": "doing"
+    },
+    {
+      "id": "S4-15",
+      "title": "Connect Apple Health: the app reads through the new source, and what is logged is written",
+      "release": "R1",
+      "lane": "today",
+      "deps": [
+        "S4-02",
+        "S2-05"
+      ],
+      "files": [
+        "src/app/_layout.tsx",
+        "src/state/HealthContext.tsx",
+        "src/state/useToday.ts",
+        "src/app/(tabs)/trends.tsx",
+        "src/ui/settings/appSections.tsx",
+        "src/domain/lifting/summary.ts",
+        "src/domain/lifting/__tests__/summary.test.ts",
+        "src/data/appleHealth.ts",
+        "src/data/appleHealth.ios.ts",
+        "src/data/__tests__/appleHealth.test.ts"
+      ],
+      "accept": [],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-15",
+      "model": "opus",
+      "notes": "S4-02 left the wiring in docs/build/patches/S4-02.patch.",
+      "status": "todo",
+      "why": "The files that connect Apple Health belonged to other tasks. The ids of S4-02 are seen on a phone only once this is in"
     },
     {
       "id": "S4-03",
@@ -921,7 +1195,9 @@
         "src/domain/plan.ts",
         "src/domain/context.ts",
         "src/domain/load.ts",
-        "src/domain/lifting/lighter.ts"
+        "src/domain/lifting/lighter.ts",
+        "src/domain/lifting/session.ts",
+        "src/domain/__tests__/telic.test.ts"
       ],
       "accept": [
         "TODAY-003",
@@ -941,7 +1217,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-03",
       "model": "opus",
-      "status": "todo"
+      "status": "done",
+      "notes": "LIFT-005 fails today: buildExercises raises the weight on a lighter day. The old tests in telic.test.ts that want mobility or rest on a Recover day change with it."
     },
     {
       "id": "S4-04",
@@ -952,7 +1229,9 @@
         "S4-03",
         "S4-02",
         "S2-05",
-        "S3-01"
+        "S3-01",
+        "S3-03",
+        "S4-15"
       ],
       "reads": [
         "docs/USER_FLOWS.md",
@@ -961,7 +1240,10 @@
       "files": [
         "src/app/(tabs)/index.tsx",
         "src/ui/today/**",
-        "src/state/useToday.ts"
+        "src/state/useToday.ts",
+        "src/data/today.ts",
+        "src/native/place.ts",
+        "src/native/place.ios.ts"
       ],
       "accept": [
         "TODAY-001",
@@ -981,7 +1263,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-04",
       "model": "sonnet",
       "status": "todo",
-      "notes": "Also prove the screen half of FOOD-039: on a training day one saved target gives the same numbers on Today, Food, Settings and to the coach. Seen on iOS, walk 52708098915 against the drawings: cards scroll under the status bar and the clock stands on blurred text, the design system wants no blur; Today shows a start as 08:34 where the summary says 8:41 AM."
+      "notes": "Also prove the screen half of FOOD-039: on a training day one saved target gives the same numbers on Today, Food, Settings and to the coach. Seen on iOS, walk 52708098915 against the drawings: cards scroll under the status bar and the clock stands on blurred text, the design system wants no blur; Today shows a start as 08:34 where the summary says 8:41 AM. Stores the phone-only tables opens, pins and place_cards, and proves that none of them leaves. Reads one place only if location is already allowed and a place is saved. It never asks. Today's flows use the new Lift and Food day."
     },
     {
       "id": "S4-05",
@@ -991,7 +1273,8 @@
       "deps": [
         "S4-02",
         "S4-01",
-        "S2-05"
+        "S2-05",
+        "S4-04"
       ],
       "files": [
         "src/app/recovery.tsx",
@@ -1015,7 +1298,8 @@
       "release": "R1",
       "lane": "today",
       "deps": [
-        "S2-05"
+        "S2-05",
+        "S5-01"
       ],
       "files": [
         "src/domain/water.ts",
@@ -1023,7 +1307,10 @@
         "src/app/add/water.tsx",
         "src/app/add/weight.tsx",
         "src/ui/water/**",
-        "src/ui/weight/**"
+        "src/ui/weight/**",
+        "src/state/logStore.ts",
+        "src/state/LogContext.tsx",
+        "src/state/weight.ts"
       ],
       "accept": [
         "WATER-002",
@@ -1037,7 +1324,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-06",
       "model": "sonnet",
-      "notes": "Left from S1-01: the water sheet does not scroll, so at the largest text size Done on the keypad may fall below the screen; Undo on the + sheet does not show the amount it takes away; a sheet left open over midnight shows yesterday's total until something redraws it. Seen on iOS, walk 52708098915 against the drawings: the water sheet lacks the bottle with its scale, 'A small bottle / Holds 16.9 oz', the third size, Change and the Creatine row; minus and plus stand under the bar; the words are '50 of 96 oz today', the unit once. No picture yet of the sheet in dark, at the largest text, while reading the log, or when saving fails.",
+      "notes": "Left from S1-01: the water sheet does not scroll, so at the largest text size Done on the keypad may fall below the screen; Undo on the + sheet does not show the amount it takes away; a sheet left open over midnight shows yesterday's total until something redraws it. Seen on iOS, walk 52708098915 against the drawings: the water sheet lacks the bottle with its scale, 'A small bottle / Holds 16.9 oz', the third size, Change and the Creatine row; minus and plus stand under the bar; the words are '50 of 96 oz today', the unit once. No picture yet of the sheet in dark, at the largest text, while reading the log, or when saving fails. The weight on Progress, with the flow accept/weight-progress, is proven with S4-11. Keep that flow out of .maestro/parts.json until then: the acceptance-writer changes that file. Its place in the old + sheet (src/app/add.tsx) stays as it is: S3-06 replaces that sheet.",
       "status": "todo"
     },
     {
@@ -1047,7 +1334,9 @@
       "lane": "today",
       "deps": [
         "S4-03",
-        "S2-05"
+        "S2-05",
+        "S4-02",
+        "S7-01"
       ],
       "reads": [
         "docs/USER_FLOWS.md",
@@ -1058,7 +1347,15 @@
         "src/ui/session/**",
         "src/app/mobility/**",
         "src/ui/mobility/**",
-        "src/domain/mobility.ts"
+        "src/domain/mobility.ts",
+        "src/domain/sports/**",
+        "src/state/session.ts",
+        "src/app/workout.tsx",
+        "src/native/healthWorkout.ts",
+        "src/native/healthWorkout.ios.ts",
+        "src/contracts/entities/training.ts",
+        "docs/SCHEMA.md",
+        "scripts/looks/screens.mjs"
       ],
       "accept": [
         "SPORT-008",
@@ -1071,7 +1368,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-07",
       "model": "sonnet",
-      "notes": "Keep the testID session-finish, and give a ready page session-start: the flow of S2-05 uses both.",
+      "notes": "Keep the testID session-finish, and give a ready page session-start: the flow of S2-05 uses both. The contract needs optional fields for a paused session of any sport and for the second a hold was paused at. Its place in the old + sheet (src/app/add.tsx) stays as it is: S3-06 replaces that sheet.",
       "status": "todo"
     },
     {
@@ -1081,7 +1378,9 @@
       "lane": "app",
       "deps": [
         "S4-03",
-        "S2-05"
+        "S2-05",
+        "S6-01",
+        "S4-15"
       ],
       "files": [
         "src/app/lift/**",
@@ -1113,7 +1412,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-08",
       "model": "opus",
       "status": "todo",
-      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID. Read in the code, not seen on a phone: settle() in useSettled.ts acts at once when Keyboard.isVisible() is false. That is so with a Bluetooth keyboard, and while the keyboard is still sliding up, and a field saves only when its blur arrives, so Done or Finish can miss the last edit. Wait for the field's own blur instead, with a test for both. Seen on iOS, walk 52708098915 against the drawings: in a workout Finish and the set panel stand 8 points from the edge, the rest 16; the Lock Screen activity loses its top line and the bottoms of its three buttons, perhaps because Apple's own question stood over it."
+      "notes": "The name of a lift reads \"X. Open its history\" and hides the note and the \"8 to 12 reps\" line from VoiceOver (PageHead.tsx). Give those a voice of their own. The drag handle in DragList has no testID. Read in the code, not seen on a phone: settle() in useSettled.ts acts at once when Keyboard.isVisible() is false. That is so with a Bluetooth keyboard, and while the keyboard is still sliding up, and a field saves only when its blur arrives, so Done or Finish can miss the last edit. Wait for the field's own blur instead, with a test for both. Seen on iOS, walk 52708098915 against the drawings: in a workout Finish and the set panel stand 8 points from the edge, the rest 16; the Lock Screen activity loses its top line and the bottoms of its three buttons, perhaps because Apple's own question stood over it. LIFT-006: the rules for something that hurts are in src/domain/coach (S6-01). The screen uses the lifts of fittedPlan, not those of the routine, passes `today`, and says which lifts are out. A Pull day without a gym has no lift for the back: say why it is missing. Keep accept/lift-hurting out of .maestro/parts.json until then: the acceptance-writer changes that file. The full-screen rest timer has a control with testID rest-settings (SET-016). The row Bring in older workouts is always in History (IMP-007)."
     },
     {
       "id": "S4-09",
@@ -1121,13 +1420,17 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S4-08"
+        "S4-08",
+        "S5-04",
+        "S4-07"
       ],
       "files": [
         "src/app/plan-builder/**",
         "src/app/plan/**",
         "src/ui/plan/**",
-        "src/domain/training/**"
+        "src/domain/training/**",
+        "src/contracts/entities/training.ts",
+        "docs/SCHEMA.md"
       ],
       "accept": [
         "PLAN-001",
@@ -1143,11 +1446,13 @@
         "PLAN-011",
         "PLAN-012",
         "GOAL-015",
-        "SPORT-016"
+        "SPORT-016",
+        "GOAL-020"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-09",
       "model": "opus",
-      "status": "todo"
+      "status": "todo",
+      "notes": "GOAL-020: the goal opens this builder. Keep accept/goal-to-plan out of .maestro/parts.json until then: the acceptance-writer changes that file. The contract needs an effort target and a note on a planned lift. One rule spaces a week, suggestWeek in src/domain/training. S5-04 comes first, so move its rule there and do not write a second."
     },
     {
       "id": "S4-10",
@@ -1155,7 +1460,8 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S4-08"
+        "S4-08",
+        "S2-08"
       ],
       "files": [
         "src/app/import.tsx",
@@ -1163,7 +1469,12 @@
         "src/data/import/**",
         "src/domain/lifting/importLog.ts",
         "server/src/routes/exercises.ts",
-        "server/src/services/exercises/**"
+        "server/src/services/exercises/**",
+        "src/state/import.ts",
+        "src/data/exercises/match.ts",
+        "src/app/lift/import.tsx",
+        "server/src/index.ts",
+        ".maestro/wk1-import.yml"
       ],
       "accept": [
         "IMP-001",
@@ -1177,7 +1488,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-10",
       "model": "sonnet",
-      "notes": "kg is assumed today when a file has no unit. That is one of the bugs. POST /v1/exercises/match is this task's too: the contract has it and no other task did. Until there is an AI key, unsure names are asked on the phone.",
+      "notes": "kg is assumed today when a file has no unit. That is one of the bugs. POST /v1/exercises/match is this task's too: the contract has it and no other task did. Until there is an AI key, unsure names are asked on the phone. No real export of another app was at hand for the tests. A file whose columns are not known opens Check the columns. Without an answer from the server a lift is kept as the person's own. Seen on iOS, walk 52854714352, `wk1-import`: the same file picked a second time gave \"Telic couldn't read that file\". iOS keeps its copy at the same path for both picks (tmp/com.telic.ios-Inbox), and its log shows it asking to delete that copy 3 ms after the second pick, while expo-document-picker 58.0.5 still copies it. So the file can be gone before we read it. Make a second pick of one file work every time, or open the picker again by itself, with a test, and do not blame the file when it was not read at all.",
       "status": "todo"
     },
     {
@@ -1188,7 +1499,9 @@
       "deps": [
         "S4-01",
         "S4-06",
-        "S2-05"
+        "S2-05",
+        "S5-04",
+        "S4-15"
       ],
       "files": [
         "src/app/(tabs)/progress.tsx",
@@ -1208,7 +1521,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-11",
       "model": "sonnet",
-      "status": "todo"
+      "status": "todo",
+      "notes": "Proves the weight on Progress for WATER-011, with accept/weight-progress. The path to a goal comes from S5-03 and the goal record from S5-04. The row Weekly check-in is left out until S6-05."
     },
     {
       "id": "S4-12",
@@ -1216,14 +1530,23 @@
       "release": "R1",
       "lane": "today",
       "deps": [
-        "S4-03"
+        "S4-03",
+        "S4-04",
+        "S2-08"
       ],
       "files": [
         "src/domain/notifications.ts",
         "src/native/notices.ts",
         "src/native/notices.ios.ts",
         "src/native/background.ts",
-        "src/state/notices.ts"
+        "src/state/notices.ts",
+        "src/app/(tabs)/index.tsx",
+        "src/ui/today/**",
+        "src/app/_layout.tsx",
+        "src/state/WorkoutEffects.tsx",
+        "src/data/notices.ts",
+        ".maestro/wk2-lockscreen.yml",
+        "src/domain/__tests__/telic.test.ts"
       ],
       "accept": [
         "NOTIF-001",
@@ -1235,7 +1558,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-12",
       "model": "sonnet",
-      "status": "todo"
+      "status": "todo",
+      "notes": "Stores the table notices. iOS asks only after Turn on notifications, so the first workout has no rest alert outside the app. Reads the skip that S4-04 stores."
     },
     {
       "id": "S4-13",
@@ -1243,7 +1567,11 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S4-08"
+        "S4-08",
+        "S2-06",
+        "S4-04",
+        "S4-10",
+        "S4-06"
       ],
       "reads": [
         "docs/specs/gyms.md"
@@ -1252,7 +1580,13 @@
         "src/app/gyms/**",
         "src/ui/gyms/**",
         "src/domain/places/**",
-        "src/state/places.ts"
+        "src/state/places.ts",
+        "src/data/places.ts",
+        "src/domain/log.ts",
+        "src/state/logStore.ts",
+        "src/data/logPersistence.ts",
+        "src/app/lift/**",
+        "src/ui/lift/**"
       ],
       "accept": [
         "GYM-001",
@@ -1270,7 +1604,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-13",
       "model": "sonnet",
       "status": "todo",
-      "notes": "The pin stays on the phone in its own table. expo-location gives one fix while the app is open. expo-location adds a text nobody wrote, 'Allow $(PRODUCT_NAME) to access your precise location'. Set locationFullAccuracyPermission to false in app.config.ts. It needs a new compile."
+      "notes": "The pin stays on the phone in its own table. expo-location gives one fix while the app is open. expo-location adds a text nobody wrote, 'Allow $(PRODUCT_NAME) to access your precise location'. Set locationFullAccuracyPermission to false in app.config.ts. It needs a new compile. S4-04 writes src/native/place.ts first. A pin never leaves the phone. What was picked in the header is kept on this phone only. The text for exact location is in app.config.ts, a rule file: ask the owner."
     },
     {
       "id": "S4-14",
@@ -1278,7 +1612,8 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S4-08"
+        "S4-08",
+        "S4-13"
       ],
       "reads": [
         "docs/specs/pictures.md"
@@ -1287,7 +1622,11 @@
         "scripts/pictures/**",
         "scripts/fetch-exercises.mjs",
         "assets/exercises/**",
-        "src/data/exercises/images.ts"
+        "src/data/exercises/images.ts",
+        "src/ui/lift/ExercisePicture.tsx",
+        "src/ui/lift/workout/sheets/HowToSheet.tsx",
+        "src/ui/lift/picker/PickerRow.tsx",
+        "src/app/lift/exercise/**"
       ],
       "accept": [
         "LIFT-020",
@@ -1299,7 +1638,7 @@
       "needs": [
         "a person who lifts to look at the pictures"
       ],
-      "notes": "scripts/pictures draws them. Only poses marked approved are drawn. Until then every lift shows its equipment.",
+      "notes": "scripts/pictures draws them. Only poses marked approved are drawn. Until then every lift shows its equipment. No lift is approved until a person who lifts has looked at its picture. Until then only the five equipment pictures show.",
       "status": "todo"
     },
     {
@@ -1310,7 +1649,8 @@
       "deps": [
         "S2-04",
         "S2-02",
-        "S2-06"
+        "S2-06",
+        "S4-15"
       ],
       "reads": [
         "docs/specs/settings.md"
@@ -1342,7 +1682,10 @@
       "lane": "settings",
       "deps": [
         "S5-01",
-        "S2-06"
+        "S2-06",
+        "S5-04",
+        "S4-05",
+        "S4-08"
       ],
       "reads": [
         "docs/specs/settings.md",
@@ -1368,7 +1711,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S5-02",
       "model": "fable",
-      "notes": "Seen on iOS, walk 52708098915 against the drawings: Account has the backup question at the top and a switch row under Backup, today a row at the bottom opens a sheet with no grabber; the off switch in src/ui/kit/controls.tsx has a dark thumb and reads as disabled; 'Not in this build' and 'Purchases are not built yet' are placeholder words. 'What is kept' has to name Apple Health once that is backed up.",
+      "notes": "Seen on iOS, walk 52708098915 against the drawings: Account has the backup question at the top and a switch row under Backup, today a row at the bottom opens a sheet with no grabber; the off switch in src/ui/kit/controls.tsx has a dark thumb and reads as disabled; 'Not in this build' and 'Purchases are not built yet' are placeholder words. 'What is kept' has to name Apple Health once that is backed up. The old rows on You go only when S5-06 lands. S2-06's testIDs stay, new rows are named settings-<key>.",
       "status": "todo"
     },
     {
@@ -1377,7 +1720,7 @@
       "release": "R1",
       "lane": "settings",
       "deps": [
-        "S2-04"
+        "S2-01"
       ],
       "files": [
         "src/domain/goal/**",
@@ -1394,8 +1737,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S5-03",
       "model": "opus",
-      "notes": "The activity steps 1.3, 1.45 and 1.6 stay in one place: export them from src/domain/nutrition.ts.",
-      "status": "todo"
+      "notes": "The activity steps 1.3, 1.45 and 1.6 stay in one place: export them from src/domain/nutrition.ts. Takes src/domain/nutrition.ts off docs/build/boundary-todo.json.",
+      "status": "done"
     },
     {
       "id": "S5-04",
@@ -1409,7 +1752,9 @@
       "files": [
         "src/app/goal/**",
         "src/app/goal.tsx",
-        "src/ui/goal/**"
+        "src/ui/goal/**",
+        "src/state/goal.ts",
+        "src/data/goal.ts"
       ],
       "accept": [
         "GOAL-001",
@@ -1420,11 +1765,11 @@
         "GOAL-016",
         "GOAL-017",
         "GOAL-018",
-        "GOAL-019",
-        "GOAL-020"
+        "GOAL-019"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S5-04",
       "model": "fable",
+      "notes": "Connect limitGoal: today the onboarding stepper and the Settings field accept a target weight far below a healthy one, and a birth year such as 90. Food stays safe, the goal does not. paceLabel does not know the calorie floor, so it can promise more than the food target gives. Stores the goal record, which no other task does. From S5-03: show and store `eatKcal` of `foodGap`, never the burn minus the gap: only eatKcal has been through the calorie floor. eatKcal is rounded to 1 kcal and Today's target to 10: choose one. Take the age for `energyOf` the careful way, one year less than the difference of the years, so nobody of 17 counts as an adult.",
       "status": "todo"
     },
     {
@@ -1435,7 +1780,10 @@
       "deps": [
         "S2-06",
         "S4-02",
-        "S5-04"
+        "S5-04",
+        "S4-01",
+        "S4-12",
+        "S5-01"
       ],
       "reads": [
         "docs/USER_FLOWS.md",
@@ -1445,7 +1793,13 @@
         "src/app/onboarding/**",
         "src/ui/onboarding/**",
         "src/domain/onboarding.ts",
-        "src/domain/sports.ts"
+        "src/domain/sports.ts",
+        "src/state/firstRun.ts",
+        "src/app/_layout.tsx",
+        "src/state/HealthContext.tsx",
+        "src/native/ageRange.ts",
+        "src/native/ageRange.ios.ts",
+        ".maestro/smoke.yml"
       ],
       "accept": [
         "ONB-001",
@@ -1475,7 +1829,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S5-05",
       "model": "opus",
       "status": "todo",
-      "notes": "Nothing may touch the network before the age question: no update check, no RevenueCat, no reports, no device token. The last step asks once for crash reports."
+      "notes": "Nothing may touch the network before the age question: no update check, no RevenueCat, no reports, no device token. The last step asks once for crash reports. smoke.yml uses the old first run and changes here. The line 'I already use Telic' is left out until a task owns that screen. @/domain/sports is one index: S4-02 starts it."
     },
     {
       "id": "S5-06",
@@ -1483,11 +1837,16 @@
       "release": "R1",
       "lane": "settings",
       "deps": [
-        "S5-02"
+        "S5-02",
+        "S5-05"
       ],
       "files": [
         "src/app/(tabs)/you.tsx",
-        "src/ui/you/**"
+        "src/ui/you/**",
+        ".maestro/smoke.yml",
+        ".maestro/wk8-settings.yml",
+        ".maestro/offline/1-log.yml",
+        ".maestro/offline/2-backup.yml"
       ],
       "accept": [
         "AVA-001"
@@ -1495,7 +1854,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S5-06",
       "model": "sonnet",
       "status": "todo",
-      "notes": "There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account."
+      "notes": "There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account. The old rows on You are tapped by these flows, so they change with the page. The acceptance-writer points accept/sub/privacy.yml to telic://settings/privacy first. Sign in opens the backup question, never Apple's sheet at once (DATA-002)."
     },
     {
       "id": "S6-01",
@@ -1503,7 +1862,7 @@
       "release": "R1",
       "lane": "coach",
       "deps": [
-        "S4-08",
+        "S4-03",
         "S2-01"
       ],
       "reads": [
@@ -1520,7 +1879,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-01",
       "model": "opus",
-      "status": "todo"
+      "status": "passed",
+      "notes": "The physio still has to read the rules: the lifts and sports that load each part, the return on day 8 without an answer, and the plain stand-ins for a trip."
     },
     {
       "id": "S6-02",
@@ -1529,7 +1889,8 @@
       "lane": "coach",
       "deps": [
         "S2-02",
-        "S2-01"
+        "S2-01",
+        "S0-12"
       ],
       "reads": [
         "docs/specs/coach.md",
@@ -1546,7 +1907,8 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-02",
       "model": "opus",
-      "status": "todo"
+      "status": "doing",
+      "notes": "COACH-014 and COACH-016 are true only once the real coach has passed three runs in a row, so S6-03 proves them again. The run starts our server code itself and reads what an answer cost. The cap comes from the environment."
     },
     {
       "id": "S6-03",
@@ -1581,7 +1943,11 @@
         "COACH-029",
         "COACH-030",
         "COACH-031",
-        "COACH-032"
+        "COACH-032",
+        "COACH-014",
+        "COACH-016",
+        "SET-019",
+        "SAFE-002"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-03",
       "model": "opus",
@@ -1589,7 +1955,7 @@
         "an Anthropic key in Cloudflare"
       ],
       "status": "todo",
-      "notes": "Red flags and body parts come from src/contracts/safety.ts (S2-01), not a second list. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06."
+      "notes": "Red flags and body parts come from src/contracts/safety.ts (S2-01), not a second list. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Proves COACH-014 and COACH-016 with the real coach. Also adds the question sets Truth, Asks first, Help and Voice of TEST_PLAN section 7, which no task named. From the review of S5-03: SET-019 and SAFE-002 are not proven for the coach yet. It has to use the same rules, with a test of its own."
     },
     {
       "id": "S6-04",
@@ -1609,7 +1975,8 @@
         "src/app/coach.tsx",
         "src/ui/coach/**",
         "src/data/api/coachStream.ts",
-        "src/state/coach.ts"
+        "src/state/coach.ts",
+        "src/contracts/safety.ts"
       ],
       "accept": [
         "COACH-001",
@@ -1628,7 +1995,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S6-04",
       "model": "fable",
       "status": "todo",
-      "notes": "No microphone button in Release 1: the keyboard's own dictation does it (ARCHITECTURE C37)."
+      "notes": "No microphone button in Release 1: the keyboard's own dictation does it (ARCHITECTURE C37). urgentHelp in src/contracts/safety.ts is not connected to anything yet. The list alone is not enough: on sentences its author had not seen it caught about 7 of 10 cries for help, so the check on the server has to catch the rest, and help stays one tap away on the coach screen. When a word is added, no part of a sentence may cancel another part: only whole harmless sentences are skipped. Test with new sentences from somebody else each time."
     },
     {
       "id": "S6-05",
@@ -1656,12 +2023,15 @@
         "WEEK-007",
         "WEEK-008",
         "WEEK-009",
-        "WEEK-010"
+        "WEEK-010",
+        "SET-019",
+        "SAFE-002"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-05",
       "model": "opus",
       "cut": 3,
-      "status": "todo"
+      "status": "todo",
+      "notes": "From the review of S5-03: SET-019 (one set of activity steps) and SAFE-002 (the limits) are proven for goal setup and today's plan only. The check-in has to use the same rules, with a test of its own."
     },
     {
       "id": "S6-06",
@@ -1725,7 +2095,8 @@
         "server/src/consents.ts",
         "server/migrations/**",
         "docs/contracts/db/server/**",
-        "docs/SCHEMA.md"
+        "docs/SCHEMA.md",
+        "server/src/db/schema.ts"
       ],
       "accept": [
         "PAY-004",
@@ -1739,7 +2110,7 @@
       "needs": [
         "a RevenueCat account"
       ],
-      "notes": "Build against recorded webhooks until the account is there. Free tries are counted on the server for the token in the phone's keychain, never by a RevenueCat id. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Waits for S3-02 only because both add a route in server/src/index.ts. Joining a phone to a person carries the plan and the used tries over (people.ts), and GET /v1/me answers the real plan (consents.ts). The migration takes the next free number.",
+      "notes": "Build against recorded webhooks until the account is there. Free tries are counted on the server for the token in the phone's keychain, never by a RevenueCat id. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Waits for S3-02 only because both add a route in server/src/index.ts. Joining a phone to a person carries the plan and the used tries over (people.ts), and GET /v1/me answers the real plan (consents.ts). The migration takes the next free number. From the review of S2-07: once the app talks to RevenueCat, a server without REVENUECAT_SECRET_KEY must refuse to delete an account, or a customer stays behind.",
       "status": "todo"
     },
     {
@@ -1852,7 +2223,8 @@
         "S4-12",
         "S4-14",
         "S6-04",
-        "S7-02"
+        "S7-02",
+        "S0-11"
       ],
       "files": [
         "src/ui/**",
@@ -1968,7 +2340,9 @@
       "deps": [
         "S2-02",
         "S3-02",
-        "S0-10"
+        "S0-10",
+        "S2-08",
+        "S0-14"
       ],
       "reads": [
         "docs/ENV_SETUP.md"

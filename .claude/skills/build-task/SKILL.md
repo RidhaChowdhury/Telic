@@ -19,11 +19,12 @@ While working:
 
 - `npx jest <path> --watchAll=false` for the file you are on.
 - `npm run verify -- --tier fast` when a layer is finished.
+- `npm run flows -- --only <flow>` when a screen or a flow changed.
 - Look at the screen itself: `npm run looks -- --only <screen>`, then open the pictures. Tests cannot see ugly.
 
 Before you say it is done:
 
-- `npm run verify` passes. Paste its last lines in the report.
+- Its acceptance tests and `npm run verify -- --tier fast` pass. Paste the last lines in the report. GitHub runs every check and every browser flow on the push, and nothing lands without them.
 - Read your own diff from the top. Remove what is not needed. Is there a simpler way that already exists here?
 - Go through the acceptance ids one by one and say how each is proven.
 - List what only a real iPhone can show, in `docs/build/PHONE_CHECKS.md`.

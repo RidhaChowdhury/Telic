@@ -1,5 +1,5 @@
 import { median } from './baseline';
-import { formatClock, formatDuration } from './dates';
+import { formatClock, formatDuration, startOfDay } from './dates';
 import type { DayMetrics, RecoveryResult, Settings } from './types';
 
 /**
@@ -48,7 +48,8 @@ export function targetBedtime(history: readonly DayMetrics[], settings: Settings
   const wakeMin = median(wakes);
   let bedMin = wakeMin - settings.sleepNeedMin - 20;
   bedMin = ((bedMin % 1440) + 1440) % 1440;
-  const d = new Date();
+  // Only the time of day is read, so any day does: the latest one known.
+  const d = startOfDay(history.at(-1)!.day);
   d.setHours(Math.floor(bedMin / 60), Math.round(bedMin % 60), 0, 0);
   return d;
 }
@@ -129,7 +130,7 @@ export function coach(history: readonly DayMetrics[], results: readonly Recovery
     lines.push({
       id: 'streak-low',
       priority: 'critical',
-      text: 'Third low day in a row. This is not a bad night, it is a trend. Cut training volume in half until you are out of Recover.',
+      text: 'Third low day in a row. One poor night is normal, three are a trend. Cut training volume in half until you are out of Recover.',
     });
   }
 
@@ -138,7 +139,7 @@ export function coach(history: readonly DayMetrics[], results: readonly Recovery
     lines.push({
       id: 'load-spike',
       priority: 'warn',
-      text: `Training load this week is ${load.ratio.toFixed(1)}x your 4-week average (${Math.round(load.acuteMin)} min vs ${Math.round(load.chronicWeeklyMin)}). Injury risk climbs past 1.5x. Back off.`,
+      text: `Training load this week is ${load.ratio.toFixed(1)}x your 4-week average (${Math.round(load.acuteMin)} min vs ${Math.round(load.chronicWeeklyMin)}). That is a big jump. Keep the next few days easy.`,
     });
   } else if (r.band === 'push' && history.slice(-4, -1).every((d) => d.workoutMin === 0) && history.length >= 4) {
     lines.push({

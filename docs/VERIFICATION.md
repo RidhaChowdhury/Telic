@@ -10,8 +10,8 @@ Anything a machine can check is a check here, not a sentence in a document. One 
 |---|---|---|---|
 | After each edit | that file is formatted and linted | about 3 s | the agent sees it at once |
 | Before an agent may finish | the quick checks | about 1 min | it has to keep working |
-| Before a task is done, and on every push to `build/*` | everything without a Mac | about 5 min | not done |
-| Before anything is joined to the release branch | all of that, plus a simulator walk | about 1 hour | not joined |
+| On every push to `build/*`, on GitHub | everything without a Mac, and every browser flow beside it | about 15 min | not done |
+| Before anything is joined to the release branch | all of that, once, on what lands. A lean walk when the iPhone side changed | nothing more, or a walk | not joined |
 
 Once a night: packages with known holes, version fit, and the coach questions.
 
@@ -36,7 +36,7 @@ Made by `npm run verify -- --list`. Seconds are the budget. A gate that takes fo
 | `safety` | Any break of the health limits | fast, full | 20 |
 | `accept` | Behaviour that does not match the PRD | full | 90 |
 | `claims` | Tasks called done without a test | full | 2 |
-| `tools` | Broken hooks and checkers | full | 30 |
+| `tools` | Broken hooks and checkers, and a changed number in the foods that ship | full | 40 |
 | `looks` | Cut-off text, small targets, missing labels, crashes, in light, dark and large text | full | 240 |
 | `bundle` | JavaScript that does not build for the iPhone | full | 180 |
 | `packages` | Known security holes in packages | night | 20 |

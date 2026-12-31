@@ -6,19 +6,20 @@ An iPhone app for people who train: recovery, food and training in one place, wi
 
 ```bash
 npm ci                           # packages and the exercise set. Never edit what it downloads
-npm run verify                   # must pass before anything is called done
-npm run verify -- --tier fast    # the quick part, while working
+npm run verify                   # every check. Must pass once on what lands
+npm run verify -- --tier fast    # the quick part, while building
 npm run verify -- --only types   # one check
 npm test -- src/domain/food      # unit tests in one place
 npm run lint                     # lint, with the project's own rules
 npm run typecheck                # app and server
 npm run web                      # look at screens in a browser, with demo data
 npm run looks -- --only Today    # pictures of a screen: light, dark, large text
+npm run flows -- --only wk3      # the Maestro flows, played in a browser with made-up data
 npm run tasks -- next            # what can be built now
 npx expo install <package>       # the only way to add a package. Needs a yes if it is not planned
 ```
 
-There is no simulator on your machine. iOS is proven by a walk on GitHub's Macs (`docs/TEST_PLAN.md`).
+There is no simulator on your machine. Before landing every check and browser flow passes, and a lean walk on GitHub's Macs when the iPhone side changed. A phone build needs the full walk (`docs/TEST_PLAN.md`).
 
 ## Read before you start
 

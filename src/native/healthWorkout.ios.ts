@@ -3,16 +3,19 @@ import {
   AuthorizationStatus,
   authorizationStatusFor,
   ComparisonPredicateOperator,
+  deleteObjects,
   getRequestStatusForAuthorization,
   isHealthDataAvailable,
   queryWorkoutSamples,
   requestAuthorization,
   saveWorkoutSample,
   WorkoutActivityType,
+  type WorkoutProxyTyped,
 } from '@kingstinct/react-native-healthkit';
 
+import { alreadyRecorded, SAME_START_MS } from '@/domain/health/oneSession';
 import type { HealthLink } from '@/domain/log';
-import { findRecorded, type TimedWorkout } from '@/domain/lifting/summary';
+import { appleTypesOf } from '@/domain/sports';
 
 import type { WorkoutToSave } from './healthWorkout';
 
@@ -23,10 +26,7 @@ const SESSION_KEY = 'HKExternalUUID';
 
 const ACCESS = { toShare: [WORKOUT, ACTIVE_ENERGY], toRead: [WORKOUT] } as const;
 
-const STRENGTH = new Set<number>([
-  WorkoutActivityType.traditionalStrengthTraining,
-  WorkoutActivityType.functionalStrengthTraining,
-]);
+const TYPES = WorkoutActivityType as unknown as Readonly<Record<string, WorkoutActivityType> & Record<number, string>>;
 
 /** Asks the first time only. True when Telic may write workouts. */
 async function mayWrite(): Promise<boolean> {
@@ -35,50 +35,78 @@ async function mayWrite(): Promise<boolean> {
   return authorizationStatusFor(WORKOUT) === AuthorizationStatus.sharingAuthorized;
 }
 
+const wroteAs = (id: string) => ({
+  metadata: { withMetadataKey: SESSION_KEY, operatorType: ComparisonPredicateOperator.equalTo, value: id },
+});
+const sameTime = (a: Date, b: Date) => Math.abs(a.getTime() - b.getTime()) < 1000;
+
 async function write(w: WorkoutToSave): Promise<HealthLink> {
-  if (!isHealthDataAvailable()) return { status: 'failed', workoutId: null, kcal: w.kcal };
-  if (!(await mayWrite())) return { status: 'declined', workoutId: null, kcal: w.kcal };
+  const { id, start, end, kcal, sportId = 'lift', distanceKm = null } = w;
+  if (!isHealthDataAvailable()) return { status: 'failed', workoutId: null, kcal };
+  if (!(await mayWrite())) return { status: 'declined', workoutId: null, kcal };
+  const type = TYPES[appleTypesOf(sportId)[0]] ?? WorkoutActivityType.other;
 
-  // Already saved by an earlier run that was cut short before the app stored the result.
-  const mine = await queryWorkoutSamples({
-    limit: 1,
-    filter: { metadata: { withMetadataKey: SESSION_KEY, operatorType: ComparisonPredicateOperator.equalTo, value: w.id } },
-  });
-  if (mine[0]) return { status: 'saved', workoutId: mine[0].uuid, kcal: w.kcal };
+  // Saved by an earlier run that was cut short before the app stored the result, or changed since.
+  const mine = await queryWorkoutSamples({ limit: 0, filter: wroteAs(id) });
+  const isRight = (x: WorkoutProxyTyped) =>
+    x.workoutActivityType === type &&
+    sameTime(x.startDate, start) &&
+    sameTime(x.endDate, end) &&
+    Math.abs((x.totalDistance?.quantity ?? 0) - (distanceKm ?? 0) * 1000) < 1;
+  if (mine[0]) {
+    if (mine.length === 1 && isRight(mine[0])) return { status: 'saved', workoutId: mine[0].uuid, kcal };
+    // A workout in Health cannot be changed, so the old one goes first. One that stays is better than two.
+    if ((await deleteObjects(WORKOUT, wroteAs(id))) < mine.length) return { status: 'saved', workoutId: mine[0].uuid, kcal };
+  } else {
+    const early = new Date(start.getTime() - SAME_START_MS);
+    const nearby = await queryWorkoutSamples({ limit: 0, filter: { date: { startDate: early, endDate: end } } });
+    const others = nearby.map((o) => ({
+      id: o.uuid,
+      start: o.startDate,
+      end: o.endDate,
+      activity: TYPES[o.workoutActivityType] ?? 'other',
+    }));
+    // Without its id: a session is backed up, and nothing read from Health goes with it. The rule finds it again.
+    if (alreadyRecorded({ sportId, start, end }, others)) return { status: 'linked', workoutId: null, kcal };
+  }
 
-  const nearby = await queryWorkoutSamples({ limit: 0, filter: { date: { startDate: w.start, endDate: w.end } } });
-  const others: TimedWorkout[] = nearby.map((o) => ({
-    id: o.uuid,
-    start: o.startDate,
-    end: o.endDate,
-    strength: STRENGTH.has(o.workoutActivityType),
-  }));
-  const recorded = findRecorded(w, others);
-  if (recorded) return { status: 'linked', workoutId: recorded.id, kcal: w.kcal };
-
-  const saved = await saveWorkoutSample(
-    WorkoutActivityType.traditionalStrengthTraining,
-    [],
-    w.start,
-    w.end,
-    w.kcal === null ? undefined : { energyBurned: w.kcal },
-    { [SESSION_KEY]: w.id },
-  );
-  return { status: 'saved', workoutId: saved.uuid, kcal: w.kcal };
+  const totals = {
+    ...(kcal === null ? {} : { energyBurned: kcal }),
+    ...(distanceKm === null ? {} : { distance: distanceKm * 1000 }),
+  };
+  const saved = await saveWorkoutSample(type, [], start, end, totals, { [SESSION_KEY]: id });
+  return { status: 'saved', workoutId: saved.uuid, kcal };
 }
 
-/** React runs effects twice in development: the second call waits for the first instead of saving again. */
-const running = new Map<string, Promise<HealthLink>>();
+async function isThere(id: string): Promise<boolean> {
+  // Never asked, so nothing was ever written, and HealthKit would refuse even to look.
+  if (!isHealthDataAvailable() || authorizationStatusFor(WORKOUT) === AuthorizationStatus.notDetermined) return false;
+  return (await queryWorkoutSamples({ limit: 1, filter: wroteAs(id) })).length > 0;
+}
 
-export function saveWorkoutToHealth(w: WorkoutToSave): Promise<HealthLink> {
-  const open = running.get(w.id);
-  if (open) return open;
-  const run = write(w)
-    .catch((error): HealthLink => {
-      console.warn('Apple Health: saving the workout failed', error);
-      return { status: 'failed', workoutId: null, kcal: w.kcal };
-    })
-    .finally(() => running.delete(w.id));
-  running.set(w.id, run);
+async function remove(id: string): Promise<boolean> {
+  if (!(await isThere(id))) return true;
+  if (authorizationStatusFor(WORKOUT) !== AuthorizationStatus.sharingAuthorized) return false;
+  await deleteObjects(WORKOUT, wroteAs(id));
+  return true;
+}
+
+/** One at a time for each session. Two at once would both look before either has written. */
+const running = new Map<string, Promise<unknown>>();
+function inTurn<T, F>(id: string, step: () => Promise<T>, failed: F): Promise<T | F> {
+  const run = (running.get(id) ?? Promise.resolve()).then(step).catch(() => {
+    // Without the error: nothing read from Health may reach a log line.
+    console.warn('Apple Health: saving the workout failed');
+    return failed;
+  });
+  running.set(id, run);
+  void run.then(() => running.get(id) === run && running.delete(id));
   return run;
 }
+
+export const saveWorkoutToHealth = (w: WorkoutToSave): Promise<HealthLink> =>
+  inTurn(w.id, () => write(w), { status: 'failed', workoutId: null, kcal: w.kcal });
+
+export const isWorkoutInHealth = (id: string): Promise<boolean | null> => inTurn(id, () => isThere(id), null);
+
+export const removeWorkoutFromHealth = (id: string): Promise<boolean> => inTurn(id, () => remove(id), false);

@@ -1,0 +1,5 @@
+#!/bin/bash
+# Stands in for curl beside xcrun: the web build has no server to call, so a script that needs one is for an iPhone.
+echo "curl: there is no server behind the web build" > "$TELIC_WEB_PHONE/only-an-iphone"
+echo "The web phone has no server to call." >&2
+exit 1

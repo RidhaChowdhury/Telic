@@ -1,4 +1,4 @@
-import { BACKUP_KINDS, hasYes, syncableIds, type LogState } from './logStore';
+import { BACKUP_KINDS, hasYes, refusedLine, unsentIds, type LogState } from './logStore';
 
 /** Version of the text on the backup screen. Change it with the text: it is stored with the answer. */
 export const BACKUP_WORDING = '2026-12-30';
@@ -41,6 +41,8 @@ export const backupAgreed = (s: LogState) => BACKUP_KINDS.some((k) => hasYes(s, 
 export function backupLine(s: LogState, failed: boolean, time: (iso: string) => string): string {
   if (!backupAgreed(s)) return s.lastSyncAt ? `${NOT_BACKED_UP} A copy may still be on Telic's server.` : NOT_BACKED_UP;
   if (failed) return 'Backup did not go through. Telic tries again by itself.';
-  const waiting = Object.keys(s.consentOutbox).length > 0 || syncableIds(s).length > 0;
-  return waiting || !s.lastSyncAt ? 'Waiting to back up.' : `Backed up. Last backup ${time(s.lastSyncAt)}.`;
+  const waiting = Object.keys(s.consentOutbox).length > 0 || unsentIds(s).length > 0;
+  if (waiting) return 'Waiting to back up.';
+  // What the server refused is not waiting for anything, so it is named in place of a wait that would never end.
+  return refusedLine(s) ?? (s.lastSyncAt ? `Backed up. Last backup ${time(s.lastSyncAt)}.` : 'Waiting to back up.');
 }

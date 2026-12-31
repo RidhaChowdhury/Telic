@@ -60,12 +60,18 @@ Approved by the owner on December 29, 2026. **January 3, 2027 00:00 to January 8
 
 | During those days, without asking | Only if |
 |---|---|
-| Merge into the release branch, `build/r1` | tests, types, lint and the full simulator walk passed on exactly that commit |
-| Up to **4** Expo builds in total, sent to TestFlight for the owner's own team | the same, and fewer than 4 builds exist since January 3 |
+| Merge into the release branch, `build/r1` | every check and every browser flow passed on exactly that commit, and a lean walk when the iPhone side changed |
+| Up to **4** Expo builds in total, sent to TestFlight for the owner's own team | every check, every browser flow and the full simulator walk passed on exactly that commit, and fewer than 4 builds exist since January 3 |
+
+What is asked before a merge is the owner's rule of December 30, 2026: "Browser tests every time; a small walk when iPhone code changes, plus nightly", and "Quick checks while building, all 14 once before landing".
 
 How it is held:
 
 - **One way in.** A plain `git merge` into `build/r1`, `eas build`, and a build started from GitHub by hand are all blocked. The only ways are `npm run release:merge` and `npm run release:build`.
+- **The proof** is a finished, green run of the workflow Checks for a push of exactly that commit. Without one, or when the branch changes what GitHub runs there (`checks.yml`, or anything `npm ci` reads or runs), `release:merge` runs the checks and the flows itself. A full walk also counts as the lean one, and never the other way round. A branch that changes the walk itself lands on a full walk only.
+- **What judges a branch** and is changed by it, such as the rule files and the walk itself, is named by `release:merge`. The proof went by the branch's own version, so read those changes before landing.
+- **The iPhone side** is every file that a browser or a test does not prove whole, known or not (`scripts/release/iphone-side.mjs`). A screen is read with what it uses, one file further. **Its limit:** a screen that reaches iPhone code further away, or through another file's `Platform` or `react-native`, is not named. Connect Apple Health is one, through `HealthContext`. Ask for a lean walk yourself when you change what such a screen does with it.
+- **Before a phone build**, `release:build` reads the date and the green run of Checks for the newest commit of `build/r1`, and starts the full walk. GitHub asks for the date and the count again.
 - **The date** is checked in Houston time in both commands, in the hook, and again on GitHub.
 - **The count** comes from Expo's own list of builds, not from a file an agent could edit. Every iPhone build since January 3 counts, also failed ones and yours. If the list cannot be read, the answer is no.
 - **Before and after**, the owner gives a dated yes himself, with `TELIC_OWNER_YES` in the environment settings: `merge:2026-12-30` means merging is fine until the end of that day. An agent cannot set it.
@@ -79,7 +85,8 @@ If behind on January 6, cut in this order, already approved: **coach memory, coa
 | `tests/acceptance/**`, `.maestro/accept/**`, `.maestro/parts.json` | the `acceptance-writer` agent |
 | `.claude/**`, `CLAUDE.md`, `AGENTS.md`, this file | the owner, in a session he is in |
 | `.github/workflows/**`, `.eas/**`, `eas.json`, `app.config.ts` | same |
-| `eslint.config.js`, `jest.config.js`, `tsconfig.json`, `scripts/verify.mjs`, and `scripts/` for lint, checks, tasks, release and the walk (`scripts/ci/`) | same |
+| `eslint.config.js`, `jest.config.js`, `tsconfig.json`, `scripts/verify.mjs`, and `scripts/` for lint, checks, tasks, release, the browser flows (`scripts/flows/`) and the walk (`scripts/ci/`) | same |
+| `scripts/ci/say-yes.sh` and `empty-app.sh`, which only bring the simulated phone into a state | the lead session. A builder only when its task lists it. Never to make a failing walk pass |
 | `docs/tasks.json`, `docs/acceptance.json`, `docs/PRD.md` | the lead session, never a lane |
 | `package.json`, `package-lock.json` | one task at a time, listed in the plan |
 | shipped migrations | nobody |
@@ -87,7 +94,11 @@ If behind on January 6, cut in this order, already approved: **coach memory, coa
 
 For the set-up tasks he can say yes for a day with `TELIC_OWNER_YES=rules:<date>`. It counts only while a task marked for the owner is running, so the same night cannot loosen a rule while it builds a feature. It ends at the end of that day.
 
-A lane that needs a file outside its task stops and says so. The lead session widens the task or makes a new one.
+A builder may change a file its task did not list, as long as no task under way has it. The check `guardrails` then names the file. It may not do that with `package.json`, the lock file or anything in the table above.
+
+A task may start as soon as the ones it waits for have passed every check and their review (`passed` in the plan). It merges their branches. It is `done` only once it has landed, and never before they are.
+
+The lead session may deploy the test server from a `build/*` branch, by a push or by hand. Emptying its database needs the owner.
 
 ## 5. Health safety
 

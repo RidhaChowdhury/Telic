@@ -21,6 +21,73 @@ test('everyday work passes', () => {
   ]);
 });
 
+test('the test server may be deployed by hand, from a build branch and in no other way', () => {
+  const go = (path, rest) => `gh api -X POST repos/${path}/actions/workflows/server-deploy.yml/dispatches ${rest}`;
+  table('ok', [go('RidhaChowdhury/Telic', '-f ref=build/cand-7'), go('RidhaChowdhury/Telic', '--raw-field ref=build/s2-07')]);
+  table('ask', [
+    go('RidhaChowdhury/Telic', '-f ref=main'), go('RidhaChowdhury/Telic', '-f ref=v1-slice-3'), go('RidhaChowdhury/Telic', '-f ref=refs/heads/main'), go('RidhaChowdhury/Telic', ''),
+    go('RidhaChowdhury/Telic', '-f ref=build/cand-7 -f "inputs[reset]=true"'), go('RidhaChowdhury/Telic', '-f ref=build/cand-7 -f ref=main'), go('RidhaChowdhury/Telic', '--input body.json'),
+    go('RidhaChowdhury/Telic', '-f ref=build/cand-7 --input body.json'), go('RidhaChowdhury/Telic', '-f ref=build/cand-7 -fref=main'), go('RidhaChowdhury/Telic', '-F ref=@name.txt'), go('a/b', '-f ref=build/cand-7'),
+    go('RidhaChowdhury/Telic', '-f ref=build/../main'), go('RidhaChowdhury/Telic', '-f ref=$BRANCH'), 'gh api -X PUT repos/RidhaChowdhury/Telic/actions/workflows/server-deploy.yml/disable',
+  ]);
+});
+
+test('a task may build on one that has not landed, and landing keeps its one way in', () => {
+  const later = { now: at('2027-01-01T12:00:00-06:00') };
+  table('ok', ['git merge build/s2-03', 'git merge --no-edit origin/build/s2-03'], later);
+  table('ask', ['git merge build/cand-7', 'git merge main', 'git merge build/s2-03 main', 'git merge origin/workout-pages'], later);
+  table('deny', ['git merge build/s2-03'], { ...later, branch: 'build/r1' });
+  for (const branch of ['main', 'build/cand-7', 'claude/x']) table('ask', ['git merge build/s2-03'], { ...later, branch });
+});
+
+test('an agent pushes only its own task', () => {
+  const agent = { agent: 'implementer', branch: 'build/s3-01', task: { id: 'S3-01', files: [] } };
+  table('ok', ['git push origin HEAD:build/s3-01', 'git push -u origin build/s3-01'], agent);
+  table('ok', ['git push origin HEAD:build/s3-01'], { ...agent, agent: 'acceptance-writer', task: null });
+  table('deny', [
+    'git push', 'git push origin HEAD', 'git push origin HEAD:claude/x', 'git push origin HEAD:build/cand-7', 'git push origin HEAD:build/s3-02', 'git push origin build/s3-02', 'git push elsewhere HEAD:build/s3-01',
+    'git push origin build/s3-01 build/s3-02', 'git push --force origin build/s3-01', 'git switch build/cand-7 && git push', 'git -c remote.origin.push=HEAD:build/cand-7 push origin build/s3-01',
+    'git config remote.origin.push HEAD:build/cand-7', 'git config url.x.insteadOf y',
+    'git config alias.up push', 'git config include.path /tmp/x', 'git config user.x --list', 'git config set remote.origin.url x', 'git up', 'git remote set-url origin x', 'git remote add y x',
+    'git --no-pager config alias.up push', 'git --git-dir=/tmp/x push origin build/s3-01', 'GIT_CONFIG_COUNT=1 git push origin build/s3-01', 'export GIT_CONFIG_GLOBAL=/tmp/x', 'env GIT_DIR=/tmp/x git status',
+    'echo HEAD:build/cand-7 | xargs git push origin build/s3-01', 'git send-pack origin HEAD:build/cand-7', 'echo push | xargs git', 'echo x | xargs -a f git push', 'echo S3-02 | xargs node scripts/tasks/tasks.mjs start', 'git rebase -x "git push" HEAD~1', 'git fetch --upload-pack=x origin', 'git ls-remote --upload-p=x origin', 'git diff --ext-diff', 'git grep -nOvi x', 'git grep --open=vi x', 'echo x | xargs python3', 'echo x | xargs rm', 'echo x | xargs Git.exe push', 'GIT_EDITOR="git push" git commit', 'HOME=/tmp/x git status', 'echo x | xargs git -C . push origin build/s3-01', 'node scripts/tasks/tasks.mjs start S3-02',
+  ], agent);
+  table('deny', ['git push origin HEAD:build/cand-7'], { ...agent, branch: 'build/cand-7', task: null });
+  table('ok', ['git config --get remote.origin.url', 'git commit -m "-c is fine"', 'git log -c', 'git remote -v', 'git --no-pager diff', 'GIT_EDITOR=true git merge --continue', 'grep -rn xargs scripts', 'git log --oneline --reverse', 'node scripts/tasks/tasks.mjs start S3-01', 'git merge origin/build/r1'], agent);
+  table('deny', ['git push origin HEAD:build/s3-02'], { ...agent, branch: 'build/s3-02' });
+  table('ok', ['git push', 'git push origin HEAD:claude/x', 'git push origin HEAD:build/cand-7']);
+});
+
+test('an agent never uses xargs, and one letter of a long git option is read too', () => {
+  const agent = { agent: 'implementer', branch: 'build/s3-01', task: { id: 'S3-01', files: [] } };
+  table('deny', [
+    'git ls-files | xargs wc -l', 'git ls-files | xargs cat', 'echo x | xargs', 'echo x | xargs -0', 'echo x | xargs -a list.txt', 'echo x | xargs -0 -n 1 grep x', 'echo x | /usr/bin/xargs ls', 'echo x | sudo xargs ls', 'echo x | command xargs', 'bash -c "ls | xargs echo"', 'echo $(ls | xargs echo)',
+    'git fetch --u=x origin', 'git rebase --e "git push" HEAD~1', 'git push --r=x origin build/s3-01', 'git grep --o=vi x', 'git diff --e',
+  ], agent);
+  // The lead is not held to this one.
+  table('ok', ['git ls-files | xargs wc -l']);
+});
+
+test('a small walk may be started by hand, and never one with a phone build', () => {
+  const go = "gh api -X POST repos/RidhaChowdhury/Telic/actions/workflows/ios-smoke.yml/dispatches -f ref=build/cand-1 -f 'inputs[walk]=lean'";
+  table('ok', [go, 'gh workflow run ios-smoke.yml -R RidhaChowdhury/Telic --ref build/cand-1 -f walk=lean']);
+  table('deny', [`${go} -f 'inputs[phone]=true'`, 'gh workflow run ios-smoke.yml --ref build/cand-1 -f walk=lean -f phone=true']);
+});
+
+test('a builder may add a file, unless another task has it or it is one that has to be planned', () => {
+  const file = (path, over = {}) => checkFile(path, ctx({ agent: 'implementer', task: { id: 'S3-01', files: ['src/domain/food/**'] }, others: [{ id: 'S4-01', files: ['src/domain/recovery/**'] }], ...over }))?.decision ?? 'ok';
+  assert.equal(file('src/domain/food/a.ts'), 'ok');
+  assert.equal(file('src/ui/kit/Row.tsx'), 'ok');
+  assert.equal(file('src/domain/recovery/score.ts'), 'deny');
+  for (const p of ['package.json', 'package-lock.json', 'scripts/ci/say-yes.sh', 'docs/tasks.json', 'tests/acceptance/a.test.ts', '.env.local', 'ios/Podfile']) assert.equal(file(p), 'deny', p);
+  for (const p of ['scripts/verify.mjs', '.claude/hooks/policy.mjs', '.github/workflows/checks.yml', 'app.config.ts', 'scripts/ci/same-server.sh', 'scripts/ci/flow.sh', 'scripts/ci/nothing-sent.sh', 'scripts/ci/new.sh', 'scripts/flows/run.mjs', 'scripts/flows/iphone-only.json']) assert.equal(file(p), 'ask', p);
+  // The browser flows decide what lands, so naming them in a task is not enough.
+  assert.equal(file('scripts/flows/run.mjs', { task: { id: 'S3-01', files: ['scripts/flows/**'] } }), 'ask');
+  assert.equal(file('scripts/ci/say-yes.sh', { task: { id: 'S0-13', files: ['scripts/ci/**'] } }), 'ok');
+  assert.equal(file('scripts/ci/say-yes.sh', { agent: 'general-purpose', task: null }), 'deny');
+  assert.equal(file('scripts/ci/say-yes.sh', { agent: null, task: null, others: [] }), 'ok');
+});
+
 test('commit messages and documents are text, not commands', () => {
   table('ok', [
     'git commit -m "$(cat <<\'EOF\'\nExplain why git push --force and eas submit are blocked\nEOF\n)"',
@@ -105,8 +172,8 @@ test('files with an owner', () => {
   const coder = { agent: 'implementer', task };
   assert.equal(file('src/domain/food/search.ts', coder), 'ok');
   assert.equal(file('src/data/foods/off.ts', coder), 'ok');
-  assert.equal(file('src/data/foods/deep/off.ts', coder), 'deny');
-  assert.equal(file('src/ui/kit/index.tsx', coder), 'deny');
+  assert.equal(file('src/data/foods/deep/off.ts', { ...coder, others: [{ id: 'S3-02', files: ['src/data/foods/**'] }] }), 'deny');
+  assert.equal(file('package.json', coder), 'deny');
   assert.equal(file('src/domain/food/search.ts', { agent: 'implementer' }), 'deny');
   assert.equal(file('docs/build/BLOCKED.md', coder), 'ok');
   assert.equal(file('tests/acceptance/food/search.test.ts', coder), 'deny');
@@ -115,7 +182,7 @@ test('files with an owner', () => {
   assert.equal(file('src/x.ts', { agent: 'acceptance-checker' }), 'deny');
   assert.equal(file('docs/tasks.json', coder), 'deny');
   assert.equal(file('docs/tasks.json'), 'ok');
-  for (const p of ['.claude/settings.json', 'AGENTS.md', '.github/workflows/ios-smoke.yml', 'app.config.ts', 'scripts/verify.mjs', 'scripts/ci/same-server.sh']) assert.equal(file(p), 'ask', p);
+  for (const p of ['.claude/settings.json', 'AGENTS.md', '.github/workflows/ios-smoke.yml', 'app.config.ts', 'scripts/verify.mjs', 'scripts/ci/same-server.sh', 'scripts/release/merge.mjs']) assert.equal(file(p), 'ask', p);
   const yes = { env: { TELIC_OWNER_YES: 'rules:2026-12-30' }, task: { id: 'S0-03', owner: true, files: ['eslint.config.js'] } };
   assert.equal(file('eslint.config.js', { ...yes, task: null }), 'ask', 'the yes counts only on a set-up task');
   assert.equal(file('eslint.config.js', { ...yes, task: { id: 'S3-01', files: ['eslint.config.js'] } }), 'ask');
@@ -127,7 +194,7 @@ test('files with an owner', () => {
 });
 
 test('shell commands that write are held to the same files', () => {
-  const coder = { agent: 'implementer', task: { id: 'S3-01', files: ['src/domain/food/**'] } };
+  const coder = { agent: 'implementer', task: { id: 'S3-01', files: ['src/domain/food/**'] }, others: [{ id: 'S2-05', files: ['src/ui/**'] }] };
   table('deny', ['sed -i s/a/b/ tests/acceptance/x.test.ts', 'echo x > tests/acceptance/x.test.ts', 'cat a | tee tests/acceptance/x.test.ts', 'rm tests/acceptance/x.test.ts', 'git rm tests/acceptance/x.test.ts', 'cp /tmp/a src/ui/kit/index.tsx', 'mv src/domain/food/a.ts src/ui/a.ts'], coder);
   table('ok', ['sed -i s/a/b/ src/domain/food/a.ts', 'npm test 2>/dev/null', 'cat tests/acceptance/x.test.ts'], coder);
 });
