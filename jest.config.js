@@ -14,7 +14,7 @@ module.exports = {
   // Where the rules stood when this was set. Raise it, never lower it.
   coverageThreshold: { global: { lines: 95, branches: 85 } },
   projects: [
-    { ...base, displayName: 'unit', roots: ['<rootDir>/src', '<rootDir>/server/src'], testMatch: ['**/*.test.ts'] },
+    { ...base, displayName: 'unit', roots: ['<rootDir>/src', '<rootDir>/server/src', '<rootDir>/server/evals'], testMatch: ['**/*.test.ts'] },
     { ...base, displayName: 'acceptance', roots: ['<rootDir>/tests/acceptance'], testMatch: ['**/*.test.ts'], testPathIgnorePatterns: ['/safety/'] },
     { ...base, displayName: 'safety', roots: ['<rootDir>/tests/acceptance'], testMatch: ['**/safety/**/*.test.ts'] },
   ],

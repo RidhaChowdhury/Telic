@@ -106,7 +106,7 @@ const config: ExpoConfig = {
       '@kingstinct/react-native-healthkit',
       {
         NSHealthShareUsageDescription:
-          'Telic reads heart rate variability, resting heart rate, sleep, steps, workouts, body weight, logged food, height, sex and date of birth to build your daily plan.',
+          'Telic reads heart rate variability, resting heart rate, sleep, steps, workouts with their heart rate, active energy and distance, body weight, logged food and water, height, sex and date of birth to build your daily plan.',
         NSHealthUpdateUsageDescription:
           'Telic saves the workouts, food, water and weight you log here to Apple Health, if you allow it.',
         // Lets a new night's sleep wake the app for a moment, so the morning is ready. Registered with Apple on December 26.
