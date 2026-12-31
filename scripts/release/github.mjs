@@ -39,12 +39,13 @@ export const checkRuns = (sha) => runsOn('checks.yml', sha);
 /**
  * What the workflow Checks says about one of its jobs on exactly this commit, from the newest push of this branch:
  * { state: 'passed' | 'failed' | 'unknown', run }. Only a run that is finished and green as a whole passes. One that is
- * missing, cancelled, still going, of a pull request or of another branch says nothing.
+ * missing, cancelled, still going, of a pull request or of another branch says nothing, but a job that failed has failed.
  */
 export function checkSays(runs, name, { sha, branch }) {
   const run = runs.filter((r) => r.event === 'push' && r.head_sha === sha && r.head_branch === branch).sort((a, b) => a.id - b.id).at(-1);
   const job = run?.jobs.filter((j) => j.name === name).sort((a, b) => a.run_attempt - b.run_attempt).at(-1);
-  if (run?.status !== 'completed' || job?.status !== 'completed') return { state: 'unknown' };
+  if (!job) return { state: 'unknown' };
+  // A run that is still going has no conclusion yet.
   if (run.conclusion === 'success' && job.conclusion === 'success') return { state: 'passed', run: run.id };
   return ['failure', 'timed_out'].includes(job.conclusion) ? { state: 'failed', run: run.id } : { state: 'unknown' };
 }

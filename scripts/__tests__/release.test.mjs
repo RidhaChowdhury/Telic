@@ -165,6 +165,8 @@ test('the newest try of the newest run is the one that counts', () => {
   assert.equal(says([made(1, {}, [['verify', 'failure', 1], ['verify', 'success', 2]])]), 'passed');
   assert.equal(says([made(1, { conclusion: 'failure' }, [['verify', 'success', 1], ['verify', 'failure', 2]])]), 'failed');
   assert.equal(says([made(1, { status: 'in_progress', conclusion: null }, [['verify', 'success', 1], ['verify', null, 2]])]), 'unknown');
+  // One job failed, and the other is still going.
+  assert.equal(says([made(1, { status: 'in_progress', conclusion: null }, [['verify', 'failure'], ['flows', null]])]), 'failed');
   assert.equal(says([made(2, { status: 'queued', conclusion: null }, []), made(1)]), 'unknown');
   assert.equal(says([made(2), red]), 'passed');
   assert.equal(says([red, made(3, { event: 'pull_request' }), made(2)]), 'passed');

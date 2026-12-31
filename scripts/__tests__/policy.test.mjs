@@ -61,7 +61,7 @@ test('an agent pushes only its own task', () => {
 test('an agent never uses xargs, and one letter of a long git option is read too', () => {
   const agent = { agent: 'implementer', branch: 'build/s3-01', task: { id: 'S3-01', files: [] } };
   table('deny', [
-    'git ls-files | xargs wc -l', 'git ls-files | xargs cat', 'echo x | xargs', 'echo x | xargs -a list.txt', 'echo x | xargs -0 -n 1 grep x', 'echo x | /usr/bin/xargs ls', 'echo x | sudo xargs ls', 'echo x | command xargs', 'bash -c "ls | xargs echo"', 'echo $(ls | xargs echo)',
+    'git ls-files | xargs wc -l', 'git ls-files | xargs cat', 'echo x | xargs', 'echo x | xargs -0', 'echo x | xargs -a list.txt', 'echo x | xargs -0 -n 1 grep x', 'echo x | /usr/bin/xargs ls', 'echo x | sudo xargs ls', 'echo x | command xargs', 'bash -c "ls | xargs echo"', 'echo $(ls | xargs echo)',
     'git fetch --u=x origin', 'git rebase --e "git push" HEAD~1', 'git push --r=x origin build/s3-01', 'git grep --o=vi x', 'git diff --e',
   ], agent);
   // The lead is not held to this one.
