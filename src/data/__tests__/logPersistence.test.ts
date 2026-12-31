@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 
 import { PhoneDatabase } from '../../../tests/acceptance/data/expo-sqlite';
 import { EMPTY_LOG } from '@/state/logStore';
 
 import type { SyncDb } from '../db/migrations';
+import { LogProblem } from '../db/problem';
 
 /** A log that is there and cannot be used is not an empty one: the app is told why, and writes nothing over it. */
 const files = new Map<string, string>();
@@ -101,4 +103,11 @@ it('says the phone is full also when it was full before Telic was ever opened', 
   // Room for a few tables only. SQLite takes no limit of 0, which is what an empty file has.
   phone.file.pragma('max_page_count = 4');
   await expect(open().load()).rejects.toMatchObject({ name: 'LogProblem', what: 'update', full: true });
+});
+
+/** The SQLite module's errors can be of another realm's Error, as under Jest once a second file loads it. */
+it('reads that the phone is full from an error that is not this Error', () => {
+  const cause: unknown = runInNewContext("new Error('database or disk is full')");
+  expect(cause instanceof Error).toBe(false);
+  expect(new LogProblem('update', new Error('Failed to run the query', { cause })).full).toBe(true);
 });

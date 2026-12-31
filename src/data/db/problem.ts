@@ -16,7 +16,12 @@ export class LogProblem extends Error {
   }
 }
 
-/** Drizzle wraps what SQLite said, so it is somewhere down the causes. */
-function saysFull(error: unknown): boolean {
-  return error instanceof Error && (/disk is full/i.test(error.message) || saysFull(error.cause));
+/**
+ * Drizzle wraps what SQLite said, so it is somewhere down the causes. Read by shape: an error from a native module need
+ * not be an instance of this file's Error.
+ */
+export function saysFull(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const { message, cause } = error as { message?: unknown; cause?: unknown };
+  return typeof message === 'string' && (/disk is full/i.test(message) || saysFull(cause));
 }
