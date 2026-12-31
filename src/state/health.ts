@@ -53,7 +53,7 @@ export function healthWrites(log: { readonly current: () => LogState; readonly p
     return keep();
   };
 
-  async function settleEntry(id: string, how: Waiting[string], now: InHealth | null): Promise<boolean> {
+  async function settleEntry(id: string, how: Waiting[string], logNow: () => InHealth | null): Promise<boolean> {
     const may = AMOUNTS[id.split(':')[0] as keyof typeof AMOUNTS];
     if (how === 'change') {
       const there = await isInHealth(id, may).catch(() => null);
@@ -61,13 +61,15 @@ export function healthWrites(log: { readonly current: () => LogState; readonly p
       if (!there) return true;
       await mustFollow(id);
     }
+    const now = logNow();
     return putInHealth(id, may, now && 'amounts' in now ? now : null);
   }
 
-  async function settleWorkout(id: string, how: Waiting[string], now: InHealth | null): Promise<boolean> {
+  async function settleWorkout(id: string, how: Waiting[string], logNow: () => InHealth | null): Promise<boolean> {
     const key = id.slice('session:'.length);
     const find = () => log.current().sessions.find((s) => s.id === key);
     const session = find();
+    const now = session ? logNow() : null;
     if (!session || !now || !('start' in now)) return removeWorkoutFromHealth(key);
     // The summary saves a lift itself, with its energy, and says so there. One a Watch recorded is not Telic's to change.
     if (session.health ? session.health.status !== 'saved' : session.kind === 'lift') return true;
@@ -91,7 +93,8 @@ export function healthWrites(log: { readonly current: () => LogState; readonly p
     const how = waiting[id];
     if (!how) return;
     touched.delete(id);
-    const now = inHealth(logged(log.current()), id);
+    // Only looked up when it is needed: what the person turned off can leave many of these waiting.
+    const now = () => inHealth(logged(log.current()), id);
     const done = await (id.startsWith('session:') ? settleWorkout : settleEntry)(id, how, now);
     if (!done || touched.has(id)) return;
     const { [id]: _, ...rest } = waiting;

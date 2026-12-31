@@ -30,10 +30,19 @@ const asked = (amounts: readonly Amount[]) =>
     ? amounts.filter((a) => authorizationStatusFor(WRITTEN[a].type) !== AuthorizationStatus.notDetermined)
     : [];
 
-/** Whether Telic wrote anything for this entry. Rejects when Health cannot be read now, because then nobody knows. */
-export async function isInHealth(id: string, may: readonly Amount[]): Promise<boolean> {
-  const found = await Promise.all(asked(may).map((a) => find(a, id)));
-  return found.some((samples) => samples.length > 0);
+const maySave = (a: Amount) => authorizationStatusFor(WRITTEN[a].type) === AuthorizationStatus.sharingAuthorized;
+
+/**
+ * Whether Telic wrote anything for this entry. Null: nobody knows, because saving is off. With reading off too, Health says
+ * "nothing" about what is there. Rejects when Health cannot be read now.
+ */
+export async function isInHealth(id: string, may: readonly Amount[]): Promise<boolean | null> {
+  const kinds = asked(may);
+  // Only what may be saved is looked at: nothing else could be changed anyway, and a long list of it may be waiting.
+  const open = kinds.filter(maySave);
+  const found = await Promise.all(open.map((a) => find(a, id)));
+  if (found.some((samples) => samples.length > 0)) return true;
+  return open.length === kinds.length ? false : null;
 }
 
 /**
@@ -61,10 +70,11 @@ async function putOne(id: string, amount: Amount, entry: EntryInHealth | null): 
   const there = await find(amount, id);
   const isRight = (s: (typeof there)[number]) =>
     value !== undefined && sameAmount(s.quantity, value) && Math.abs(s.startDate.getTime() - at.getTime()) < SAME_TIME_MS;
-  if (there.length === 1 ? isRight(there[0]!) : there.length === 0 && value === undefined) return true;
+  if (there.length === 1 && isRight(there[0]!)) return true;
 
-  // Turned off by the person: nothing is added. What is there from before waits until Telic may take it out.
-  if (authorizationStatusFor(type) !== AuthorizationStatus.sharingAuthorized) return there.length === 0;
+  // Turned off by the person: nothing is added. What has to go waits until Telic may take it out. That includes an entry
+  // that is gone and not seen there, because with reading off too Health does not show what it has.
+  if (!maySave(amount)) return there.length === 0 && entry !== null;
   if (there.length > 0) {
     const removed = await deleteObjects(type, wroteAs(id));
     // An older copy that stays and a new one beside it would count twice.
