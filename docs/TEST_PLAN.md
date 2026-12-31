@@ -6,10 +6,10 @@ Done means proven, by someone else. The agent that writes the code does not writ
 
 A task is done when all of these are true:
 
-1. `npm run tasks -- prove <id>` passes: its acceptance tests, then every check in [VERIFICATION.md](VERIFICATION.md).
+1. Its acceptance tests pass, and so does every check in [VERIFICATION.md](VERIFICATION.md) on the commit that landed. `npm run tasks -- prove <id>` runs both. While building, the quick checks are enough.
 2. `acceptance-checker` says PASS, in a fresh context.
 3. If a screen changed, `design-checker` has compared it with the canvas.
-4. It has been in a green simulator walk, and someone opened the pictures.
+4. The browser flows passed on the commit that landed, and a lean or full walk if the iPhone side changed. Someone opened the pictures.
 5. What is left for a person is written down, not hidden.
 
 "It should work" is not a state.
@@ -22,7 +22,7 @@ A task is done when all of these are true:
 |---|---|---|---|
 | unit | 130 | `tests/acceptance/<area>/` | a rule, with exact numbers |
 | contract | 55 | `tests/acceptance/<area>/` | app, server and outside services agree |
-| maestro | 166 | `.maestro/accept/` | a person can do it on an iPhone simulator |
+| maestro | 166 | `.maestro/accept/` | a person can do it, in the browser flows and on an iPhone simulator |
 | visual | 13 | `npm run looks`, then `design-checker` | it looks like the drawing |
 | device | 15 | the owner's iPhone | what a simulator cannot show |
 | owner | 4 | a named person | judgement |
@@ -71,9 +71,23 @@ Opens the web preview at the canvas width of 402 points, in light, dark and the 
 
 Then `design-checker` puts each picture next to the drawing. The browser cannot show Apple's own sheets, the keyboard, haptics, the camera or Apple Health.
 
+```bash
+npm run flows                   # every Maestro flow, played in the browser with made-up data
+npm run flows -- --only wk3     # one, after the ones it needs
+```
+
+GitHub plays all of them on every push to `build/*`, beside the checks. What only an iPhone can show is in `scripts/flows/iphone-only.json`. [The README](../scripts/flows/README.md) says what a pass does not show.
+
 ## 6. Simulator walk
 
-About 45 minutes on 3 of GitHub's Macs. Started by hand on one candidate at a time, never for each task. The skill `walk` has the commands and how to read a result.
+| Walk | What it plays | When |
+|---|---|---|
+| lean | what a browser cannot show (`scripts/ci/lean-walk.json`), on 2 Macs | before landing, when the iPhone side changed. Each night on `build/r1` |
+| full | every flow, on 5 Macs, about an hour | before each phone build. It also counts as the lean one |
+
+`node scripts/release/iphone-side.mjs` says whether one is needed. Started by hand on one candidate at a time, never for each task. The skill `walk` has the commands and how to read a result.
+
+The parts of the full walk:
 
 | Part | Covers |
 |---|---|
@@ -83,7 +97,7 @@ About 45 minutes on 3 of GitHub's Macs. Started by hand on one candidate at a ti
 | daily, new | Today, food, water, weight, any sport |
 | coach, new | coach with recorded answers, check-in, buying with a test store |
 
-Two more parts make 5 Macs, which is the most a free account may use at once. So still one walk at a time.
+5 Macs is the most a free account may use at once. So one walk at a time.
 
 - Every step waits for something to appear, never for a time.
 - A step is never made optional to get a green tick.

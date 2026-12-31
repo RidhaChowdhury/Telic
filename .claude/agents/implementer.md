@@ -13,7 +13,7 @@ You build one Telic task, fully. AGENTS.md is already loaded. Follow it.
 3. Read the task's `reads` list, its acceptance ids in the PRD, and the acceptance tests. Read the existing code around it before writing any.
 4. Build it with the skill `build-task`.
 5. Commit in small steps with a plain message that says what changed for the user or the code. Push with `git push origin HEAD:build/<id>`, unless you were told not to.
-6. Finish only when `npm run verify` passes. The checks run again when you stop.
+6. Finish only when your acceptance tests and `npm run verify -- --tier fast` pass. The quick checks run again when you stop, and every check runs once on what lands.
 7. `git checkout --detach` at the very end.
 
 Hold to this:
@@ -24,4 +24,4 @@ Hold to this:
 - A decision that has a sensible answer: take it, build it, and name it in your report. A new package, a file the guard refuses, or anything about health safety or what data leaves the phone: stop that part, report it, and finish what you can.
 - Three honest tries at one problem, then report it.
 
-Report in at most 15 lines: what works now, the last lines of `npm run verify`, what is not done and why, and anything you were unsure about. Say what you did not test.
+Report in at most 15 lines: what works now, the last lines of the checks, what is not done and why, and anything you were unsure about. Say what you did not test.

@@ -60,12 +60,16 @@ Approved by the owner on December 29, 2026. **January 3, 2027 00:00 to January 8
 
 | During those days, without asking | Only if |
 |---|---|
-| Merge into the release branch, `build/r1` | tests, types, lint and the full simulator walk passed on exactly that commit |
-| Up to **4** Expo builds in total, sent to TestFlight for the owner's own team | the same, and fewer than 4 builds exist since January 3 |
+| Merge into the release branch, `build/r1` | every check and every browser flow passed on exactly that commit, and a lean walk when the iPhone side changed |
+| Up to **4** Expo builds in total, sent to TestFlight for the owner's own team | the full simulator walk passed on exactly that commit, and fewer than 4 builds exist since January 3 |
+
+What is asked before a merge is the owner's rule of December 30, 2026: "Browser tests every time; a small walk when iPhone code changes, plus nightly", and "Quick checks while building, all 14 once before landing".
 
 How it is held:
 
 - **One way in.** A plain `git merge` into `build/r1`, `eas build`, and a build started from GitHub by hand are all blocked. The only ways are `npm run release:merge` and `npm run release:build`.
+- **The proof** is a finished, green run of the workflow Checks for a push of exactly that commit. Without one, `release:merge` runs the checks and the flows itself. A full walk also counts as the lean one, and never the other way round.
+- **The iPhone side** is every file that a browser or a test does not prove whole, known or not (`scripts/release/iphone-side.mjs`).
 - **The date** is checked in Houston time in both commands, in the hook, and again on GitHub.
 - **The count** comes from Expo's own list of builds, not from a file an agent could edit. Every iPhone build since January 3 counts, also failed ones and yours. If the list cannot be read, the answer is no.
 - **Before and after**, the owner gives a dated yes himself, with `TELIC_OWNER_YES` in the environment settings: `merge:2026-12-30` means merging is fine until the end of that day. An agent cannot set it.

@@ -1,13 +1,17 @@
+#!/usr/bin/env node
 /**
  * What has to be seen on an iPhone before it lands (docs/GUARDRAILS.md, section 3).
+ *   node scripts/release/iphone-side.mjs    says whether this branch needs a walk, and lands nothing
  *
  * Turned round, so that nothing is forgotten: a file is free of a walk only when a browser or a test proves it whole.
  * Everything else, known here or not, needs one.
  */
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { readLean } from '../checks/parts.mjs';
 import { readIphoneOnly, stepsOf } from '../flows/iphone-only.mjs';
+import { RELEASE_BRANCH } from './rule.mjs';
 
 const TEST = /^tests\/|(^|\/)__tests__\/|\.test\.[cm]?[jt]sx?$/;
 const DOC = /^docs\/|\.md$/;
@@ -99,4 +103,12 @@ export function changedBetween(base, sha, root = '.') {
     files: new Set([...was, ...is]),
     onPhone: playedOnPhone(root),
   };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const base = execFileSync('git', ['merge-base', `origin/${RELEASE_BRANCH}`, 'HEAD'], { encoding: 'utf8' }).trim();
+  const found = changedBetween(base, 'HEAD');
+  const side = iphoneSide(found.changes, found);
+  for (const c of side) console.log(`${c.path} ${c.why}`);
+  console.log(side.length ? `\n${side.length} of ${found.changes.length} changed files need a walk before landing.` : `None of the ${found.changes.length} changed files needs a walk.`);
 }

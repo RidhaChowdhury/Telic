@@ -20,7 +20,7 @@ const deny = (reason) => ({ decision: 'deny', reason });
 const ask = (reason) => ({ decision: 'ask', reason });
 
 const ONE_WAY_BUILD = 'Phone builds start in one way only: npm run release:build. It checks the dates and the count of 4.';
-const ONE_WAY_MERGE = `Merges into ${RELEASE_BRANCH} go in one way only: npm run release:merge -- <branch>. It checks the dates, the tests and the walk.`;
+const ONE_WAY_MERGE = `Merges into ${RELEASE_BRANCH} go in one way only: npm run release:merge -- <branch>. It checks the dates, the checks, the browser flows and the walk.`;
 const OWNER_ONLY = 'Only the owner does this, himself.';
 
 /** Packages ARCHITECTURE.md lists for Release 1. Anything else needs a yes. */

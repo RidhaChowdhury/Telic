@@ -6,19 +6,23 @@ argument-hint: "[branch]"
 
 # Simulator walk
 
-Free while the repository is public. About 45 minutes on 3 Macs. Only one walk at a time fits, so never start one while another runs.
+Free while the repository is public. Only one walk at a time fits, so never start one while another runs.
 
-**Start**
+| Walk | Macs | When |
+|---|---|---|
+| lean: what a browser cannot show | 2 | before landing, when the iPhone side changed. Each night on `build/r1` |
+| full: every flow, about an hour | 5 | before each phone build. A lean walk never counts there |
+
+`node scripts/release/iphone-side.mjs` names the files that ask for a walk. `npm run release:merge` refuses without it, and says how to start it.
+
+**Start.** First push, and wait until the workflow Checks is green: never spend a walk on something it would catch.
 
 ```bash
-npm run verify                              # never spend a walk on something this would catch
-git push origin <branch>
-gh workflow run ios-smoke.yml -R RidhaChowdhury/Telic --ref <branch> -f phone=false
-# if gh refuses in a cloud session:
-gh api -X POST repos/RidhaChowdhury/Telic/actions/workflows/ios-smoke.yml/dispatches -f ref=<branch>
+gh api -X POST repos/RidhaChowdhury/Telic/actions/workflows/ios-smoke.yml/dispatches -f ref=<branch> -f 'inputs[walk]=lean'
+gh api -X POST repos/RidhaChowdhury/Telic/actions/workflows/ios-smoke.yml/dispatches -f ref=<branch>    # the full walk
 ```
 
-Do not push to that branch again until the walk ends. A new walk of the same branch cancels the old one.
+Do not push to that branch again until the walk ends. A new walk of the same kind and branch cancels the old one.
 
 **Wait.** Look every 5 minutes in the foreground, or do other work and come back:
 

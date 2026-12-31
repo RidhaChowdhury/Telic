@@ -62,7 +62,7 @@ Owner steps are in section 12.
 
 The normal rules need the owner's OK for every merge, Expo build and TestFlight upload. For these days only:
 
-- Agents may merge to the release branch when tests, types, lint and the simulator walk pass.
+- Agents may merge to the release branch when every check and browser flow passes, and a lean walk when the iPhone side changed (GUARDRAILS, section 3).
 - Agents may use up to 4 Expo builds and send them to TestFlight. Expo's free plan gives [15 iOS builds a month](https://expo.dev/pricing), in a slow queue.
 - Agents may cut features in the agreed order, never add any.
 - Still owner only: App Review submission, release, prices, legal text, and anything in section 12.
