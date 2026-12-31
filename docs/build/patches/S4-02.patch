@@ -1,0 +1,1681 @@
+--- a/src/app/(tabs)/trends.tsx
++++ b/src/app/(tabs)/trends.tsx
+@@ -1,4 +1,4 @@
+-import { daysWithoutOwnWorkouts } from '@/domain/lifting/summary';
++import { daysWithoutTelicSessions } from '@/domain/health/oneSession';
+ import { median } from '@/domain/baseline';
+ import { formatDuration } from '@/domain/dates';
+ import { BANDS } from '@/domain/score';
+@@ -38,7 +38,7 @@
+   const sessions = useLog((s) => s.log.sessions);
+   const foodLog = useLog((s) => s.log.food);
+   // A Telic workout and its Apple Health copy count once, as on Today.
+-  const history = daysWithoutOwnWorkouts(days, sessions);
++  const history = daysWithoutTelicSessions(days, sessions);
+   const d = history.slice(-WINDOW);
+   const r = results.slice(-WINDOW);
+ 
+--- a/src/app/_layout.tsx
++++ b/src/app/_layout.tsx
+@@ -1,14 +1,15 @@
+-import { Stack } from 'expo-router';
+-import { StatusBar } from 'expo-status-bar';
+-import { useColorScheme, View } from 'react-native';
++import { Stack } from "expo-router";
++import { StatusBar } from "expo-status-bar";
++import { useColorScheme, View } from "react-native";
+ 
+-import { HealthProvider } from '@/state/HealthContext';
+-import { LogProvider } from '@/state/LogContext';
+-import { WorkoutEffects } from '@/state/WorkoutEffects';
+-import { TamaguiProvider, useFontsReady } from '@/ui/kit';
+-import { LogGate } from '@/ui/LogGate';
+-import { config } from '@/ui/tamagui.config';
+-import { type, usePalette } from '@/ui/theme';
++import { HealthWrites } from "@/state/health";
++import { HealthProvider } from "@/state/HealthContext";
++import { LogProvider } from "@/state/LogContext";
++import { WorkoutEffects } from "@/state/WorkoutEffects";
++import { TamaguiProvider, useFontsReady } from "@/ui/kit";
++import { LogGate } from "@/ui/LogGate";
++import { config } from "@/ui/tamagui.config";
++import { type, usePalette } from "@/ui/theme";
+ 
+ function RootStack() {
+   const p = usePalette();
+@@ -17,37 +18,68 @@
+       screenOptions={{
+         headerStyle: { backgroundColor: p.page },
+         headerTintColor: p.ink,
+-        headerTitleStyle: { fontFamily: type.bodyStrong.fontFamily, fontWeight: type.bodyStrong.fontWeight },
++        headerTitleStyle: {
++          fontFamily: type.bodyStrong.fontFamily,
++          fontWeight: type.bodyStrong.fontWeight,
++        },
+         headerBackTitleStyle: { fontFamily: type.body.fontFamily },
+         headerShadowVisible: false,
+         contentStyle: { backgroundColor: p.page },
+-        headerBackTitle: 'Back',
++        headerBackTitle: "Back",
+       }}
+     >
+       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+-      <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+-      <Stack.Screen name="recovery" options={{ title: 'Recovery' }} />
+-      <Stack.Screen name="coach" options={{ title: 'Coach' }} />
+-      <Stack.Screen name="food" options={{ title: 'Log food' }} />
+-      <Stack.Screen name="scan" options={{ title: 'Scan barcode', presentation: 'modal' }} />
+-      <Stack.Screen name="workout" options={{ title: 'Workout', gestureEnabled: false }} />
+-      <Stack.Screen name="lift/index" options={{ title: 'Lift' }} />
+-      <Stack.Screen name="lift/workout" options={{ headerShown: false, gestureEnabled: false }} />
+-      <Stack.Screen name="lift/rest" options={{ title: 'Rest', presentation: 'modal' }} />
+-      <Stack.Screen name="lift/picker" options={{ title: 'Add exercise', presentation: 'modal' }} />
+-      <Stack.Screen name="lift/create" options={{ title: 'Create exercise', presentation: 'modal' }} />
+-      <Stack.Screen name="lift/exercise/[id]" options={{ title: '' }} />
+-      <Stack.Screen name="lift/summary/[id]" options={{ title: 'Finished', gestureEnabled: false, headerBackVisible: false }} />
+-      <Stack.Screen name="lift/routines" options={{ title: 'All routines' }} />
+-      <Stack.Screen name="lift/routine/[id]" options={{ title: 'Routine' }} />
+-      <Stack.Screen name="lift/program/[id]" options={{ title: 'Program' }} />
+-      <Stack.Screen name="lift/import" options={{ title: 'Import workouts' }} />
++      <Stack.Screen
++        name="onboarding"
++        options={{ headerShown: false, gestureEnabled: false }}
++      />
++      <Stack.Screen name="recovery" options={{ title: "Recovery" }} />
++      <Stack.Screen name="coach" options={{ title: "Coach" }} />
++      <Stack.Screen name="food" options={{ title: "Log food" }} />
++      <Stack.Screen
++        name="scan"
++        options={{ title: "Scan barcode", presentation: "modal" }}
++      />
++      <Stack.Screen
++        name="workout"
++        options={{ title: "Workout", gestureEnabled: false }}
++      />
++      <Stack.Screen name="lift/index" options={{ title: "Lift" }} />
++      <Stack.Screen
++        name="lift/workout"
++        options={{ headerShown: false, gestureEnabled: false }}
++      />
++      <Stack.Screen
++        name="lift/rest"
++        options={{ title: "Rest", presentation: "modal" }}
++      />
++      <Stack.Screen
++        name="lift/picker"
++        options={{ title: "Add exercise", presentation: "modal" }}
++      />
++      <Stack.Screen
++        name="lift/create"
++        options={{ title: "Create exercise", presentation: "modal" }}
++      />
++      <Stack.Screen name="lift/exercise/[id]" options={{ title: "" }} />
++      <Stack.Screen
++        name="lift/summary/[id]"
++        options={{
++          title: "Finished",
++          gestureEnabled: false,
++          headerBackVisible: false,
++        }}
++      />
++      <Stack.Screen name="lift/routines" options={{ title: "All routines" }} />
++      <Stack.Screen name="lift/routine/[id]" options={{ title: "Routine" }} />
++      <Stack.Screen name="lift/program/[id]" options={{ title: "Program" }} />
++      <Stack.Screen name="lift/import" options={{ title: "Import workouts" }} />
+       <Stack.Screen
+         name="add"
+         options={{
+-          title: 'Log',
+-          presentation: 'formSheet',
+-          sheetAllowedDetents: 'fitToContents',
++          title: "Log",
++          presentation: "formSheet",
++          sheetAllowedDetents: "fitToContents",
+           sheetGrabberVisible: true,
+           headerShown: false,
+           contentStyle: { backgroundColor: p.sheet },
+@@ -57,22 +89,25 @@
+       <Stack.Screen
+         name="add/water"
+         options={{
+-          title: 'Water',
+-          presentation: 'formSheet',
+-          sheetAllowedDetents: 'fitToContents',
++          title: "Water",
++          presentation: "formSheet",
++          sheetAllowedDetents: "fitToContents",
+           sheetGrabberVisible: true,
+           headerShown: false,
+           contentStyle: { backgroundColor: p.sheet },
+         }}
+       />
+-      <Stack.Screen name="consent/[kind]" options={{ title: 'Back up', presentation: 'modal' }} />
+-      <Stack.Screen name="settings/[area]" options={{ title: '' }} />
++      <Stack.Screen
++        name="consent/[kind]"
++        options={{ title: "Back up", presentation: "modal" }}
++      />
++      <Stack.Screen name="settings/[area]" options={{ title: "" }} />
+     </Stack>
+   );
+ }
+ 
+ export default function RootLayout() {
+-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
++  const scheme = useColorScheme() === "dark" ? "dark" : "light";
+   const p = usePalette();
+   const fontsReady = useFontsReady();
+   // Plain paper for the moment the fonts take, so text never appears in one typeface and jumps to another.
+@@ -86,6 +121,7 @@
+           <LogGate>
+             <RootStack />
+             <WorkoutEffects />
++            <HealthWrites />
+           </LogGate>
+         </LogProvider>
+       </HealthProvider>
+--- a/src/data/__tests__/appleHealth.test.ts
++++ b/src/data/__tests__/appleHealth.test.ts
+@@ -1,34 +0,0 @@
+-import { AppleHealthSource } from '../appleHealth.ios';
+-
+-const mockRequest = jest.fn();
+-jest.mock('@kingstinct/react-native-healthkit', () => ({
+-  CategoryValueSleepAnalysis: {},
+-  BiologicalSex: {},
+-  WorkoutActivityType: {},
+-  requestAuthorization: (...args: unknown[]) => mockRequest(...args),
+-}));
+-
+-const ask = async () => {
+-  const answer = new AppleHealthSource().requestAccess();
+-  await jest.runAllTimersAsync();
+-  return answer;
+-};
+-
+-beforeEach(() => {
+-  jest.useFakeTimers();
+-  mockRequest.mockReset();
+-  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+-});
+-afterEach(() => jest.useRealTimers());
+-
+-it('asks again when iOS fails to save the answers', async () => {
+-  mockRequest.mockRejectedValueOnce(new Error('Missing authorization record')).mockResolvedValueOnce(true);
+-  expect(await ask()).toBe(true);
+-  expect(mockRequest).toHaveBeenCalledTimes(2);
+-});
+-
+-it('never throws, so the reads still run', async () => {
+-  mockRequest.mockRejectedValue(new Error('Missing authorization record'));
+-  expect(await ask()).toBe(false);
+-  expect(mockRequest).toHaveBeenCalledTimes(2);
+-});
+--- a/src/data/appleHealth.ios.ts
++++ b/src/data/appleHealth.ios.ts
+@@ -1,196 +0,0 @@
+-import {
+-  BiologicalSex,
+-  CategoryValueSleepAnalysis,
+-  getBiologicalSexAsync,
+-  getDateOfBirthAsync,
+-  WorkoutActivityType,
+-  isHealthDataAvailable,
+-  queryCategorySamples,
+-  queryQuantitySamples,
+-  queryStatisticsCollectionForQuantity,
+-  queryWorkoutSamples,
+-  requestAuthorization,
+-} from '@kingstinct/react-native-healthkit';
+-
+-import { dayKey } from '@/domain/dates';
+-import type { HealthCharacteristics } from '@/domain/onboarding';
+-import type { DailyTotal, RawHealthData, Sample, SleepSegment, SleepStage, Workout } from '@/domain/types';
+-
+-import type { DateRange, HealthSource } from './HealthSource';
+-
+-const HRV = 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN';
+-const RHR = 'HKQuantityTypeIdentifierRestingHeartRate';
+-const STEPS = 'HKQuantityTypeIdentifierStepCount';
+-const SLEEP = 'HKCategoryTypeIdentifierSleepAnalysis';
+-const WORKOUT = 'HKWorkoutTypeIdentifier';
+-const BODY_MASS = 'HKQuantityTypeIdentifierBodyMass';
+-const DIET_KCAL = 'HKQuantityTypeIdentifierDietaryEnergyConsumed';
+-const DIET_PROTEIN = 'HKQuantityTypeIdentifierDietaryProtein';
+-const HEIGHT = 'HKQuantityTypeIdentifierHeight';
+-const SEX = 'HKCharacteristicTypeIdentifierBiologicalSex';
+-const BIRTH = 'HKCharacteristicTypeIdentifierDateOfBirth';
+-
+-const READ_TYPES = [HRV, RHR, STEPS, SLEEP, WORKOUT, BODY_MASS, DIET_KCAL, DIET_PROTEIN, HEIGHT, SEX, BIRTH] as const;
+-
+-/** Long enough for Apple's sheet to finish closing before it opens again. */
+-const RETRY_MS = 1500;
+-
+-const SLEEP_STAGE: Record<number, SleepStage> = {
+-  [CategoryValueSleepAnalysis.inBed]: 'inBed',
+-  [CategoryValueSleepAnalysis.asleepUnspecified]: 'asleep',
+-  [CategoryValueSleepAnalysis.awake]: 'awake',
+-  [CategoryValueSleepAnalysis.asleepCore]: 'core',
+-  [CategoryValueSleepAnalysis.asleepDeep]: 'deep',
+-  [CategoryValueSleepAnalysis.asleepREM]: 'rem',
+-};
+-
+-/** "traditionalStrengthTraining" -> "Traditional strength training" */
+-function activityName(type: number): string {
+-  const raw = (WorkoutActivityType as unknown as Record<number, string>)[type] ?? 'workout';
+-  const spaced = raw
+-    .replace(/([A-Z])/g, ' $1')
+-    .toLowerCase()
+-    .trim();
+-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+-}
+-
+-function toKm(q: { quantity: number; unit: string } | undefined): number | null {
+-  if (!q) return null;
+-  if (q.unit === 'km') return q.quantity;
+-  if (q.unit === 'mi') return q.quantity * 1.609344;
+-  // The library reports workout distance with unit "meters" (WorkoutProxy.swift).
+-  if (q.unit === 'm' || q.unit === 'meters') return q.quantity / 1000;
+-  return null;
+-}
+-
+-/**
+- * One failed HealthKit query (e.g. the health database is locked, or one type errors)
+- * should cost that input, not the whole fetch. The score already drops missing parts.
+- */
+-async function orEmpty<T>(label: string, query: Promise<readonly T[]>): Promise<readonly T[]> {
+-  try {
+-    return await query;
+-  } catch (error) {
+-    console.warn(`Apple Health: ${label} query failed`, error);
+-    return [];
+-  }
+-}
+-
+-function toMinutes(q: { quantity: number; unit: string } | undefined): number {
+-  if (!q) return 0;
+-  if (q.unit === 'min') return q.quantity;
+-  if (q.unit === 'hr') return q.quantity * 60;
+-  return q.quantity / 60; // HealthKit reports workout duration in seconds by default
+-}
+-
+-export class AppleHealthSource implements HealthSource {
+-  readonly id = 'apple-health' as const;
+-  readonly label = 'Apple Health';
+-
+-  async isAvailable(): Promise<boolean> {
+-    return isHealthDataAvailable();
+-  }
+-
+-  /**
+-   * iOS can fail to save the answers (seen right after a reinstall: "Missing
+-   * authorization record"). Ask once more, then carry on: each read below fails
+-   * on its own, so an error here must not cost everything.
+-   */
+-  async requestAccess(): Promise<boolean> {
+-    for (let attempt = 0; attempt < 2; attempt++) {
+-      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+-      try {
+-        return await requestAuthorization({ toRead: READ_TYPES });
+-      } catch (error) {
+-        console.warn('Apple Health: asking for access failed', error);
+-      }
+-    }
+-    return false;
+-  }
+-
+-  /** Onboarding reads these instead of asking. Each one fails on its own (HealthKit hides read denials). */
+-  async readCharacteristics(): Promise<HealthCharacteristics> {
+-    const [sex, birth, height] = await Promise.all([
+-      getBiologicalSexAsync().catch(() => BiologicalSex.notSet),
+-      getDateOfBirthAsync().catch(() => undefined),
+-      queryQuantitySamples(HEIGHT, { limit: 1, ascending: false, unit: 'cm' }).catch(() => []),
+-    ]);
+-    return {
+-      sex: sex === BiologicalSex.male ? 'male' : sex === BiologicalSex.female ? 'female' : null,
+-      birthYear: birth ? birth.getFullYear() : null,
+-      heightCm: height[0]?.quantity ?? null,
+-    };
+-  }
+-
+-  async fetch({ start, end }: DateRange): Promise<RawHealthData> {
+-    const filter = { date: { startDate: start, endDate: end } };
+-
+-    const [hrvRaw, rhrRaw, sleepRaw, stepsRaw, workoutsRaw, massRaw, kcalRaw, proteinRaw] = await Promise.all([
+-      orEmpty('HRV', queryQuantitySamples(HRV, { limit: 0, ascending: true, unit: 'ms', filter })),
+-      orEmpty('resting HR', queryQuantitySamples(RHR, { limit: 0, ascending: true, unit: 'count/min', filter })),
+-      orEmpty('sleep', queryCategorySamples(SLEEP, { limit: 0, ascending: true, filter })),
+-      // Statistics collections de-duplicate steps across iPhone, Watch and
+-      // synced apps, which summing raw samples would not.
+-      orEmpty(
+-        'steps',
+-        queryStatisticsCollectionForQuantity(STEPS, ['cumulativeSum'], start, { day: 1 }, { unit: 'count', filter }),
+-      ),
+-      orEmpty('workouts', queryWorkoutSamples({ limit: 0, ascending: true, filter })),
+-      orEmpty('body mass', queryQuantitySamples(BODY_MASS, { limit: 0, ascending: true, unit: 'kg', filter })),
+-      // Food logged in other apps: daily sums, de-duplicated by HealthKit like steps.
+-      orEmpty(
+-        'dietary energy',
+-        queryStatisticsCollectionForQuantity(DIET_KCAL, ['cumulativeSum'], start, { day: 1 }, { unit: 'kcal', filter }),
+-      ),
+-      orEmpty(
+-        'dietary protein',
+-        queryStatisticsCollectionForQuantity(DIET_PROTEIN, ['cumulativeSum'], start, { day: 1 }, { unit: 'g', filter }),
+-      ),
+-    ]);
+-
+-    const toSample = (s: { startDate: Date; quantity: number; sourceRevision?: { source?: { name?: string } } }): Sample => ({
+-      at: s.startDate,
+-      value: s.quantity,
+-      sourceName: s.sourceRevision?.source?.name ?? 'Unknown',
+-    });
+-
+-    const sleep: SleepSegment[] = sleepRaw.flatMap((s) => {
+-      const stage = SLEEP_STAGE[s.value as number];
+-      return stage
+-        ? [{ start: s.startDate, end: s.endDate, stage, sourceName: s.sourceRevision?.source?.name ?? 'Unknown' }]
+-        : [];
+-    });
+-
+-    type Stat = { startDate?: Date; sumQuantity?: { quantity: number } };
+-    const daily = (rows: readonly Stat[]): DailyTotal[] =>
+-      rows.flatMap((r) =>
+-        r.startDate && r.sumQuantity && r.sumQuantity.quantity > 0
+-          ? [{ day: dayKey(r.startDate), value: Math.round(r.sumQuantity.quantity) }]
+-          : [],
+-      );
+-    const steps = daily(stepsRaw);
+-
+-    // The HealthKit id lets Today drop the Health copy of a Telic session (see withoutOwnWorkouts).
+-    const workouts: Workout[] = workoutsRaw.map((w) => ({
+-      id: w.uuid,
+-      start: w.startDate,
+-      end: w.endDate,
+-      activity: activityName(w.workoutActivityType),
+-      durationMin: toMinutes(w.duration),
+-      energyKcal: w.totalEnergyBurned?.quantity ?? null,
+-      distanceKm: toKm(w.totalDistance),
+-      sourceName: w.sourceRevision?.source?.name ?? 'Unknown',
+-    }));
+-
+-    return {
+-      hrv: hrvRaw.map(toSample),
+-      restingHr: rhrRaw.map(toSample),
+-      sleep,
+-      steps,
+-      workouts,
+-      bodyMassKg: massRaw.map(toSample),
+-      dietaryKcal: daily(kcalRaw),
+-      dietaryProteinG: daily(proteinRaw),
+-    };
+-  }
+-}
+--- a/src/data/appleHealth.ts
++++ b/src/data/appleHealth.ts
+@@ -1,21 +0,0 @@
+-import { EMPTY_RAW, type RawHealthData } from '@/domain/types';
+-
+-import type { HealthSource } from './HealthSource';
+-
+-/**
+- * Non-iOS stand-in (web preview, future Android). Metro picks
+- * appleHealth.ios.ts on iOS; this file keeps the import path valid elsewhere.
+- */
+-export class AppleHealthSource implements HealthSource {
+-  readonly id = 'apple-health' as const;
+-  readonly label = 'Apple Health';
+-  async isAvailable(): Promise<boolean> {
+-    return false;
+-  }
+-  async requestAccess(): Promise<boolean> {
+-    return false;
+-  }
+-  async fetch(): Promise<RawHealthData> {
+-    return EMPTY_RAW;
+-  }
+-}
+--- a/src/domain/lifting/__tests__/summary.test.ts
++++ b/src/domain/lifting/__tests__/summary.test.ts
+@@ -1,11 +1,13 @@
+-import { toKg, type LiftExercise, type LiftSet, type WorkoutSession } from '../../log';
+-import type { DayMetrics, Workout } from '../../types';
+-import { DEFAULT_LIFTING, planFor, type Exercise, type Routine } from '..';
++import {
++  toKg,
++  type LiftExercise,
++  type LiftSet,
++  type WorkoutSession,
++} from "../../log";
++import { DEFAULT_LIFTING, planFor, type Exercise, type Routine } from "..";
+ import {
+   applyChanges,
+   changesQuestion,
+-  daysWithoutOwnWorkouts,
+-  findRecorded,
+   formatTimeRange,
+   isFresh,
+   liftResults,
+@@ -13,51 +15,83 @@
+   overlapShare,
+   routineChanges,
+   sessionTotals,
+-  withoutOwnWorkouts,
+-} from '../summary';
++} from "../summary";
+ 
+-const lb = (n: number) => toKg(n, 'lb');
++const lb = (n: number) => toKg(n, "lb");
+ const ex = (id: string, over: Partial<Exercise> = {}): Exercise => ({
+   id,
+   name: id,
+-  liftType: 'compound',
+-  equipment: 'barbell',
++  liftType: "compound",
++  equipment: "barbell",
+   lowerBody: false,
+   primaryMuscles: [],
+   secondaryMuscles: [],
+   ...over,
+ });
+-const done = (w: number, r: number): LiftSet => ({ weightKg: lb(w), reps: r, done: true, kind: 'work' });
+-const plan = (id: string, sets: number, over: Partial<Exercise> = {}) => ({ ...planFor(ex(id, over), id), sets });
++const done = (w: number, r: number): LiftSet => ({
++  weightKg: lb(w),
++  reps: r,
++  done: true,
++  kind: "work",
++});
++const plan = (id: string, sets: number, over: Partial<Exercise> = {}) => ({
++  ...planFor(ex(id, over), id),
++  sets,
++});
+ 
+-function lift(exercises: LiftExercise[], over: Partial<WorkoutSession> = {}): WorkoutSession {
++function lift(
++  exercises: LiftExercise[],
++  over: Partial<WorkoutSession> = {},
++): WorkoutSession {
+   return {
+-    id: 's1',
+-    kind: 'lift',
+-    title: 'Upper',
+-    day: '2026-12-21',
+-    startedAt: '2026-12-21T17:15:00.000Z',
+-    endedAt: '2026-12-21T18:21:00.000Z',
++    id: "s1",
++    kind: "lift",
++    title: "Upper",
++    day: "2026-12-21",
++    startedAt: "2026-12-21T17:15:00.000Z",
++    endedAt: "2026-12-21T18:21:00.000Z",
+     exercises,
+     run: null,
+     mobility: null,
+-    notes: '',
+-    program: { programId: 'p', routineId: 'r', dayIndex: 0, week: null, deload: false },
++    notes: "",
++    program: {
++      programId: "p",
++      routineId: "r",
++      dayIndex: 0,
++      week: null,
++      deload: false,
++    },
+     ...over,
+   };
+ }
+ const benchEx = (n = 4, reps = 8): LiftExercise => ({
+-  name: 'Bench',
+-  exerciseId: 'bench',
+-  plan: plan('bench', n),
+-  sets: [{ weightKg: lb(135), reps: 5, done: true, kind: 'warmup' }, ...Array.from({ length: n }, () => done(225, reps))],
++  name: "Bench",
++  exerciseId: "bench",
++  plan: plan("bench", n),
++  sets: [
++    { weightKg: lb(135), reps: 5, done: true, kind: "warmup" },
++    ...Array.from({ length: n }, () => done(225, reps)),
++  ],
++});
++const routine = (...plans: ReturnType<typeof plan>[]): Routine => ({
++  id: "r",
++  name: "Upper",
++  exercises: plans,
++  order: 0,
+ });
+-const routine = (...plans: ReturnType<typeof plan>[]): Routine => ({ id: 'r', name: 'Upper', exercises: plans, order: 0 });
+ 
+-describe('sessionTotals', () => {
+-  it('counts done work sets and their volume, not warm-ups or sets left', () => {
++describe("sessionTotals", () => {
++  it("counts done work sets and their volume, not warm-ups or sets left", () => {
+     const e = benchEx(3);
+-    const s = lift([{ ...e, sets: [...e.sets, { weightKg: lb(225), reps: 8, done: false, kind: 'work' }] }]);
++    const s = lift([
++      {
++        ...e,
++        sets: [
++          ...e.sets,
++          { weightKg: lb(225), reps: 8, done: false, kind: "work" },
++        ],
++      },
++    ]);
+     const t = sessionTotals(s);
+     expect(t.workSets).toBe(3);
+     expect(t.volumeKg).toBeCloseTo(lb(225) * 24, 5);
+@@ -65,85 +99,128 @@
+   });
+ });
+ 
+-describe('formatTimeRange', () => {
+-  it('shares the PM when both sides match', () => {
+-    expect(formatTimeRange(new Date(2026, 11, 21, 17, 15), new Date(2026, 11, 21, 18, 21))).toBe('5:15 to 6:21 PM');
+-  });
+-  it('shows both when they differ', () => {
+-    expect(formatTimeRange(new Date(2026, 11, 21, 11, 40), new Date(2026, 11, 21, 12, 50))).toBe('11:40 AM to 12:50 PM');
++describe("formatTimeRange", () => {
++  it("shares the PM when both sides match", () => {
++    expect(
++      formatTimeRange(
++        new Date(2026, 11, 21, 17, 15),
++        new Date(2026, 11, 21, 18, 21),
++      ),
++    ).toBe("5:15 to 6:21 PM");
++  });
++  it("shows both when they differ", () => {
++    expect(
++      formatTimeRange(
++        new Date(2026, 11, 21, 11, 40),
++        new Date(2026, 11, 21, 12, 50),
++      ),
++    ).toBe("11:40 AM to 12:50 PM");
+   });
+ });
+ 
+-describe('nextForMain', () => {
+-  it('names the first big compound and its next target', () => {
++describe("nextForMain", () => {
++  it("names the first big compound and its next target", () => {
+     const curl: LiftExercise = {
+-      name: 'Curl',
+-      exerciseId: 'curl',
+-      plan: plan('curl', 3, { liftType: 'isolation' }),
++      name: "Curl",
++      exerciseId: "curl",
++      plan: plan("curl", 3, { liftType: "isolation" }),
+       sets: [done(30, 12)],
+     };
+     const s = lift([curl, benchEx(4, 8)]);
+-    const n = nextForMain(s, [s], 'lb', DEFAULT_LIFTING);
+-    expect(n?.name).toBe('Bench');
++    const n = nextForMain(s, [s], "lb", DEFAULT_LIFTING);
++    expect(n?.name).toBe("Bench");
+     // 4 sets of 8 tops the 6 to 8 range, so the weight goes up and the reps start over.
+-    expect(n?.text).toBe('230 × 6, 6, 6, 6');
++    expect(n?.text).toBe("230 × 6, 6, 6, 6");
+   });
+-  it('is null the first time a lift is done without a plan', () => {
+-    const e: LiftExercise = { name: 'Old', sets: [done(100, 5)] };
+-    expect(nextForMain(lift([e]), [], 'lb', DEFAULT_LIFTING)).toBeNull();
+-  });
+-  it('after a deload uses the last normal session', () => {
+-    const normal = lift([benchEx(4, 7)], { id: 'a', startedAt: '2026-12-14T17:00:00.000Z', endedAt: '2026-12-14T18:00:00.000Z' });
+-    const deload = lift([{ ...benchEx(2, 8), sets: [done(200, 8), done(200, 8)] }], {
+-      program: { programId: 'p', routineId: 'r', dayIndex: 0, week: 6, deload: true },
++  it("is null the first time a lift is done without a plan", () => {
++    const e: LiftExercise = { name: "Old", sets: [done(100, 5)] };
++    expect(nextForMain(lift([e]), [], "lb", DEFAULT_LIFTING)).toBeNull();
++  });
++  it("after a deload uses the last normal session", () => {
++    const normal = lift([benchEx(4, 7)], {
++      id: "a",
++      startedAt: "2026-12-14T17:00:00.000Z",
++      endedAt: "2026-12-14T18:00:00.000Z",
+     });
+-    expect(nextForMain(deload, [normal, deload], 'lb', DEFAULT_LIFTING, routine(plan('bench', 4)))?.text).toBe(
+-      '225 × 8, 8, 8, 8',
++    const deload = lift(
++      [{ ...benchEx(2, 8), sets: [done(200, 8), done(200, 8)] }],
++      {
++        program: {
++          programId: "p",
++          routineId: "r",
++          dayIndex: 0,
++          week: 6,
++          deload: true,
++        },
++      },
+     );
++    expect(
++      nextForMain(
++        deload,
++        [normal, deload],
++        "lb",
++        DEFAULT_LIFTING,
++        routine(plan("bench", 4)),
++      )?.text,
++    ).toBe("225 × 8, 8, 8, 8");
+   });
+ });
+ 
+-describe('routineChanges', () => {
+-  const base = routine(plan('bench', 4), plan('lateral', 3, { liftType: 'isolation' }));
++describe("routineChanges", () => {
++  const base = routine(
++    plan("bench", 4),
++    plan("lateral", 3, { liftType: "isolation" }),
++  );
+   const session = (lat: number, extra: LiftExercise[] = []) =>
+     lift([
+       benchEx(4),
+       {
+-        name: 'lateral',
+-        exerciseId: 'lateral',
+-        plan: plan('lateral', 3, { liftType: 'isolation' }),
++        name: "lateral",
++        exerciseId: "lateral",
++        plan: plan("lateral", 3, { liftType: "isolation" }),
+         sets: Array.from({ length: lat }, () => done(20, 12)),
+       },
+       ...extra,
+     ]);
+ 
+-  it('is empty when nothing changed', () => {
++  it("is empty when nothing changed", () => {
+     expect(routineChanges(session(3), base)).toEqual([]);
+   });
+ 
+-  it('sees an added set', () => {
++  it("sees an added set", () => {
+     const c = routineChanges(session(4), base);
+-    expect(c).toEqual([{ kind: 'sets', key: 'lateral', name: 'lateral', delta: 1 }]);
+-    expect(changesQuestion(c, 'Upper')).toBe('You added a set of lateral. Keep it in Upper?');
++    expect(c).toEqual([
++      { kind: "sets", key: "lateral", name: "lateral", delta: 1 },
++    ]);
++    expect(changesQuestion(c, "Upper")).toBe(
++      "You added a set of lateral. Keep it in Upper?",
++    );
+   });
+ 
+-  it('keeps both an added set and the drop set it was made', () => {
++  it("keeps both an added set and the drop set it was made", () => {
+     const s = session(4);
+     const lateral = s.exercises[1]!;
+-    const sets = lateral.sets.map((x, i) => (i === 3 ? { ...x, style: 'drop' as const } : x));
+-    const c = routineChanges({ ...s, exercises: [s.exercises[0]!, { ...lateral, sets }] }, base);
+-    expect(c.map((x) => x.kind)).toEqual(['sets', 'lastSet']);
+-    expect(applyChanges(base, c).exercises.find((p) => p.key === 'lateral')).toMatchObject({ sets: 4, lastSet: 'drop' });
+-    expect(changesQuestion(c, 'Upper')).toMatch(/Upper\?$/);
++    const sets = lateral.sets.map((x, i) =>
++      i === 3 ? { ...x, style: "drop" as const } : x,
++    );
++    const c = routineChanges(
++      { ...s, exercises: [s.exercises[0]!, { ...lateral, sets }] },
++      base,
++    );
++    expect(c.map((x) => x.kind)).toEqual(["sets", "lastSet"]);
++    expect(
++      applyChanges(base, c).exercises.find((p) => p.key === "lateral"),
++    ).toMatchObject({ sets: 4, lastSet: "drop" });
++    expect(changesQuestion(c, "Upper")).toMatch(/Upper\?$/);
+   });
+ 
+-  it('does not count a block week built with more sets than the routine', () => {
++  it("does not count a block week built with more sets than the routine", () => {
+     // The routine says 3; week 3 of a block built 4, and the user did all 4.
+     const built = lift([
+       {
+-        name: 'lateral',
+-        exerciseId: 'lateral',
+-        plan: plan('lateral', 4, { liftType: 'isolation' }),
++        name: "lateral",
++        exerciseId: "lateral",
++        plan: plan("lateral", 4, { liftType: "isolation" }),
+         sets: Array.from({ length: 4 }, () => done(20, 12)),
+       },
+       benchEx(4),
+@@ -151,220 +228,249 @@
+     expect(routineChanges(built, base)).toEqual([]);
+   });
+ 
+-  it('sees an extra set on top of the block build, and keeps it relative to the routine', () => {
++  it("sees an extra set on top of the block build, and keeps it relative to the routine", () => {
+     const built = lift([
+       {
+-        name: 'lateral',
+-        exerciseId: 'lateral',
+-        plan: plan('lateral', 4, { liftType: 'isolation' }),
++        name: "lateral",
++        exerciseId: "lateral",
++        plan: plan("lateral", 4, { liftType: "isolation" }),
+         sets: Array.from({ length: 5 }, () => done(20, 12)),
+       },
+       benchEx(4),
+     ]);
+     const c = routineChanges(built, base);
+-    expect(c).toEqual([{ kind: 'sets', key: 'lateral', name: 'lateral', delta: 1 }]);
+-    expect(applyChanges(base, c).exercises.find((p) => p.key === 'lateral')?.sets).toBe(4);
++    expect(c).toEqual([
++      { kind: "sets", key: "lateral", name: "lateral", delta: 1 },
++    ]);
++    expect(
++      applyChanges(base, c).exercises.find((p) => p.key === "lateral")?.sets,
++    ).toBe(4);
+   });
+ 
+-  it('sees added, removed and swapped lifts', () => {
+-    const fly: LiftExercise = { name: 'Fly', exerciseId: 'fly', plan: plan('fly', 3), sets: [done(30, 10)] };
++  it("sees added, removed and swapped lifts", () => {
++    const fly: LiftExercise = {
++      name: "Fly",
++      exerciseId: "fly",
++      plan: plan("fly", 3),
++      sets: [done(30, 10)],
++    };
+     const added = routineChanges(session(3, [fly]), base);
+-    expect(added).toMatchObject([{ kind: 'added', sets: 1 }]);
+-    expect(applyChanges(base, added).exercises.map((p) => p.exerciseId)).toEqual(['bench', 'lateral', 'fly']);
++    expect(added).toMatchObject([{ kind: "added", sets: 1 }]);
++    expect(
++      applyChanges(base, added).exercises.map((p) => p.exerciseId),
++    ).toEqual(["bench", "lateral", "fly"]);
+ 
+     const without = lift([benchEx(4)]);
+     const removed = routineChanges(without, base);
+-    expect(removed).toEqual([{ kind: 'removed', key: 'lateral', name: 'lateral' }]);
+-    expect(applyChanges(base, removed).exercises.map((p) => p.key)).toEqual(['bench']);
++    expect(removed).toEqual([
++      { kind: "removed", key: "lateral", name: "lateral" },
++    ]);
++    expect(applyChanges(base, removed).exercises.map((p) => p.key)).toEqual([
++      "bench",
++    ]);
+ 
+     const swapped = routineChanges(lift([benchEx(4), fly]), base);
+-    expect(swapped).toMatchObject([{ kind: 'swapped', key: 'lateral', from: 'lateral' }]);
++    expect(swapped).toMatchObject([
++      { kind: "swapped", key: "lateral", from: "lateral" },
++    ]);
+     const out = applyChanges(base, swapped);
+-    expect(out.exercises.map((p) => p.exerciseId)).toEqual(['bench', 'fly']);
++    expect(out.exercises.map((p) => p.exerciseId)).toEqual(["bench", "fly"]);
+     expect(out.exercises[1]!.sets).toBe(3);
+   });
+ 
+-  it('ignores an added lift that was never done', () => {
++  it("ignores an added lift that was never done", () => {
+     const idle: LiftExercise = {
+-      name: 'Fly',
+-      exerciseId: 'fly',
+-      plan: plan('fly', 3),
+-      sets: [{ weightKg: null, reps: null, done: false, kind: 'work' }],
++      name: "Fly",
++      exerciseId: "fly",
++      plan: plan("fly", 3),
++      sets: [{ weightKg: null, reps: null, done: false, kind: "work" }],
+     };
+     expect(routineChanges(session(3, [idle]), base)).toEqual([]);
+   });
+ 
+-  it('asks nothing in a deload or without a routine', () => {
+-    const d = { ...session(5), program: { programId: 'p', routineId: 'r', dayIndex: 0, week: 6, deload: true } };
++  it("asks nothing in a deload or without a routine", () => {
++    const d = {
++      ...session(5),
++      program: {
++        programId: "p",
++        routineId: "r",
++        dayIndex: 0,
++        week: 6,
++        deload: true,
++      },
++    };
+     expect(routineChanges(d, base)).toEqual([]);
+     expect(routineChanges(session(5), null)).toEqual([]);
+   });
+ 
+-  it('keeps several changes in one question', () => {
++  it("keeps several changes in one question", () => {
+     const q = changesQuestion(
+       [
+-        { kind: 'sets', key: 'a', name: 'Bench', delta: 2 },
+-        { kind: 'removed', key: 'b', name: 'Curl' },
++        { kind: "sets", key: "a", name: "Bench", delta: 2 },
++        { kind: "removed", key: "b", name: "Curl" },
+       ],
+-      'Upper',
++      "Upper",
++    );
++    expect(q).toBe(
++      "You added 2 sets of bench. You removed curl. Keep them in Upper?",
+     );
+-    expect(q).toBe('You added 2 sets of bench. You removed curl. Keep them in Upper?');
+   });
+ });
+ 
+-describe('Apple Health overlap', () => {
++describe("Apple Health overlap", () => {
+   const at = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 21, h, m));
+   const mine = { start: at(17, 15), end: at(18, 21) };
+ 
+-  it('measures the share of this workout that is covered', () => {
++  it("measures the share of this workout that is covered", () => {
+     expect(overlapShare(mine, { start: at(17, 0), end: at(19, 0) })).toBe(1);
+-    expect(overlapShare(mine, { start: at(17, 15), end: at(17, 48) })).toBeCloseTo(0.5, 2);
++    expect(
++      overlapShare(mine, { start: at(17, 15), end: at(17, 48) }),
++    ).toBeCloseTo(0.5, 2);
+     expect(overlapShare(mine, { start: at(19, 0), end: at(20, 0) })).toBe(0);
+   });
+-
+-  it('links only to a strength workout covering more than half', () => {
+-    const watch = { id: 'w', start: at(17, 14), end: at(18, 20), strength: true };
+-    expect(findRecorded(mine, [watch])).toBe(watch);
+-    expect(findRecorded(mine, [{ ...watch, strength: false }])).toBeNull();
+-    // Exactly half is not more than half.
+-    expect(findRecorded(mine, [{ id: 'h', start: at(17, 15), end: at(17, 48), strength: true }])).toBeNull();
+-    expect(findRecorded(mine, [{ id: 'x', start: at(17, 15), end: at(17, 40), strength: true }])).toBeNull();
+-  });
+-
+-  it('picks the best match', () => {
+-    const a = { id: 'a', start: at(17, 15), end: at(17, 55), strength: true };
+-    const b = { id: 'b', start: at(17, 10), end: at(18, 25), strength: true };
+-    expect(findRecorded(mine, [a, b])?.id).toBe('b');
+-  });
+-});
+-
+-describe('counting a workout once', () => {
+-  const at = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 21, h, m));
+-  const imported = (over: Partial<Workout> & { id?: string }): Workout & { id?: string } => ({
+-    start: at(17, 15),
+-    end: at(18, 21),
+-    activity: 'Traditional strength training',
+-    durationMin: 66,
+-    energyKcal: null,
+-    sourceName: 'Health',
+-    ...over,
+-  });
+-  const own = lift([benchEx()], { health: { status: 'saved', workoutId: 'hk-1', kcal: 300 } });
+-
+-  it('drops the Health copy by id, even if the times drifted', () => {
+-    const copy = imported({ id: 'hk-1', start: at(16, 0), end: at(16, 10), activity: 'Other' });
+-    expect(withoutOwnWorkouts([copy], [own])).toEqual([]);
+-  });
+-
+-  it('drops a Watch strength workout that overlaps by more than half', () => {
+-    const watch = imported({ id: 'watch', start: at(17, 10), end: at(18, 25) });
+-    expect(withoutOwnWorkouts([watch], [{ ...own, health: null }])).toEqual([]);
+-  });
+-
+-  it('keeps a run at the same time, and a strength workout elsewhere in the day', () => {
+-    const run = imported({ activity: 'Running' });
+-    const later = imported({ start: at(20, 0), end: at(20, 30), durationMin: 30 });
+-    expect(withoutOwnWorkouts([run, later], [own])).toEqual([run, later]);
+-  });
+-
+-  it('drops the Health copy of a workout imported from another app, whatever time it says', () => {
+-    const later = imported({ start: at(20, 0), end: at(20, 30), durationMin: 30 });
+-    expect(withoutOwnWorkouts([later], [{ ...own, health: null, importKey: 'macrofactor:x' }])).toEqual([]);
+-  });
+-
+-  it('keeps everything when the Telic session is still open', () => {
+-    expect(withoutOwnWorkouts([imported({})], [{ ...own, endedAt: null }])).toHaveLength(1);
+-  });
+-
+-  it('recomputes the minutes of a day', () => {
+-    const day = (workouts: Workout[]): DayMetrics => ({
+-      day: '2026-12-21',
+-      hrv: null,
+-      restingHr: null,
+-      restingHrCarried: false,
+-      sleep: null,
+-      steps: null,
+-      workouts,
+-      workoutMin: workouts.reduce((a, w) => a + w.durationMin, 0),
+-    });
+-    const run = imported({ activity: 'Running', durationMin: 30 });
+-    const out = daysWithoutOwnWorkouts([day([imported({ id: 'hk-1' }), run])], [own]);
+-    expect(out[0]!.workouts).toEqual([run]);
+-    expect(out[0]!.workoutMin).toBe(30);
+-  });
+ });
+ 
+-describe('isFresh', () => {
+-  const now = new Date('2026-12-21T18:30:00.000Z').getTime();
+-  it('is only a session just finished, with nothing saved yet', () => {
++describe("isFresh", () => {
++  const now = new Date("2026-12-21T18:30:00.000Z").getTime();
++  it("is only a session just finished, with nothing saved yet", () => {
+     expect(isFresh(lift([benchEx()]), now)).toBe(true);
+-    expect(isFresh(lift([benchEx()], { health: { status: 'failed', workoutId: null, kcal: null } }), now)).toBe(false);
++    expect(
++      isFresh(
++        lift([benchEx()], {
++          health: { status: "failed", workoutId: null, kcal: null },
++        }),
++        now,
++      ),
++    ).toBe(false);
+     expect(isFresh(lift([benchEx()], { endedAt: null }), now)).toBe(false);
+     expect(isFresh(lift([benchEx()]), now + 24 * 3_600_000)).toBe(false);
+-    expect(isFresh(lift([benchEx()], { importKey: 'x' }), now)).toBe(false);
++    expect(isFresh(lift([benchEx()], { importKey: "x" }), now)).toBe(false);
+   });
+ });
+ 
+-describe('changes to the last set and the rest', () => {
+-  const r = () => routine(plan('bench', 4));
++describe("changes to the last set and the rest", () => {
++  const r = () => routine(plan("bench", 4));
+ 
+-  it('asks about a last set taken to failure, and keeps it in the routine', () => {
++  it("asks about a last set taken to failure, and keeps it in the routine", () => {
+     const e = benchEx();
+-    const s = lift([{ ...e, sets: e.sets.map((x, i) => (i === e.sets.length - 1 ? { ...x, style: 'failure' as const } : x)) }]);
++    const s = lift([
++      {
++        ...e,
++        sets: e.sets.map((x, i) =>
++          i === e.sets.length - 1 ? { ...x, style: "failure" as const } : x,
++        ),
++      },
++    ]);
+     const changes = routineChanges(s, r());
+-    expect(changes).toEqual([{ kind: 'lastSet', key: 'bench', name: 'bench', style: 'failure' }]);
+-    expect(changesQuestion(changes, 'Upper')).toBe('You took the last set of bench to failure. Keep it in Upper?');
++    expect(changes).toEqual([
++      { kind: "lastSet", key: "bench", name: "bench", style: "failure" },
++    ]);
++    expect(changesQuestion(changes, "Upper")).toBe(
++      "You took the last set of bench to failure. Keep it in Upper?",
++    );
+     const kept = applyChanges(r(), changes);
+-    expect(kept.exercises[0]!.lastSet).toBe('failure');
++    expect(kept.exercises[0]!.lastSet).toBe("failure");
+     expect(routineChanges(s, kept)).toEqual([]);
+-    expect(routineChanges(lift([benchEx()]), kept)).toMatchObject([{ kind: 'lastSet', style: null }]);
+-    expect(applyChanges(kept, [{ kind: 'lastSet', key: 'bench', name: 'bench', style: null }]).exercises[0]).not.toHaveProperty(
+-      'lastSet',
+-    );
++    expect(routineChanges(lift([benchEx()]), kept)).toMatchObject([
++      { kind: "lastSet", style: null },
++    ]);
++    expect(
++      applyChanges(kept, [
++        { kind: "lastSet", key: "bench", name: "bench", style: null },
++      ]).exercises[0],
++    ).not.toHaveProperty("lastSet");
+   });
+ 
+-  it('sees a changed last set also when sets were added after it', () => {
+-    const kept = applyChanges(r(), [{ kind: 'lastSet', key: 'bench', name: 'bench', style: 'failure' }]);
++  it("sees a changed last set also when sets were added after it", () => {
++    const kept = applyChanges(r(), [
++      { kind: "lastSet", key: "bench", name: "bench", style: "failure" },
++    ]);
+     const e = benchEx();
+-    const plus = (style: 'failure' | 'drop' | null) =>
+-      lift([{ ...e, sets: [...e.sets.map((x, i) => (style && i === e.sets.length - 1 ? { ...x, style } : x)), done(80, 6)] }]);
+-    const kinds = (style: 'failure' | 'drop' | null) => routineChanges(plus(style), kept).filter((c) => c.kind === 'lastSet');
+-    expect(kinds('failure')).toEqual([]);
+-    expect(kinds('drop')).toMatchObject([{ style: 'drop' }]);
++    const plus = (style: "failure" | "drop" | null) =>
++      lift([
++        {
++          ...e,
++          sets: [
++            ...e.sets.map((x, i) =>
++              style && i === e.sets.length - 1 ? { ...x, style } : x,
++            ),
++            done(80, 6),
++          ],
++        },
++      ]);
++    const kinds = (style: "failure" | "drop" | null) =>
++      routineChanges(plus(style), kept).filter((c) => c.kind === "lastSet");
++    expect(kinds("failure")).toEqual([]);
++    expect(kinds("drop")).toMatchObject([{ style: "drop" }]);
+     expect(kinds(null)).toMatchObject([{ style: null }]);
+     // A plan without a mark: one marked in the middle is not the last set.
+-    expect(routineChanges(plus('drop'), r()).filter((c) => c.kind === 'lastSet')).toEqual([]);
++    expect(
++      routineChanges(plus("drop"), r()).filter((c) => c.kind === "lastSet"),
++    ).toEqual([]);
+   });
+ 
+-  it('asks about a new rest', () => {
++  it("asks about a new rest", () => {
+     const e = benchEx();
+     const s = lift([{ ...e, plan: { ...e.plan!, restSec: 210 } }]);
+     const changes = routineChanges(s, r());
+-    expect(changesQuestion(changes, 'Upper')).toBe('You set the rest after bench to 3:30. Keep it in Upper?');
++    expect(changesQuestion(changes, "Upper")).toBe(
++      "You set the rest after bench to 3:30. Keep it in Upper?",
++    );
+     expect(applyChanges(r(), changes).exercises[0]!.restSec).toBe(210);
+   });
+ 
+-  it('does not offer to drop a lift that was only skipped', () => {
++  it("does not offer to drop a lift that was only skipped", () => {
+     const e = benchEx();
+-    expect(routineChanges(lift([{ ...e, skipped: true, sets: e.sets.map((x) => ({ ...x, done: false })) }]), r())).toEqual([]);
++    expect(
++      routineChanges(
++        lift([
++          {
++            ...e,
++            skipped: true,
++            sets: e.sets.map((x) => ({ ...x, done: false })),
++          },
++        ]),
++        r(),
++      ),
++    ).toEqual([]);
+   });
+ });
+ 
+-describe('liftResults', () => {
++describe("liftResults", () => {
+   const last = () =>
+-    lift([benchEx(4, 7)], { id: 's0', startedAt: '2026-12-14T17:15:00.000Z', endedAt: '2026-12-14T18:21:00.000Z' });
++    lift([benchEx(4, 7)], {
++      id: "s0",
++      startedAt: "2026-12-14T17:15:00.000Z",
++      endedAt: "2026-12-14T18:21:00.000Z",
++    });
+ 
+-  it('says what was done, what changed and what is next', () => {
++  it("says what was done, what changed and what is next", () => {
+     const s = lift([benchEx(4, 8)]);
+-    expect(liftResults(s, [last(), s], 'lb', DEFAULT_LIFTING)).toEqual([
+-      { name: 'Bench', did: '225 × 8, 8, 8, 8', next: '230 × 6, 6, 6, 6', change: '+4 reps' },
++    expect(liftResults(s, [last(), s], "lb", DEFAULT_LIFTING)).toEqual([
++      {
++        name: "Bench",
++        did: "225 × 8, 8, 8, 8",
++        next: "230 × 6, 6, 6, 6",
++        change: "+4 reps",
++      },
+     ]);
+   });
+ 
+-  it('compares the weight first, and leaves out lifts that were not done', () => {
++  it("compares the weight first, and leaves out lifts that were not done", () => {
+     const heavier = { ...benchEx(), sets: [done(230, 6)] };
+-    const idle: LiftExercise = { name: 'Row', exerciseId: 'row', plan: plan('row', 3), sets: [{ ...done(100, 8), done: false }] };
+-    expect(liftResults(lift([heavier, idle]), [last()], 'lb', DEFAULT_LIFTING).map((x) => x.change)).toEqual(['+5 lb']);
+-    expect(liftResults(lift([benchEx()]), [], 'lb', DEFAULT_LIFTING)[0]!.change).toBe('First time');
++    const idle: LiftExercise = {
++      name: "Row",
++      exerciseId: "row",
++      plan: plan("row", 3),
++      sets: [{ ...done(100, 8), done: false }],
++    };
++    expect(
++      liftResults(lift([heavier, idle]), [last()], "lb", DEFAULT_LIFTING).map(
++        (x) => x.change,
++      ),
++    ).toEqual(["+5 lb"]);
++    expect(
++      liftResults(lift([benchEx()]), [], "lb", DEFAULT_LIFTING)[0]!.change,
++    ).toBe("First time");
+   });
+ });
+--- a/src/domain/lifting/summary.ts
++++ b/src/domain/lifting/summary.ts
+@@ -1,12 +1,16 @@
+-import type { LiftExercise, LiftSet, SetStyle, WeightUnit, WorkoutSession } from '../log';
+-import { dayKey } from '../dates';
+-import type { DayMetrics } from '../types';
+-import { workSets } from './progression';
+-import { buildExercises, pastFor, sameExercise } from './session';
+-import { setStats } from './stats';
+-import { formatRest, formatSets } from './format';
+-import { inUnit } from './weights';
+-import type { ExercisePlan, LiftingSettings, Program, Routine } from './types';
++import type {
++  LiftExercise,
++  LiftSet,
++  SetStyle,
++  WeightUnit,
++  WorkoutSession,
++} from "../log";
++import { workSets } from "./progression";
++import { buildExercises, pastFor, sameExercise } from "./session";
++import { setStats } from "./stats";
++import { formatRest, formatSets } from "./format";
++import { inUnit } from "./weights";
++import type { ExercisePlan, LiftingSettings, Program, Routine } from "./types";
+ 
+ const MIN_MS = 60_000;
+ 
+@@ -18,12 +22,22 @@
+ 
+ /** The three figures on the summary. Warm-ups and sets left undone never count. */
+ export function sessionTotals(s: WorkoutSession): SessionTotals {
+-  const done = s.exercises.flatMap((e) => workSets(e.sets).filter((x) => x.done));
+-  const end = s.endedAt ? new Date(s.endedAt).getTime() : new Date(s.startedAt).getTime();
++  const done = s.exercises.flatMap((e) =>
++    workSets(e.sets).filter((x) => x.done),
++  );
++  const end = s.endedAt
++    ? new Date(s.endedAt).getTime()
++    : new Date(s.startedAt).getTime();
+   return {
+     workSets: done.length,
+-    volumeKg: s.exercises.reduce((sum, e) => sum + setStats(e.sets).volumeKg, 0),
+-    minutes: Math.max(0, Math.round((end - new Date(s.startedAt).getTime()) / MIN_MS)),
++    volumeKg: s.exercises.reduce(
++      (sum, e) => sum + setStats(e.sets).volumeKg,
++      0,
++    ),
++    minutes: Math.max(
++      0,
++      Math.round((end - new Date(s.startedAt).getTime()) / MIN_MS),
++    ),
+   };
+ }
+ 
+@@ -31,18 +45,27 @@
+ export function formatTimeRange(start: Date, end: Date): string {
+   const part = (d: Date) => {
+     const h = d.getHours();
+-    return { text: `${h % 12 === 0 ? 12 : h % 12}:${String(d.getMinutes()).padStart(2, '0')}`, pm: h >= 12 };
++    return {
++      text: `${h % 12 === 0 ? 12 : h % 12}:${String(d.getMinutes()).padStart(2, "0")}`,
++      pm: h >= 12,
++    };
+   };
+   const a = part(start);
+   const b = part(end);
+-  const mark = (p: { pm: boolean }) => (p.pm ? 'PM' : 'AM');
+-  return a.pm === b.pm ? `${a.text} to ${b.text} ${mark(b)}` : `${a.text} ${mark(a)} to ${b.text} ${mark(b)}`;
++  const mark = (p: { pm: boolean }) => (p.pm ? "PM" : "AM");
++  return a.pm === b.pm
++    ? `${a.text} to ${b.text} ${mark(b)}`
++    : `${a.text} ${mark(a)} to ${b.text} ${mark(b)}`;
+ }
+ 
+ /** The lift the summary names a next target for: the first big compound, else the first lift. */
+ export function mainLift(s: WorkoutSession): LiftExercise | null {
+-  const withSets = s.exercises.filter((e) => workSets(e.sets).some((x) => x.done));
+-  return withSets.find((e) => e.plan?.liftType === 'compound') ?? withSets[0] ?? null;
++  const withSets = s.exercises.filter((e) =>
++    workSets(e.sets).some((x) => x.done),
++  );
++  return (
++    withSets.find((e) => e.plan?.liftType === "compound") ?? withSets[0] ?? null
++  );
+ }
+ 
+ export interface NextTarget {
+@@ -79,21 +102,35 @@
+   program: Program | null,
+ ): NextTarget | null {
+   if (!e.plan) return null;
+-  const plans = routine?.exercises.some((p) => sameExercise(p, e)) ? routine.exercises : [e.plan];
++  const plans = routine?.exercises.some((p) => sameExercise(p, e))
++    ? routine.exercises
++    : [e.plan];
+   const week = s.program?.week ?? null;
+-  const block = program?.kind === 'block' ? program.block : null;
+-  const running = block !== null && week !== null && (block.week === week || block.week === week + 1);
++  const block = program?.kind === "block" ? program.block : null;
++  const running =
++    block !== null &&
++    week !== null &&
++    (block.week === week || block.week === week + 1);
+   // Looking back at an old workout shows what it led to, not today's target.
+-  const upTo = [...all.filter((x) => x.id !== s.id && x.startedAt < s.startedAt), s];
++  const upTo = [
++    ...all.filter((x) => x.id !== s.id && x.startedAt < s.startedAt),
++    s,
++  ];
+   const built = buildExercises({
+     plans,
+     sessions: upTo,
+     unit,
+     settings,
+-    block: running && week + 1 <= block.weeks ? { weeks: block.weeks, week: week + 1, done: [] } : null,
++    block:
++      running && week + 1 <= block.weeks
++        ? { weeks: block.weeks, week: week + 1, done: [] }
++        : null,
+   }).find((b) => sameExercise(b.exercise, e));
+-  if (!built || built.reason === 'first-time') return null;
+-  return { name: e.name, text: formatSets(workSets(built.exercise.sets), unit) };
++  if (!built || built.reason === "first-time") return null;
++  return {
++    name: e.name,
++    text: formatSets(workSets(built.exercise.sets), unit),
++  };
+ }
+ 
+ export interface LiftResult {
+@@ -106,17 +143,28 @@
+   readonly change: string;
+ }
+ 
+-const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
++const signed = (n: number) => `${n > 0 ? "+" : "−"}${Math.abs(n)}`;
+ 
+ /** Heaviest weight first; at the same weight, the reps of the sets both days have. */
+-function changeSince(now: readonly LiftSet[], then: readonly LiftSet[], unit: WeightUnit): string {
+-  const top = (sets: readonly LiftSet[]) => Math.max(0, ...sets.map((x) => (x.weightKg === null ? 0 : inUnit(x.weightKg, unit))));
++function changeSince(
++  now: readonly LiftSet[],
++  then: readonly LiftSet[],
++  unit: WeightUnit,
++): string {
++  const top = (sets: readonly LiftSet[]) =>
++    Math.max(
++      0,
++      ...sets.map((x) => (x.weightKg === null ? 0 : inUnit(x.weightKg, unit))),
++    );
+   const weight = Math.round((top(now) - top(then)) * 100) / 100;
+   if (weight !== 0) return `${signed(weight)} ${unit}`;
+   const n = Math.min(now.length, then.length);
+-  const reps = (sets: readonly LiftSet[]) => sets.slice(0, n).reduce((sum, x) => sum + (x.reps ?? 0), 0);
++  const reps = (sets: readonly LiftSet[]) =>
++    sets.slice(0, n).reduce((sum, x) => sum + (x.reps ?? 0), 0);
+   const more = reps(now) - reps(then);
+-  return more === 0 ? 'Same' : `${signed(more)} ${Math.abs(more) === 1 ? 'rep' : 'reps'}`;
++  return more === 0
++    ? "Same"
++    : `${signed(more)} ${Math.abs(more) === 1 ? "rep" : "reps"}`;
+ }
+ 
+ /** Every lift that was done: what was done, against last time, and what next time asks for. */
+@@ -132,13 +180,16 @@
+   return s.exercises.flatMap((e) => {
+     const done = workSets(e.sets).filter((x) => x.done);
+     if (done.length === 0) return [];
+-    const before = workSets(pastFor(earlier, e)[0]?.exercise.sets ?? []).filter((x) => x.done);
++    const before = workSets(pastFor(earlier, e)[0]?.exercise.sets ?? []).filter(
++      (x) => x.done,
++    );
+     return [
+       {
+         name: e.name,
+         did: formatSets(done, unit),
+-        next: nextFor(e, s, all, unit, settings, routine, program)?.text ?? null,
+-        change: before.length ? changeSince(done, before, unit) : 'First time',
++        next:
++          nextFor(e, s, all, unit, settings, routine, program)?.text ?? null,
++        change: before.length ? changeSince(done, before, unit) : "First time",
+       },
+     ];
+   });
+@@ -146,131 +197,205 @@
+ 
+ /** Bodyweight lifts show added weight with a plus: "+30 × 8". */
+ export const addsWeight = (equipment: string | undefined) =>
+-  equipment === 'pull_up_bar' || equipment === 'dip_station' || equipment === 'bodyweight' || equipment === 'rings';
++  equipment === "pull_up_bar" ||
++  equipment === "dip_station" ||
++  equipment === "bodyweight" ||
++  equipment === "rings";
+ 
+ // ----- routine changes -----------------------------------------------------
+ 
+ export type RoutineChange =
+-  | { readonly kind: 'added'; readonly plan: ExercisePlan; readonly sets: number }
+-  | { readonly kind: 'removed'; readonly key: string; readonly name: string }
+-  | { readonly kind: 'swapped'; readonly key: string; readonly from: string; readonly plan: ExercisePlan }
+-  | { readonly kind: 'sets'; readonly key: string; readonly name: string; readonly delta: number }
+-  | { readonly kind: 'rest'; readonly key: string; readonly name: string; readonly restSec: number }
+-  | { readonly kind: 'lastSet'; readonly key: string; readonly name: string; readonly style: SetStyle | null };
++  | {
++      readonly kind: "added";
++      readonly plan: ExercisePlan;
++      readonly sets: number;
++    }
++  | { readonly kind: "removed"; readonly key: string; readonly name: string }
++  | {
++      readonly kind: "swapped";
++      readonly key: string;
++      readonly from: string;
++      readonly plan: ExercisePlan;
++    }
++  | {
++      readonly kind: "sets";
++      readonly key: string;
++      readonly name: string;
++      readonly delta: number;
++    }
++  | {
++      readonly kind: "rest";
++      readonly key: string;
++      readonly name: string;
++      readonly restSec: number;
++    }
++  | {
++      readonly kind: "lastSet";
++      readonly key: string;
++      readonly name: string;
++      readonly style: SetStyle | null;
++    };
+ 
+ /**
+  * What the user changed while lifting, compared with what the session was built
+  * from. A block week's extra sets are part of the build, so they are not changes.
+  * Nothing in a deload or for a session without a routine.
+  */
+-export function routineChanges(session: WorkoutSession, routine: Routine | null): RoutineChange[] {
++export function routineChanges(
++  session: WorkoutSession,
++  routine: Routine | null,
++): RoutineChange[] {
+   if (!routine || session.program?.deload) return [];
+-  const inSession = new Map(session.exercises.flatMap((e) => (e.plan ? [[e.plan.key, e] as const] : [])));
++  const inSession = new Map(
++    session.exercises.flatMap((e) =>
++      e.plan ? [[e.plan.key, e] as const] : [],
++    ),
++  );
+   const inRoutine = new Set(routine.exercises.map((p) => p.key));
+ 
+   const removed = routine.exercises.filter((p) => !inSession.has(p.key));
+-  const worked = session.exercises.filter((e) => e.plan && !inRoutine.has(e.plan.key) && workSets(e.sets).some((x) => x.done));
++  const worked = session.exercises.filter(
++    (e) =>
++      e.plan &&
++      !inRoutine.has(e.plan.key) &&
++      workSets(e.sets).some((x) => x.done),
++  );
+ 
+   const changes: RoutineChange[] = [];
+   // Swapped part way: the first lift keeps its done sets, and says which lift took over.
+   const tookOver = new Set<LiftExercise>();
+   for (const p of routine.exercises) {
+-    const by = worked.find((e) => e.plan!.key === inSession.get(p.key)?.swappedFor);
++    const by = worked.find(
++      (e) => e.plan!.key === inSession.get(p.key)?.swappedFor,
++    );
+     if (!by) continue;
+     tookOver.add(by);
+-    changes.push({ kind: 'swapped', key: p.key, from: p.name, plan: by.plan! });
++    changes.push({ kind: "swapped", key: p.key, from: p.name, plan: by.plan! });
+   }
+   const added = worked.filter((e) => !tookOver.has(e));
+   const swaps = Math.min(removed.length, added.length);
+   for (let i = 0; i < swaps; i++)
+-    changes.push({ kind: 'swapped', key: removed[i]!.key, from: removed[i]!.name, plan: added[i]!.plan! });
+-  for (const p of removed.slice(swaps)) changes.push({ kind: 'removed', key: p.key, name: p.name });
+-  for (const e of added.slice(swaps)) changes.push({ kind: 'added', plan: e.plan!, sets: workSets(e.sets).length });
++    changes.push({
++      kind: "swapped",
++      key: removed[i]!.key,
++      from: removed[i]!.name,
++      plan: added[i]!.plan!,
++    });
++  for (const p of removed.slice(swaps))
++    changes.push({ kind: "removed", key: p.key, name: p.name });
++  for (const e of added.slice(swaps))
++    changes.push({
++      kind: "added",
++      plan: e.plan!,
++      sets: workSets(e.sets).length,
++    });
+ 
+   for (const p of routine.exercises) {
+     const e = inSession.get(p.key);
+     if (!e?.plan || e.swappedFor) continue;
+     const delta = workSets(e.sets).length - e.plan.sets;
+-    if (delta !== 0) changes.push({ kind: 'sets', key: p.key, name: p.name, delta });
++    if (delta !== 0)
++      changes.push({ kind: "sets", key: p.key, name: p.name, delta });
+     if (e.plan.restSec !== null && e.plan.restSec !== p.restSec)
+-      changes.push({ kind: 'rest', key: p.key, name: p.name, restSec: e.plan.restSec });
++      changes.push({
++        kind: "rest",
++        key: p.key,
++        name: p.name,
++        restSec: e.plan.restSec,
++      });
+     const work = workSets(e.sets);
+     // Sets added after the plan's marked set are plain, so its mark is looked for further back.
+-    const marked = delta > 0 && p.lastSet ? work.findLast((x) => x.style) : work.at(-1);
++    const marked =
++      delta > 0 && p.lastSet ? work.findLast((x) => x.style) : work.at(-1);
+     const style = marked?.style ?? null;
+     // With fewer sets, a plain last set says nothing about the plan's. A marked one was chosen.
+     if ((delta >= 0 || style !== null) && style !== (p.lastSet ?? null))
+-      changes.push({ kind: 'lastSet', key: p.key, name: p.name, style });
++      changes.push({ kind: "lastSet", key: p.key, name: p.name, style });
+   }
+   return changes;
+ }
+ 
+ /** The routine with the changes kept. */
+-export function applyChanges(routine: Routine, changes: readonly RoutineChange[]): Routine {
++export function applyChanges(
++  routine: Routine,
++  changes: readonly RoutineChange[],
++): Routine {
+   let exercises = [...routine.exercises];
+   for (const c of changes) {
+-    if (c.kind === 'removed') exercises = exercises.filter((p) => p.key !== c.key);
+-    else if (c.kind === 'sets')
+-      exercises = exercises.map((p) => (p.key === c.key ? { ...p, sets: Math.max(1, p.sets + c.delta) } : p));
+-    else if (c.kind === 'rest') exercises = exercises.map((p) => (p.key === c.key ? { ...p, restSec: c.restSec } : p));
+-    else if (c.kind === 'lastSet')
++    if (c.kind === "removed")
++      exercises = exercises.filter((p) => p.key !== c.key);
++    else if (c.kind === "sets")
++      exercises = exercises.map((p) =>
++        p.key === c.key ? { ...p, sets: Math.max(1, p.sets + c.delta) } : p,
++      );
++    else if (c.kind === "rest")
++      exercises = exercises.map((p) =>
++        p.key === c.key ? { ...p, restSec: c.restSec } : p,
++      );
++    else if (c.kind === "lastSet")
+       exercises = exercises.map((p) => {
+         if (p.key !== c.key) return p;
+         const { lastSet: _lastSet, ...rest } = p;
+         return c.style ? { ...rest, lastSet: c.style } : rest;
+       });
+-    else if (c.kind === 'swapped')
+-      exercises = exercises.map((p) => (p.key === c.key ? { ...c.plan, warmups: null, sets: p.sets, superset: p.superset } : p));
+-    else exercises.push({ ...c.plan, warmups: null, sets: Math.max(1, c.sets) });
++    else if (c.kind === "swapped")
++      exercises = exercises.map((p) =>
++        p.key === c.key
++          ? { ...c.plan, warmups: null, sets: p.sets, superset: p.superset }
++          : p,
++      );
++    else
++      exercises.push({ ...c.plan, warmups: null, sets: Math.max(1, c.sets) });
+   }
+   return { ...routine, exercises };
+ }
+ 
+ const lower = (s: string) => s.toLowerCase();
+-const count = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
++const count = (n: number, one: string, many: string) =>
++  n === 1 ? one : `${n} ${many}`;
+ 
+ /** One short sentence per change: "You added a set of lateral raises." */
+ export function describeChange(c: RoutineChange): string {
+   switch (c.kind) {
+-    case 'added':
++    case "added":
+       return `You added ${lower(c.plan.name)}.`;
+-    case 'removed':
++    case "removed":
+       return `You removed ${lower(c.name)}.`;
+-    case 'swapped':
++    case "swapped":
+       return `You swapped ${lower(c.from)} for ${lower(c.plan.name)}.`;
+-    case 'sets':
++    case "sets":
+       return c.delta > 0
+-        ? `You added ${count(c.delta, 'a set', 'sets')} of ${lower(c.name)}.`
+-        : `You removed ${count(-c.delta, 'a set', 'sets')} of ${lower(c.name)}.`;
+-    case 'rest':
++        ? `You added ${count(c.delta, "a set", "sets")} of ${lower(c.name)}.`
++        : `You removed ${count(-c.delta, "a set", "sets")} of ${lower(c.name)}.`;
++    case "rest":
+       return `You set the rest after ${lower(c.name)} to ${formatRest(c.restSec)}.`;
+-    case 'lastSet':
+-      return c.style === 'failure'
++    case "lastSet":
++      return c.style === "failure"
+         ? `You took the last set of ${lower(c.name)} to failure.`
+-        : `You made the last set of ${lower(c.name)} a ${c.style === 'drop' ? 'drop set' : 'normal set'}.`;
++        : `You made the last set of ${lower(c.name)} a ${c.style === "drop" ? "drop set" : "normal set"}.`;
+   }
+ }
+ 
+ /** The question under the figures: "You added a set of lateral raises. Keep it in Upper?" */
+-export function changesQuestion(changes: readonly RoutineChange[], routineName: string): string {
+-  const shown = changes.slice(0, 3).map(describeChange).join(' ');
+-  const more = changes.length > 3 ? ` And ${changes.length - 3} more.` : '';
+-  return `${shown}${more} Keep ${changes.length === 1 ? 'it' : 'them'} in ${routineName}?`;
++export function changesQuestion(
++  changes: readonly RoutineChange[],
++  routineName: string,
++): string {
++  const shown = changes.slice(0, 3).map(describeChange).join(" ");
++  const more = changes.length > 3 ? ` And ${changes.length - 3} more.` : "";
++  return `${shown}${more} Keep ${changes.length === 1 ? "it" : "them"} in ${routineName}?`;
+ }
+ 
+ // ----- Apple Health ---------------------------------------------------------
+ 
+-export interface TimedWorkout {
+-  readonly id: string;
+-  readonly start: Date;
+-  readonly end: Date;
+-  readonly strength: boolean;
+-}
+-
+-const span = (a: { start: Date; end: Date }) => Math.max(0, a.end.getTime() - a.start.getTime());
++const span = (a: { start: Date; end: Date }) =>
++  Math.max(0, a.end.getTime() - a.start.getTime());
+ 
+ /** How much of `mine` is covered by `other`, from 0 to 1. */
+-export function overlapShare(mine: { start: Date; end: Date }, other: { start: Date; end: Date }): number {
++export function overlapShare(
++  mine: { start: Date; end: Date },
++  other: { start: Date; end: Date },
++): number {
+   const length = span(mine);
+   if (length === 0) return 0;
+   const from = Math.max(mine.start.getTime(), other.start.getTime());
+@@ -278,61 +403,10 @@
+   return Math.max(0, to - from) / length;
+ }
+ 
+-/** A strength workout from another app or a Watch that covers more than half of this one. The best match wins. */
+-export function findRecorded(mine: { start: Date; end: Date }, others: readonly TimedWorkout[]): TimedWorkout | null {
+-  let best: TimedWorkout | null = null;
+-  let bestShare = 0.5;
+-  for (const o of others) {
+-    const share = o.strength ? overlapShare(mine, o) : 0;
+-    if (share > bestShare) {
+-      best = o;
+-      bestShare = share;
+-    }
+-  }
+-  return best;
+-}
+-
+-export const isStrengthName = (activity: string) => /strength|weight|lift/i.test(activity);
+-
+-interface ImportedWorkout {
+-  readonly id?: string;
+-  readonly start: Date;
+-  readonly end: Date;
+-  readonly activity: string;
+-}
+-
+-/**
+- * Imported workouts without the ones Telic already counts: the Health copy of a
+- * Telic session (same id as `health.workoutId`), and a strength workout that
+- * covers more than half of a lifting session, such as the Watch's. A session
+- * imported from another app has a day but no time, so there the day decides.
+- */
+-export function withoutOwnWorkouts<W extends ImportedWorkout>(workouts: readonly W[], sessions: readonly WorkoutSession[]): W[] {
+-  const own = sessions.filter((s) => s.kind === 'lift' && s.endedAt !== null);
+-  const linked = new Set(own.flatMap((s) => (s.health?.workoutId ? [s.health.workoutId] : [])));
+-  const importedDays = new Set<string>(own.filter((s) => s.importKey).map((s) => s.day));
+-  return workouts.filter((w) => {
+-    if (w.id && linked.has(w.id)) return false;
+-    if (!isStrengthName(w.activity)) return true;
+-    if (importedDays.has(dayKey(w.start))) return false;
+-    return !own.some((s) => overlapShare({ start: new Date(s.startedAt), end: new Date(s.endedAt!) }, w) > 0.5);
+-  });
+-}
+-
+-/** The same, applied to the days Today and Progress are built from. */
+-export function daysWithoutOwnWorkouts(days: readonly DayMetrics[], sessions: readonly WorkoutSession[]): DayMetrics[] {
+-  return days.map((d) => {
+-    const workouts = withoutOwnWorkouts(d.workouts, sessions);
+-    return workouts.length === d.workouts.length
+-      ? d
+-      : { ...d, workouts, workoutMin: workouts.reduce((a, w) => a + w.durationMin, 0) };
+-  });
+-}
+-
+ /** Only a session finished a moment ago, never saved to Health, is written (and asked about). Older ones are just history. */
+ export const FRESH_MS = 6 * 60 * MIN_MS;
+ 
+ export function isFresh(s: WorkoutSession, nowMs: number): boolean {
+-  if (s.kind !== 'lift' || !s.endedAt || s.health || s.importKey) return false;
++  if (s.kind !== "lift" || !s.endedAt || s.health || s.importKey) return false;
+   return nowMs - new Date(s.endedAt).getTime() < FRESH_MS;
+ }
+--- a/src/state/HealthContext.tsx
++++ b/src/state/HealthContext.tsx
+@@ -1,7 +1,7 @@
+ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+ import { Platform } from 'react-native';
+ 
+-import { AppleHealthSource } from '@/data/appleHealth';
++import { AppleHealthSource } from '@/data/health/appleHealth';
+ import { DemoSource } from '@/data/demo';
+ import { GoogleHealthSource } from '@/data/googleHealth';
+ import type { HealthSource } from '@/data/HealthSource';
+--- a/src/state/useToday.ts
++++ b/src/state/useToday.ts
+@@ -3,7 +3,7 @@
+ import { secondCard, usualWorkoutMin, type Focus, type SecondCard } from '@/domain/context';
+ import { addDays, dayKey } from '@/domain/dates';
+ import { sumFood, type DayFood, type Profile, type RecoveryCheck, type WorkoutSession } from '@/domain/log';
+-import { daysWithoutOwnWorkouts } from '@/domain/lifting/summary';
++import { daysWithoutTelicSessions } from '@/domain/health/oneSession';
+ import { foodTarget } from '@/domain/nutrition';
+ import { dailyPlan, skippedYesterday, type DailyPlan } from '@/domain/plan';
+ import { pendingQuestion, type CoachQuestion } from '@/domain/questions';
+@@ -72,7 +72,7 @@
+ }): TodayView {
+   const { now, focus, results, extras, log, sleepNeedMin } = args;
+   // A Telic workout and its Apple Health copy count once, here and in everything built from `days`.
+-  const days = daysWithoutOwnWorkouts(args.days, log.sessions);
++  const days = daysWithoutTelicSessions(args.days, log.sessions);
+   const today = dayKey(now);
+   const yesterday = addDays(today, -1);
+   const profile = effectiveProfile(log.profile, extras);
+@@ -98,7 +98,7 @@
+   const check = checkOn(log, today);
+   // Imported workouts have no time of day, so the usual time comes from Health and Telic's own.
+   const timed = log.sessions.filter((s) => !s.importKey);
+-  const workoutMin = usualWorkoutMin(profile.workoutTime, daysWithoutOwnWorkouts(args.days, timed), timed);
++  const workoutMin = usualWorkoutMin(profile.workoutTime, daysWithoutTelicSessions(args.days, timed), timed);
+ 
+   return {
+     today,
+--- a/src/ui/settings/appSections.tsx
++++ b/src/ui/settings/appSections.tsx
+@@ -75,7 +75,7 @@
+     <Column>
+       <Setting
+         label="Apple Health"
+-        detail="Reads HRV, resting HR, sleep, steps, workouts, weight, and food logged in other apps. Saves the lifting workouts you finish, if you allow it."
++        detail="Reads HRV, resting HR, sleep, steps, workouts, weight, and food logged in other apps. Saves what you log, if you allow it."
+         control={
+           <Text variant="strong">
+             {settings.useDemoData ? 'Paused' : appleConnected ? 'On' : Platform.OS === 'ios' ? 'Off' : 'iOS only'}
