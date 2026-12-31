@@ -9,7 +9,7 @@ import { parse } from 'yaml';
 import { flowFiles, leanParts, matrix, problems, readLean, readParts } from '../checks/parts.mjs';
 import { checkSays, leanMissing, leanWalkParts, ofTheBranch, PHONE_BUILD, walkParts, walkPassed } from '../release/github.mjs';
 import { iphoneSide, playedOnPhone } from '../release/iphone-side.mjs';
-import { land, startLean } from '../release/merge.mjs';
+import { land, PROOF, startLean } from '../release/merge.mjs';
 import { countBuilds, mayBuild, mayMerge } from '../release/rule.mjs';
 import { HELP, wrongArgs } from '../verify.mjs';
 
@@ -462,6 +462,42 @@ test('the command itself says what is missing and fails', () => {
 // The workflows, and the phone build.
 
 const workflow = (name) => parse(readFileSync(join(ROOT, `.github/workflows/${name}`), 'utf8'));
+
+test('GitHub plays every check and every browser flow side by side on each push, under the names landing asks for', () => {
+  const checks = workflow('checks.yml');
+  assert.deepEqual(checks.on.push.branches, ['build/**']);
+  const { verify, flows } = checks.jobs;
+  assert.deepEqual(Object.keys(checks.jobs), PROOF.map((p) => p.job));
+  for (const job of [verify, flows]) {
+    // Another name would hide the job from landing. A job that waits, may be left out or may fail would not prove it.
+    for (const key of ['name', 'needs', 'if', 'strategy', 'continue-on-error']) assert.equal(job[key], undefined, key);
+    for (const s of job.steps) assert.equal(s['continue-on-error'], undefined);
+  }
+  const runs = (job) => job.steps.filter((s) => s.run).map((s) => [s.run.split('\n')[0], s.if]);
+  assert.deepEqual(runs(verify), [['npm ci', undefined], ['npm run verify', undefined]]);
+  // All of them: nothing after the command picks some out.
+  assert.deepEqual(runs(flows).slice(0, 2), [['npm ci', undefined], ['npm run flows -- --workers 2', undefined]]);
+  const keep = flows.steps.at(-1);
+  assert.equal(keep.if, 'failure()');
+  assert.equal(keep.with.path, 'screens/flows/');
+  const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  // The same programs as when landing runs them itself.
+  assert.deepEqual(PROOF.map((p) => p.here.join(' ')), [scripts.verify, scripts.flows]);
+});
+
+test('a flows job that played nothing, on another commit, or not whole, is red', () => {
+  const step = workflow('checks.yml').jobs.flows.steps.find((s) => s.name === 'Check that flows were played on this commit');
+  assert.equal(step.if, undefined);
+  const dir = mkdtempSync(join(tmpdir(), 'played-'));
+  const status = (result) => {
+    mkdirSync(join(dir, 'screens/flows'), { recursive: true });
+    writeFileSync(join(dir, 'screens/flows/result.json'), result);
+    return spawnSync('bash', ['-e', '-c', step.run], { cwd: dir, encoding: 'utf8', env: { ...process.env, GITHUB_SHA: SHA } }).status;
+  };
+  const played = (over) => JSON.stringify({ commit: SHA, seconds: 9, flows: [{ name: 'smoke', ok: true }], ...over });
+  assert.equal(status(played()), 0);
+  for (const bad of [played({ flows: [] }), played({ commit: 'b'.repeat(40) }), played({ flows: [{ name: 'smoke', ok: false }] }), '', '{}']) assert.notEqual(status(bad), 0, bad);
+});
 
 /** A condition of a workflow, for a run that did not get cancelled. GitHub's comparisons read as JavaScript. */
 const holds = (text, { inputs = {}, js = {}, walk, event, ref }) =>

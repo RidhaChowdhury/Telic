@@ -1,4 +1,5 @@
-# The checks that need no Mac, on every push to a build branch. The same command agents run.
+# The checks that need no Mac, and every browser flow, side by side on every push to a build branch.
+# The same two commands agents run. npm run release:merge reads both jobs by their names (scripts/release/merge.mjs).
 name: Checks
 
 on:
@@ -32,3 +33,34 @@ jobs:
           key: repdb-${{ hashFiles('scripts/fetch-exercises.mjs') }}
       - run: npm ci
       - run: npm run verify
+
+  flows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Restore the exercise set
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/telic-repdb
+          key: repdb-${{ hashFiles('scripts/fetch-exercises.mjs') }}
+      - run: npm ci
+      # Makes the web build, and plays it in the Chrome this machine has, as the picture check does.
+      - run: npm run flows -- --workers 2
+      # A green job that played nothing, or something else, would count as proof.
+      - name: Check that flows were played on this commit
+        run: |
+          jq -r '"\(.flows | length) flows in \(.seconds) s, on \(.commit)"' screens/flows/result.json
+          jq -e --arg sha "$GITHUB_SHA" '(.flows | length) > 0 and all(.flows[]; .ok) and .commit == $sha' screens/flows/result.json
+      - name: Keep the pictures of what failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flows
+          overwrite: true # a job that is run again
+          path: screens/flows/
+          retention-days: 14
