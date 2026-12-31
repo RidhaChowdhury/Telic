@@ -280,11 +280,12 @@ export function sameContent(a: unknown, b: unknown): boolean {
 /** A moment later. The server takes two edits with one time for the same edit sent twice. */
 export const justAfter = (iso: string) => new Date(Date.parse(iso) + 1).toISOString();
 
-/** The time of an edit made now to a record last edited at `before`. */
-export const editTime = (now: string, before: string | undefined) => (now === before ? justAfter(before) : now);
-
-/** The server cuts an edit time that lies ahead to its own, so a phone does the same before it compares two. */
-export const cutTo = (editedAt: string, now: string) => (editedAt > now ? now : editedAt);
+/**
+ * The time of an edit made now to a record last edited at `before`. Always after it: on a phone whose clock is behind,
+ * the copy it was made from would look like the later one, and undo it.
+ */
+export const editTime = (now: string, before: string | undefined) =>
+  before !== undefined && now <= before ? justAfter(before) : now;
 
 /**
  * Two phones changed one record that holds many answers, such as the profile. Each keeps the fields it changed since

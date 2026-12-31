@@ -138,6 +138,10 @@ describe('yes and no', () => {
   });
 });
 
+/** Every clock stands on noon of that day. */
+beforeEach(() => jest.useFakeTimers({ now: new Date(`${DAY}T12:00:00.000Z`) }));
+afterEach(() => jest.useRealTimers());
+
 const took = (changes: readonly { id: string }[]) => ({
   accepted: changes.map((c) => c.id),
   versions: {},
@@ -175,18 +179,15 @@ function phone(start: LogState, over: Partial<SyncApi> = {}) {
     calls,
     dispatch,
     state: () => state,
-    sync: () =>
-      runSync(
-        () => state,
-        dispatch,
-        api,
-        () => '2026-12-16T12:00:00.000Z',
-      ),
+    sync: () => runSync(() => state, dispatch, api),
   };
 }
 
 describe('a sync', () => {
-  const many = run(EMPTY_LOG, ...Array.from({ length: SYNC_BATCH + 50 }, (_, i) => drink(`d${i}`, 10)));
+  let many: LogState;
+  beforeEach(() => {
+    many = run(EMPTY_LOG, ...Array.from({ length: SYNC_BATCH + 50 }, (_, i) => drink(`d${i}`, 10)));
+  });
 
   it('makes no call without a yes, or after "Not now"', async () => {
     for (const s of [many, logReducer(many, say(false, 10))]) {

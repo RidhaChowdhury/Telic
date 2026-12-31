@@ -6,7 +6,6 @@ import { isKind, readSyncId, RECORDS } from '@/contracts/records';
 import { placeSets, rejoinSession, splitSession } from '@/contracts/sessionParts';
 import { dayKey } from '@/domain/dates';
 import {
-  cutTo,
   DEFAULT_PREFS,
   DEFAULT_PROFILE,
   editTime,
@@ -488,10 +487,12 @@ function desk(s: LogState, now: string) {
     else if (!mine.dirty) {
       // A no deleted what the server had, and a phone that was away filled it with an older copy.
       const refilled = how === 'all' && mine.version !== theirs.version && mine.editedAt > theirs.editedAt;
+      const known = mine.version === theirs.version && mine.editedAt === theirs.editedAt && !counted;
       if (refilled) marks[id] = { ...mine, version: theirs.version, dirty: true };
-      else if (mine.version !== theirs.version || mine.editedAt !== theirs.editedAt || counted) take(id, body, theirs);
+      // The server takes two edits of one moment for the same one, and says yes to both. It holds only one of them.
+      else if (!known || !sameContent(body, bodyOf(id))) take(id, body, theirs);
     } else {
-      const mineIsLater = how !== 'lost' && cutTo(mine.editedAt, now) > theirs.editedAt;
+      const mineIsLater = how !== 'lost' && mine.editedAt > theirs.editedAt;
       const both = mine.deleted ? (mineIsLater ? undefined : body) : joined(id, body, mineIsLater);
       if (both === undefined) marks[id] = { ...mine, version: theirs.version };
       else if (sameContent(both, body)) {
@@ -583,7 +584,7 @@ function synced(s: LogState, a: Extract<LogAction, { type: 'synced' }>, now: str
       if (isSingle(id)) d.bases[id] = was.get(id)?.body;
     } else if (mark.deleted) d.drop(id);
     else {
-      d.marks[id] = { ...mark, version, editedAt: cutTo(mark.editedAt, now), dirty: false };
+      d.marks[id] = { ...mark, version, dirty: false };
       delete d.bases[id];
     }
   }
