@@ -7,6 +7,8 @@ export interface Keys {
   /** The text of the .p8 file. */
   APPLE_PRIVATE_KEY?: string;
   REVENUECAT_SECRET_KEY?: string;
+  /** Proves that a message is from RevenueCat. */
+  REVENUECAT_WEBHOOK_SECRET?: string;
 }
 export type EnvWithKeys = Env & Keys;
 
