@@ -9,6 +9,7 @@ import {
   lastDrinkOn,
   logReducer,
   pendingChanges,
+  refusedLine,
   syncable,
   waterOn,
   type LogAction,
@@ -242,6 +243,24 @@ describe('a sync', () => {
     expect(p.calls.slice(5)).toEqual(['ask', 'read 0']);
     expect(ids(p.state())).toEqual(['water:a']);
     expect(p.state().lastSyncAt).toBeNull();
+  });
+
+  it('says what is too large, sends the rest, and does not call it backed up', async () => {
+    const routine = { id: 'r', name: 'Everything', order: 0, exercises: [] };
+    const p = phone(run(EMPTY_LOG, drink('a'), { type: 'routine/put', routine }, say(true, 10)), {
+      pushChanges: async (changes) => {
+        const [big, rest] = [changes.filter((c) => c.id === 'routine:r'), changes.filter((c) => c.id !== 'routine:r')];
+        return { ...took(rest), invalid: big.map((c) => ({ id: c.id, reason: 'too_large' })) };
+      },
+    });
+    expect(refusedLine(p.state())).toBeNull();
+    await p.sync();
+    expect(refusedLine(p.state())).toBe('A routine, Everything, is too large to back up. It is only on this iPhone.');
+    expect(backupLine(p.state(), false, () => 'today')).not.toMatch(/^Backed up/);
+    p.dispatch({ type: 'routine/put', routine: { ...routine, name: 'Less' } });
+    expect(refusedLine(p.state())).toBeNull();
+    p.dispatch(drink('b'));
+    expect(ids(p.state())).toEqual(['routine:r', 'water:b']);
   });
 
   it('sends a change made while it ran', async () => {

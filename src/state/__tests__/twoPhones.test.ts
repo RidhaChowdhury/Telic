@@ -7,7 +7,7 @@ import type { RecoveryCheck } from '@/domain/log';
 import { emptyD1, type TestD1 } from '../../../tests/acceptance/data/d1';
 import { appleKeys, newPhone } from '../../../server/src/__tests__/phones';
 import { answersTold, askForYes, backupLine } from '../backup';
-import { BACKUP_KINDS, EMPTY_LOG, hydrate, logReducer, pendingChanges, type LogAction, type LogState } from '../logStore';
+import { BACKUP_KINDS, EMPTY_LOG, logReducer, refusedRecords, type LogAction, type LogState } from '../logStore';
 import { runRestore, runSync, type Pull } from '../syncRun';
 
 /** One person's phones and the real server code. Times are in the past, so the server's clock never cuts them. */
@@ -85,6 +85,7 @@ async function namelessPhone(...actions: LogAction[]) {
     bodies: () => line.held(),
     held: async () => Object.keys(await line.held()).sort(),
     restore,
+    read: pullEntries,
     /** The steps the app takes. */
     agree: async (time: string) => {
       const signIn = async () => {
@@ -357,6 +358,184 @@ describe('a second phone never costs the first one anything', () => {
     await b.agree('10:00');
     expect(b.state().water).toEqual([]);
   });
+});
+
+/** What only edit times can tell apart. Every case is one the outbox of the last build got wrong. */
+describe('of two copies the one that was edited later is kept', () => {
+  const weight = (weightKg: number): LogAction => ({ type: 'profile', patch: { weightKg } });
+  const name = (p: Awaited<ReturnType<typeof phone>>, id: string) => p.state().routines.find((r) => r.id === id)?.name;
+  const backedUpName = async (p: Awaited<ReturnType<typeof phone>>, id: string) =>
+    ((await p.bodies())[`routine:${id}`] as { name?: string } | undefined)?.name;
+  /** Two phones with the same routine and backup on. */
+  const pair = async (...actions: LogAction[]) => {
+    const a = await phone(routine('r', 'first'), ...actions);
+    await a.agree('09:00');
+    const b = await phone();
+    await b.agree('09:10');
+    return { a, b };
+  };
+
+  it('when the phone with the old copy stops and starts, and the other one does not sync in between', async () => {
+    const { a, b } = await pair();
+    a.dispatch(routine('r', 'newer'));
+    await a.sync();
+    b.say(false, '10:00');
+    // The no and the yes reach the server together with the old copy, and nobody asked the other phone.
+    await b.sync();
+    b.say(true, '10:05');
+    await b.sync();
+    expect(await backedUpName(b, 'r')).toBe('first');
+    await a.sync();
+    await b.sync();
+    expect([await backedUpName(a, 'r'), name(a, 'r'), name(b, 'r')]).toEqual(['newer', 'newer', 'newer']);
+  });
+
+  it.each(['earlier', 'later'])(
+    'when both changed it before a stop, and the phone with the %s edit says yes last',
+    async (last) => {
+      const { a, b } = await pair();
+      a.dispatch(routine('r', 'earlier'));
+      b.dispatch(routine('r', 'later'));
+      b.say(false, '10:00');
+      await b.sync();
+      await a.sync();
+      const [one, two] = last === 'earlier' ? [b, a] : [a, b];
+      await one.agree('10:10');
+      await two.agree('10:20');
+      await one.sync();
+      expect([await backedUpName(a, 'r'), name(a, 'r'), name(b, 'r')]).toEqual(['later', 'later', 'later']);
+    },
+  );
+
+  it('for each field of the profile, on a phone that was restored during setup', async () => {
+    const a = await phone(weight(90), { type: 'profile', patch: { heightCm: 170 } });
+    await a.agree('09:00');
+    const b = await phone();
+    expect(await b.restore()).toBe('restored');
+    a.dispatch(weight(85));
+    await a.sync();
+    b.dispatch({ type: 'profile', patch: { heightCm: 180 } });
+    await b.agree('10:00');
+    await a.sync();
+    const both = { weightKg: 85, heightCm: 180 };
+    expect((await a.bodies()).profile).toMatchObject(both);
+    expect([a.state().profile, b.state().profile]).toMatchObject([both, both]);
+  });
+
+  it('for each field of the profile, when both phones changed it without a signal', async () => {
+    const { a, b } = await pair(weight(90));
+    a.dispatch({ type: 'profile', patch: { goal: 'gain', weightKg: 91 } });
+    b.dispatch({ type: 'profile', patch: { heightCm: 180, weightKg: 92 } });
+    await b.sync();
+    await a.sync();
+    await b.sync();
+    const both = { goal: 'gain', heightCm: 180, weightKg: 92 };
+    expect([a.state().profile, b.state().profile]).toMatchObject([both, both]);
+  });
+
+  it('when it was deleted, also after a yes on the phone that still has it', async () => {
+    const { a, b } = await pair();
+    a.dispatch({ type: 'routine/remove', id: 'r' });
+    await a.sync();
+    b.say(false, '10:00');
+    await b.sync();
+    b.say(true, '10:05');
+    await b.sync();
+    await a.sync();
+    expect([await backedUpName(a, 'r'), name(a, 'r'), name(b, 'r')]).toEqual([undefined, undefined, undefined]);
+    expect([...Object.keys(a.state().marks), ...Object.keys(b.state().marks)]).not.toContain('routine:r');
+  });
+
+  it('when it was changed after another phone deleted it', async () => {
+    const { a, b } = await pair();
+    a.dispatch({ type: 'routine/remove', id: 'r' });
+    await a.sync();
+    b.dispatch(routine('r', 'still in use'));
+    await b.sync();
+    await a.sync();
+    expect([name(a, 'r'), name(b, 'r')]).toEqual(['still in use', 'still in use']);
+  });
+
+  it('when the phone that has it was wiped and only got it back', async () => {
+    const { a, b } = await pair();
+    a.dispatch(routine('r', 'newer'));
+    await a.sync();
+    const wiped = await phone();
+    await wiped.agree('09:30');
+    wiped.say(false, '10:00');
+    await wiped.sync();
+    // The other phone never heard of the newer one, and made the old one itself.
+    await b.sync();
+    await b.agree('10:10');
+    expect(await backedUpName(b, 'r')).toBe('first');
+    await wiped.agree('10:20');
+    await b.sync();
+    expect([await backedUpName(b, 'r'), name(wiped, 'r'), name(b, 'r')]).toEqual(['newer', 'newer', 'newer']);
+  });
+});
+
+describe('a workout that another phone removed', () => {
+  const workout = (over: object = {}): LogAction => ({
+    type: 'session/put',
+    session: {
+      id: 's1',
+      kind: 'lift',
+      title: 'Lifting',
+      day: DAY,
+      startedAt: at('06:00'),
+      endedAt: at('06:50'),
+      exercises: [{ name: 'Squat', sets: [60, 80, 100].map((weightKg) => ({ weightKg, reps: 5, done: true })) }],
+      run: null,
+      mobility: null,
+      notes: '',
+      ...over,
+    },
+  });
+  const weights = (p: Awaited<ReturnType<typeof phone>>) =>
+    p.state().sessions.map((s) => s.exercises.map((e) => e.sets.map((x) => x.weightKg)));
+
+  it('comes back with all its sets when it was changed here later', async () => {
+    const a = await phone(workout());
+    await a.agree('09:00');
+    const b = await phone();
+    await b.agree('09:10');
+    a.dispatch({ type: 'session/remove', id: 's1' });
+    await a.sync();
+    b.dispatch({ type: 'session/put', session: { ...b.state().sessions[0]!, notes: 'Felt good' } });
+    await b.sync();
+    await a.sync();
+    expect([weights(a), weights(b)]).toEqual([[[[60, 80, 100]]], [[[60, 80, 100]]]]);
+    const { entries } = await a.read('0');
+    expect(entries.map((e) => e.id).filter((id) => id.startsWith('set:'))).toHaveLength(3);
+  });
+
+  it('comes back here with all its sets when the other phone changed it after it was removed here', async () => {
+    const a = await phone(workout());
+    await a.agree('09:00');
+    const b = await phone();
+    await b.agree('09:10');
+    a.dispatch({ type: 'session/remove', id: 's1' });
+    b.dispatch({ type: 'session/put', session: { ...b.state().sessions[0]!, notes: 'Felt good' } });
+    await b.sync();
+    await a.sync();
+    expect(weights(a)).toEqual([[[60, 80, 100]]]);
+    expect(a.state().sessions[0]?.notes).toBe('Felt good');
+    expect(a.line()).toBe('Backed up. Last backup today.');
+  });
+});
+
+it('a record the server will not take stays here, is named, and is sent again once it was changed', async () => {
+  const a = await phone(drink('a'));
+  await a.agree('09:00');
+  // A drink of nothing: the contract asks for more.
+  a.dispatch({ type: 'water/add', entry: { id: 'z', day: DAY, at: at('08:00'), ml: -1, vessel: null } });
+  await a.sync();
+  expect(refusedRecords(a.state())).toMatchObject([{ kind: 'water', body: { id: 'z' }, reason: 'bad_body' }]);
+  expect(a.line()).not.toMatch(/^Backed up/);
+  a.dispatch({ type: 'water/remove', id: 'z' });
+  await a.sync();
+  expect(refusedRecords(a.state())).toEqual([]);
+  expect(a.line()).toBe('Backed up. Last backup today.');
 });
 
 it('when the server cannot say what it holds, the first phone sends nothing and asks again next time', async () => {

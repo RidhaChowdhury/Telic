@@ -923,5 +923,30 @@ export function refusedRecords(s: LogState): { kind: string; body: unknown; reas
   return ids.map((id) => ({ kind: idParts(id)[0], body: read(id), reason: s.marks[id]!.refused! }));
 }
 
+const REFUSED_NAMES: Readonly<Record<string, string>> = {
+  food: 'A food',
+  water: 'A drink',
+  check: 'A recovery check',
+  session: 'A workout',
+  set: 'A set',
+  routine: 'A routine',
+  program: 'A program',
+  exercise: 'An exercise',
+  profile: 'Your profile',
+  lifting: 'Your lifting settings',
+};
+
+/** What to say about it in place of "Waiting to back up.", which would never end. Null when nothing was refused. */
+export function refusedLine(s: LogState): string | null {
+  const all = refusedRecords(s);
+  const [first] = all;
+  if (!first) return null;
+  if (all.length > 1) return `${all.length} records could not be backed up. They are only on this iPhone.`;
+  const { title, name, item } = (first.body ?? {}) as { title?: string; name?: string; item?: { name?: string } };
+  const called = title ?? name ?? item?.name;
+  const what = `${REFUSED_NAMES[first.kind] ?? 'A record'}${called ? `, ${called},` : ''}`;
+  return `${what} ${first.reason === 'too_large' ? 'is too large to back up' : 'could not be backed up'}. It is only on this iPhone.`;
+}
+
 let counter = 0;
 export const newId = () => `${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 7)}`;
