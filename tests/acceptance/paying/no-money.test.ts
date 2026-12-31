@@ -30,12 +30,17 @@ const MONEY: readonly RegExp[] = [
 /** A field for a price with a number in it, in the files that say what the plan is. */
 const OF_THE_PLAN = /subscribe|entitlement|purchase|paywall|plan|\.storekit$/i;
 const PRICE_FIELD = /\bprice\w*["']?\s*[:=]\s*["'`]?[$€£]?\d/i;
+/** A test that gives a setting of the trial run of the coach a wrong value on purpose. That is no price, and not of the plan. */
+const WRONG_SETTING = (file: string, line: string) => /^server\/evals\/.*__tests__\//.test(file) && /\bEVAL_[A-Z_]+\b/.test(line);
 
 const amountsIn = (text: string, file = '') =>
   text
     .split('\n')
     .flatMap((line, n) =>
-      MONEY.some((money) => money.test(line)) || (OF_THE_PLAN.test(file) && PRICE_FIELD.test(line)) ? [`${file}:${n + 1}`] : [],
+      !WRONG_SETTING(file, line) &&
+      (MONEY.some((money) => money.test(line)) || (OF_THE_PLAN.test(file) && PRICE_FIELD.test(line)))
+        ? [`${file}:${n + 1}`]
+        : [],
     );
 
 describe('amounts of money', () => {
@@ -64,6 +69,20 @@ describe('amounts of money', () => {
   it('[PAY-017] are not confused with code: places in a pattern, templates and arguments', () => {
     for (const line of ["text.replace(/a/, '$1self')", 'echo "$1" "$2"', '`${n}`', 'WHERE id = ?2', '30 lb a week'])
       expect(amountsIn(line)).toEqual([]);
+  });
+});
+
+describe('a test of a setting that is no price', () => {
+  const line = `['EVAL_CAP_MICRO_USD', '${12} dollars'],`;
+
+  it('[PAY-017] a wrong value for a setting of the trial run of the coach is not an amount', () => {
+    expect(amountsIn(line, 'server/evals/coach/__tests__/command.test.ts')).toEqual([]);
+  });
+
+  it('[PAY-017] the same words anywhere else are, and so is any other line of that test', () => {
+    expect(amountsIn(line, 'server/evals/coach/command.ts')).toHaveLength(1);
+    expect(amountsIn(line, 'docs/ENV_SETUP.md')).toHaveLength(1);
+    expect(amountsIn(`says('${12} dollars')`, 'server/evals/coach/__tests__/command.test.ts')).toHaveLength(1);
   });
 });
 

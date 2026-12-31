@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 
 import { closeServers, somebody, subscriber, type Scene } from './phone';
 import { clockAt } from './server';
@@ -53,11 +53,27 @@ describe('every lock in the app', () => {
 const SRC = join(__dirname, '../../../src');
 /** Every file of the app that asks whether something is locked, or that leads to the sheet. */
 const AT_A_LOCK = /\bisLocked\s*\(|\bopenSubscribe\s*\(|['"`]\/subscribe\b/;
-const atALock = () =>
+const files = () =>
   readdirSync(SRC, { recursive: true, encoding: 'utf8' })
     .map((file) => file.replaceAll('\\', '/'))
-    .filter((file) => /\.tsx?$/.test(file) && !/__tests__|\.test\.|^generated\//.test(file))
-    .filter((file) => AT_A_LOCK.test(readFileSync(join(SRC, file), 'utf8')));
+    .filter((file) => /\.tsx?$/.test(file) && !/__tests__|\.test\.|^generated\//.test(file));
+const textOf = (file: string) => readFileSync(join(SRC, file), 'utf8');
+const atALock = () => files().filter((file) => AT_A_LOCK.test(textOf(file)));
+
+/** What a file takes from src/state/entitlement.ts, however it is written. A gate can be made of any of it. */
+function takesOfThePlan(file: string, text: string): string[] {
+  const isIt = (from: string) =>
+    (from.startsWith('@/') ? from.slice(2) : posix.join(posix.dirname(file), from)).replace(/\.tsx?$/, '') ===
+    'state/entitlement';
+  const named = [...text.matchAll(/\b(?:import|export)\b([^;'"`]*)\bfrom\s*['"]([^'"]+)['"]/g)]
+    .filter(([, , from]) => isIt(from!))
+    .flatMap(([, names]) => /\{([^}]*)\}/.exec(names!)?.[1]?.split(',') ?? ['all of it'])
+    .map((name) => name.trim())
+    .filter((name) => name !== '');
+  const loaded = [...text.matchAll(/\b(?:import|require)\s*\(\s*['"`]([^'"`]+)['"`]/g)].filter(([, from]) => isIt(from!));
+  // The preview of a plan that was in the log before there was one to buy.
+  return [...named, ...loaded.map(() => 'all of it'), ...(/\blog\.entitlement\b/.test(text) ? ['log.entitlement'] : [])];
+}
 /** The sheet itself, and the four places that may lead to it: the coach, a food photo, the check-in, and Your plan in Settings. */
 const MAY = [
   /^app\/subscribe\.tsx$/,
@@ -68,6 +84,7 @@ const MAY = [
   /^state\/coach\.ts$/,
   /^app\/food\/photo\.tsx$/,
   /^ui\/food\/photo\//,
+  /^state\/foodPhoto\.ts$/,
   /^app\/check-in\.tsx$/,
   /^ui\/checkin\//,
   /^state\/checkin\.ts$/,
@@ -79,6 +96,29 @@ describe('the places that lead to the sheet', () => {
   it('[PAY-011] are the coach, a food photo, the check-in and Your plan: no notification, workout, session or safety message', () => {
     expect(existsSync(join(SRC, 'app/subscribe.tsx'))).toBe(true);
     expect(atALock().filter((file) => !MAY.some((place) => place.test(file)))).toEqual([]);
+  });
+
+  it('[PAY-006] are the only ones that know about the plan, so nothing else can be shut without a plan', () => {
+    expect(existsSync(join(SRC, 'state/entitlement.ts'))).toBe(true);
+    // The app asks for the plan when it opens and when it comes to the front, and Today has to know if a check-in is due.
+    const fine = (file: string, name: string) => name === 'checkPlan' || file === 'state/useToday.ts';
+    const knows = files().filter((file) => takesOfThePlan(file, textOf(file)).some((name) => !fine(file, name)));
+    expect(knows.filter((file) => !MAY.some((place) => place.test(file)))).toEqual([]);
+  });
+
+  it('[PAY-006] would be found when somebody shuts another part: this search knows how it can be written', () => {
+    const gates = [
+      `import { entitlementStore } from '@/state/entitlement';`,
+      `import {\n  checkPlan,\n  entitlementStore as plan,\n} from '../../state/entitlement';`,
+      `import * as plan from '@/state/entitlement';`,
+      `export * from '@/state/entitlement';`,
+      `const plan = await import('@/state/entitlement');`,
+      `const pro = useLog((s) => s.log.entitlement === 'pro');`,
+    ];
+    for (const gate of gates)
+      expect([gate, takesOfThePlan('app/lift/index.tsx', gate).some((name) => name !== 'checkPlan')]).toEqual([gate, true]);
+    expect(takesOfThePlan('app/_layout.tsx', `import { checkPlan } from '@/state/entitlement';`)).toEqual(['checkPlan']);
+    expect(takesOfThePlan('app/lift/index.tsx', `import { useLog } from '@/state/LogContext';`)).toEqual([]);
   });
 
   it('[PAY-006] none of them is where somebody logs, recovers, is hurt or sick, asks for help, exports or deletes', () => {
