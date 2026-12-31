@@ -7,13 +7,25 @@ export interface WorkoutToSave {
   readonly end: Date;
   /** Estimated energy, or null when body weight is unknown. */
   readonly kcal: number | null;
+  /** Which sport, by its id in the sports table. Lifting when it is left out. */
+  readonly sportId?: string;
+  readonly distanceKm?: number | null;
 }
 
 /**
- * Writes one strength workout to Apple Health, or links to the one a Watch
- * already recorded. Asks for permission the first time. Never throws. This is
- * the version for web and tests; healthWorkout.ios.ts is the real one.
+ * Makes Apple Health hold this workout once, as it is now, or links to the one a Watch already recorded. Asks for
+ * permission the first time. Never throws. This is the version for web and tests; healthWorkout.ios.ts is the real one.
  */
-export async function saveWorkoutToHealth(_w: WorkoutToSave): Promise<HealthLink> {
-  return { status: 'failed', workoutId: null, kcal: _w.kcal };
+export async function saveWorkoutToHealth(w: WorkoutToSave): Promise<HealthLink> {
+  return { status: 'failed', workoutId: null, kcal: w.kcal };
+}
+
+/** Whether Telic's own copy of this session is there. Null: Health cannot be read now, so nobody knows. Never throws. */
+export async function isWorkoutInHealth(_id: string): Promise<boolean | null> {
+  return false;
+}
+
+/** Takes out what Telic saved of a session that is gone. False: it could not be done now. Never throws. */
+export async function removeWorkoutFromHealth(_id: string): Promise<boolean> {
+  return true;
 }
