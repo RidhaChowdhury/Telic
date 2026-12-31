@@ -1,103 +1,123 @@
-import { asc, inArray } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
-import type { FoodEntry, RecoveryCheck, WorkoutSession } from '@/domain/log';
-import { EMPTY_LOG, hydrate, type LogState } from '@/state/logStore';
+import type { ConsentKind } from '@/contracts/consent';
+import { isKind, RECORDS, syncId, type Kind, type RecordKind } from '@/contracts/records';
+import { bodyReader, EMPTY_LOG, idParts, withBodies, type Answer, type LogState, type Mark } from '@/data/logModel';
 
 import type { SyncDb } from './migrations';
-import { foodEntries, kv, recoveryChecks, workoutSessions } from './schema';
+import { consents, kv, records } from './schema';
 
-/** LogState fields kept as single records in the kv table. */
-const KV_KEYS = [
-  'profile',
-  'prefs',
-  'routines',
-  'programs',
-  'customExercises',
-  'lifting',
-  'entitlement',
-  'outbox',
-  'received',
-  'rev',
-  'lastSyncAt',
-  'water',
-  'consents',
-  'consentOutbox',
-] as const;
+/** What the log keeps that is no record and no answer, one row of kv each. */
+const KV_KEYS = ['entitlement', 'lastSyncAt', 'cursor', 'bases'] as const;
 type KvKey = (typeof KV_KEYS)[number];
+
+/** SQLite takes 999 values in one statement, and a record has 11. */
+const ROWS_AT_ONCE = 80;
 
 /** True when nothing has been written yet, so a one-time import can run. */
 export function isEmpty(db: SyncDb): boolean {
-  return db.select({ key: kv.key }).from(kv).limit(1).all().length === 0;
+  const none = (rows: readonly unknown[]) => rows.length === 0;
+  return (
+    none(db.select({ key: kv.key }).from(kv).limit(1).all()) && none(db.select({ id: records.id }).from(records).limit(1).all())
+  );
 }
 
-/** Read the whole log back. Missing records fall back to defaults via hydrate. */
+/** Read the whole log back. What was never written has its default. */
 export function loadLog(db: SyncDb): LogState {
-  const raw: Record<string, unknown> = {};
-  for (const row of db.select().from(kv).all()) raw[row.key] = (row.value as { v: unknown }).v;
-  raw.food = db
-    .select({ body: foodEntries.body })
-    .from(foodEntries)
-    .orderBy(asc(foodEntries.at))
-    .all()
-    .map((r) => r.body);
-  raw.sessions = db
-    .select({ body: workoutSessions.body })
-    .from(workoutSessions)
-    .orderBy(asc(workoutSessions.startedAt))
-    .all()
-    .map((r) => r.body);
-  raw.checks = db
-    .select({ body: recoveryChecks.body })
-    .from(recoveryChecks)
-    .orderBy(asc(recoveryChecks.day))
-    .all()
-    .map((r) => r.body);
-  return hydrate(raw);
+  const kept = new Map(
+    db
+      .select()
+      .from(kv)
+      .all()
+      .map((row) => [row.key, (row.value as { v: unknown }).v]),
+  );
+  const own = Object.fromEntries(KV_KEYS.flatMap((key) => (kept.has(key) ? [[key, kept.get(key)]] : [])));
+
+  const marks: Record<string, Mark> = {};
+  const bodies = new Map<string, unknown>();
+  // In the order they came in, which is the order of a list that has no time.
+  for (const row of db
+    .select()
+    .from(records)
+    .orderBy(sql`rowid`)
+    .all()) {
+    // A newer app may have left kinds that this one does not know. They have ids like any other.
+    const id = syncId(row.kind as Kind, row.id);
+    const { version, editedAt, dirty, deleted, refused } = row;
+    marks[id] = { version, editedAt, dirty, deleted, refused };
+    if (!deleted) bodies.set(id, row.body);
+  }
+
+  const answers: Partial<Record<ConsentKind, Answer>> = {};
+  const consentOutbox: Record<string, number> = {};
+  for (const { kind, sent, ...answer } of db.select().from(consents).all()) {
+    answers[kind as ConsentKind] = answer;
+    if (!sent) consentOutbox[kind] = 0;
+  }
+  return withBodies({ ...EMPTY_LOG, ...own, marks, consents: answers, consentOutbox }, bodies);
 }
 
 /**
- * Write only what changed between two states, in one transaction. The reducer
- * keeps unchanged entries as the same objects, so a reference check is enough
- * to find edits. Pass EMPTY_LOG as prev to write a whole state.
+ * Write only what changed between two states, in one transaction. Every record has a mark, and a new one with every
+ * change, so a reference check is enough to find them. Pass EMPTY_LOG as prev to write a whole state.
  */
 export function writeChanges(db: SyncDb, prev: LogState, next: LogState, now = Date.now()): void {
   if (prev === next) return;
+  const changed = Object.keys(next.marks).filter((id) => prev.marks[id] !== next.marks[id]);
+  const gone = Object.keys(prev.marks).filter((id) => !next.marks[id]);
+  const read = bodyReader(next);
   db.transaction((tx) => {
-    for (const key of KV_KEYS) {
-      if (prev[key] !== next[key] || prev === EMPTY_LOG) putKv(tx, key, next[key], now);
+    for (const key of KV_KEYS) if (prev[key] !== next[key] || prev === EMPTY_LOG) putKv(tx, key, next[key], now);
+    putConsents(tx, prev, next);
+    for (const which of gone) {
+      const [kind, id] = idParts(which);
+      tx.delete(records)
+        .where(and(eq(records.kind, kind), eq(records.id, id)))
+        .run();
     }
-
-    diff(prev.food, next.food, (f) => f.id, {
-      put: (f: FoodEntry) =>
-        tx
-          .insert(foodEntries)
-          .values({ id: f.id, day: f.day, at: f.at, body: f })
-          .onConflictDoUpdate({ target: foodEntries.id, set: { day: f.day, at: f.at, body: f } })
-          .run(),
-      remove: (ids) => tx.delete(foodEntries).where(inArray(foodEntries.id, ids)).run(),
-    });
-
-    diff(prev.sessions, next.sessions, (s) => s.id, {
-      put: (s: WorkoutSession) => {
-        const cols = { day: s.day, startedAt: s.startedAt, endedAt: s.endedAt, body: s };
-        tx.insert(workoutSessions)
-          .values({ id: s.id, ...cols })
-          .onConflictDoUpdate({ target: workoutSessions.id, set: cols })
-          .run();
-      },
-      remove: (ids) => tx.delete(workoutSessions).where(inArray(workoutSessions.id, ids)).run(),
-    });
-
-    diff(prev.checks, next.checks, (c) => c.day, {
-      put: (c: RecoveryCheck) =>
-        tx
-          .insert(recoveryChecks)
-          .values({ day: c.day, body: c })
-          .onConflictDoUpdate({ target: recoveryChecks.day, set: { body: c } })
-          .run(),
-      remove: (days) => tx.delete(recoveryChecks).where(inArray(recoveryChecks.day, days)).run(),
-    });
+    for (let i = 0; i < changed.length; i += ROWS_AT_ONCE)
+      tx.insert(records)
+        .values(changed.slice(i, i + ROWS_AT_ONCE).map((id) => rowOf(id, next.marks[id]!, read(id))))
+        .onConflictDoUpdate({ target: [records.kind, records.id], set: REPLACED })
+        .run();
   });
+}
+
+/** Each column but the key, from the new row. */
+const REPLACED = {
+  day: sql`excluded.day`,
+  at: sql`excluded.at`,
+  parent: sql`excluded.parent`,
+  body: sql`excluded.body`,
+  version: sql`excluded.version`,
+  editedAt: sql`excluded.edited_at`,
+  deleted: sql`excluded.deleted`,
+  dirty: sql`excluded.dirty`,
+  refused: sql`excluded.refused`,
+};
+
+function rowOf(which: string, mark: Mark, content: unknown): typeof records.$inferInsert {
+  const [kind, id] = idParts(which);
+  const columns: RecordKind | null = isKind(kind) ? RECORDS[kind] : null;
+  const body = mark.deleted ? null : content;
+  const column = (name: string | undefined) => {
+    const value = name && body ? (body as Record<string, unknown>)[name] : null;
+    return typeof value === 'string' ? value : null;
+  };
+  return { kind, id, day: column(columns?.day), at: column(columns?.at), parent: column(columns?.parent), body, ...mark };
+}
+
+function putConsents(db: SyncDb, prev: LogState, next: LogState) {
+  for (const kind of Object.keys(next.consents) as ConsentKind[]) {
+    const sent = !(kind in next.consentOutbox);
+    if (prev.consents[kind] === next.consents[kind] && sent === !(kind in prev.consentOutbox)) continue;
+    const { granted, at, wording } = next.consents[kind]!;
+    const answer = { granted, at, wording, sent };
+    db.insert(consents)
+      .values({ kind, ...answer })
+      .onConflictDoUpdate({ target: consents.kind, set: answer })
+      .run();
+  }
 }
 
 function putKv(db: SyncDb, key: KvKey, value: unknown, now: number) {
@@ -107,31 +127,4 @@ function putKv(db: SyncDb, key: KvKey, value: unknown, now: number) {
     .values({ key, value: stored, updatedAt: now })
     .onConflictDoUpdate({ target: kv.key, set: { value: stored, updatedAt: now } })
     .run();
-}
-
-function diff<T>(
-  prev: readonly T[],
-  next: readonly T[],
-  key: (t: T) => string,
-  ops: { put: (t: T) => void; remove: (keys: string[]) => void },
-) {
-  const before = new Map(prev.map((t) => [key(t), t]));
-  const nextKeys = new Set<string>();
-  for (const t of next) {
-    const k = key(t);
-    nextKeys.add(k);
-    if (before.get(k) !== t) ops.put(t);
-  }
-  const gone = [...before.keys()].filter((k) => !nextKeys.has(k));
-  if (gone.length) ops.remove(gone);
-}
-
-/** For tests and debugging: how many rows each table holds. */
-export function counts(db: SyncDb) {
-  return {
-    food: db.select({ id: foodEntries.id }).from(foodEntries).all().length,
-    sessions: db.select({ id: workoutSessions.id }).from(workoutSessions).all().length,
-    checks: db.select({ day: recoveryChecks.day }).from(recoveryChecks).all().length,
-    kv: db.select({ key: kv.key }).from(kv).all().length,
-  };
 }

@@ -1,4 +1,17 @@
+import fs from 'node:fs';
+
 import type { Release } from '../../src/contracts/common';
+
+/** The server's SQL. What ships is in `server/`, drafts are in `docs/contracts/`. */
+export const SERVER_SQL = {
+  migrations: 'server/migrations',
+  later: 'docs/contracts/db/server/later',
+  /** Open Food Facts moves when S3-02 builds the food search. */
+  off: ['server/migrations-off', 'docs/contracts/db/server/off'].find((d) => fs.existsSync(d)) ?? 'server/migrations-off',
+};
+export type SqlDir = keyof typeof SERVER_SQL;
+export const sqlFiles = (dir: SqlDir) => fs.readdirSync(SERVER_SQL[dir]).filter((f) => f.endsWith('.sql')).sort();
+export const readSql = (dir: SqlDir, file: string) => fs.readFileSync(`${SERVER_SQL[dir]}/${file}`, 'utf8');
 
 /** What each table is for, how long it is kept, and what it may never hold. A table missing here fails the check. */
 export interface TableNote {
@@ -38,8 +51,9 @@ export const PHONE_TABLES: Readonly<Record<string, TableNote>> = {
 
 export const SERVER_TABLES: Readonly<Record<string, TableNote>> = {
   people: n('R1', 'DATA', 'One row per person: Apple id if signed in, first name, adult or not', 'Until deleted. Nameless and unused: 30 days', ''),
-  devices: n('R1', 'DATA', 'Phones and the hash of their token', 'Until signed out or 18 months unused', ''),
-  records: n('R1', 'DATA', 'The backup: one row per record', 'Until deleted. Deleted rows stay as empty rows', ''),
+  devices: n('R1', 'DATA', 'Phones and the hash of their token', 'Until the account is deleted or 18 months unused. Signing out keeps the row, because what was sent before release 1 hangs on it, and puts `ended:` and its id in place of the hash', ''),
+  records: n('R1', 'DATA', 'The backup: one row per record', 'Until deleted. Deleted rows stay as empty rows until the account is deleted, also after a no, and a removed workout empties its sets too, whenever they were edited', ''),
+  version_floors: n('R1', 'DATA', 'After a no: the highest version that was deleted of each kind, so a new record starts above it. No id, no text', 'Until the account is deleted', ''),
   sync_clock: n('R1', 'DATA', 'One counter that orders every change', 'Always', ''),
   consents: n('R1', 'DATA', 'What each person agreed to', 'Until the account is deleted', ''),
   counts: n('R1', 'PAY', 'How often something happened on a day, such as the plan sheet opening. No person, no phone', '13 months', ''),

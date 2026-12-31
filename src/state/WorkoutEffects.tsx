@@ -38,7 +38,7 @@ async function refreshAlertsNotice() {
  * change the session and never call these services themselves.
  */
 export function WorkoutEffects() {
-  const { ready } = useLog();
+  const ready = useLog((s) => s.ready);
   const lifting = useLifting();
   const { session, settings, unit } = lifting;
 

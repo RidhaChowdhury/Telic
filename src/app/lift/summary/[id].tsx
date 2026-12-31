@@ -14,7 +14,8 @@ import {
 } from '@/domain/lifting/summary';
 import type { WorkoutSession } from '@/domain/log';
 import { useHealth } from '@/state/HealthContext';
-import { useLog } from '@/state/LogContext';
+import { useHealthWrite } from '@/state/useHealthWrite';
+import { useLog, useLogActions } from '@/state/LogContext';
 import { effectiveProfile } from '@/state/useToday';
 import { Screen } from '@/ui/components';
 import { Button, Column, Row, ShareIcon, Text } from '@/ui/kit';
@@ -25,7 +26,6 @@ import { healthText, RetryHealth } from '@/ui/lift/summary/HealthStatus';
 import { shareView } from '@/ui/lift/summary/share';
 import { LiftResults } from '@/ui/lift/summary/LiftResults';
 import { SummaryCard } from '@/ui/lift/summary/SummaryCard';
-import { useHealthWrite } from '@/ui/lift/summary/useHealthWrite';
 
 /** Back to Today with no lifting screen left behind it. */
 function goToToday() {
@@ -34,9 +34,14 @@ function goToToday() {
 }
 
 function Summary({ session }: { session: WorkoutSession }) {
-  const { state, putSession, putRoutine } = useLog();
+  const { putSession, putRoutine } = useLogActions();
+  const sessions = useLog((s) => s.log.sessions);
+  const routines = useLog((s) => s.log.routines);
+  const programs = useLog((s) => s.log.programs);
+  const lifting = useLog((s) => s.log.lifting);
+  const profile = useLog((s) => s.log.profile);
   const { extras } = useHealth();
-  const unit = state.profile.weightUnit;
+  const unit = profile.weightUnit;
   // Read once on arrival: after the Health result is stored the session no longer counts as fresh.
   const [fresh] = useState(() => isFresh(session, Date.now()));
   const [editing, setEditing] = useState(false);
@@ -45,14 +50,14 @@ function Summary({ session }: { session: WorkoutSession }) {
   const cardRef = useRef<View>(null);
 
   const totals = sessionTotals(session);
-  const prs = sessionPrs(state.sessions, session);
-  const kcal = session.health?.kcal ?? liftingKcal(totals.minutes, effectiveProfile(state.profile, extras).weightKg);
+  const prs = sessionPrs(sessions, session);
+  const kcal = session.health?.kcal ?? liftingKcal(totals.minutes, effectiveProfile(profile, extras).weightKg);
   const { saving, retry } = useHealthWrite(session, fresh, kcal);
 
-  const routine = state.routines.find((r) => r.id === session.program?.routineId) ?? null;
-  const program = state.programs.find((p) => p.id === session.program?.programId) ?? null;
-  const next = nextForMain(session, state.sessions, unit, state.lifting, routine, program);
-  const results = liftResults(session, state.sessions, unit, state.lifting, routine, program);
+  const routine = routines.find((r) => r.id === session.program?.routineId) ?? null;
+  const program = programs.find((p) => p.id === session.program?.programId) ?? null;
+  const next = nextForMain(session, sessions, unit, lifting, routine, program);
+  const results = liftResults(session, sessions, unit, lifting, routine, program);
   const changes = fresh && !session.changesAnswered ? routineChanges(session, routine) : [];
 
   const answer = () => putSession({ ...session, changesAnswered: true });
@@ -144,9 +149,10 @@ function Summary({ session }: { session: WorkoutSession }) {
 
 export default function WorkoutSummary() {
   const params = useLocalSearchParams<{ id: string }>();
-  const { ready, state } = useLog();
+  const ready = useLog((s) => s.ready);
+  const sessions = useLog((s) => s.log.sessions);
   if (!ready) return <Screen>{null}</Screen>;
-  const session = state.sessions.find((s) => s.id === params.id && s.kind === 'lift' && s.endedAt !== null);
+  const session = sessions.find((s) => s.id === params.id && s.kind === 'lift' && s.endedAt !== null);
   if (!session) return <Redirect href="/lift" />;
   return <Summary key={session.id} session={session} />;
 }

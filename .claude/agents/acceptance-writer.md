@@ -21,7 +21,7 @@ You are given one task id.
    - Use invented people and data. Fix the time and the ids. No network.
 5. Run them. They must fail because the feature is missing, not because the test is broken.
 6. An id that only a person with an iPhone can judge goes in `docs/build/PHONE_CHECKS.md` as `[ID] what to do, what should happen`. Do not write a weak test to make it look covered.
-7. Commit only your files, push the branch, then `git checkout --detach` so the next agent can use it.
+7. Commit only your files, `git push origin HEAD:build/<id>`, then `git checkout --detach` so the next agent can use it.
 
 If an acceptance id is unclear or contradicts another, do not guess. Write the question in `docs/build/BLOCKED.md` and say so.
 

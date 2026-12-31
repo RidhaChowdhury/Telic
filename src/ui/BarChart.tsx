@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { startOfDay } from '@/domain/dates';
+import { shortDay } from '@/domain/dates';
 import { Column, Hairline, Row, Text } from '@/ui/kit';
 import { size, space, type } from '@/ui/tokens';
 
@@ -30,9 +30,6 @@ interface Props {
 
 /** Column for the reference labels, wide enough for "Maintain 40" in the caption size. No token fits. */
 const GUTTER = 72;
-
-const weekday = (key: string) =>
-  startOfDay(key).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 /**
  * Single-series bar chart in one ink colour, led by one day's value. Tap a bar
@@ -74,7 +71,7 @@ export function BarChart({
             {shown?.value != null ? format(shown.value) : '--'}
           </Text>
           <Text variant="small" tone="muted">
-            {shown ? weekday(shown.day) : ''}
+            {shown ? shortDay(shown.day) : ''}
           </Text>
         </Row>
         {summary ? (
@@ -92,7 +89,7 @@ export function BarChart({
                 onPress={() => setSelected(d.day)}
                 hitSlop={{ top: space.l, bottom: space.s }}
                 style={{ flex: 1, height: '100%' }}
-                accessibilityLabel={`${weekday(d.day)}: ${d.value == null ? 'no data' : format(d.value)}`}
+                accessibilityLabel={`${shortDay(d.day)}: ${d.value == null ? 'no data' : format(d.value)}`}
               >
                 <Column flex={1} justifyContent="flex-end" backgroundColor="track" borderRadius="segment">
                   {d.value !== null && (

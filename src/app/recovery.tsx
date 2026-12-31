@@ -5,8 +5,8 @@ import { Pressable } from 'react-native';
 import { formatClock, formatDuration } from '@/domain/dates';
 import type { ComponentResult } from '@/domain/types';
 import { useHealth } from '@/state/HealthContext';
-import { useLog } from '@/state/LogContext';
-import { checkOn } from '@/state/logStore';
+import { useLog, useLogActions } from '@/state/LogContext';
+import { checkOn } from '@/state/training';
 import { useToday } from '@/state/useToday';
 import { useWater } from '@/state/useWater';
 import { Meter, ScoreBlock, Screen } from '@/ui/components';
@@ -26,10 +26,11 @@ function vsBaseline(c: ComponentResult, unit: string): string | undefined {
 /** The recovery glance: score, why, and two one-tap logs (feel and water). */
 export default function Recovery() {
   const { days } = useHealth();
-  const { state, putCheck } = useLog();
+  const checks = useLog((s) => s.log.checks);
+  const { putCheck } = useLogActions();
   const [now] = useState(() => new Date());
   const view = useToday('recovery', now);
-  const check = checkOn(state, view.today);
+  const check = checkOn({ checks }, view.today);
   const water = useWater();
 
   // Opening this screen counts as having seen recovery today, so the

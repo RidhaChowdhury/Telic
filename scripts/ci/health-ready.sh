@@ -3,6 +3,8 @@
 # Waits until the simulator's Apple Health service (healthd) says it is ready. launchctl lists it
 # from boot, but it can be stuck starting for ten minutes or more (Dec 22: 11), and until then
 # Apple's permission sheet does not open; it comes up later, over whatever screen is showing.
+# In the walks of Dec 22 to 30 that were looked at, the line never showed: every wait ran to its limit, and
+# on Xcode 27 healthd's messages read "compose failure". So the limit is in practice how long it waits.
 udid=$1; booted=$2; limit=$3
 ready='process == "healthd" AND eventMessage CONTAINS "Daemon Ready Observers"'
 while :; do

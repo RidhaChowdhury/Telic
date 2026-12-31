@@ -18,7 +18,7 @@ function splitHeredocs(text) {
   return { text: out.join('\n'), scripts };
 }
 
-/** @returns {{ argv: string[], env: Record<string,string>, writes: string[], pipedFrom: string|null }[]} */
+/** @returns {{ argv: string[], env: Record<string,string>, writes: string[], pipedFrom: string|null, more: boolean, words: string[] }[]} more: xargs adds words nobody sees here. words: all as written */
 export function parse(source, depth = 0) {
   if (depth > 5) return [];
   const { text, scripts } = splitHeredocs(source.replace(/\\\r?\n/g, ' '));
@@ -131,6 +131,7 @@ const WRAPPERS = { sudo: 0, nohup: 0, command: 0, builtin: 0, exec: 0, nice: 0, 
 
 function make(words, writes, pipedFrom) {
   const env = {};
+  let more = false;
   let argv = [...words];
   for (;;) {
     const w = argv[0];
@@ -141,6 +142,7 @@ function make(words, writes, pipedFrom) {
     else if (KEYWORDS.has(w)) {
       // The command follows the keyword.
     } else if (Object.hasOwn(WRAPPERS, name) && argv.length > 1) {
+      if (name === 'xargs') more = true;
       let skip = WRAPPERS[name];
       argv = argv.slice(1);
       while (argv.length && (argv[0].startsWith('-') || skip > 0)) {
@@ -156,7 +158,7 @@ function make(words, writes, pipedFrom) {
   }
   if (!argv.length && !Object.keys(env).length && !writes.length) return null;
   if (argv[0]) argv[0] = argv[0].replace(/\\/g, '/').split('/').at(-1).replace(/\.(exe|cmd)$/i, '');
-  return { argv, env, writes, pipedFrom };
+  return { argv, env, writes, pipedFrom, more, words };
 }
 
 /** Commands given as text to a shell: bash -c "...", eval ... */

@@ -4,8 +4,8 @@ import { Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { WorkoutKind } from '@/domain/log';
-import { useLog } from '@/state/LogContext';
-import { openSession } from '@/state/logStore';
+import { useLog, useLogActions } from '@/state/LogContext';
+import { openSession } from '@/state/training';
 import { useWater } from '@/state/useWater';
 import {
   Column,
@@ -75,9 +75,10 @@ function Choice({
 /** TD-3: the center + sheet. Every logger is one tap. Water opens its own sheet over this one, and its last drink can be undone here. */
 export default function AddSheet() {
   const insets = useSafeAreaInsets();
-  const { state, startSession } = useLog();
+  const sessions = useLog((s) => s.log.sessions);
+  const { startSession } = useLogActions();
   const water = useWater();
-  const open = openSession(state);
+  const open = openSession({ sessions });
 
   const go = (path: '/food' | '/workout' | '/scan' | '/lift' | '/lift/workout') => {
     router.back();

@@ -1,5 +1,5 @@
 import { median } from './baseline';
-import { formatClock, formatDuration } from './dates';
+import { formatClock, formatDuration, startOfDay } from './dates';
 import type { DayMetrics, RecoveryResult, Settings } from './types';
 
 /**
@@ -48,7 +48,8 @@ export function targetBedtime(history: readonly DayMetrics[], settings: Settings
   const wakeMin = median(wakes);
   let bedMin = wakeMin - settings.sleepNeedMin - 20;
   bedMin = ((bedMin % 1440) + 1440) % 1440;
-  const d = new Date();
+  // Only the time of day is read, so any day does: the latest one known.
+  const d = startOfDay(history.at(-1)!.day);
   d.setHours(Math.floor(bedMin / 60), Math.round(bedMin % 60), 0, 0);
   return d;
 }

@@ -22,7 +22,7 @@ before(() => {
   git('init', '-q', '-b', 'build/r1');
   put('src/data/db/migrations.ts', 'export const MIGRATIONS = [\n  [`CREATE TABLE a (id TEXT)`],\n];\n');
   put('src/app/a.tsx', 'export {};\n');
-  put('docs/tasks.json', JSON.stringify({ steps: [], tasks: [{ id: 'S1-01', files: ['src/app/**'], deps: [], status: 'doing' }] }));
+  put('docs/tasks.json', JSON.stringify({ steps: [], tasks: [{ id: 'S1-01', files: ['src/app/**'], deps: [], status: 'doing' }, { id: 'S1-02', files: ['src/ui/**'], deps: [], status: 'doing' }] }));
   git('add', '-A');
   git('commit', '-qm', 'base');
   git('checkout', '-qb', 'build/s1-01');
@@ -53,7 +53,8 @@ test('a lane is held to its task', () => {
   assert.match(edit('src/app/a.tsx', 'x', 'y', lane).stdout, /which task/);
   execFileSync('node', ['scripts/tasks/tasks.mjs', 'start', 's1-01'], { cwd: dir, env: clean });
   assert.equal(edit('src/app/a.tsx', 'x', 'y', lane).decision, undefined);
-  assert.match(edit('src/ui/b.tsx', 'x', 'y', lane).stdout, /not in the files of S1-01/);
+  assert.match(edit('src/ui/b.tsx', 'x', 'y', lane).stdout, /belongs to S1-02/);
+  assert.equal(edit('src/domain/c.ts', 'x', 'y', lane).decision, undefined);
   assert.equal(bash('echo x > ../../ui/b.tsx', {}, { cwd: join(dir, 'src/app/deep'), ...lane }).decision, 'deny');
   assert.equal(bash('echo x > /tmp/anything.txt', {}, lane).decision, undefined);
 });

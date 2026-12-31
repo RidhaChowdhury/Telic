@@ -13,7 +13,7 @@ import { NO_CHARACTERISTICS, type HealthCharacteristics } from '@/domain/onboard
 import { scoreHistory } from '@/domain/score';
 import { DEFAULT_SETTINGS, type DailyTotal, type DayMetrics, type RecoveryResult, type Settings } from '@/domain/types';
 
-import { loadSettings, saveSettings } from './settings';
+import { loadSettings, saveSettings } from '@/data/settings';
 
 /** 30-day baseline + 28-day load window + a margin for the trends screen. */
 const HISTORY_DAYS = 60;

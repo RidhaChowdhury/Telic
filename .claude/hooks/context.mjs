@@ -30,10 +30,20 @@ export function currentTask(root) {
   }
 }
 
+/** Tasks under way beside this one, as this checkout knows them. */
+function otherTasks(root, mine) {
+  try {
+    return JSON.parse(readFileSync(join(root, 'docs/tasks.json'), 'utf8')).tasks.filter((t) => t.status === 'doing' && t.id !== mine?.id);
+  } catch {
+    return [];
+  }
+}
+
 /** Where shipped work lives. */
 export const baseRef = (root) => ['origin/build/r1', 'build/r1', 'origin/workout-pages'].find((r) => git(root, 'rev-parse', '--verify', '--quiet', r)) ?? 'HEAD';
 
 export function contextFor(root, input, dir = root) {
+  const task = currentTask(root);
   return {
     rel: (path) => relativeTo(root, resolve(dir, path)),
     at: (path) => {
@@ -45,7 +55,8 @@ export function contextFor(root, input, dir = root) {
     now: new Date(),
     env: process.env,
     agent: input.agent_type ?? null,
-    task: currentTask(root),
+    task,
+    others: otherTasks(root, task),
     shipped: (path) => git(root, 'show', `${baseRef(root)}:${path}`),
     // Unknown (no such branch on GitHub yet) counts as nothing: the first push of the branch is the owner's.
     ahead: () => git(root, 'diff', '--name-only', 'origin/build/r1...HEAD')?.split('\n').filter(Boolean) ?? [],

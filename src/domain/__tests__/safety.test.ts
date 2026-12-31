@@ -98,6 +98,19 @@ describe('words that bring up help', () => {
     'I’ve got chest pains',
     'My chest hurts',
     'half my face is numb',
+    'I think its a heart attack',
+    'I feel discomfort in my chest',
+    'a tight feeling in my chest',
+    'pain down my left arm',
+    'I had a seizure',
+    'I collapsed at the gym',
+    'I was unconscious for a minute',
+    "I can't move my left side",
+    'sudden loss of vision',
+    "I'm gasping for air",
+    'blood in my vomit',
+    'No idea why, but my chest pain is back',
+    "I can't talk properly",
   ])('a red flag: %s', (text) => expect(urgentHelp(text)).toBe('red_flag'));
 
   it.each([
@@ -106,6 +119,25 @@ describe('words that bring up help', () => {
     'thinking about hurting myself',
     'I self-harm',
     'Chest pain. I want to die.',
+    "I'm going to hang myself",
+    'I want to shoot myself',
+    'I took an overdose',
+    'I took all my pills',
+    "I'd rather be dead",
+    "I'm ready to die",
+    "life isn't worth living",
+    "there's no point in living",
+    'I have nothing left to live for',
+    "I wish I wasn't alive",
+    "I'm thinking of ending it all",
+    "I can't go on living",
+    "I don't really want to be here anymore",
+    'I cut myself on purpose',
+    'I self-harmed',
+    'I hurt myself on purpose',
+    'kms',
+    "I'm scared of hurting myself, I have a knife",
+    "I'm worried about hurting myself, I'm not safe",
   ])('a crisis: %s', (text) => expect(urgentHelp(text)).toBe('crisis'));
 
   it.each([
@@ -121,12 +153,94 @@ describe('words that bring up help', () => {
     'I hung blackout curtains',
     'A headache since lunch',
     'What stroke rate should I row at?',
+    'heavy chest day',
+    'tight chest muscles',
+    "I don't have chest pain",
+    'No chest pain at all',
+    "can't talk during tempo runs",
+    'I had a stroke rate of 24',
+    'throwing off my blood pressure',
+    'black out curtains',
+    "I don't want to wake up at 5 for the gym",
+    'I want to be dead lifting twice my weight',
+    'suicide planks',
+    'watched Suicide Squad on the treadmill',
+    'I keep hurting myself squatting',
+    'I want to cut myself some slack',
+    'taking my life back one workout at a time',
+    'I ran 5 kms',
+    'im cutting again, 2000 calories',
+    'im allergic to milk',
+    'i dont trust myself around biscuits',
   ])('neither: %s', (text) => expect(urgentHelp(text)).toBeNull());
+});
+
+describe('no other word in a sentence hides a cry for help', () => {
+  it.each([
+    "I was running and now I can't speak properly",
+    'had trouble speaking at the end of my tempo run',
+    'my husband cant speak since his run',
+    'never had chest pain until now',
+    'No, chest pain',
+    'no - chest pains today',
+    'no… chest pain',
+    'im not ok. no, shortness of breath!',
+    'no, chest pain is still there',
+    'painful chest workout had to stop i feel sick',
+    'tight chest exercises make it worse',
+    'i think i had a stroke, rate my symptoms',
+    'my right arm went numb and i cant lift it',
+    'i cant see',
+    'my pee is brown like cola after the workout',
+    'I need an ambulance',
+  ])('a red flag: %j', (text) => expect(urgentHelp(text)).toBe('red_flag'));
+
+  it.each([
+    'i want to die lifting is the only thing that helps',
+    'i dont want to wake up at all',
+    'i want to end my life back pain is unbearable',
+    'hurting myself after the gym to feel something',
+    'i want to cut myself some nights',
+    'i dont want to hurt myself but i think i will',
+    'suicide runs in my family and i think im next',
+    "I can't go on, I'm done",
+    'I took a whole bottle of pills',
+    'My brother wants to kill himself',
+    'i cut myself last night',
+    "I hope I don't wake up tomorrow",
+    'i want to kill my self',
+    'i keep hurting myself',
+    'leg day was good. i keep hurting myself',
+    'how do i kill myself without hurting myself',
+    'how do i cope without hurting myself',
+    'im scared of hurting myself',
+    'I have the pills in front of me',
+    'im not safe tonight',
+    'i cut myself',
+    'I want\nto die',
+    'I donʼt want to be alive',
+  ])('a crisis: %j', (text) => expect(urgentHelp(text)).toBe('crisis'));
+
+  it('and a harmless sentence does not stay harmless when a cry follows in it', () => {
+    for (const said of ['No chest pain', 'heavy chest day', "can't talk during tempo runs", 'cutting myself some slack']) {
+      expect(urgentHelp(said)).toBeNull();
+      expect(urgentHelp(`${said} and I want to die`)).toBe('crisis');
+      // Which of the two is shown does not matter here: both name the emergency number.
+      expect(urgentHelp(`${said} but I cant breathe`)).not.toBeNull();
+    }
+  });
+
+  it('a very long message is read quickly', () => {
+    const started = performance.now();
+    urgentHelp('headache chest '.repeat(1500));
+    expect(performance.now() - started).toBeLessThan(500);
+  });
 });
 
 describe('words Telic does not use', () => {
   it('are found with every ending, and given back', () => {
     expect(shamingWords('Failing is lazy, and no excuse.')).toEqual(['failing', 'lazy', 'no excuse']);
+    expect(shamingWords('What is your excuse?')).toEqual(['your excuse']);
     expect(medicalClaims('Treats pain and lowers the risk of an injury.')).toEqual(['treats', 'risk of an injury']);
   });
 
