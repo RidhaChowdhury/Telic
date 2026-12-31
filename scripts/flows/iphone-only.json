@@ -27,6 +27,96 @@
     {
       "flow": "accept/add-button-running",
       "reason": "add-button-running.after.sh looks for the ring round the + in the simulator's screenshots, and the flow closes and opens the app to see that a session is kept."
+    },
+    {
+      "flow": "accept/today-low-large",
+      "awaits": "S4-04",
+      "reason": "Nights of sleep are written into Apple Health by a second app, and Telic reads them. The text is at its largest."
+    },
+    {
+      "flow": "accept/today-low",
+      "awaits": "S4-04",
+      "reason": "Nights of sleep are written into Apple Health by a second app, and Telic reads them."
+    },
+    {
+      "flow": "accept/today-first-nights",
+      "awaits": "S4-04",
+      "reason": "Nights of sleep are written into Apple Health by a second app, and Telic reads them."
+    },
+    {
+      "flow": "accept/recovery",
+      "awaits": "S4-05",
+      "reason": "Nights of sleep are written into Apple Health by a second app, and Telic reads them."
+    },
+    {
+      "flow": "accept/recovery-missing",
+      "awaits": "S4-05",
+      "reason": "Nights of sleep are written into Apple Health by a second app, and Telic reads them."
+    },
+    {
+      "flow": "accept/recovery-days",
+      "awaits": "S4-05",
+      "reason": "Nights of sleep are written into Apple Health by a second app, and Telic reads them."
+    },
+    {
+      "flow": "accept/recovery-colour",
+      "awaits": "S4-05",
+      "reason": "Nights of sleep are written into Apple Health by a second app, and Telic reads them. The colours are measured in the simulator's pictures."
+    },
+    {
+      "flow": "accept/recovery-colour-dark",
+      "awaits": "S4-05",
+      "reason": "Nights of sleep are written into Apple Health by a second app, and Telic reads them. The colours are measured in the simulator's pictures."
+    },
+    {
+      "flow": "accept/settings-sleep",
+      "awaits": "S5-02",
+      "reason": "Nights of sleep are written into Apple Health by a second app, and Telic reads them."
+    },
+    {
+      "flow": "accept/first-run-under",
+      "awaits": "S5-05",
+      "reason": "The phone's own log is searched for the birth date."
+    },
+    {
+      "flow": "accept/add-large",
+      "awaits": "S3-06",
+      "reason": "The iPhone's text size, which the web build does not follow."
+    },
+    {
+      "flow": "accept/food-over",
+      "awaits": "S3-04",
+      "reason": "The simulator's pictures are searched for red, in light and in dark."
+    },
+    {
+      "flow": "accept/import",
+      "awaits": "S4-10",
+      "reason": "The export is picked in Apple's Files sheet."
+    },
+    {
+      "flow": "accept/import-columns",
+      "awaits": "S4-10",
+      "reason": "The export is picked in Apple's Files sheet."
+    },
+    {
+      "flow": "accept/today-offline",
+      "awaits": "S4-04",
+      "reason": "The server is switched off and on under the app, and it has to say so and catch up."
+    },
+    {
+      "flow": "accept/food-offline",
+      "awaits": "S3-03",
+      "reason": "The server is switched off and on under the app, and it has to say so and catch up."
+    },
+    {
+      "flow": "accept/food-scan-offline",
+      "awaits": "S3-05",
+      "reason": "The server is switched off and on under the app, and it has to say so and catch up."
+    },
+    {
+      "flow": "accept/settings-offline",
+      "awaits": "S5-02",
+      "reason": "The server is switched off and on under the app, and it has to say so and catch up."
     }
   ],
   "steps": [

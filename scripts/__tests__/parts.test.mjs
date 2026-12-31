@@ -280,3 +280,43 @@ test('the workflow reads as YAML, and every script in it and beside it is bash',
   ])
     check(readFileSync(join(root, `scripts/ci/${f}.sh`), 'utf8'), f);
 });
+
+test('a coming flow is listed ahead only while the task that brings it is unfinished', () => {
+  const at = mkdtempSync(join(tmpdir(), 'awaits-'));
+  try {
+    for (const d of ['.maestro/accept', 'docs', 'scripts/flows', 'scripts/ci']) mkdirSync(join(at, d), { recursive: true });
+    const put = (file, what) => writeFileSync(join(at, file), typeof what === 'string' ? what : JSON.stringify(what));
+    const task = (status) => put('docs/tasks.json', { tasks: [{ id: 'S9-01', status }] });
+    const list = (awaits) => {
+      put('scripts/flows/iphone-only.json', { flows: [{ flow: 'accept/new', awaits, reason: 'x' }], steps: [] });
+      put('scripts/ci/lean-walk.json', { always: [], parts: [{ part: 'phone', flows: [{ flow: 'accept/new', awaits, why: 'x' }] }] });
+    };
+    const counted = () => [readIphoneOnly(at).flows.length, readLean(at).parts[0].flows.length];
+    list('S9-01');
+    for (const status of ['todo', 'doing', 'blocked', 'later']) {
+      task(status);
+      assert.deepEqual(counted(), [0, 0], status);
+    }
+    for (const status of ['passed', 'done']) {
+      task(status);
+      assert.throws(() => readIphoneOnly(at), /S9-01, which has passed without it/, status);
+      assert.throws(() => readLean(at), /S9-01, which has passed without it/, status);
+    }
+    task('doing');
+    list('S9-02');
+    assert.throws(() => readIphoneOnly(at), /no such task/);
+    assert.throws(() => readLean(at), /no such task/);
+    // Once the file is there the entry counts, whatever the task says.
+    put('.maestro/accept/new.yml', 'appId: x\n---\n- launchApp\n');
+    assert.deepEqual(counted(), [1, 1]);
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
+});
+
+test('every coming flow the browser leaves out is on a lean Mac too, for the same task', () => {
+  const raw = (f) => JSON.parse(readFileSync(join(root, f), 'utf8'));
+  const played = raw('scripts/ci/lean-walk.json').parts.flatMap((p) => p.flows);
+  for (const { flow, awaits } of raw('scripts/flows/iphone-only.json').flows)
+    assert.equal(played.find((f) => f.flow === flow)?.awaits, awaits, flow);
+});

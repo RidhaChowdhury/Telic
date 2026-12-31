@@ -57,6 +57,8 @@ It is the web build, not the app on an iPhone.
 What the browser leaves to an iPhone, read by the runner and by `scripts/checks/parts.mjs` (`iphone-only.mjs`).
 
 - `flows`: `{ "flow": "wk1-import", "reason": "..." }`. Not played. The lean walk has to play it.
+  A flow that a coming task brings may be listed ahead, here and in the lean list, with `"awaits": "S4-05"`. It counts
+  once its file is there, and the check fails when the task passed without it.
 - `steps`: `{ "file": "sub/finish.yml", "looksFor": "words", "reason": "..." }`. The `scrollUntilVisible`, or the
   optional `extendedWaitUntil`, of that file that looks for exactly those words is left out. A wait that is not
   optional is never left out. Without `looksFor`, the whole step file. A flow of the lean walk has

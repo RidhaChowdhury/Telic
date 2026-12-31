@@ -3,6 +3,8 @@
  * (scripts/checks/parts.mjs) both read it here, so they cannot disagree about its shape.
  *   flows: [{ flow, reason }]             whole flows, named as in .maestro/parts.json
  *   steps: [{ file, looksFor?, reason }]  a step file under .maestro/sub, or its one scrollUntilVisible for those words
+ * A flow that a coming task brings may be listed before it is there, with `awaits` naming the task. From the day the
+ * file is there the entry counts as any other, and once the task has passed without it the check fails.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
@@ -12,6 +14,20 @@ export const IPHONE_ONLY = 'scripts/flows/iphone-only.json';
 
 const said = (v) => typeof v === 'string' && v.trim() !== '';
 
+/** The entries that count now: without those whose flow comes with a task that has not passed yet. */
+export function arrived(entries, root, where) {
+  let tasks;
+  return entries.filter((e) => {
+    if (e?.awaits === undefined || existsSync(join(root, '.maestro', `${e.flow}.yml`))) return true;
+    tasks ??= JSON.parse(readFileSync(join(root, 'docs/tasks.json'), 'utf8')).tasks;
+    const task = tasks.find((t) => t.id === e.awaits);
+    if (!task) throw new Error(`${where} says ${e.flow} comes with ${e.awaits}, and there is no such task.`);
+    if (['passed', 'done'].includes(task.status))
+      throw new Error(`${where} says ${e.flow} comes with ${e.awaits}, which has passed without it.`);
+    return false;
+  });
+}
+
 /** Null when there is no list. Throws when it is not the shape above, or names what is not there. */
 export function readIphoneOnly(root = '.') {
   if (!existsSync(join(root, IPHONE_ONLY))) return null;
@@ -20,8 +36,9 @@ export function readIphoneOnly(root = '.') {
     throw new Error(`${IPHONE_ONLY} ${why}`);
   };
   if (!Array.isArray(list?.flows) || !Array.isArray(list?.steps)) bad('needs a list "flows" and a list "steps".');
+  list.flows = arrived(list.flows, root, IPHONE_ONLY);
   for (const [entries, key, also] of [
-    [list.flows, 'flow', []],
+    [list.flows, 'flow', ['awaits']],
     [list.steps, 'file', ['looksFor']],
   ])
     for (const e of entries) {

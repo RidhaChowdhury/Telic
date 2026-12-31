@@ -14,7 +14,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { IPHONE_ONLY, readIphoneOnly, stepsOf } from '../flows/iphone-only.mjs';
+import { arrived, IPHONE_ONLY, readIphoneOnly, stepsOf } from '../flows/iphone-only.mjs';
 
 /** GitHub gives a free account 5 Macs at once. */
 const MACS = 5;
@@ -57,7 +57,12 @@ export const matrix = (parts) => ({ include: active(parts).map((p) => ({ ...p, f
 /** The lean walk is one Mac or two. */
 const LEAN_MACS = 2;
 
-export const readLean = (root = '.') => JSON.parse(readFileSync(join(root, 'scripts/ci/lean-walk.json'), 'utf8'));
+const LEAN = 'scripts/ci/lean-walk.json';
+
+export function readLean(root = '.') {
+  const lean = JSON.parse(readFileSync(join(root, LEAN), 'utf8'));
+  return { ...lean, parts: lean.parts.map((p) => ({ ...p, flows: arrived(p.flows, root, LEAN) })) };
+}
 
 /** The lean list in the shape of parts.json, for the same matrix. */
 export const leanParts = (lean) => lean.parts.map((p) => ({ ...p, flows: p.flows.map((f) => f.flow) }));

@@ -308,7 +308,7 @@ function repository() {
     writeFileSync(join(root, path), text);
   };
   cpSync(join(ROOT, '.maestro'), join(root, '.maestro'), { recursive: true });
-  for (const f of ['scripts/ci/lean-walk.json', 'scripts/flows/iphone-only.json']) put(f, readFileSync(join(ROOT, f), 'utf8'));
+  for (const f of ['scripts/ci/lean-walk.json', 'scripts/flows/iphone-only.json', 'docs/tasks.json']) put(f, readFileSync(join(ROOT, f), 'utf8'));
   put('src/ui/Row.tsx', "import { View } from 'react-native';\n");
   put('src/data/api.ts', 'export {};\n');
   put('src/state/health.ts', "export { save } from '@/native/health';\n");
