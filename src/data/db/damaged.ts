@@ -1,7 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 
 import { loadLog } from './logRepo';
-import { migrate, type SyncDb } from './migrations';
+import { first, migrate, type SyncDb } from './migrations';
 
 /** The row of kv that holds what could not be read, as it was, in case it can be mended. */
 const KEPT = 'damaged';
@@ -37,7 +37,7 @@ function withoutDamaged<T>(db: SyncDb, work: () => T): T {
 const notObject = (body: SQL) => sql`CASE WHEN json_valid(${body}) THEN json_type(${body}) <> 'object' ELSE 1 END`;
 
 function setAside(db: SyncDb): number {
-  const version = db.get<{ user_version: number }>(sql`PRAGMA user_version`)?.user_version ?? 0;
+  const version = first<{ user_version: number }>(db, sql`PRAGMA user_version`)?.user_version ?? 0;
   // A new phone has no rows yet, so what went wrong is something else.
   if (version === 0) return 0;
   const moved = version >= 2;
@@ -69,7 +69,7 @@ function setAside(db: SyncDb): number {
       );
 
     if (found.length > 0) {
-      const before = tx.get<{ value: string }>(sql`SELECT value FROM kv WHERE key = ${KEPT}`);
+      const before = first<{ value: string }>(tx, sql`SELECT value FROM kv WHERE key = ${KEPT}`);
       const all = [...(before ? (JSON.parse(before.value) as { v: Damaged[] }).v : []), ...found];
       tx.run(
         sql`INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (${KEPT}, ${JSON.stringify({ v: all })}, ${Date.now()})`,
