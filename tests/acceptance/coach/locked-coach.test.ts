@@ -67,6 +67,16 @@ describe('a message', () => {
     expect(arrived()).toEqual([]);
   });
 
+  it('[COACH-002] refused by the server, because the phone did not know yet: the plan is offered and the words stay', async () => {
+    phone.pays.locked = false;
+    phone.line.next({ refuses: 'plan_required' });
+    await send(ASKS);
+    const offered = phone.pays.sheets.some((s) => s.from === 'coach') || /\b(plan|pro)\b/i.test(wordsOn(phone.sees));
+    expect(offered).toBe(true);
+    expect(wordsOn(phone.sees)).toContain(ASKS);
+    expect(phone.told).toEqual([]);
+  });
+
   it('[PAY-008] the words stay on the Coach tab, also after a new start', async () => {
     await send(ASKS);
     expect(wordsOn(phone.sees)).toContain(ASKS);
