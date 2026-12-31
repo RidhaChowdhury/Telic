@@ -462,15 +462,19 @@ function DoSet({
           onPress={() => stepReps(-1)}
           testID="set-reps-minus"
         />
-        <NumberField
-          ref={reps}
-          label="Reps"
-          value={now.reps}
-          max={MAX_REPS}
-          whole
-          onChange={(n) => actions.reps(at, n)}
-          testID="set-reps"
-        />
+        <Column flex={1} alignItems="center">
+          <NumberField
+            ref={reps}
+            label="Reps"
+            value={now.reps}
+            max={MAX_REPS}
+            whole
+            small
+            onChange={(n) => actions.reps(at, n)}
+            testID="set-reps"
+          />
+          <Text variant="label">reps</Text>
+        </Column>
         <StepButton way="up" what="reps" step={{ by: 1 }} onPress={() => stepReps(1)} testID="set-reps-plus" />
       </Row>
       {needReps ? (

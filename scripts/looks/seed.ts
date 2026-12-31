@@ -8,7 +8,7 @@ import { buildExercises, finishSession, starterProgram, upNext } from '@/domain/
 import { finishSet, restFrom } from '@/domain/lifting/rest';
 import type { LiftType } from '@/domain/lifting/types';
 import { toKg } from '@/domain/log';
-import type { FoodEntry, FoodItem, LiftExercise, Meal, Profile, WorkoutSession } from '@/domain/log';
+import type { FoodEntry, FoodItem, LiftExercise, LiftSet, Meal, Profile, WorkoutSession } from '@/domain/log';
 import { DEFAULT_SETTINGS } from '@/domain/types';
 import { ML_PER_OZ } from '@/domain/water';
 import { EMPTY_LOG, logReducer, type LogState } from '@/state/logStore';
@@ -157,6 +157,19 @@ function training(s: LogState): LogState {
   return logReducer(s, { type: 'session/put', session: { ...after, rest: restFrom(first, 180, Date.parse(NOW) - 30_000) } });
 }
 
+/** The first work set was done, at the top of its range with plenty left. */
+function easySet(s: LogState, { resting }: { resting: boolean }): LogState {
+  const open = session(s, s.routines[1]!.id, 1, 'open', new Date(Date.parse(NOW) - 14 * 60_000).toISOString());
+  const [lift, ...others] = open.exercises;
+  const first = lift!.sets.findIndex((x) => x.kind !== 'warmup');
+  const sets = lift!.sets.map((x, i): LiftSet => {
+    if (i > first) return x;
+    return i < first ? { ...x, done: true } : { ...x, reps: lift!.plan!.repMax, rir: 4, done: true };
+  });
+  const rest = resting ? restFrom({ exercise: 0, set: first }, 180, Date.parse(NOW) - 30_000) : null;
+  return logReducer(s, { type: 'session/put', session: { ...open, exercises: [{ ...lift!, sets }, ...others], rest } });
+}
+
 const store = (log: LogState | null, { onboarded = true, healthConnected = false } = {}) => ({
   'margin.settings.v1': JSON.stringify({
     ...DEFAULT_SETTINGS,
@@ -175,6 +188,8 @@ process.stdout.write(
       empty: store(null),
       used: store(used, { healthConnected: true }),
       training: store(training(used), { healthConnected: true }),
+      doing: store(easySet(used, { resting: false }), { healthConnected: true }),
+      effort: store(easySet(used, { resting: true }), { healthConnected: true }),
     },
     ids: {
       routine: used.routines[0]!.id,

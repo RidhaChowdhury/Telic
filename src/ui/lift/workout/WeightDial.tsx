@@ -146,7 +146,8 @@ export function WeightDial({
             return (
               <View key={i} style={{ position: 'absolute', left: i * GAP - LABEL / 2, width: LABEL, alignItems: 'center' }}>
                 <View style={{ width: 1, height: major ? size.tick : size.tick / 2, backgroundColor: major ? p.ink : p.muted }} />
-                {major ? (
+                {/* A number that would be cut in half at the end is left out. */}
+                {major && Math.abs(i - near) * GAP + LABEL / 2 <= width / 2 ? (
                   <Text variant="caption" tone="muted" maxFontSizeMultiplier={1.2} numberOfLines={1}>
                     {w}
                   </Text>
@@ -162,7 +163,7 @@ export function WeightDial({
             top: 0,
             left: width / 2 - size.rule / 2,
             width: size.rule,
-            height: size.tick + space.s + space.xs,
+            height: size.tick + space.s,
             backgroundColor: p.ink,
           }}
         />

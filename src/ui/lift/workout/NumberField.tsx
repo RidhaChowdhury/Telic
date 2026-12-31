@@ -2,7 +2,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type
 import { TextInput, useWindowDimensions, type TextInputInstance } from 'react-native';
 
 import { usePalette } from '@/ui/theme';
-import { size, space } from '@/ui/tokens';
+import { size, space, type } from '@/ui/tokens';
 
 import { MAX_SCALE, readoutFont } from './dial';
 import { began, ended, type Editing } from './settle';
@@ -26,6 +26,7 @@ export function NumberField({
   onChange,
   max,
   whole,
+  small,
   testID,
 }: {
   ref?: Ref<NumberFieldRef>;
@@ -38,6 +39,8 @@ export function NumberField({
   max: number;
   /** Whole numbers only. */
   whole?: boolean;
+  /** The second number of a panel: there is one large one, the weight. */
+  small?: boolean;
   testID: string;
 }) {
   const p = usePalette();
@@ -90,7 +93,7 @@ export function NumberField({
   useImperativeHandle(ref, () => ({ focus: () => input.current?.focus(), read, show: (n) => setText(written(n)) }));
 
   const said = passing === null || passing === undefined ? text : written(passing);
-  const font = readoutFont(said, width, fontScale);
+  const font = small ? type.largeTitle : readoutFont(said, width, fontScale);
   return (
     <TextInput
       ref={input}
@@ -108,9 +111,10 @@ export function NumberField({
       accessibilityLabel={label}
       testID={testID}
       style={{
-        flex: 1,
+        flex: small ? undefined : 1,
+        alignSelf: small ? 'stretch' : undefined,
         minWidth: size.tap,
-        minHeight: size.button + space.s,
+        minHeight: small ? size.tap : size.button + space.s,
         padding: 0,
         textAlign: 'center',
         color: p.ink,

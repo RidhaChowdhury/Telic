@@ -4,7 +4,8 @@
  *
  *   route  the file in src/app
  *   path   what the browser opens. :routine, :program, :session and :exercise come from seed.ts
- *   state  new (never opened), empty (set up, nothing logged), used (four weeks in), training (a workout is open)
+ *   state  new (never opened), empty (set up, nothing logged), used (four weeks in), training (a workout is open, resting
+ *          after a warm-up), doing (its first work set was easy, the second is to do), effort (resting after that work set)
  */
 
 /** Now, for every picture. A Wednesday afternoon. */
@@ -32,6 +33,8 @@ export const SCREENS = [
   { name: 'Lift', route: 'lift/index', path: '/lift', state: 'used' },
   { name: 'LiftEmpty', route: 'lift/index', path: '/lift', state: 'empty' },
   { name: 'LiftWorkout', route: 'lift/workout', path: '/lift/workout', state: 'training' },
+  { name: 'LiftDoing', route: 'lift/workout', path: '/lift/workout', state: 'doing' },
+  { name: 'LiftEffort', route: 'lift/workout', path: '/lift/workout', state: 'effort' },
   { name: 'LiftRest', route: 'lift/rest', path: '/lift/rest', state: 'training' },
   { name: 'LiftPicker', route: 'lift/picker', path: '/lift/picker?for=workout', state: 'training' },
   { name: 'LiftCreate', route: 'lift/create', path: '/lift/create', state: 'used' },
