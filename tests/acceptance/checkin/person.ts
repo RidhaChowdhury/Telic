@@ -12,6 +12,7 @@ import { fit, known, LIBRARY, lifting, LOWER, sport, UPPER, type Fitted } from '
  *   buildCheckIn(person)              -> CheckIn, below: what is offered, worked out from the log. It changes nothing
  *   setCheckIn(checkIn, ticked, at)   -> the PlanChange records to keep once the button was held or tapped. `ticked` has the ids of
  *                                        the changes that still had their tick. Those are 'applied', the others 'declined'
+ *   openCheckIn(person, { hasPlan })  -> Opened, below: the same check-in, or what is left of it for somebody without a plan
  *
  * Everything is in the shapes of the contract. A change that is offered is a PlanChange that waits. Its `after` has the whole
  * records that setting it writes, each checked by the contract, and its `before` has the same records as they were. So the
@@ -85,8 +86,19 @@ export interface CheckIn {
   readonly changes: readonly Offer[];
 }
 
+export interface Opened {
+  /** Offer the plan: this is not their first check-in, and they have none. */
+  readonly needsPlan: boolean;
+  /** What can be set. All of it with a plan and in the first one, else only the safety changes. */
+  readonly checkIn: CheckIn;
+  /** What was set in the first check-in: what it was then, and what it became. */
+  readonly freeWeek: readonly { readonly name: string; readonly from: string; readonly to: string }[];
+}
+
 export const buildCheckIn: (person: Person) => CheckIn = rules.buildCheckIn;
 export const setCheckIn: (checkIn: CheckIn, ticked: readonly string[], at: Date) => readonly PlanChange[] = rules.setCheckIn;
+
+export const openCheckIn: (person: Person, plan: { readonly hasPlan: boolean }) => Opened = rules.openCheckIn;
 
 // ---------- days ----------
 
