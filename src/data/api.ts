@@ -123,6 +123,39 @@ export async function pullEntries(
   return { entries, deleted, cursor, more };
 }
 
+/**
+ * What the server says about this person: the plan and whether they are signed in. 'no_token': this phone never made
+ * itself known. 'unknown': the server no longer takes its token. Throws with no answer.
+ */
+export async function getMe(): Promise<z.infer<typeof Me> | 'no_token' | 'unknown'> {
+  const t = await savedToken();
+  if (!t) return 'no_token';
+  const res = await fetch(`${API_URL}/v1/me`, { headers: headers(t) });
+  if (res.status === 401) return 'unknown';
+  if (!res.ok) throw new Error(`Could not reach your account: ${res.status}`);
+  return (await res.json()) as z.infer<typeof Me>;
+}
+
+/**
+ * Deletes everything the server holds. 'done': all of it. 'gone': the account was deleted already. 'refused': nothing
+ * was touched. 'unfinished': part of it may be gone, or no answer came, so nobody knows.
+ */
+export async function deleteAccount(appleCode: string | null): Promise<'done' | 'gone' | 'refused' | 'unfinished'> {
+  const t = await savedToken();
+  if (!t) return 'refused';
+  try {
+    const res = await fetch(`${API_URL}/v1/me`, { method: 'DELETE', headers: headers(t), body: JSON.stringify({ appleCode }) });
+    if (res.ok) return 'done';
+    if (res.status === 401) return 'gone';
+    return res.status === 400 || res.status === 429 ? 'refused' : 'unfinished';
+  } catch {
+    return 'unfinished';
+  }
+}
+
+/** Forgets a token the server no longer takes, so the next sign-in registers this phone anew. */
+export const forgetToken = (): Promise<void> => AsyncStorage.removeItem(TOKEN_KEY);
+
 /** Coach chat is a Pro feature and stubbed in v1: the server answers 501. Without a yes to the coach nothing is sent. */
 export async function sendCoachMessage(text: string, agreed: boolean): Promise<{ reply: string } | { unavailable: true }> {
   if (!agreed) return { unavailable: true };

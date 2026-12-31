@@ -14,13 +14,13 @@ const NOT_BACKED_UP = 'Not backed up. Everything is on this iPhone.';
 export async function askForYes<A extends { readonly linked: boolean }>(steps: {
   saved: () => Promise<A | null>;
   /** Sends the answers that wait. False when the server did not get them. */
-  tellNo: () => Promise<boolean>;
+  tellNo?: () => Promise<boolean>;
   signIn: () => Promise<A | null>;
   restore: () => Promise<'restored' | 'nothing' | 'failed'>;
   storeYes: () => void;
 }): Promise<'agreed' | 'cancelled' | 'not_linked' | 'not_restored'> {
   const saved = await steps.saved();
-  if (!saved?.linked && !(await steps.tellNo())) return 'not_linked';
+  if (!saved?.linked && steps.tellNo && !(await steps.tellNo())) return 'not_linked';
   const account = saved?.linked ? saved : await steps.signIn();
   if (!account) return 'cancelled';
   if (!account.linked) return 'not_linked';

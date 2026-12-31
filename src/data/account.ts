@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as AppleAuthentication from 'expo-apple-authentication';
 
 import { linkAppleAccount } from './api';
+import { clearProgress } from './restoreProgress';
 
 /**
  * The person's Telic account: Sign in with Apple. Optional at onboarding
@@ -45,6 +46,8 @@ export async function rememberAppleSignIn(args: {
   if (args.identityToken) {
     linked = await linkAppleAccount(args.identityToken, args.name).catch(() => false);
   }
+  // Half a restore of one person must never end up in the log of another.
+  if ((await loadAccount())?.appleUserId !== args.appleUserId) await clearProgress();
   const account: Account = { appleUserId: args.appleUserId, name: args.name, linked };
   await save(account);
   return account;
@@ -58,6 +61,17 @@ export async function signInWithApple(): Promise<Account | null> {
     });
     const name = [c.fullName?.givenName, c.fullName?.familyName].filter(Boolean).join(' ') || null;
     return await rememberAppleSignIn({ appleUserId: c.user, identityToken: c.identityToken, name });
+  } catch (e) {
+    if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return null;
+    throw e;
+  }
+}
+
+/** A new one-time code, which deleting an account needs to end Sign in with Apple. Null when the person cancels. */
+export async function newAppleCode(): Promise<string | null> {
+  try {
+    const c = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+    return c.authorizationCode;
   } catch (e) {
     if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return null;
     throw e;

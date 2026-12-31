@@ -92,24 +92,35 @@ export type LogAction =
       /** Everything the server holds. Needed when `yesAgain` names a kind. */
       held?: Page;
     }
-  /** What the server keeps of this person, before a yes. Added to what is here, never in place of it. */
+  /**
+   * What the server keeps of this person, before a yes. Added to what is here, never in place of it. `entries` alone is
+   * for records that come with no time of their own.
+   */
   | { type: 'restore'; held: Page; at: string }
+  | { type: 'restore'; entries: readonly { readonly id: string; readonly body: unknown }[]; at: string }
   /** The server says it has no yes for these kinds, so tell it again. */
   | { type: 'consents/again'; kinds: readonly ConsentKind[] };
 
 type OwnReducer = 'load' | 'restore' | 'entitlement' | 'synced' | 'pulled' | 'consent' | 'consents/synced' | 'consents/again';
 
-/** The time is the phone's own, or the test's. An edit is worth as much as its time says. */
-export function logReducer(s: LogState, a: LogAction, now: string = new Date().toISOString()): LogState {
+/**
+ * The time is the phone's own, or the test's. An edit is worth as much as its time says. A number is the index that
+ * `actions.reduce(logReducer, log)` passes: it counts as that many milliseconds after the start of time, so a log built
+ * that way is the same every time.
+ */
+export function logReducer(s: LogState, a: LogAction, time?: string | number): LogState {
+  const now = typeof time === 'string' ? time : new Date(time ?? Date.now()).toISOString();
   switch (a.type) {
     case 'load':
       return a.state;
     case 'entitlement':
       return { ...s, entitlement: a.value };
     case 'restore': {
-      const next = received(s, a.held, now, true);
+      const held =
+        'held' in a ? a.held : { entries: a.entries.map((e) => ({ ...e, updatedAt: a.at })), deleted: [], cursor: null };
+      const next = received(s, held, now, true);
       // The server holds a copy, so the backup line must not say that everything is only on this iPhone.
-      return { ...next, rev: s.rev + 1, lastSyncAt: a.held.entries.length > 0 ? a.at : s.lastSyncAt };
+      return { ...next, rev: s.rev + 1, lastSyncAt: held.entries.length > 0 ? a.at : s.lastSyncAt };
     }
     case 'pulled':
       return received(s, a.page, now, false);

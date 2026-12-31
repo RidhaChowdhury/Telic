@@ -18,6 +18,7 @@ import {
   type Split,
   type WaterEntry,
 } from '@/data/logModel';
+import { isWhole, splitSession } from '@/contracts/sessionParts';
 import { editTime, fillCheck, justAfter, mergeFields, sameContent, type RecoveryCheck } from '@/domain/log';
 
 import type { LogAction } from './logStore';
@@ -235,10 +236,32 @@ function withLiftsOf(s: LogState): LogState {
   return { ...withBodies(s, heads), marks, bases };
 }
 
-export function received(s: LogState, page: Page, now: string, all: boolean): LogState {
+/**
+ * A backup made by an older build holds a workout with its sets inside. Here and on the server a set is a record of its
+ * own, so such a workout is taken apart. `apart` names what has to be sent for the server to hold it that way too.
+ */
+function takenApart(page: Page): { page: Page; apart: readonly string[] } {
+  const apart: string[] = [];
+  const entries = page.entries.flatMap((e) => {
+    const { body } = e;
+    if (!e.id.startsWith('session:') || !isWhole(body) || body.exercises.length === 0) return [e];
+    const { session, sets } = splitSession(body);
+    const own = sets.map((set) => ({ id: `set:${set.id}`, body: set as unknown, updatedAt: e.updatedAt }));
+    apart.push(e.id, ...own.map((x) => x.id));
+    return [{ ...e, body: session as unknown }, ...own];
+  });
+  return { page: { ...page, entries }, apart };
+}
+
+export function received(s: LogState, heard: Page, now: string, all: boolean): LogState {
+  const { page, apart } = takenApart(heard);
   const d = desk(s, now);
   const how = all ? 'all' : 'next';
   for (const { id, body, updatedAt, version = 0 } of page.entries) d.hear(id, body, { version, editedAt: updatedAt }, how);
+  for (const id of apart) {
+    const mark = d.marks[id];
+    if (mark) d.marks[id] = { ...mark, dirty: true };
+  }
   // Workouts first: whether one comes back decides about its sets.
   const isWorkout = (id: string) => id.startsWith('session:');
   for (const id of [...page.deleted.filter(isWorkout), ...page.deleted.filter((x) => !isWorkout(x))]) d.hearGone(id, how);

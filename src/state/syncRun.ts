@@ -1,6 +1,9 @@
 import type { z } from 'zod';
 
 import type { Consent, ConsentKind } from '@/contracts/consent';
+import { KINDS, RECORDS } from '@/contracts/records';
+import { clearProgress, keepPage, readProgress } from '@/data/restoreProgress';
+import { canRestore, joinPages, NOTHING_READ } from '@/domain/restore';
 
 import {
   consentFor,
@@ -39,22 +42,33 @@ const FROM_THE_START = '0';
 
 /** Everything the server holds, in as many pages as it takes. */
 async function readAll(pull: Pull): Promise<Page> {
-  let all: Page & { more: boolean } = { entries: [], deleted: [], cursor: FROM_THE_START, more: true };
-  while (all.more) {
-    const page = await pull(all.cursor ?? FROM_THE_START);
-    all = { ...page, entries: [...all.entries, ...page.entries], deleted: [...all.deleted, ...page.deleted] };
-  }
+  let all = NOTHING_READ;
+  while (all.more) all = joinPages(all, await pull(all.cursor ?? FROM_THE_START));
   return { entries: all.entries, deleted: all.deleted, cursor: all.cursor };
 }
 
-/** Brings back what the server keeps, before a yes: so the person sees what they had, and only what differs is sent. */
+/**
+ * Brings back what the server keeps, before a yes: so the person sees what they had, and only what differs is sent.
+ * It reaches the log in one piece, once all of it was read. Until then the pages are kept, and the next try goes on there.
+ */
 export async function runRestore(pull: Pull, dispatch: (a: LogAction) => void): Promise<'restored' | 'nothing' | 'failed'> {
+  let resumed = false;
   try {
-    const held = await readAll(pull);
-    if (held.entries.length === 0 && held.deleted.length === 0) return 'nothing';
-    dispatch({ type: 'restore', held, at: new Date().toISOString() });
+    let { read: all, pages } = await readProgress();
+    resumed = pages > 0;
+    while (all.more) {
+      const page = await pull(all.cursor ?? FROM_THE_START);
+      all = joinPages(all, page);
+      if (page.more) await keepPage(pages++, page);
+    }
+    const held = { entries: all.entries.filter(canRestore), deleted: all.deleted, cursor: all.cursor };
+    if (held.entries.length > 0 || held.deleted.length > 0)
+      dispatch({ type: 'restore', held, at: new Date().toISOString() });
+    await clearProgress();
     return held.entries.length > 0 ? 'restored' : 'nothing';
-  } catch {
+  } catch (error) {
+    // The server does not know the place any more, so the next try starts at the beginning.
+    if (resumed && error instanceof Error && error.message.endsWith(' 400')) await clearProgress();
     return 'failed';
   }
 }
@@ -80,6 +94,11 @@ export async function runSync(
     return Object.keys(s.consents).some((k) => hasYes(s, k as ConsentKind));
   };
   const waitingAnswers = () => Object.keys(get().consentOutbox) as ConsentKind[];
+  // A yes to photos or to the coach backs nothing up, so it is no reason to read the backup or to say there is one.
+  const backsUp = () => {
+    const s = get();
+    return KINDS.some((k) => hasYes(s, RECORDS[k].consent));
+  };
 
   const learn = async (sent: Readonly<Record<string, number>>, answers: readonly ConsentRow[]) => {
     const again = yesAgain(get(), { sent, answers }).size > 0;
@@ -96,10 +115,10 @@ export async function runSync(
     }
   };
   const read = async () => {
-    for (let more = true; more && agreed();) {
+    for (let more = true; more && backsUp();) {
       const page = await api.pullEntries(get().cursor ?? FROM_THE_START);
       // Taken back while it was on its way: this phone stopped listening too.
-      if (!agreed()) return;
+      if (!backsUp()) return;
       dispatch({ type: 'pulled', page });
       // A workout that came back sends the reading to the start, for its sets.
       more = page.more || get().cursor === null;
@@ -135,5 +154,5 @@ export async function runSync(
     unknown.forEach((k) => toldAgain.add(k));
     if (unknown.size > 0) dispatch({ type: 'consents/again', kinds: [...unknown] });
   }
-  if (agreed() && syncableIds(get()).length === 0) dispatch({ type: 'synced', at: now() });
+  if (backsUp() && syncableIds(get()).length === 0) dispatch({ type: 'synced', at: now() });
 }
