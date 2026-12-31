@@ -43,16 +43,7 @@ wording=$(sed -n "s/^export const BACKUP_WORDING = '\([^']*\)';$/\1/p" "$here/..
 [ -n "$wording" ] || { echo "::error::No BACKUP_WORDING found in src/state/backup.ts"; exit 1; }
 now=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
 
-yes=""; waiting=""
-for kind in training food recovery body; do
-  yes="$yes,\"$kind\":{\"granted\":true,\"at\":\"$now\",\"wording\":\"$wording\"}"
-  waiting="$waiting,\"$kind\":1"
-done
-ms="$(date +%s)000"
-sqlite3 -bail -cmd '.timeout 10000' "$db" <<SQL || exit 1
-BEGIN IMMEDIATE;
-INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES ('consents', '{"v":{${yes#,}}}', $ms);
-INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES ('consentOutbox', '{"v":{${waiting#,}}}', $ms);
-COMMIT;
-SQL
+rows=""
+for kind in training food recovery body; do rows="$rows,('$kind', 1, '$now', '$wording', 0)"; done
+sqlite3 -bail -cmd '.timeout 10000' "$db" "INSERT OR REPLACE INTO consents (kind, granted, at, wording, sent) VALUES ${rows#,};" || exit 1
 echo "This phone has agreed to back up, with the text of $wording."
