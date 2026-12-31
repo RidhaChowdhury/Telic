@@ -1,0 +1,14 @@
+# Opens a page of Settings with its own link, over whatever screen is there. Needs PAGE, such as lifting, and TITLE.
+# The testIDs of these pages: settings-title and settings-back at the top, and for a setting settings-<key>, with dashes for
+# the dots, on its value or switch. Beside it -plus and -minus, -<option> for each choice, and -changed on its dot.
+# settings-more-<section> is a More, and the section is what comes after ?at= in a link.
+appId: com.telic.ios
+---
+- openLink: telic://settings/${PAGE}
+- runFlow: ../say-open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'settings-title'
+      text: ${TITLE}
+    timeout: 15000
+- waitForAnimationToEnd

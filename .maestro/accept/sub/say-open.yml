@@ -1,0 +1,13 @@
+# After openLink: iOS may ask first whether to open Telic.
+appId: com.telic.ios
+---
+- extendedWaitUntil:
+    visible: 'Open'
+    timeout: 2000
+    optional: true
+- runFlow:
+    when:
+      visible: 'Open'
+    commands:
+      - tapOn: 'Open'
+- waitForAnimationToEnd

@@ -1,0 +1,58 @@
+# COACH-021: What it remembers in Settings when nothing is remembered yet, and the switch that stops it from remembering more.
+# This needs no script, so it plays in a browser too. Reading, fixing and forgetting are in coach-memory-forget.yml, because only the
+# coach can make a memory. What the next answer knows is proven in tests/acceptance/coach/memory-on-*.test.ts.
+# The testIDs: memory-none says that there is nothing, memory-row-<id> is one memory, and the switch is named as every setting is.
+appId: com.telic.ios
+name: COACH-021, nothing remembered, and paused
+---
+# [COACH-021] With nothing remembered the page says so, and offers nothing to forget.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/settings/open.yml, env: { PAGE: 'memory', TITLE: 'What it remembers' } }
+- assertVisible:
+    id: 'memory-none'
+    text: '.+'
+- assertNotVisible:
+    id: 'memory-row-.*'
+- assertNotVisible:
+    id: 'memory-forget-all'
+- takeScreenshot: screens/coach-memory-1-none
+
+# [COACH-021] Remember things is on at first, and one tap stops it.
+- scrollUntilVisible:
+    element:
+      id: 'settings-coach-memory-enabled'
+    direction: DOWN
+- assertVisible:
+    id: 'settings-coach-memory-enabled'
+    checked: true
+- assertVisible: '(.*\W)?Remember things(\W.*)?'
+- tapOn:
+    id: 'settings-coach-memory-enabled'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-coach-memory-enabled'
+      checked: false
+    timeout: 5000
+- takeScreenshot: screens/coach-memory-2-paused
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+
+# [COACH-021] It is still off after a new start, and can be switched on again.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/settings/open.yml, env: { PAGE: 'memory', TITLE: 'What it remembers' } }
+- scrollUntilVisible:
+    element:
+      id: 'settings-coach-memory-enabled'
+    direction: DOWN
+- assertVisible:
+    id: 'settings-coach-memory-enabled'
+    checked: false
+- tapOn:
+    id: 'settings-coach-memory-enabled'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-coach-memory-enabled'
+      checked: true
+    timeout: 5000

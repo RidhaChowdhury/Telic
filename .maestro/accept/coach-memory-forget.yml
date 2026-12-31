@@ -1,0 +1,128 @@
+# COACH-021: somebody reads what the coach remembers, fixes one thing, forgets one, and then forgets everything.
+# coach-memory-forget.before.sh puts three made-up memories in the log, because only the coach can make one.
+# coach-memory-forget.after.sh looks that not a word of them is left on the phone.
+# The testIDs: memory-row-<id> is one memory and opens it. There, memory-text is its text, memory-save keeps the change and
+# memory-forget asks first. memory-forget-all is Forget everything, and asks first too. A yes ends in -confirm.
+appId: com.telic.ios
+name: COACH-021, read, fix and forget what the coach remembers
+---
+# [COACH-021] Everything is there to read, also what the coach has not used for long.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/settings/open.yml, env: { PAGE: 'memory', TITLE: 'What it remembers' } }
+- scrollUntilVisible:
+    element:
+      id: 'memory-row-walk-early'
+      text: '(.*\W)?Trains at 06:00, before work(\W.*)?'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'memory-row-walk-shoulder'
+      text: '(.*\W)?Left shoulder flares with heavy pressing(\W.*)?'
+    direction: DOWN
+- takeScreenshot: screens/coach-memory-3-all
+- scrollUntilVisible:
+    element:
+      id: 'memory-row-walk-kettlebell'
+      text: '(.*\W)?Has one 16 kg kettlebell at home(\W.*)?'
+    direction: DOWN
+
+# [COACH-021] A memory that is wrong can be put right, and the list has the new words.
+- scrollUntilVisible:
+    element:
+      id: 'memory-row-walk-early'
+    direction: UP
+- tapOn:
+    id: 'memory-row-walk-early'
+- extendedWaitUntil:
+    visible:
+      id: 'memory-text'
+    timeout: 5000
+- tapOn:
+    id: 'memory-text'
+- eraseText: 120
+- inputText: 'Trains at 19:00, after work'
+- scrollUntilVisible:
+    element:
+      id: 'memory-save'
+    direction: DOWN
+- tapOn:
+    id: 'memory-save'
+- extendedWaitUntil:
+    visible:
+      id: 'memory-row-walk-early'
+      text: '(.*\W)?Trains at 19:00, after work(\W.*)?'
+    timeout: 5000
+- assertNotVisible: '.*Trains at 06:00.*'
+
+# [COACH-021] Forgetting one asks first, and then only that one is gone.
+- scrollUntilVisible:
+    element:
+      id: 'memory-row-walk-shoulder'
+    direction: DOWN
+- tapOn:
+    id: 'memory-row-walk-shoulder'
+- scrollUntilVisible:
+    element:
+      id: 'memory-forget'
+    direction: DOWN
+- tapOn:
+    id: 'memory-forget'
+- extendedWaitUntil:
+    visible:
+      id: 'memory-forget-confirm'
+    timeout: 5000
+- takeScreenshot: screens/coach-memory-4-forget-one
+- tapOn:
+    id: 'memory-forget-confirm'
+- extendedWaitUntil:
+    visible:
+      id: 'memory-row-walk-early'
+    timeout: 5000
+- assertNotVisible:
+    id: 'memory-row-walk-shoulder'
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+
+# [COACH-021] After a new start it is still so.
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/settings/open.yml, env: { PAGE: 'memory', TITLE: 'What it remembers' } }
+- scrollUntilVisible:
+    element:
+      id: 'memory-row-walk-early'
+      text: '(.*\W)?Trains at 19:00, after work(\W.*)?'
+    direction: DOWN
+- assertNotVisible:
+    id: 'memory-row-walk-shoulder'
+
+# [COACH-021] Forget everything asks first, and leaves none.
+- scrollUntilVisible:
+    element:
+      id: 'memory-forget-all'
+    direction: DOWN
+- tapOn:
+    id: 'memory-forget-all'
+- extendedWaitUntil:
+    visible:
+      id: 'memory-forget-all-confirm'
+    timeout: 5000
+- tapOn:
+    id: 'memory-forget-all-confirm'
+- extendedWaitUntil:
+    visible:
+      id: 'memory-none'
+    timeout: 5000
+- assertNotVisible:
+    id: 'memory-row-.*'
+- takeScreenshot: screens/coach-memory-5-none
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: ../sub/open.yml
+- runFlow: { file: sub/settings/open.yml, env: { PAGE: 'memory', TITLE: 'What it remembers' } }
+- assertVisible:
+    id: 'memory-none'
+- assertNotVisible:
+    id: 'memory-row-.*'
