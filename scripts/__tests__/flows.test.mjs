@@ -394,9 +394,13 @@ ${notSee('Left end')}`,
     const html = `<button aria-label="Go back" onclick="document.querySelector('p').textContent = 'Went back'">b</button><p>Still here</p>`;
     const swipe = (start) => `- swipe: { start: '${start}, 50%', end: '80%, 50%' }`;
     const run = async (commands) => (await onPhone(commands, html)).failure?.reason ?? 'passed';
-    assert.equal(await run(`${swipe('2%')}\n- assertVisible: Went back`), 'passed');
-    assert.equal(await run(`${swipe('40%')}\n- assertVisible: Still here`), 'passed');
-    assert.equal(await run(`- openLink: telic://lift/workout\n${swipe('2%')}\n- assertVisible: Still here`), 'passed');
+    // Side by side: each is a phone of its own, and one after the other they are slow.
+    const results = await Promise.all([
+      run(`${swipe('2%')}\n- assertVisible: Went back`),
+      run(`${swipe('40%')}\n- assertVisible: Still here`),
+      run(`- openLink: telic://lift/workout\n${swipe('2%')}\n- assertVisible: Still here`),
+    ]);
+    assert.deepEqual(results, ['passed', 'passed', 'passed']);
   });
   test('the screens with no back gesture are those of the app', () => {
     const layout = readFileSync(join(root, 'src/app/_layout.tsx'), 'utf8');
