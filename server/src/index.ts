@@ -73,13 +73,33 @@ function tooMany(limit: number): Response {
 }
 
 /**
+ * The address as a limit counts it. One IPv6 customer holds a whole /64, so those first 64 bits are the address, however
+ * it was written. An IPv4 address inside IPv6 is that IPv4. Anything else stays as it came.
+ */
+function addressKey(address: string): string {
+  const url = `http://[${address}]`;
+  if (!URL.canParse(url)) return address;
+  // The URL writes IPv6 one way: small letters, no leading zeros, no dots, and "::" for one run of zero groups.
+  const [head = [], tail = []] = new URL(url).hostname
+    .slice(1, -1)
+    .split('::')
+    .map((part) => (part ? part.split(':') : []));
+  const groups = [...head, ...Array<string>(8 - head.length - tail.length).fill('0'), ...tail];
+  if (groups.slice(0, 6).join(':') !== '0:0:0:0:0:ffff') return groups.slice(0, 4).join(':');
+  return groups
+    .slice(6)
+    .flatMap((group) => [parseInt(group, 16) >> 8, parseInt(group, 16) & 255])
+    .join('.');
+}
+
+/**
  * Null while the request is within the limit of its address and of its endpoint. A phone counts by its token, which stays
  * the same when somebody signs in, or by its person. Only a token that is in the database counts so: anybody can invent a
  * new one for each request, so any other counts by the address. To know which it is, the database is read, which is why
  * the address is counted first.
  */
 async function overLimit(request: Request, env: Env & Limits): Promise<Response | null> {
-  const address = request.headers.get('CF-Connecting-IP') ?? '';
+  const address = addressKey(request.headers.get('CF-Connecting-IP') ?? '');
   if (!(await within(env, FLOOD, `any ${address}`))) return tooMany(FLOOD);
   const key = endpointOf(request)?.key;
   if (!key) return null;

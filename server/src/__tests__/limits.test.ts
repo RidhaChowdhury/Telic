@@ -145,6 +145,49 @@ it('the test server has none, and says nothing about it', async () => {
   log.mockRestore();
 });
 
+/** The keys that a request from this address counts under, or from none. */
+async function keysFor(address: string | null) {
+  counts.clear();
+  const headers: Record<string, string> = address === null ? {} : { 'CF-Connecting-IP': address };
+  const res = await server.fetch(new Request('https://telic.test/v1/devices', { method: 'POST', headers }), {
+    DB: db,
+    ...LIMITS,
+  });
+  expect(res.status).toBe(201);
+  return [...counts.keys()];
+}
+const keysOf = (address: string) => [`any ${address}`, `POST /v1/devices ${address}`];
+
+it('counts the whole /64 of an IPv6 address as one, since one customer holds all of it', async () => {
+  let n = 0;
+  const next = () => ({ address: `2001:db8:1:2::${(++n).toString(16)}` });
+  expect(await statuses(5, () => ask('POST', '/v1/devices', next()))).toEqual(Array<number>(5).fill(201));
+  expect((await ask('POST', '/v1/devices', { address: '2001:db8:1:2:ffff:ffff:ffff:ffff' })).status).toBe(429);
+  expect((await ask('POST', '/v1/devices', { address: '2001:db8:1:3::1' })).status).toBe(201);
+});
+
+it('counts that /64 for the flood limit and for a token nobody has', async () => {
+  let n = 0;
+  const next = () => ({ address: `2001:db8:1:2::${(++n).toString(16)}`, token: randomBytes(32).toString('hex') });
+  expect(await statuses(31, () => ask('GET', '/v1/me', next()))).toEqual([...Array<number>(30).fill(401), 429]);
+  const few = { PER_MINUTE_600: limiter(32) };
+  expect(await statuses(2, () => ask('GET', '/nothing', next(), few))).toEqual([404, 429]);
+});
+
+it('reads every way of writing an address as the same one, and IPv4 inside IPv6 as that IPv4', async () => {
+  for (const same of ['2001:db8:1:2::1', '2001:0DB8:0001:0002:0000:0000:0000:0001', '2001:db8:1:2:0:0:192.0.2.9'])
+    expect(await keysFor(same)).toEqual(keysOf('2001:db8:1:2'));
+  expect(await keysFor('2001:db8::1')).toEqual(keysOf('2001:db8:0:0'));
+  expect(await keysFor('::1')).toEqual(keysOf('0:0:0:0'));
+  for (const same of ['192.0.2.1', '::ffff:192.0.2.1', '::FFFF:c000:0201', '0:0:0:0:0:ffff:192.0.2.1'])
+    expect(await keysFor(same)).toEqual(keysOf('192.0.2.1'));
+});
+
+it('takes a missing header, or one that is no address, as it is', async () => {
+  expect(await keysFor(null)).toEqual(keysOf(''));
+  expect(await keysFor('1:2:3')).toEqual(keysOf('1:2:3'));
+});
+
 /** server/wrangler.toml as it stands: each [[ratelimits]], and the parts of the file that have one. */
 function configured() {
   const file = readFileSync(join(__dirname, '../../wrangler.toml'), 'utf8').replace(/#.*/g, '');
