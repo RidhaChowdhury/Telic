@@ -1,5 +1,9 @@
-import { DEFAULT_LIFTING, planFor, type Exercise, type LiftType, type Routine } from '../../lifting';
+import { LIBRARY as REAL } from '@/data/exercises/library';
+import { BODY_PARTS, type BodyPart } from '@/contracts/safety';
+
+import { DEFAULT_LIFTING, planFor, starterProgram, type Exercise, type LiftType, type Routine } from '../../lifting';
 import { fittedPlan, imBack, shortOnTime, somethingHurts, takenOut, travelling, type Plan } from '../situations';
+import { STAND_INS } from '../travel';
 
 const lift = (id: string, equipment: string, liftType: LiftType, muscle: string, also: string[] = []): Exercise => ({
   id,
@@ -79,19 +83,19 @@ describe('what a change leaves behind', () => {
 
   it('[LIFT-006] names the lifts that are taken out', () => {
     const lifts = routine('bench-press', 'weighted-pull-up').exercises;
-    expect(takenOut(lifts, [shoulder], DAY).map((l) => l.name)).toEqual(['bench-press']);
-    expect(takenOut(lifts, [shoulder], '2026-12-29')).toEqual([]);
+    expect(takenOut(lifts, [shoulder], DAY, LIBRARY).map((l) => l.name)).toEqual(['bench-press']);
+    expect(takenOut(lifts, [shoulder], '2026-12-29', LIBRARY)).toEqual([]);
   });
 });
 
 describe('a trip while something hurts', () => {
   const elbow = somethingHurts({ id: 'h', part: 'wrist', day: DAY }).situation;
 
-  it('[COACH-004] brings in nothing new for a muscle that a lift of the list works', () => {
+  it('[COACH-004] brings in nothing that loads what hurts', () => {
     const planned = routine('bench-press', 'lat-pulldown', 'weighted-pull-up');
     const usual = fit({ routines: [planned], situations: [travelling({ ...trip, equipment: 'none' })] });
     expect(usual[0]!.lifts.map((l) => l.exerciseId)).toEqual(['push-up']);
-    // The wrist takes the bench out, and the push-up that would stand in for it works the same muscle.
+    // The wrist takes the bench out, and a push-up loads a wrist too.
     expect(fit({ routines: [planned], situations: [elbow, travelling({ ...trip, equipment: 'none' })] })).toEqual([]);
   });
 });
@@ -117,5 +121,184 @@ describe('a shorter run', () => {
     const back = imBack([{ id: 's', kind: 'sick', from: '2026-12-20', until: null, detail: [], minutes: null }], DAY);
     expect(shorter(back)).toMatchObject({ minutes: 30, distanceKm: 5 });
     expect(shorter([shortOnTime({ id: 'x', day: DAY, minutes: 15 })])).toMatchObject({ minutes: 15, distanceKm: 2.5 });
+  });
+});
+
+const real = (id: string): Exercise => REAL.find((e) => e.id === id)!;
+const hurts = (part: BodyPart) => somethingHurts({ id: part, part, day: DAY }).situation;
+const liftsOf = (ids: readonly string[]) => ids.map((id) => planFor(real(id), id, 3));
+const out = (part: BodyPart, ids: readonly string[], library: readonly Exercise[] = REAL) =>
+  takenOut(liftsOf(ids), [hurts(part)], DAY, library).map((l) => l.exerciseId);
+
+describe('a lift the drawing does not name', () => {
+  it.each<[BodyPart, string[]]>([
+    ['shoulder', ['ohp', 'dumbbell-shoulder-press', 'seated-db-press', 'db-bench-press', 'incline-bench-press', 'weighted-dips']],
+    ['elbow', ['preacher-curl', 'chin-ups', 'skull-crusher', 'close-grip-bench-press']],
+    ['wrist', ['db-bench-press', 'ohp', 'push-up', 'preacher-curl', 'wrist-curl', 'front-squat']],
+    ['back', ['barbell-row', 'sumo-deadlift', 'good-morning', 'front-squat', 'kettlebell-swing', 'sit-ups']],
+    ['hip', ['front-squat', 'sumo-deadlift', 'lunge', 'glute-bridge']],
+    ['knee', ['front-squat', 'goblet-squat', 'hack-squat', 'lunge', 'single-leg-extension']],
+    ['ankle', ['front-squat', 'barbell-calf-raise', 'box-jump']],
+    ['neck', ['ohp', 'dumbbell-shoulder-press', 'sumo-deadlift', 'front-squat', 'shrug']],
+  ])('[COACH-004] is out when it loads the %s', (part, ids) => {
+    expect(out(part, ids)).toEqual(ids);
+  });
+
+  it.each<[BodyPart, string[]]>([
+    ['shoulder', ['dumbbell-tricep-extension', 'renegade-row', 'straight-arm-pulldown', 'kettlebell-swing']],
+    ['elbow', ['side-plank']],
+    ['back', ['arnold-press', 'landmine-press', 'sled-push']],
+    ['knee', ['wall-sit', 'warrior-two']],
+    ['ankle', ['wall-sit', 'tree-pose', 'kettlebell-swing']],
+    ['neck', ['suitcase-carry']],
+  ])('[COACH-004] is out for its movement, whatever muscle it is filed under: %s', (part, ids) => {
+    expect(out(part, ids)).toEqual(ids);
+  });
+
+  it('[COACH-004] leaves no lift with a shoulder as its main muscle for a sore shoulder', () => {
+    const delts = REAL.filter((e) => e.primaryMuscles.some((m) => m.endsWith('deltoid'))).map((e) => e.id);
+    expect(delts.length).toBeGreaterThan(90);
+    expect(out('shoulder', delts)).toEqual(delts);
+  });
+
+  it('[COACH-004] stays when it does not load the part', () => {
+    const calm = ['leg-press', 'seated-leg-curl', 'standing-calf-raise'];
+    for (const part of ['shoulder', 'elbow', 'wrist', 'neck'] as const) expect(out(part, calm)).toEqual([]);
+  });
+
+  it('[COACH-004] an own lift with no muscles to go by is out', () => {
+    const own: Exercise = { ...real('bench-press'), id: 'mine', name: 'My bench', custom: true };
+    const blank = { ...own, primaryMuscles: [], secondaryMuscles: [] };
+    for (const part of BODY_PARTS) {
+      expect(takenOut([planFor(blank, 'a', 3)], [hurts(part)], DAY, [blank])).toHaveLength(1);
+      // And one the library given does not hold at all.
+      expect(takenOut([planFor(own, 'a', 3)], [hurts(part)], DAY, [])).toHaveLength(1);
+    }
+    for (const part of ['shoulder', 'elbow', 'wrist'] as const) {
+      expect(takenOut([planFor(own, 'a', 3)], [hurts(part)], DAY, [own])).toHaveLength(1);
+    }
+  });
+});
+
+describe('the starter plan of the real library', () => {
+  const { routines } = starterProgram(
+    (id) => real(id) ?? null,
+    (
+      (n) => () =>
+        `r${n++}`
+    )(0),
+  );
+  const day = (name: string, situations: Plan['situations']) => {
+    const r = routines.find((x) => x.name === name)!;
+    return fit({ planned: [session({ routineId: r.id })], routines, situations, library: REAL })[0];
+  };
+  const ids = (name: string, ...situations: Plan['situations']) => day(name, situations)?.lifts.map((l) => l.exerciseId) ?? [];
+
+  it('[COACH-004] has no bent-over row with a sore back, and no preacher curl with a sore elbow', () => {
+    expect(ids('Pull', hurts('back'))).not.toContain('barbell-row');
+    expect(ids('Pull', hurts('elbow'))).not.toContain('preacher-curl');
+  });
+
+  const PLAIN_ONLY = ['clap-push-ups', 'jefferson-curl', 'dolphin-pose', 'archer-push-ups', 'bench-dips'];
+  it.each(['hotel', 'none'] as const)('[COACH-008] brings in only plain lifts on a trip, kit: %s', (equipment) => {
+    const away = travelling({ ...trip, equipment });
+    for (const name of routines.map((r) => r.name)) {
+      for (const situations of [[away], ...BODY_PARTS.map((part) => [hurts(part), away])]) {
+        const got = ids(name, ...situations);
+        expect(got.filter((id) => PLAIN_ONLY.includes(id) || !STAND_INS.concat(ids(name)).includes(id))).toEqual([]);
+        const parts = situations
+          .flatMap((s) => s.detail)
+          .filter((d): d is BodyPart => (BODY_PARTS as readonly string[]).includes(d));
+        for (const part of parts) expect(out(part, got)).toEqual([]);
+      }
+    }
+  });
+
+  it('[COACH-008] has every plain lift in the library', () => {
+    expect(STAND_INS.filter((id) => !REAL.some((e) => e.id === id))).toEqual([]);
+  });
+
+  it('[COACH-008] still has something in place of the bench', () => {
+    expect(ids('Upper', travelling({ ...trip, equipment: 'hotel' }))).toContain('db-bench-press');
+    expect(ids('Upper', travelling({ ...trip, equipment: 'none' }))).toContain('push-up');
+  });
+});
+
+describe('a sport the drawing does not name', () => {
+  const planned = (sportId: string) => session({ sportId, routineId: null, offer: null });
+  const with_ = (part: BodyPart, sportId: string) => fit({ planned: [planned(sportId)], situations: [hurts(part)] })[0];
+
+  it.each<[BodyPart, string]>([
+    ['shoulder', 'volleyball'],
+    ['knee', 'volleyball'],
+    ['back', 'crossfit'],
+  ])('[COACH-004] is out when it loads the %s hard: %s', (part, sportId) => {
+    expect(with_(part, sportId)).toBeUndefined();
+  });
+
+  it.each<[BodyPart, string]>([
+    ['shoulder', 'padel'],
+    ['ankle', 'walk'],
+    ['knee', 'custom:trail-running'],
+    ['neck', 'yoga'],
+  ])('[COACH-004] is easy and shorter when in doubt: %s, %s', (part, sportId) => {
+    expect(with_(part, sportId)).toMatchObject({ effort: 'easy', minutes: 30 });
+  });
+
+  it('[COACH-004] an ankle keeps no hike, and a shoulder leaves a walk alone', () => {
+    expect(with_('ankle', 'hike')).toBeUndefined();
+    expect(with_('shoulder', 'walk')).toMatchObject({ effort: 'hard', minutes: 60 });
+  });
+
+  it('[COACH-004] a lifting session with no lifts to go by is eased', () => {
+    expect(with_('shoulder', 'lift')).toMatchObject({ effort: 'easy' });
+  });
+});
+
+describe('the first week back, for another sport', () => {
+  const back = imBack([{ id: 's', kind: 'sick', from: '2026-12-01', until: null, detail: [], minutes: null }], DAY);
+  const run = (over: Partial<Plan['planned'][number]>, ...more: Plan['situations']) =>
+    fit({ planned: [session({ sportId: 'run', routineId: null, offer: null, ...over })], situations: [...back, ...more] })[0];
+
+  it('[COACH-007] a run planned by distance alone goes half as far', () => {
+    expect(run({ minutes: null, distanceKm: 20 })).toMatchObject({ minutes: null, distanceKm: 10, effort: 'moderate' });
+  });
+
+  it('[COACH-007] a short session is shorter too, and not hard', () => {
+    expect(run({ minutes: 20 })).toMatchObject({ minutes: 15, effort: 'moderate' });
+    expect(run({ minutes: 15, effort: 'easy' })).toMatchObject({ minutes: 10, effort: 'easy' });
+    expect(run({ minutes: 5 })).toMatchObject({ minutes: 5 });
+  });
+
+  it('[COACH-009] shows no distance that the minutes of a short day say nothing about', () => {
+    const time = shortOnTime({ id: 'x', day: DAY, minutes: 15 });
+    const [now] = fit({
+      planned: [session({ sportId: 'run', routineId: null, offer: null, minutes: null, distanceKm: 20 })],
+      situations: [time],
+    });
+    expect(now).toMatchObject({ minutes: 15, distanceKm: null });
+  });
+});
+
+describe('the date turned back by a change of time zone', () => {
+  const next = '2026-12-23';
+  const sick = { id: 's', kind: 'sick', from: next, until: null, detail: [], minutes: null } as const;
+  const pain = somethingHurts({ id: 'h', part: 'shoulder', day: next }).situation;
+
+  it('[COACH-004] pain said today still counts', () => {
+    const [now] = fit({ situations: [pain], today: DAY });
+    expect(now!.lifts.map((l) => l.exerciseId)).not.toContain('bench-press');
+    expect(takenOut(liftsOf(['bench-press']), [pain], DAY, REAL)).toHaveLength(1);
+  });
+
+  it('[COACH-007] training stays paused, and I am back ends the pause', () => {
+    expect(fit({ situations: [sick], today: DAY })).toEqual([]);
+    const later = [session({ day: '2026-12-24' })];
+    expect(fit({ planned: later, situations: imBack([sick], DAY), today: DAY })).toHaveLength(1);
+  });
+
+  it('[COACH-008] a trip that starts tomorrow does not count today', () => {
+    const away = travelling({ id: 't', from: next, until: next, equipment: 'none' });
+    expect(fit({ situations: [away], today: DAY })).toEqual(fit({}));
   });
 });

@@ -2,12 +2,12 @@ import type { BodyOf } from '@/contracts/records';
 import type { BodyPart } from '@/contracts/safety';
 
 import { addDays } from '../dates';
-import { lighterSets } from '../lifting/lighter';
+import { lighterSets, toFiveMinutes } from '../lifting/lighter';
 import type { Exercise, ExercisePlan, LiftingSettings, Routine } from '../lifting/types';
 import { HURTING_ASK_DAYS } from '../today/limits';
 import { easierMinutes, lighterVersion } from '../today/session';
 import type { DayKey } from '../types';
-import { HURT_LIFTS, HURT_NOTE, HURT_SPORTS, isBodyPart } from './hurting';
+import { HURT_NOTE, isBodyPart, loads, sportLoad } from './hurting';
 import { fitLifts, liftMinutes, unpaired } from './shorter';
 import { forTrip, TRIP_KIT } from './travel';
 
@@ -33,6 +33,8 @@ export interface Plan {
   readonly situations: readonly Situation[];
   readonly library: readonly Exercise[];
   readonly settings: LiftingSettings;
+  /** The person's day now. With it, pain and sickness still count after a change of time zone turned the date back. */
+  readonly today?: DayKey;
 }
 
 /** A session as it will be. `lifts` is empty for other sports. */
@@ -69,11 +71,16 @@ export function shortOnTime({
   return { id, kind: 'short-on-time', from: day, until: day, detail: [], minutes: held };
 }
 
-/** Ends every pause that is on. Its last day is the day before. */
+/**
+ * Ends every pause that is not over. Its last day is the day before. One that seems to start later was said today, in a time
+ * zone where it was already the next day, so it ends too.
+ */
 export const imBack = (situations: readonly Situation[], day: DayKey): Situation[] =>
-  situations.map((s) =>
-    s.kind === 'sick' && s.from <= day && (s.until === null || s.until >= day) ? { ...s, until: addDays(day, -1) } : s,
-  );
+  situations.map((s) => (s.kind === 'sick' && (s.until === null || s.until >= day) ? { ...s, until: addDays(day, -1) } : s));
+
+/** Pain and sickness are said on the day they begin, so none of them starts after today. A trip can. */
+const begunBy = (situations: readonly Situation[], today: DayKey): Situation[] =>
+  situations.map((s) => ((s.kind === 'hurting' || s.kind === 'sick') && s.from > today ? { ...s, from: today } : s));
 
 const covers = (s: Situation, day: DayKey) => s.from <= day && (s.until === null || day <= s.until);
 
@@ -83,11 +90,27 @@ function hurtOn(situations: readonly Situation[], day: DayKey): BodyPart[] {
     .flatMap((s) => s.detail.filter(isBodyPart));
 }
 
-/** The lifts that are out that day because something hurts, for the screen that names them. */
-export function takenOut(lifts: readonly ExercisePlan[], situations: readonly Situation[], day: DayKey): ExercisePlan[] {
-  const ids = new Set(hurtOn(situations, day).flatMap((part) => HURT_LIFTS[part]));
-  return lifts.filter((l) => ids.has(l.exerciseId));
+const hurts = (parts: readonly BodyPart[], id: string, library: readonly Exercise[]) =>
+  parts.some((part) =>
+    loads(
+      part,
+      id,
+      library.find((e) => e.id === id),
+    ),
+  );
+
+function outOn(lifts: readonly ExercisePlan[], situations: readonly Situation[], day: DayKey, library: readonly Exercise[]) {
+  const parts = hurtOn(situations, day);
+  return lifts.filter((l) => hurts(parts, l.exerciseId, library));
 }
+
+/** The lifts that are out today because something hurts, for the screen that names them. */
+export const takenOut = (
+  lifts: readonly ExercisePlan[],
+  situations: readonly Situation[],
+  today: DayKey,
+  library: readonly Exercise[],
+): ExercisePlan[] => outOn(lifts, begunBy(situations, today), today, library);
 
 /** The kit of the trip that day, or null at home. */
 function kitOn(situations: readonly Situation[], day: DayKey): readonly string[] | null {
@@ -113,7 +136,8 @@ function changed(s: Fitted, lifts: readonly ExercisePlan[], minutes: number | nu
 /** So many minutes in place of the planned ones, and the distance with them. Never longer. */
 function shortened(s: Fitted, minutes: number): Fitted {
   if (s.minutes !== null && s.minutes <= minutes) return s;
-  const distance = s.distanceKm && s.minutes ? { distanceKm: (s.distanceKm * minutes) / s.minutes } : {};
+  // With no planned minutes there is no telling how far fits, and a distance beside them would say something else.
+  const distance = s.distanceKm ? { distanceKm: s.minutes ? (s.distanceKm * minutes) / s.minutes : null } : {};
   return { ...s, ...distance, minutes, offer: null };
 }
 
@@ -121,25 +145,23 @@ const shorterOf = (a: number | null, b: number) => (a === null ? null : Math.min
 
 /** Null: it is taken out. */
 function withoutPain(s: Fitted, plan: Plan): Fitted | null {
-  const parts = hurtOn(plan.situations, s.day);
-  if (parts.length === 0) return s;
-  if (parts.some((p) => HURT_SPORTS[p].hard.includes(s.sportId))) return null;
-  if (parts.some((p) => HURT_SPORTS[p].little.includes(s.sportId))) {
-    const { reason: _reason, from: _from, ...easy } = lighterVersion({ ...s, offer: null }, 'Something hurts');
-    return { ...s, ...easy, effort: 'easy', offer: null };
-  }
-  return s;
+  // Lifting goes lift by lift. A lifting session with no lifts to go by is a session like any other.
+  if (s.lifts.length > 0) return s;
+  const load = hurtOn(plan.situations, s.day).map((part) => sportLoad(part, s.sportId));
+  if (load.includes('hard')) return null;
+  if (!load.includes('little')) return s;
+  const { reason: _reason, from: _from, ...easy } = lighterVersion({ ...s, offer: null }, 'Something hurts');
+  return { ...s, ...easy, effort: 'easy', offer: null };
 }
 
 function liftsOn(s: Fitted, plan: Plan): Fitted | null {
   if (s.lifts.length === 0) return s;
-  const out = takenOut(s.lifts, plan.situations, s.day);
+  const out = outOn(s.lifts, plan.situations, s.day, plan.library);
   let lifts = s.lifts.filter((l) => !out.includes(l));
   const kit = kitOn(plan.situations, s.day);
   if (kit) {
-    const listed = new Set(hurtOn(plan.situations, s.day).flatMap((part) => HURT_LIFTS[part]));
-    const sore = new Set(plan.library.filter((e) => listed.has(e.id)).flatMap((e) => e.primaryMuscles));
-    lifts = forTrip(lifts, { library: plan.library, kit, sore });
+    const parts = hurtOn(plan.situations, s.day);
+    lifts = forTrip(lifts, { library: plan.library, kit, hurts: (e) => parts.some((part) => loads(part, e.id, e)) });
   }
   // One lift is no session, when pain is why there is only one.
   if (lifts.length === 0 || (out.length > 0 && lifts.length === 1)) return null;
@@ -148,9 +170,22 @@ function liftsOn(s: Fitted, plan: Plan): Fitted | null {
   return changed(s, paired, shorterOf(s.minutes, liftMinutes(paired, plan.settings)));
 }
 
+/**
+ * Half the time, as an easier version on Today. That keeps at least 20 minutes, so a session as short as that is cut by a
+ * quarter instead: in the first week back every session is shorter.
+ */
+function minutesBack(minutes: number): number {
+  const half = easierMinutes(minutes);
+  return half < minutes ? half : Math.min(minutes, Math.max(MINUTES.least, toFiveMinutes(Math.floor(minutes * 0.75))));
+}
+
 function easedAfterPause(s: Fitted, plan: Plan): Fitted {
   if (!isBack(plan.situations, s.day)) return s;
-  if (s.lifts.length === 0) return s.minutes === null ? s : shortened(s, easierMinutes(s.minutes));
+  if (s.lifts.length === 0) {
+    const gentler: Fitted = { ...s, effort: s.effort === 'hard' ? 'moderate' : s.effort, offer: null };
+    if (s.minutes !== null) return shortened(gentler, minutesBack(s.minutes));
+    return s.distanceKm ? { ...gentler, distanceKm: s.distanceKm / 2 } : gentler;
+  }
   const lifts = s.lifts.map((l) => ({ ...l, sets: lighterSets(l.sets) }));
   return changed(s, lifts, shorterOf(s.minutes, liftMinutes(lifts, plan.settings)));
 }
@@ -205,7 +240,8 @@ function liftsOf(p: Planned, routines: readonly Routine[]): ExercisePlan[] {
  * The sessions there will be, with every situation counted in. One that is taken out is not in the list, and a day without
  * a session is a rest day. What is done or skipped stays as it was.
  */
-export function fittedPlan(plan: Plan): Fitted[] {
+export function fittedPlan(stored: Plan): Fitted[] {
+  const plan = stored.today ? { ...stored, situations: begunBy(stored.situations, stored.today) } : stored;
   const sessions = plan.planned.flatMap((p): Fitted[] => {
     const s: Fitted = { ...p, lifts: liftsOf(p, plan.routines) };
     if (p.status !== 'planned') return [s];
