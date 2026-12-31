@@ -1,0 +1,10 @@
+# Opens Telic on Today, and then the check-in by its link.
+appId: com.telic.ios
+---
+- runFlow: ../../../sub/open.yml
+- openLink: telic://check-in
+- runFlow: ../say-open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'check-in-title'
+    timeout: 15000

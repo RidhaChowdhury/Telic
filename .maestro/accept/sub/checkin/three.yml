@@ -1,0 +1,27 @@
+# Given three changes are offered, each with its tick: less food, more sets for the chest, and a bedtime.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element:
+      id: 'check-in-food'
+      text: '(?s).*2,400.*2,300.*'
+    direction: DOWN
+- assertVisible:
+    id: 'check-in-tick-food'
+    checked: true
+- scrollUntilVisible:
+    element:
+      id: 'check-in-sets'
+      text: '(?is).*chest.*'
+    direction: DOWN
+- assertVisible:
+    id: 'check-in-tick-sets'
+    checked: true
+- scrollUntilVisible:
+    element:
+      id: 'check-in-bedtime'
+      text: '(?s).*10:30.*'
+    direction: DOWN
+- assertVisible:
+    id: 'check-in-tick-bedtime'
+    checked: true

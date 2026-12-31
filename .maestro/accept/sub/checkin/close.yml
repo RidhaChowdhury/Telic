@@ -1,0 +1,11 @@
+# Closes the check-in. However it was opened, Today comes after it.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'check-in-close'
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 15000
+- assertNotVisible:
+    id: 'check-in-title'

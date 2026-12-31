@@ -1,0 +1,53 @@
+# WEEK-010 on the phone: a second check-in without a plan. check-in-second.before.sh makes somebody whose first one was a week
+# ago and took food from 2,500 to 2,400 kcal. That it is known comes from the change kept then. check-in-second.after.sh sees
+# that nothing changed. Which check-in is free is in tests/acceptance/checkin, and the sheet itself in tests/acceptance/paying.
+# The testIDs are in check-in-set.yml and subscribe-no-prices.yml.
+appId: com.telic.ios
+name: WEEK-010, the second check-in offers the plan
+---
+- runFlow: ../sub/open.yml
+- openLink: telic://check-in
+- runFlow: sub/say-open.yml
+
+# [WEEK-010] The sheet is offered.
+- extendedWaitUntil:
+    visible:
+      id: 'subscribe-sheet'
+    timeout: 15000
+- takeScreenshot: screens/check-in-second-1-sheet
+
+# [WEEK-010] The free week is still shown, with the calories before it and after it: on the sheet, or on the page under it.
+- evalScript: ${output.freeWeek = 0}
+- scrollUntilVisible:
+    element: '(?s).*2,500.*2,400.*'
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- runFlow: sub/checkin/free-week.yml
+- tapOn:
+    id: 'subscribe-close'
+- extendedWaitUntil:
+    notVisible:
+      id: 'subscribe-sheet'
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow: sub/checkin/free-week.yml
+- takeScreenshot: screens/check-in-second-2-closed
+- assertTrue:
+    condition: ${output.freeWeek === 1}
+    label: 'The free week is there, from 2,500 to 2,400 kcal'
+
+# [WEEK-010] With the sheet closed, nothing is left to set, and Today is one tap away at most.
+- assertNotVisible:
+    id: 'check-in-hold'
+- runFlow:
+    when:
+      visible:
+        id: 'check-in-close'
+    commands:
+      - tapOn:
+          id: 'check-in-close'
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 15000

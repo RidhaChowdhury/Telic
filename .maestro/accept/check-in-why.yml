@@ -1,0 +1,61 @@
+# WEEK-008: the numbers behind the food change, and the same numbers on Progress and on Food day. check-in-why.before.sh makes
+# somebody who ate 2,480 kcal on every day and has a target of 2,400 kcal. The testIDs are in check-in-set.yml. Those of
+# Progress and Food day are the ones their own flows use.
+appId: com.telic.ios
+name: WEEK-008, the numbers behind a change
+---
+- runFlow: sub/checkin/open.yml
+- scrollUntilVisible:
+    element:
+      id: 'check-in-food'
+    direction: DOWN
+
+# [WEEK-008] When the food change is opened, what was eaten a day, the target and the weight are there.
+- tapOn:
+    id: 'check-in-food'
+- extendedWaitUntil:
+    visible:
+      id: 'check-in-why'
+    timeout: 10000
+- waitForAnimationToEnd
+- assertVisible:
+    id: 'check-in-why'
+    text: '(?s).*2,480.*'
+- assertVisible:
+    id: 'check-in-why'
+    text: '(?s).*2,400.*'
+- assertVisible:
+    id: 'check-in-why'
+    text: '(?s).*[0-9] ?lb.*'
+- takeScreenshot: screens/check-in-why-1-numbers
+
+# Looking at the numbers sets nothing: the tick is as it was.
+- tapOn:
+    id: 'sheet-close'
+- extendedWaitUntil:
+    notVisible:
+      id: 'check-in-why'
+    timeout: 10000
+- assertVisible:
+    id: 'check-in-tick-food'
+    checked: true
+- runFlow: sub/checkin/close.yml
+
+# [WEEK-008] Progress has the same calories a day.
+- tapOn: 'Progress, tab.*'
+- scrollUntilVisible:
+    element:
+      id: 'progress-row-food'
+      text: '(?s).*2,480.*'
+    direction: DOWN
+- takeScreenshot: screens/check-in-why-2-progress
+
+# [WEEK-008] Food day has the same calories for a day, and the same target.
+- openLink: telic://food
+- runFlow: sub/say-open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'food-day-calories'
+      text: '(?s).*2,480 of 2,400.*'
+    timeout: 15000
+- takeScreenshot: screens/check-in-why-3-food-day

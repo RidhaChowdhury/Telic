@@ -1,0 +1,37 @@
+# WEEK-009: a week in which nothing needs changing. check-in-same.before.sh makes the person. The testIDs are in check-in-set.yml.
+appId: com.telic.ios
+name: WEEK-009, same again
+---
+- runFlow: sub/checkin/open.yml
+
+# [WEEK-009] It says Same again.
+- assertVisible:
+    id: 'check-in-title'
+    text: 'Same again'
+
+# [WEEK-009] There are three numbers, and no fourth.
+- scrollUntilVisible:
+    element:
+      id: 'check-in-number-1'
+      text: '.*[0-9].*'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'check-in-number-2'
+      text: '.*[0-9].*'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'check-in-number-3'
+      text: '.*[0-9].*'
+    direction: DOWN
+- takeScreenshot: screens/check-in-same-1
+- assertNotVisible:
+    id: 'check-in-number-4'
+
+# [WEEK-009] There is nothing to tick and nothing to hold.
+- assertNotVisible:
+    id: 'check-in-tick-.*'
+- assertNotVisible:
+    id: 'check-in-hold'
+- runFlow: sub/checkin/close.yml

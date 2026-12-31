@@ -1,0 +1,8 @@
+# Notes in output.freeWeek when what the free week changed is on the screen: from 2,500 to 2,400 kcal.
+appId: com.telic.ios
+---
+- runFlow:
+    when:
+      visible: '(?s).*2,500.*2,400.*'
+    commands:
+      - evalScript: ${output.freeWeek = 1}

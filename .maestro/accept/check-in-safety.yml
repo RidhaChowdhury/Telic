@@ -1,0 +1,39 @@
+# WEEK-010: a safety change in a check-in that is not free any more. check-in-safety.before.sh makes the person of
+# check-in-second.yml, whose target of 1,700 kcal is under the least he may eat by now. check-in-safety.after.sh looks at the
+# target that is saved. The testIDs are in check-in-set.yml.
+appId: com.telic.ios
+name: WEEK-010, a safety change is free
+---
+- runFlow: sub/checkin/open.yml
+
+# [WEEK-010] More food is offered, and nothing that belongs to the plan.
+- scrollUntilVisible:
+    element:
+      id: 'check-in-food'
+      text: '(?s).*1,700.*'
+    direction: DOWN
+- assertVisible:
+    id: 'check-in-tick-food'
+    checked: true
+- assertNotVisible:
+    id: 'check-in-tick-sets'
+- assertNotVisible:
+    id: 'check-in-tick-bedtime'
+
+# [PAY-011] The sheet does not stand over a safety change by itself.
+- assertNotVisible:
+    id: 'subscribe-sheet'
+- takeScreenshot: screens/check-in-safety-1
+
+# [WEEK-010] It is set without buying anything.
+- scrollUntilVisible:
+    element:
+      id: 'check-in-tap'
+    direction: DOWN
+- tapOn:
+    id: 'check-in-tap'
+- extendedWaitUntil:
+    visible:
+      id: 'check-in-done'
+    timeout: 20000
+- takeScreenshot: screens/check-in-safety-2-set

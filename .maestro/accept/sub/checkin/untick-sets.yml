@@ -1,0 +1,24 @@
+# Takes the tick off the sets, and sees that the other two keep theirs.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element:
+      id: 'check-in-tick-sets'
+    direction: UP
+- tapOn:
+    id: 'check-in-tick-sets'
+- extendedWaitUntil:
+    visible:
+      id: 'check-in-tick-sets'
+      checked: false
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: 'check-in-tick-bedtime'
+      checked: true
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'check-in-tick-food'
+      checked: true
+    direction: UP

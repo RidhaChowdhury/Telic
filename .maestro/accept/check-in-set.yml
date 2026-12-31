@@ -1,0 +1,63 @@
+# WEEK-006: a check-in with three changes, set without the one that was unticked, by the tap that stands in for the hold.
+# check-in-set.before.sh makes the person, check-in-set.after.sh looks at what the log has. The hold itself is for a real
+# iPhone: docs/build/PHONE_CHECKS.md. What each change is made of is in tests/acceptance/checkin.
+#
+# The testIDs of the check-in, in this flow and in the other check-in-* flows. A text that is asked for is the spoken label:
+#   check-in-title        the big words on top: "Same again"
+#   check-in-close        the X
+#   check-in-food, -sets, -easier_week, -bedtime   one change, a button that opens the numbers behind it
+#   check-in-tick-food, -sets, ...                 its tick, a checkbox beside it
+#   check-in-food-line    the line about food when food does not change: "No change. ..."
+#   check-in-number-1, -2, -3   the three numbers of a week in which nothing changes, each with its name
+#   check-in-hold         the button that is held
+#   check-in-tap          "Can't hold? Tap here", as in goal setup
+#   check-in-done         what the page says once it is set
+#   check-in-why          the sheet with the numbers behind a change, read as one. sheet-close closes it
+appId: com.telic.ios
+name: WEEK-006, two of three changes are set
+---
+- runFlow: sub/checkin/open.yml
+- runFlow: sub/checkin/three.yml
+- takeScreenshot: screens/check-in-set-1-three
+
+# When one is unticked, a short press on the button that wants a hold sets nothing.
+- runFlow: sub/checkin/untick-sets.yml
+- scrollUntilVisible:
+    element:
+      id: 'check-in-hold'
+    direction: DOWN
+- tapOn:
+    id: 'check-in-hold'
+- extendedWaitUntil:
+    visible: 'Never shown, only a wait'
+    timeout: 3000
+    optional: true
+- assertNotVisible:
+    id: 'check-in-done'
+
+# [WEEK-006] The line under it sets the week with one tap, and says that it is set.
+- scrollUntilVisible:
+    element:
+      id: 'check-in-tap'
+      text: 'Can.t hold\? Tap here'
+    direction: DOWN
+- tapOn:
+    id: 'check-in-tap'
+- extendedWaitUntil:
+    visible:
+      id: 'check-in-done'
+    timeout: 20000
+- takeScreenshot: screens/check-in-set-2-set
+- runFlow: sub/checkin/close.yml
+
+# [WEEK-006] Opened again on the same day, nothing is left to set. The app saves a moment after a change.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: sub/checkin/open.yml
+- assertNotVisible:
+    id: 'check-in-tick-food'
+- assertNotVisible:
+    id: 'check-in-hold'
+- takeScreenshot: screens/check-in-set-3-again

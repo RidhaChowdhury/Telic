@@ -1,0 +1,25 @@
+# WEEK-002 for somebody who has logged almost nothing: a first check-in, on a fresh app. It needs no made-up weeks, so it plays in
+# a browser too. The testIDs are in check-in-set.yml.
+appId: com.telic.ios
+name: WEEK-002, too little logged
+---
+- runFlow: sub/checkin/open.yml
+
+# [WEEK-002] Food says no change, and that it is because of what was logged.
+- scrollUntilVisible:
+    element:
+      id: 'check-in-food-line'
+      text: '(?is).*no change.*log.*'
+    direction: DOWN
+- takeScreenshot: screens/check-in-first-1
+
+# [WEEK-002] So there is no tick for food.
+- assertNotVisible:
+    id: 'check-in-tick-food'
+
+# [WEEK-010] The first one is free: no sheet comes up.
+- assertNotVisible:
+    id: 'subscribe-sheet'
+
+# [WEEK-007] Closing goes to Today, although it was opened by a link.
+- runFlow: sub/checkin/close.yml

@@ -105,6 +105,28 @@ describe('three changes', () => {
   });
 });
 
+it('[WEEK-006] opened again on Tuesday, neither what was set nor what was unticked is offered again', () => {
+  const person = threeChanges();
+  const checkIn = buildCheckIn(person);
+  const ticked = checkIn.changes.filter((c) => c.kind !== 'sets');
+  const changes = setCheckIn(
+    checkIn,
+    ticked.map((c) => c.change.id),
+    LATER,
+  );
+  const tuesday = { ...after(person, ticked), changes, checkIns: [MONDAY], now: morning(addDays(MONDAY, 1)) };
+  expect(buildCheckIn(tuesday).changes).toEqual([]);
+});
+
+it('[WEEK-007] opened on Monday and closed without setting, all three are still offered on Tuesday', () => {
+  const tuesday = threeChanges({ checkIns: [MONDAY], now: morning(addDays(MONDAY, 1)) });
+  expect(
+    buildCheckIn(tuesday)
+      .changes.map((c) => c.kind)
+      .sort(),
+  ).toEqual(['bedtime', 'food', 'sets']);
+});
+
 it('[WEEK-006] two changes never write the same record, so one cannot undo the other', () => {
   const people = [
     threeChanges({ sessions: topped(['bench-press', 'tricep-pushdown', 'weighted-pull-up', 'seated-cable-row']) }),

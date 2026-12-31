@@ -1,0 +1,22 @@
+# WEEK-007: a check-in with three changes is closed without setting it. check-in-close.after.sh looks at what the log has.
+# The testIDs are in check-in-set.yml.
+appId: com.telic.ios
+name: WEEK-007, closing changes nothing
+---
+- runFlow: sub/checkin/open.yml
+- runFlow: sub/checkin/three.yml
+- runFlow: sub/checkin/untick-sets.yml
+
+# [WEEK-007] Closed without setting, Today is there again.
+- runFlow: sub/checkin/close.yml
+- takeScreenshot: screens/check-in-close-1-today
+
+# [WEEK-007] Opened again, all three are still offered with their ticks: nothing was set, and nothing was declined.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: sub/checkin/open.yml
+- runFlow: sub/checkin/three.yml
+- takeScreenshot: screens/check-in-close-2-again
+- runFlow: sub/checkin/close.yml
