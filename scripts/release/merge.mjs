@@ -17,7 +17,7 @@ import { isRuleFile } from '../../.claude/hooks/policy.mjs';
 import { readLean, readParts } from '../checks/parts.mjs';
 import { checkRuns, checkSays, leanMissing, leanWalkParts, REPO, walkFailed, walkMissing, walkParts, walkRuns } from './github.mjs';
 import { changedBetween, iphoneSide } from './iphone-side.mjs';
-import { RELEASE_BRANCH } from './rule.mjs';
+import { RELEASE_BRANCH, WORK_BRANCH } from './rule.mjs';
 
 class Refused extends Error {}
 /** Every refusal says what is missing and the one command that gets it. */
@@ -93,7 +93,7 @@ export function land(from, { root = '.', checks = checkRuns, walks = walkRuns, r
   const inside = (older, newer) => spawnSync('git', ['merge-base', '--is-ancestor', older, newer], { cwd: root }).status === 0;
   const bringIn = `git merge origin/${RELEASE_BRANCH} && git push origin HEAD:${from}`;
 
-  if (!from || from.startsWith('-')) stop('Say which branch.', 'npm run release:merge -- build/cand-3');
+  if (!WORK_BRANCH.test(from ?? '')) stop('Say which branch. Only build/* branches land.', 'npm run release:merge -- build/cand-3');
   if (git('status', '--porcelain')) stop('There are uncommitted changes.', 'git add -A && git commit');
   try {
     git('fetch', 'origin', RELEASE_BRANCH, from);

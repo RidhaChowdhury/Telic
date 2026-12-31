@@ -5,6 +5,8 @@
  * Expo's free plan: 15 a month, of which three stay free for the owner to start himself.
  */
 export const RELEASE_BRANCH = 'build/r1';
+/** Only these are joined and landed. Others may hold what must not come along, such as an old history. */
+export const WORK_BRANCH = /^build\/(?!r1$)[\w.-]+$/;
 export const MAX_BUILDS = 12;
 /** Longer than any month, so the count is right whichever day Expo's month begins on. */
 export const COUNTED_DAYS = 31;

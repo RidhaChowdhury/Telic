@@ -563,7 +563,7 @@ test('landing keeps its other conditions, and each refusal names one command', (
   push();
   const ok = { checks: [made(1)] };
   assert.match(go({ ...ok, from: '' }).refused, /Say which branch[\s\S]*npm run release:merge -- build/);
-  assert.match(go({ ...ok, from: '--force' }).refused, /Say which branch/);
+  for (const from of ['--force', 'main', 'claude/x', 'build/r1', 'origin/build/cand-9', '1c4b757']) assert.match(go({ ...ok, from }).refused, /Say which branch/, from);
   assert.match(go({ ...ok, from: 'build/cand-10' }).refused, /could not be fetched[\s\S]*git push origin HEAD:build\/cand-10/);
   put('new.txt', 'x');
   assert.match(go(ok).refused, /uncommitted[\s\S]*git commit/);
@@ -610,7 +610,7 @@ console.log(JSON.stringify(job ? { jobs: runs.find((r) => r.id === Number(job[1]
 test('the command itself says what is missing and fails', () => {
   const r = spawnSync('node', [join(ROOT, 'scripts/release/merge.mjs')], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 1);
-  assert.equal(r.stderr, 'Not merged. Say which branch.\n  npm run release:merge -- build/cand-3\n');
+  assert.equal(r.stderr, 'Not merged. Say which branch. Only build/* branches land.\n  npm run release:merge -- build/cand-3\n');
 });
 
 // The workflows, and the phone build.

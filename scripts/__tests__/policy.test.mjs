@@ -145,7 +145,8 @@ test('the lead puts a candidate together on any day, and an agent it started nev
     assert.equal(cmd('git merge origin/build/s3-01', { ...cand, now, agent: 'implementer' }), 'deny');
   }
   table('ok', ['npm run release:merge -- build/cand-1', 'npm run release:build', 'npm run release:build -- preview'], cand);
-  table('deny', ['npm run release:merge -- build/cand-1', 'npm run release:build', 'npm run release:build -- preview', 'node scripts/release/build.mjs', 'node ./scripts/release/merge.mjs build/cand-1'], { ...cand, agent: 'implementer' });
+  table('deny', ['npm run release:merge -- build/cand-1', 'npm run release:build', 'npm run release:build -- preview', 'node scripts/release/build.mjs', 'node ./scripts/release/merge.mjs build/cand-1', 'cd scripts/release && node merge.mjs build/cand-1', './scripts/release/build.mjs', 'npx tsx scripts/release/build.mjs', 'env node scripts/release/build.mjs'], { ...cand, agent: 'implementer' });
+  table('ok', ['cat scripts/release/merge.mjs', 'git diff scripts/release/build.mjs', 'node --test scripts/__tests__/release.test.mjs'], { ...cand, agent: 'implementer' });
 });
 
 test('the release branch has one way in, on every date', () => {

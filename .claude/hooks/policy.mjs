@@ -12,7 +12,7 @@
  *   at gives the ctx of another folder, for "cd lane && ..." and "git -C lane ...".
  */
 import { frozenChanged, isMigration } from '../../scripts/checks/migrations.mjs';
-import { ownerYes, RELEASE_BRANCH } from '../../scripts/release/rule.mjs';
+import { ownerYes, RELEASE_BRANCH, WORK_BRANCH } from '../../scripts/release/rule.mjs';
 import { matches } from '../../scripts/tasks/globs.mjs';
 import { parse } from './shell.mjs';
 
@@ -133,7 +133,9 @@ function checkOne(c, ctx) {
   if (name === 'wrangler' || name === 'cf') return checkCloudflare(args);
   if (name === 'expo' && args[0] === 'install') return checkPackages(args.slice(1));
   if (name === 'fastlane' || name === 'altool') return deny(OWNER_ONLY);
-  if (ctx.agent && args.some((a) => /^release:(merge|build)$|(^|\/)release\/(merge|build)\.mjs$/.test(a)) && /^(npm|pnpm|yarn|bun|node)$/.test(name)) return deny(LEAD_LANDS);
+  // Whatever starts them, and from whichever folder. Looking at them, or testing them, is fine.
+  const reads = /^(cat|head|tail|less|grep|rg|sed|wc|ls|diff|git|prettier|eslint)$/.test(name ?? '');
+  if (ctx.agent && !reads && argv.some((a) => /^release:(merge|build)$|^(.*\/)?(merge|build)\.mjs$/.test(a))) return deny(LEAD_LANDS);
   if (['npm', 'pnpm', 'yarn', 'bun'].includes(name)) return checkNpm(args);
   if (name === 'node' && ctx.agent && args.some((a) => a.endsWith('tasks.mjs')) && args.includes('start')) {
     const id = args[args.indexOf('start') + 1]?.toUpperCase();
@@ -215,7 +217,7 @@ function checkGit(raw, ctx) {
     if (fromRelease || (sub === 'merge' && lanes) || sub === 'rebase' || sub === 'cherry-pick') return null;
     if (ctx.agent) return deny(LEAD_LANDS);
     // By name, and only build/*: other branches may hold what must not come along, such as an old history.
-    return words.length > 0 && words.every((w) => /^(origin\/)?build\/[\w.-]+$/.test(w)) ? null : ask('Only build/* branches are joined, each by its name.');
+    return words.length > 0 && words.every((w) => WORK_BRANCH.test(w.replace(/^origin\//, ''))) ? null : ask('Only build/* branches are joined, each by its name.');
   }
   return null;
 }

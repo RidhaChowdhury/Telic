@@ -399,7 +399,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-12",
       "model": "opus",
       "owner": true,
-      "status": "passed",
+      "status": "done",
       "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. npm run flows plays the same YAML files, unchanged, against the web build. A flow that cannot run there is on a list with its reason. It never passes a step it does not understand."
     },
     {
@@ -423,7 +423,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-13",
       "model": "opus",
       "owner": true,
-      "status": "passed",
+      "status": "done",
       "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. The full walk stays as it is and can still be started."
     },
     {
@@ -492,7 +492,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-14",
       "model": "opus",
       "owner": true,
-      "status": "passed",
+      "status": "done",
       "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. Before landing: every check, the browser flows, and the lean walk when the iPhone side changed. A walk of build/r1 each night. The full walk before a phone build. Also the two findings left from S0-15: agents may not use xargs at all, and `starts` in the guard reads an option of one letter too. verify.mjs refuses an option it does not know: `--help` ran everything six times in one night."
     },
     {
@@ -533,7 +533,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-17",
       "model": "opus",
       "owner": true,
-      "status": "passed",
+      "status": "done",
       "notes": "say-yes.sh writes one row for each kind into consents, not sent yet. nothing-sent.sh counts the records marked dirty. They stay as strict as they were."
     },
     {
@@ -732,7 +732,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-03",
       "model": "opus",
-      "status": "passed",
+      "status": "done",
       "notes": "Water entries, and the consents, are in kv after S1-01: move them too. A phone must also apply what it reads: two phone databases end up equal after both sync, also when one is answered `stale` (the phone half of SET-017 and DATA-009). Also: a record over the size limit waits for good and the backup line only says 'Waiting to back up.'; say what it is. If the saved log cannot be read at start, the app must not go on as if it were empty. A yes still sends every record here, also those the server has as they are. Losses that only edit times can close, left from S1-01, each needs a test with two phones: one phone stops and starts backup while the other does not sync in between, then the backup keeps the old copies of the first; both changed the same record before a stop, then the later yes wins; one changed field of the profile sends all of it, so a phone restored in onboarding can put an old value over a newer one at its yes; a record deleted on one phone comes back with the yes of another. Also `received` in src/state/logStore.ts goes away once records have edit times. splitSession numbers sets by position, but a set keeps its id and place for good (PRD): change it here. scripts/ci/say-yes.sh and nothing-sent.sh read consents and the outbox from kv, so they change with this task, by the lead. One more loss for edit times: a phone that was wiped and restored holds only received copies, so an older copy that another phone calls its own wins over its newest. A removed workout that comes back by a later edit comes back without its sets on the server: the phone sends them again with a new edit time. Put the layout of scripts/contracts/tables.ts back as it was before 6f73d40, one table a line."
     },
     {
@@ -761,7 +761,7 @@
       "why": "Lets lanes work side by side without reaching into each other",
       "verify": "node scripts/tasks/tasks.mjs prove S2-04",
       "model": "opus",
-      "status": "passed",
+      "status": "done",
       "notes": "Only the two files of src/domain that are on the boundary list are part of this task: src/domain/nutrition.ts goes with S5-03, which takes it off the list. The rules in src/domain are built at the same time by other tasks."
     },
     {
@@ -804,7 +804,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-05",
       "model": "fable",
-      "status": "passed",
+      "status": "done",
       "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it. The new sizes hero 64/64 and score 56/56 lose the tops of their figures on iOS: a line has to be about 1.05 times the type size. Seen at 84/80 on a simulator, never in a browser. src/app/coach.tsx has the address of the new Coach tab: move it or take it away in the same commit. The Crew steps in .maestro/smoke.yml go with the tab, and its step after ask-why looks for Telic Pro. The finish button of a run gets the testID session-finish. scripts/looks/screens.mjs names both old files. Until S6-04 the Coach tab shows only what works today: the call of the day with its reasons, and the way to the recovery check. Nothing is sold there and nothing is promised for later. Seen on iOS, walk 52708098915 against the drawings: sheets float in from the sides with an empty strip below the main button, drawn at full width; a dark arc of the screen below shows at the top corner of the modals."
     },
     {
@@ -874,7 +874,7 @@
         "the Sign in with Apple key"
       ],
       "notes": "Build against a recorded Apple answer until the key is there. There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account. The limit per minute in src/contracts/api/endpoints.ts is not part of this task. The keys of Apple and RevenueCat do not go into server/wrangler.toml as required before they exist, or the deploy stops. A phone that changed Apple ID on the old server can have parked rows (docs/SCHEMA.md, section 7) that belong to neither person. Deleting the account of either of the two people, or the phone's row, must delete them too. Also builds what the contract promises and nobody owned: DELETE /v1/entries and the limits of requests a minute. From the review of signing out: (a) two sign-ins of one phone at once, with different Apple IDs or the same one twice, answer one of them 401 or 500 though the token still works. Answer with who has the phone now, or a refusal that does not say the token ended: only an ended token may give 401. (b) A sign-in that is refused because the phone signed out still writes the person with the Apple ID and name. Write nothing. (c) Test both, and the early check for an ended row.",
-      "status": "passed"
+      "status": "done"
     },
     {
       "id": "S2-08",
@@ -963,7 +963,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S3-02",
       "model": "sonnet",
       "notes": "Waits for S2-07 only because both add a route in server/src/index.ts. Filling the lists (USDA and packaged foods, rules in docs/specs/food.md) is not in here and not covered by its tests.",
-      "status": "passed"
+      "status": "done"
     },
     {
       "id": "S3-07",
@@ -985,7 +985,7 @@
       "why": "Without it every search on a real server is empty, and no task had it",
       "verify": "node scripts/tasks/tasks.mjs prove S3-07",
       "model": "opus",
-      "status": "passed",
+      "status": "done",
       "notes": "Rules in docs/specs/food.md, Where it lives and Loading rules. USDA is public domain and asks to be named. Restaurants are not in here. The free plan of Cloudflare allows 100,000 row writes a day for all databases together, the live one too, so the full packaged list waits for the owner. A small part of it may go to the test server."
     },
     {
@@ -1180,7 +1180,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-02",
       "model": "opus",
       "notes": "Account settings says of Apple Health \"Read only\", but finished workouts are saved there. Make the text true. No acceptance id proves that food, water and weight are written to Apple Health, or taken out again. Write unit tests for them.",
-      "status": "passed"
+      "status": "done"
     },
     {
       "id": "S4-15",
@@ -1208,7 +1208,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-15",
       "model": "opus",
       "notes": "The wiring S4-02 left behind: nothing of its own to design. Also takes out the dead Free / Preview Pro switch.",
-      "status": "passed",
+      "status": "done",
       "why": "The files that connect Apple Health belonged to other tasks. The ids of S4-02 are seen on a phone only once this is in"
     },
     {
@@ -1913,7 +1913,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-01",
       "model": "opus",
-      "status": "passed",
+      "status": "done",
       "notes": "The physio still has to read the rules: the lifts and sports that load each part, the return on day 8 without an answer, and the plain stand-ins for a trip."
     },
     {
@@ -1941,7 +1941,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-02",
       "model": "opus",
-      "status": "passed",
+      "status": "done",
       "notes": "COACH-014 and COACH-016 are true only once the real coach has passed three runs in a row, so S6-03 proves them again. The run starts our server code itself and reads what an answer cost. The cap comes from the environment."
     },
     {
@@ -2181,7 +2181,7 @@
         "a RevenueCat account"
       ],
       "notes": "Build against recorded webhooks until the account is there. Free tries are counted on the server for the token in the phone's keychain, never by a RevenueCat id. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Waits for S3-02 only because both add a route in server/src/index.ts. Joining a phone to a person carries the plan and the used tries over (people.ts), and GET /v1/me answers the real plan (consents.ts). The migration takes the next free number. From the review of S2-07: once the app talks to RevenueCat, a server without REVENUECAT_SECRET_KEY must refuse to delete an account, or a customer stays behind.",
-      "status": "passed"
+      "status": "done"
     },
     {
       "id": "S7-02",
