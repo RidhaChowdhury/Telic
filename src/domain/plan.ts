@@ -1,6 +1,7 @@
 import { addDays } from './dates';
 import type { CoachPrefs, Profile, WorkoutKind, WorkoutSession } from './log';
-import { CALORIE_FLOOR, foodTarget, type FoodTarget } from './nutrition';
+import { bodyOn, foodTarget, noFoodTargetReason, safeKcal, type FoodTarget, type NoFoodTarget } from './nutrition';
+import type { TodayInput } from './today';
 import type { Band, DayKey, DayMetrics, RecoveryResult, Workout } from './types';
 
 /**
@@ -30,6 +31,8 @@ export interface DailyPlan {
   readonly band: Band | null;
   readonly session: PlannedSession;
   readonly food: FoodTarget | null;
+  /** Why there is no food target. Only means something when `food` is null. */
+  readonly noFood: NoFoodTarget;
   readonly reasons: readonly Reason[];
   /** A one-line note about something the coach adjusted, if any. */
   readonly note: string | null;
@@ -62,21 +65,10 @@ function hybridNext(log: readonly Trained[]): 'lift' | 'run' {
   return last?.kind === 'lift' ? 'run' : 'lift';
 }
 
+/** A low day gets the session it would have had. The lighter version is an offer, never the plan. */
 function sessionFor(band: Band | null, profile: Profile, log: readonly Trained[]): PlannedSession {
-  const effective: Band = band ?? 'maintain';
-  if (effective === 'recover') {
-    const lastKind = log[log.length - 1]?.kind;
-    const routineId = lastKind === 'run' ? 'runner' : 'post-lift';
-    return {
-      kind: 'mobility',
-      title: 'Mobility, 20 minutes',
-      detail: 'No hard training today. Stretch, then an easy walk if you feel like it.',
-      minutes: 20,
-      routineId,
-    };
-  }
   const focus = profile.focus === 'hybrid' ? hybridNext(log) : profile.focus;
-  const push = effective === 'push';
+  const push = band === 'push';
   switch (focus) {
     case 'lifting':
     case 'lift':
@@ -90,7 +82,7 @@ function sessionFor(band: Band | null, profile: Profile, log: readonly Trained[]
           }
         : {
             kind: 'lift',
-            title: 'Moderate lift',
+            title: 'Steady lift',
             detail: 'Repeat last session’s weights. Stop each set with two reps left.',
             minutes: 45,
             routineId: null,
@@ -159,17 +151,24 @@ function reasonsFor(r: RecoveryResult | undefined, today: DayMetrics | undefined
   return out;
 }
 
-/** Did the plan call for training yesterday, with nothing logged? */
+/**
+ * Did the plan call for training yesterday, with nothing logged? The planned sessions say so, and one that was skipped on
+ * purpose does not count. Without them the daily call does, on every day that had one. On a low day that call is "Rest day."
+ * (`coach.ts`), and nobody is asked why they rested then.
+ */
 export function skippedYesterday(
   today: DayKey,
   results: readonly RecoveryResult[],
   history: readonly DayMetrics[],
   sessions: readonly WorkoutSession[],
+  plan: Pick<TodayInput, 'planned' | 'choices'> | null = null,
 ): boolean {
   const y = addDays(today, -1);
-  const r = results.find((x) => x.day === y);
-  if (!r || r.band === null || r.band === 'recover') return false;
-  return !trainingLog(history, sessions).some((t) => t.day === y);
+  if (trainingLog(history, sessions).some((t) => t.day === y)) return false;
+  const band = results.find((x) => x.day === y)?.band ?? null;
+  if (!plan) return band !== null && band !== 'recover';
+  const skipped = (id: string) => plan.choices.filter((c) => c.day === y && c.plannedId === id).at(-1)?.skipped ?? false;
+  return plan.planned.some((p) => p.day === y && p.status === 'planned' && !skipped(p.id));
 }
 
 export function dailyPlan(args: {
@@ -182,16 +181,16 @@ export function dailyPlan(args: {
   sleepNeedMin: number;
   /** Calories over yesterday's target, if food was logged. */
   overYesterdayKcal?: number | null;
-  now?: Date;
+  now: Date;
 }): DailyPlan {
-  const { today, history, results, sessions, profile, prefs, sleepNeedMin } = args;
+  const { today, history, results, sessions, profile, prefs, sleepNeedMin, now } = args;
   const r = results.find((x) => x.day === today);
   const metrics = history.find((d) => d.day === today);
   const log = trainingLog(history, sessions);
   let session = sessionFor(r?.band ?? null, profile, log);
   let note: string | null = null;
 
-  if (skippedYesterday(today, results, history, sessions) && session.kind !== 'mobility') {
+  if (skippedYesterday(today, results, history, sessions)) {
     if (prefs.onSkippedWorkout === 'push') note = 'Yesterday’s session moves to today.';
     if (prefs.onSkippedWorkout === 'adjust') {
       note = 'Yesterday was skipped, so today stays moderate and the week picks up from here.';
@@ -199,15 +198,23 @@ export function dailyPlan(args: {
     }
   }
 
-  let food = foodTarget(profile, session.kind === 'mobility' ? 0 : session.minutes, args.now);
+  let food = foodTarget(profile, session.minutes, now);
   const over = args.overYesterdayKcal ?? 0;
-  if (food && prefs.onMissedFood === 'tighten' && over >= 300 && profile.sex) {
-    // Trim at most 200 kcal, and never through the guardrail floor.
-    const floor = Math.max(CALORIE_FLOOR[profile.sex], food.restingKcal);
-    const kcal = Math.max(floor, food.kcal - Math.min(200, Math.round(over / 2 / 10) * 10));
+  const body = bodyOn(profile, session.minutes, now);
+  if (food && body && prefs.onMissedFood === 'tighten' && over >= 300) {
+    // Trim at most 200 kcal, and never past a safety limit.
+    const kcal = safeKcal(body, food.kcal - Math.min(200, over / 2))?.kcal ?? food.kcal;
     if (kcal < food.kcal) {
       food = { ...food, kcal, reason: `${food.reason}. Trimmed ${food.kcal - kcal} kcal after yesterday` };
     }
   }
-  return { day: today, band: r?.band ?? null, session, food, reasons: reasonsFor(r, metrics, sleepNeedMin), note };
+  return {
+    day: today,
+    band: r?.band ?? null,
+    session,
+    food,
+    noFood: noFoodTargetReason(profile),
+    reasons: reasonsFor(r, metrics, sleepNeedMin),
+    note,
+  };
 }

@@ -5,7 +5,7 @@ import { Linking, Pressable, useWindowDimensions, View } from 'react-native';
 import { findExercise, libraryExercise, PICTURE_CREDIT } from '@/data/exercises/library';
 import { matchLibrary } from '@/data/exercises/match';
 import { mainMuscles } from '@/data/exercises/search';
-import { startOfDay } from '@/domain/dates';
+import { shortDay } from '@/domain/dates';
 import { exerciseHistory, formatSet, formatSets, formatWeight, inUnit } from '@/domain/lifting';
 import { useLog } from '@/state/LogContext';
 import { Screen } from '@/ui/components';
@@ -16,9 +16,6 @@ import { LineChart } from '@/ui/lift/history/LineChart';
 import { MetricTabs } from '@/ui/lift/history/MetricTabs';
 import { PrBadge } from '@/ui/lift/history/PrBadge';
 import { size, space } from '@/ui/tokens';
-
-const dateLabel = (day: string) =>
-  startOfDay(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
@@ -145,7 +142,7 @@ export default function ExerciseHistory() {
               {rows.map((r, i) => (
                 <View key={r.sessionId} testID={`history-row-${i}`}>
                   <ListRow
-                    label={dateLabel(r.day)}
+                    label={shortDay(r.day)}
                     detail={formatSets(r.sets, unit)}
                     trailing={r.prs.length ? <PrBadge /> : undefined}
                     last={i === rows.length - 1}

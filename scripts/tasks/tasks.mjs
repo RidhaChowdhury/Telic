@@ -13,7 +13,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { rootOf, taskFile } from '../../.claude/hooks/context.mjs';
-import { checkPlan, ready, releases, render } from './lib.mjs';
+import { checkPlan, ready, releases, render, settled } from './lib.mjs';
 
 const root = rootOf(process.cwd());
 const at = (p) => `${root}/${p}`;
@@ -42,7 +42,7 @@ if (cmd === 'check') {
   for (const w of warnings) console.log(`note: ${w}`);
   if (errors.length) fail(errors.join('\n'));
   const count = (s) => plan.tasks.filter((t) => t.status === s).length;
-  console.log(`${plan.tasks.length} tasks: ${count('done')} done, ${count('doing')} under way, ${count('blocked')} blocked.`);
+  console.log(`${plan.tasks.length} tasks: ${count('done')} done, ${count('passed')} waiting to land, ${count('doing')} under way, ${count('blocked')} blocked.`);
 } else if (cmd === 'next') {
   const list = ready(plan.tasks).filter((t) => t.release === 'R1');
   for (const t of list) console.log(`${t.id}  ${t.model.padEnd(6)}  ${t.title}${t.owner ? '  [owner present]' : ''}${t.needs?.length ? `  [needs ${t.needs.join(', ')}]` : ''}`);
@@ -50,11 +50,14 @@ if (cmd === 'check') {
 } else if (cmd === 'show') console.log(JSON.stringify(find(), null, 2));
 else if (cmd === 'start') {
   const t = find();
-  const open = t.deps.filter((d) => plan.tasks.find((x) => x.id === d)?.status !== 'done');
+  const on = t.deps.map((d) => plan.tasks.find((x) => x.id === d) ?? { id: d });
+  const open = on.filter((x) => !settled(x)).map((x) => x.id);
   if (open.length) fail(`${t.id} waits for ${open.join(', ')}.`);
-  if (['done', 'blocked', 'later'].includes(t.status)) fail(`${t.id} is ${t.status}.`);
+  if (['done', 'passed', 'blocked', 'later'].includes(t.status)) fail(`${t.id} is ${t.status}.`);
   writeFileSync(taskFile(root), `${t.id}\n`);
-  console.log(`This worktree is on ${t.id}. Files it may change:\n  ${t.files.join('\n  ')}\nProof: ${t.verify}`);
+  const first = on.filter((x) => x.status === 'passed').map((x) => x.id);
+  if (first.length) console.log(`Not landed yet, so merge their branches first: ${first.join(', ')}`);
+  console.log(`This worktree is on ${t.id}. Its files, and others only when no task under way has them:\n  ${t.files.join('\n  ')}\nProof: ${t.verify}`);
 } else if (cmd === 'prove') {
   const t = find();
   const kind = new Map(JSON.parse(readFileSync(ACCEPT, 'utf8')).criteria.map((c) => [c.id, c.check]));
@@ -67,7 +70,7 @@ else if (cmd === 'start') {
 } else if (cmd === 'stop') rmSync(taskFile(root), { force: true });
 else if (cmd === 'set') {
   const t = find();
-  if (!['todo', 'doing', 'done', 'blocked', 'later'].includes(value)) fail('State is todo, doing, done, blocked or later.');
+  if (!['todo', 'doing', 'passed', 'done', 'blocked', 'later'].includes(value)) fail('State is todo, doing, passed, done, blocked or later.');
   t.status = value;
   writeFileSync(at('docs/tasks.json'), `${JSON.stringify(plan, null, 2)}\n`);
   writeFileSync(PLAN, withTable(readFileSync(PLAN, 'utf8')));

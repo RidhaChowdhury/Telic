@@ -19,6 +19,15 @@ export function addDays(key: DayKey, n: number): DayKey {
   return dayKey(d);
 }
 
+// Made once: a formatter for each bar of a chart froze Progress. In UTC, so a phone that travels still names the right day.
+const SHORT_DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+/** "Wed, Dec 16" */
+export function shortDay(key: DayKey): string {
+  const [y, m, d] = key.split('-').map(Number) as [number, number, number];
+  return SHORT_DAY.format(Date.UTC(y, m - 1, d));
+}
+
 /** Inclusive list of days from `from` to `to`. */
 export function daysBetween(from: DayKey, to: DayKey): DayKey[] {
   const out: DayKey[] = [];

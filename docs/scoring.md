@@ -7,17 +7,18 @@ Code: `src/domain/score.ts`, `baseline.ts`, `metrics.ts`, `sleep.ts`. Tests: `sr
 | Input | Daily value | Compared against | Weight |
 |---|---|---|---|
 | HRV (SDNN from Apple Health, RMSSD from Google Health) | Geometric mean of readings 20:00-10:00 before the morning | Your median, previous 30 days, log scale | 45% |
-| Resting HR | Apple's daily resting HR (yesterday's if today's isn't written yet) | Your median, previous 30 days, lower is better | 25% |
+| Resting HR | Apple's daily resting HR (yesterday's if today's isn't written yet; a carried value is not counted again in the baseline) | Your median, previous 30 days, lower is better | 25% |
 | Sleep | Minutes asleep for the night ending that morning | Your fixed target (default 8h) + 7-night debt | 30% |
 
 ## Method
 
-1. **Baseline:** median and MAD (median absolute deviation) of the previous 30 days, not including today. Robust statistics so one sick day or one night of drinking doesn't move the baseline for a month. HRV and resting HR need 7 days of history before they count.
+1. **Baseline:** median and MAD (median absolute deviation) of the previous 30 days, not including today. The MAD is multiplied by 1.4826, which puts it on the scale of a standard deviation. Robust statistics so one sick day or one night of drinking doesn't move the baseline for a month. HRV and resting HR each need 7 earlier days with a reading before they count. Last night is not one of them.
 2. **Spread floor:** spread is never smaller than 10% for HRV or 2 bpm for resting HR. Otherwise a very stable fortnight makes ordinary sensor noise look dramatic.
 3. **z:** `(today - baseline) / spread`, sign flipped for resting HR.
 4. **Points:** `100 / (1 + e^-(1.1 z + 0.4))`. At baseline = 60, one spread better = 82, one spread worse = 33.
 5. **Sleep points:** `0.75 x duration + 0.25 x debt`. Duration: full points at target, minus 2.5 points per 1% short (90% of target = 75, 60% = 0). Debt: minus 10 points per hour of shortfall across the last 7 nights. Sleep is scored against an absolute target on purpose: habitual short sleep should never look normal.
-6. **Combine:** weighted mean of the available parts. Missing parts are dropped and the weights re-normalised; the result is labelled *partial*.
+6. **Combine:** weighted mean of the available parts. Missing parts are dropped and the weights re-normalised; the result is labelled *partial*. A part without 7 days behind it is left out the same way.
+7. **First nights:** until HRV or resting HR has its 7 days there is no score and no band, whatever sleep says. The line above the score reads `Recovery · 3 of 7 nights`.
 
 **Usual score** (shown on Today, not an input): the median of your scores over the 30 calendar days before today, skipping calibrating and unscored days; shown once there are at least 7.
 

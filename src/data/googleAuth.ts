@@ -97,7 +97,8 @@ async function requestToken(fields: Record<string, string>): Promise<TokenRespon
     // Not from Google's token service, e.g. a hotel Wi-Fi page. Reported by status below.
   }
   if (body.error === 'invalid_grant') throw new SignInExpired();
-  if (!res.ok || !body.access_token) throw new Error(`Google sign-in failed (${body.error ?? res.status}).`);
+  if (!res.ok || !body.access_token)
+    throw new Error(`Google did not finish the sign-in (${body.error ?? res.status}). Try again.`);
   return body;
 }
 
@@ -128,7 +129,7 @@ export async function signInWithGoogle(): Promise<boolean> {
   if (answer.get('state') !== state) throw new Error('Google sign-in could not be checked. Try again.');
   if (answer.get('error') === 'access_denied') return false;
   const code = answer.get('code');
-  if (!code) throw new Error(`Google sign-in failed (${answer.get('error') ?? 'no code'}).`);
+  if (!code) throw new Error(`Google did not finish the sign-in (${answer.get('error') ?? 'no code'}). Try again.`);
 
   const tokens = await requestToken({
     grant_type: 'authorization_code',

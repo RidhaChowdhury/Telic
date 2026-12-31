@@ -17,11 +17,68 @@ binding = "DB"
 database_name = "telic"
 database_id = "fbc632a7-dbfd-4730-b965-1e98111b1c95"
 
+# Requests a minute, one binding for each number in src/contracts/api/endpoints.ts (server/src/index.ts). A test compares
+# the two. Cloudflare counts per location and roughly. Live server only: server-deploy.yml refuses a [env.staging] with a
+# `name` that the live server has, and the walks' simulators share addresses, so the test server counts nothing.
+[[ratelimits]]
+name = "PER_MINUTE_3"
+namespace_id = "2003"
+simple = { limit = 3, period = 60 }
+
+[[ratelimits]]
+name = "PER_MINUTE_5"
+namespace_id = "2005"
+simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "PER_MINUTE_6"
+namespace_id = "2006"
+simple = { limit = 6, period = 60 }
+
+[[ratelimits]]
+name = "PER_MINUTE_10"
+namespace_id = "2010"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "PER_MINUTE_12"
+namespace_id = "2012"
+simple = { limit = 12, period = 60 }
+
+[[ratelimits]]
+name = "PER_MINUTE_20"
+namespace_id = "2020"
+simple = { limit = 20, period = 60 }
+
+[[ratelimits]]
+name = "PER_MINUTE_30"
+namespace_id = "2030"
+simple = { limit = 30, period = 60 }
+
+[[ratelimits]]
+name = "PER_MINUTE_60"
+namespace_id = "2060"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "PER_MINUTE_120"
+namespace_id = "2120"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "PER_MINUTE_600"
+namespace_id = "2600"
+simple = { limit = 600, period = 60 }
+
 [env.staging]
 name = "telic-api-staging"
 
 [env.staging.vars]
 APPLE_AUDIENCE = "com.telic.ios"
+# These two together let a walk sign its simulator in as somebody made up (src/walk.ts). They may never stand in [vars]:
+# a test reads this file and fails.
+ENVIRONMENT = "staging"
+WALK_SIGN_IN = "1"
 
 [[env.staging.d1_databases]]
 binding = "DB"
