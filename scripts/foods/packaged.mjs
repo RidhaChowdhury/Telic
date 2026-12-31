@@ -1,18 +1,13 @@
 /**
- * The packaged foods for our own database: USDA's Branded Foods, read as a stream, cleaned by the loading rules of
- * docs/specs/food.md (section B) and written as SQL for the table `foods` (server/migrations/0005_foods.sql).
+ * The packaged foods for our own database: USDA's Branded Foods, read by labels.mjs, named here by the loading rules
+ * of docs/specs/food.md (section B) and written as SQL for the table `foods` (server/migrations/0005_foods.sql).
  */
 import { Buffer } from 'node:buffer';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 
+import { addsUp, servingOf } from './labels.mjs';
 import { ALSO, calledBy } from './products.mjs';
-import { readCsv } from './sources.mjs';
-
-const KJ_PER_KCAL = 4.184;
-/** USDA's ids. The two by Atwater's factors stand in for energy in a few rows that have no other. */
-const NUTRIENTS = { 1008: 0, 2048: 1, 2047: 2, 1062: 3, 1003: 4, 1005: 5, 1004: 6 };
-const SLOTS = 7;
 
 // ---------- what is usual ----------
 const BRANDS = JSON.parse(readFileSync(fileURLToPath(new URL('./brands.json', import.meta.url)), 'utf8'));
@@ -33,27 +28,6 @@ export function usualness({ brand, name, sent, sizes, seen, gone }, release) {
   const fresh = (Date.parse(release) - Date.parse(seen)) / DAY < 4 * 365 ? 0.1 : 0;
   const plain = 0.15 / Math.max(1, name.split(' ').length - 1);
   return Math.round(Math.max(0, known + often + fresh + plain - (gone ? 0.2 : 0)) * 100) / 100;
-}
-
-// ---------- barcodes ----------
-const checkOf = (digits) =>
-  String((10 - ([...digits].reverse().reduce((sum, digit, i) => sum + Number(digit) * (i % 2 ? 1 : 3), 0) % 10)) % 10);
-const holds = (code) => checkOf(code.slice(0, -1)) === code.at(-1);
-
-/**
- * A barcode as the server looks it up: digits only, with zeros in front up to 8, 12, 13 or 14. Codes of 11 digits came
- * without their check digit, so it is worked out. A code whose check digit is wrong can not be scanned: null.
- */
-export function barcodeOf(text) {
-  const digits = text.replace(/[\s.-]/g, '');
-  if (!/^\d+$/.test(digits)) return null;
-  const whole = digits.length === 11 && !holds(digits) ? digits + checkOf(digits) : digits;
-  const bare = whole.replace(/^0+/, '');
-  if (bare.length < 6 || bare.length > 14 || !holds(bare)) return null;
-  return bare.padStart(
-    [8, 12, 13, 14].find((length) => length >= bare.length),
-    '0',
-  );
 }
 
 // ---------- names ----------
@@ -168,7 +142,9 @@ export function nameOf(text, brand) {
   // One word alone is not a name: "Snickers egg" keeps its brand.
   const front = (what) =>
     what && said.toUpperCase().startsWith(what.toUpperCase()) && /^[\s,:-]+\S+\s+\p{L}/u.test(said.slice(what.length));
-  if (front(brand)) said = said.slice(brand.length).replace(/^[\s,:-]+/, '');
+  // "HUNTS ketchup" from Hunt's.
+  const before = [brand, brand.replaceAll("'", '')].find(front);
+  if (before) said = said.slice(before.length).replace(/^[\s,:-]+/, '');
   const whole = said;
   said = said.replace(SIZE, '').replace(/\s+(each|family sz|family size)$/i, '');
   if (!/\p{L}{2}/u.test(said)) said = whole;
@@ -219,115 +195,13 @@ export function akaOf(category, name, brand) {
   return other.length ? other.join(', ') : null;
 }
 
-// ---------- servings ----------
-const UNITS = {
-  onz: 'oz',
-  oza: 'fl oz',
-  grm: 'g',
-  mlt: 'ml',
-  tbs: 'tbsp',
-  tablespoon: 'tbsp',
-  tablespoons: 'tbsp',
-  tbsps: 'tbsp',
-  teaspoon: 'tsp',
-  teaspoons: 'tsp',
-  pcs: 'pieces',
-  pc: 'piece',
-  ea: 'piece',
-  pkg: 'package',
-  cups: 'cups',
-};
-const PARTS = [
-  [0.125, '1/8'],
-  [0.25, '1/4'],
-  [0.333, '1/3'],
-  [0.375, '3/8'],
-  [0.5, '1/2'],
-  [0.625, '5/8'],
-  [0.667, '2/3'],
-  [0.75, '3/4'],
-];
-/** 1.33 is said as 1 1/3. A number that is no such part stays as it is. */
-const asSaid = (text) => {
-  const value = Number(text);
-  const whole = Math.floor(value + 0.001);
-  if (value - whole < 0.005) return String(whole);
-  const part = PARTS.find(([size]) => Math.abs(value - whole - size) < 0.012)?.[1];
-  return part ? [whole || '', part].filter(Boolean).join(' ') : String(Math.round(value * 100) / 100);
-};
-
-/** "0.25 cup | ABOUT" is "about 1/4 cup". Null for a text that names no amount of anything. */
-export function householdServing(text) {
-  const about = /\|\s*about/i.test(text);
-  const said = plainText(text)
-    .toLowerCase()
-    .replace(/\|.*$/, '')
-    .replace(/\([^)]*\)?/g, ' ')
-    .replace(/^per (container|bottle|can|package|pouch|bar)\b/, '1 $1')
-    .replace(/^(\d*\.\d+|\d+\.\d*)/, asSaid)
-    .replace(/\b[a-z]+\b\.?/g, (word) => UNITS[word.replace('.', '')] ?? word)
-    .replace(/\bfl\.? ?oz\b\.?/, 'fl oz')
-    .replace(/[\s,.]+$/, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  const [, amount, unit] = /^(\d+(?:[.,]\d+)?(?: \d\/\d)?|\d\/\d)\s?([a-z].*)$/.exec(said) ?? [];
-  if (!unit || unit.length > 40 || amount === '0' || /^(g|ml|serving|servings|x)\b/.test(unit)) return null;
-  return `${about ? 'about ' : ''}${amount} ${unit}`;
-}
-
-const GRAMS = /^(g|grm|gm)$/i;
-const MILLILITRES = /^(ml|mlt)$/i;
-const DRUNK = /\b(fl oz|bottle|can|cup|glass|carton)\b/;
-const trim = (value) => String(Math.round(value * 10) / 10);
-
-/** The serving on the label as { label, size, grams }. `grams` is null for a drink, which is measured and not weighed. */
-export function servingOf({ size, unit, household }) {
-  const amount = Number(size);
-  // The numbers are for 100 of either, so without a serving that is what is shown.
-  if (!(amount > 0) || amount > 2500)
-    return MILLILITRES.test(unit) ? { label: '100 ml', size: 100, grams: null } : { label: '100 g', size: 100, grams: 100 };
-  const said = householdServing(household);
-  // Other units (IU, MG, none) are slips of the maker for one of the two. The words beside them tell which.
-  const drink = MILLILITRES.test(unit) || (!GRAMS.test(unit) && amount >= 100 && DRUNK.test(said ?? ''));
-  if (!drink) return { label: said ?? `${trim(amount)} g`, size: amount, grams: Math.round(amount * 10) / 10 };
-  return { label: said ? `${said} (${trim(amount)} ml)` : `${trim(amount)} ml`, size: amount, grams: null };
-}
-
-// ---------- numbers ----------
-/** More than 20% and more than 20 kcal away from what protein, carbs and fat add up to (docs/specs/food.md). */
-export const addsUp = ({ kcal, protein, carbs, fat }) => {
-  if (protein === null || carbs === null || fat === null) return false;
-  const off = Math.abs(4 * protein + 4 * carbs + 9 * fat - kcal);
-  return !(off > 20 && off > 0.2 * kcal);
-};
-
-/** Kinds of food that can have no calories without saying so. */
-const OFTEN_NOTHING =
-  /water|tea|coffee|season|salt|spice|herb|gum|vinegar|mustard|sweetener|sugar|pickle|baking|sauce|relish|dressing|extract|additives|supplement/i;
-/** What a label says when there is nothing in it. */
-const SAYS_NOTHING =
-  /\b(diet|zero|0 ?cal\w*|no[- ]cal\w*|calorie[- ]free|sugar[- ]?free|sugarfree|no sugar|unsweetened|seltzer|water|club soda|light|lite|tea|coffee|cold brew|stevia|sweetener|fresca|ultra|zevia|la ?croix|bubly)\b/i;
-
-/**
- * What 100 g or ml hold, or null when the energy is not known. Thousands of labels say 0 kcal for plain cola and candy:
- * nobody filled it in. That is unknown, not zero, unless the label also says that it has no calories.
- */
-export function energyOf([kcal, specific, general, kj, protein, carbs, fat], said) {
-  const known = kcal ?? specific ?? general ?? (kj === null ? null : kj / KJ_PER_KCAL);
-  if (known === null || known < 0) return null;
-  if (known > 0) return known;
-  const holds = 4 * (protein ?? 0) + 4 * (carbs ?? 0) + 9 * (fat ?? 0);
-  return holds <= 20 && (SAYS_NOTHING.test(`${said.brand} ${said.text}`) || OFTEN_NOTHING.test(said.category)) ? 0 : null;
-}
-
-/** One row of the table from one label, or null for one that can not be used. */
+// ---------- rows ----------
+/** One row of the table from one label, or null for one without a name. */
 export function foodOf(label, brands) {
-  const energy = energyOf(label.nutrients, label);
-  if (energy === null) return null;
   const brand = brandOf(label, brands);
   const said = nameOf(label.text, brand);
   if (!/\p{L}{2}/u.test(said)) return null;
-  const called = calledBy({ brand, name: said, per100: energy });
+  const called = calledBy({ brand, name: said, per100: label.kcal });
   // "Cereal" alone is not what a box of Lucky Charms is called.
   const name =
     called ??
@@ -338,123 +212,22 @@ export function foodOf(label, brands) {
       ? `${brand} ${said}`
       : said);
   const serving = servingOf(label);
-  const [, , , , protein, carbs, fat] = label.nutrients;
   const of = (value, places) =>
     value === null || value < 0 ? null : Math.round(((value * serving.size) / 100) * 10 ** places) / 10 ** places;
-  const has = { kcal: of(energy, 0), protein: of(protein, 1), carbs: of(carbs, 1), fat: of(fat, 1) };
-  // Nothing holds more than fat does. The numbers for a serving are then still the label's, but its weight is not.
-  const possible = energy <= 905 && (protein ?? 0) + (carbs ?? 0) + (fat ?? 0) <= 105;
+  const has = { kcal: of(label.kcal, 0), protein: of(label.protein, 1), carbs: of(label.carbs, 1), fat: of(label.fat, 1) };
   return {
     id: `fdc:${label.id}`,
     name,
     brand: brand || null,
     aka: akaOf(label.category, name, brand),
     barcode: label.barcode,
-    serving:
-      possible || serving.grams === null || serving.label === '100 g'
-        ? serving.label
-        : (householdServing(label.household) ?? '1 serving'),
-    grams: possible ? serving.grams : null,
+    serving: serving.label,
+    grams: serving.grams,
     ...has,
     famous: called !== null,
-    per100: energy,
-    confirmed: possible && addsUp(has) ? 1 : 0,
+    per100: label.kcal,
+    confirmed: serving.fits && addsUp(has) ? 1 : 0,
   };
-}
-
-// ---------- reading ----------
-/** The newest label of each barcode that says its energy, with how many times one was sent. */
-export async function readLabels(archive) {
-  let numbers = new Float64Array(SLOTS * 3_000_000).fill(NaN);
-  await readCsv(archive, 'food_nutrient.csv', ['fdc_id', 'nutrient_id', 'amount'], (id, nutrient, amount) => {
-    const slot = NUTRIENTS[nutrient];
-    if (slot === undefined || amount === '') return;
-    const at = Number(id) * SLOTS + slot;
-    if (at >= numbers.length) {
-      const more = new Float64Array(Math.max(at + SLOTS, numbers.length * 1.5)).fill(NaN);
-      more.set(numbers);
-      numbers = more;
-    }
-    numbers[at] = Number(amount);
-  });
-  const nutrientsOf = (id) =>
-    Array.from({ length: SLOTS }, (_, slot) => numbers[id * SLOTS + slot] ?? NaN).map((value) =>
-      Number.isNaN(value) ? null : value,
-    );
-
-  // Only what a label says tells whether 0 kcal is meant. The texts are in another file than the barcodes.
-  const zeros = new Map();
-  await readCsv(
-    archive,
-    'food.csv',
-    ['fdc_id', 'description'],
-    (fdc, text) => numbers[Number(fdc) * SLOTS] === 0 && zeros.set(Number(fdc), text),
-  );
-
-  const newest = new Map();
-  const brands = new Set();
-  const columns = [
-    'fdc_id',
-    'brand_owner',
-    'brand_name',
-    'gtin_upc',
-    'serving_size',
-    'serving_size_unit',
-    'household_serving_fulltext',
-    'branded_food_category',
-    'modified_date',
-    'available_date',
-    'market_country',
-    'discontinued_date',
-  ];
-  await readCsv(
-    archive,
-    'branded_food.csv',
-    columns,
-    (fdc, owner, brand, gtin, size, unit, household, category, modified, available, country, gone) => {
-      if (country && country !== 'United States') return;
-      if (brand) brands.add(brand.toUpperCase());
-      const id = Number(fdc);
-      const barcode = barcodeOf(gtin);
-      const key = barcode ?? (gtin || fdc);
-      const before = newest.get(key);
-      const sent = (before?.sent ?? 0) + 1;
-      const nutrients = nutrientsOf(id);
-      const age = `${available} ${modified} ${fdc.padStart(9, '0')}`;
-      if (
-        energyOf(nutrients, { brand, category, text: zeros.get(id) ?? '' }) === null ||
-        (before && before.age && before.age > age)
-      ) {
-        if (before) before.sent = sent;
-        else newest.set(key, { sent });
-        return;
-      }
-      newest.set(key, {
-        id,
-        owner,
-        brand,
-        barcode,
-        size,
-        unit,
-        household,
-        category,
-        seen: available || modified,
-        gone: gone !== '',
-        age,
-        sent,
-        nutrients,
-        text: '',
-      });
-    },
-  );
-  const labels = new Map();
-  for (const label of newest.values()) if (label.age) labels.set(label.id, label);
-  newest.clear();
-  await readCsv(archive, 'food.csv', ['fdc_id', 'description'], (fdc, text) => {
-    const label = labels.get(Number(fdc));
-    if (label) label.text = text;
-  });
-  return { labels: [...labels.values()], brands };
 }
 
 /**

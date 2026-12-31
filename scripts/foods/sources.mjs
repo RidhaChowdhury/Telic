@@ -33,22 +33,27 @@ export const FILES = {
     bytes: 696_866,
     sha256: 'dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579',
   },
-  /** Packaged foods, from their makers' labels. 3 GB when unpacked, so it is only ever read as a stream. */
+  /**
+   * Packaged foods, from their makers' labels. 3 GB when unpacked, so it is only ever read as a stream. USDA's servers
+   * give out two packings of it. All files in them are the same, and only the times inside the zip differ (compared
+   * byte by byte in December 2026).
+   */
   branded: {
     name: 'FoodData_Central_branded_food_csv_2026-10-29.zip',
     bytes: 451_954_262,
     sha256: '17f1e52ea91854d8c6c266487597bf1dd6ce63441bfe27c9e61f64e2768440c7',
+    orSha256: '8083c1ee3d64d34b2ce5339bfca691b5c46cc675e51a938a64cb7c7eb9eab5e5',
   },
 };
 
 /** Why a file is not the one that was asked for, or null. */
-export async function wrongWith(path, { bytes, sha256 }) {
+export async function wrongWith(path, { bytes, sha256, orSha256 }) {
   const size = statSync(path).size;
   if (size !== bytes) return `it has ${size} bytes, not ${bytes}`;
   const hash = createHash('sha256');
   for await (const chunk of createReadStream(path)) hash.update(chunk);
   const got = hash.digest('hex');
-  return got === sha256 ? null : `its sha256 is ${got}, not ${sha256}`;
+  return got === sha256 || got === orSha256 ? null : `its sha256 is ${got}, not ${sha256}`;
 }
 
 /** The path of a source in `folder`, downloaded when it is not there yet. A file that is not the right one stops the run. */
