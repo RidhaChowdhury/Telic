@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -10,11 +11,23 @@ import Database from 'better-sqlite3';
 import { strToU8, zipSync } from 'fflate';
 import { words } from '../../src/domain/food/words.ts';
 import { mustBeIgnored, writeParts } from './build.mjs';
-import { EVERYDAY } from './everyday.mjs';
-import { plainName } from './names.mjs';
+import { EVERYDAY, MAY_BE_LIGHT, needNotSay } from './everyday.mjs';
+import { additions, kept, KEEPS, lost, saying, tidy } from './names.mjs';
 import { addsUp, barcodeOf, energyOf, householdServing, isPossible, pick, readLabels, servingOf } from './labels.mjs';
 import { LONGEST_STATEMENT, nameOf, packagedList, sqlOf, titleCase } from './packaged.mjs';
-import { edible, handful, plainFile, plainList, readPlain, SAYS_HOW, SAYS_WHERE, wrongName } from './plain.mjs';
+import {
+  apart,
+  checksOf,
+  edible,
+  handful,
+  isHelping,
+  isIndependent,
+  labelFits,
+  plainFile,
+  plainList,
+  readPlain,
+  whyNot,
+} from './plain.mjs';
 import { calledBy } from './products.mjs';
 import { eachRow, FILES, readCsv, source, wrongWith } from './sources.mjs';
 
@@ -79,35 +92,6 @@ test('only the very file that is written down is used', async () => {
 });
 
 // ---------- plain foods ----------
-test('names are said as people say them', () => {
-  for (const [usda, ours] of [
-    ['Egg, whole, cooked, hard-boiled', 'Hard-boiled egg'],
-    ['Beans, black, mature seeds, cooked, boiled, without salt', 'Black beans, cooked'],
-    ['Soup, lentil', 'Lentil soup'],
-    ['Cheese, cheddar', 'Cheddar cheese'],
-    ['Peppers, sweet, red, raw', 'Red bell pepper, raw'],
-    ['Candy, cotton', 'Cotton candy'],
-    // Boiled, fresh and dried are other foods, with other calories.
-    ['Peanuts, boiled', 'Peanuts, boiled'],
-    ['Peanuts, NFS', 'Peanuts'],
-    ['Lima beans, immature seeds, raw', 'Lima beans, fresh, raw'],
-    ['Lima beans, large, mature seeds, raw', 'Lima beans, large, dry'],
-    ['Lentils, raw', 'Lentils, dry'],
-    ['Beans, snap, yellow, raw', 'Wax beans, raw'],
-    ['Beans, yellow, mature seeds, raw', 'Yellow beans, dry'],
-    ['Figs, fresh, raw', 'Figs, raw'],
-    // Only beef is a steak without a word in front.
-    ['Beef, steak, NFS', 'Steak'],
-    ['Pork, steak, lean only eaten', 'Pork steak, lean only'],
-    ['Pork, Leg sirloin tip roast, boneless, separable lean and fat, raw', 'Pork sirloin tip roast, raw'],
-    ['Pork, fresh, loin, center rib (roasts), bone-in, separable lean and fat, cooked, roasted', 'Pork loin roast, roasted'],
-    // Who made it says how much fat is in it.
-    ['Sweet potato fries, fast food / restaurant', 'Sweet potato fries, restaurant'],
-    ['Lasagna with meat, home recipe', 'Lasagna with meat, homemade'],
-  ])
-    assert.equal(plainName(usda), ours);
-});
-
 const row = (id, from, text, kcal, more = {}) => ({
   id,
   source: from,
@@ -117,7 +101,121 @@ const row = (id, from, text, kcal, more = {}) => ({
   servings: [['1 cup', 200]],
   usualGrams: null,
   also: [],
+  madeOf: [],
   ...more,
+});
+/** An everyday food as everyday.mjs has it. */
+const day = (id, name, more = {}) => ({
+  section: 'Dishes',
+  popularity: 0.5,
+  name,
+  id,
+  serving: ['1 cup', 200],
+  usual: 1,
+  second: null,
+  reason: 'made up',
+  aka: [],
+  ...more,
+});
+const shipped = () => JSON.parse(readFileSync(join(root, 'assets/foods/plain.json'), 'utf8')).foods;
+const checks = () => JSON.parse(readFileSync(join(root, 'scripts/foods/plain-checks.json'), 'utf8'));
+
+test('a row keeps the description USDA gave it, with nothing taken out that changes the numbers', () => {
+  for (const [usda, ours] of [
+    ['Potato, canned, NFS', 'Potato, canned, not further specified'],
+    ['Pork, chop, NS as to fat eaten', 'Pork, chop, fat eaten not specified'],
+    ["Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)", 'Apples, raw, with skin'],
+    ['peas,  dry , raw', 'Peas, dry, raw'],
+    ['Sweet potato fries, fast food / restaurant', 'Sweet potato fries, fast food / restaurant'],
+  ])
+    assert.equal(tidy(usda), ours);
+  const [food] = plainList([row(1, 'survey', 'Fish, pike, breaded, fried', 217)], []);
+  assert.equal(food.name, 'Fish, pike, breaded, fried');
+});
+
+test('what a row is made with is said in its name, also when it is made of another row', () => {
+  const made = (id, text, madeOf) => row(id, 'survey', text, 100, { madeOf });
+  const names = plainList(
+    [
+      made(1, 'Beans, NFS', ['Beans, boiled']),
+      made(2, 'Beans, boiled', ['Beans, raw', 'Oil or table fat, NFS']),
+      made(3, 'Fish, shad', ['Fish, shad, raw', 'Breading or batter as ingredient in food', 'Vegetable oil, NFS']),
+      made(4, 'Oatmeal, no added fat', ['Oats, dry', 'Oil or table fat, NFS', 'Sugars, granulated']),
+      made(5, 'Potato, fried', ['Potatoes, raw', 'Oil or table fat, NFS']),
+      made(6, 'Rice, cooked', ['Rice, raw', 'Salt, table', 'Butter oil, anhydrous']),
+    ],
+    [],
+  ).map(({ id, name }) => [id, name]);
+  assert.deepEqual(
+    names.sort(([a], [b]) => a - b).map(([, name]) => name),
+    [
+      'Beans, not further specified, made with added fat',
+      'Beans, boiled, made with added fat',
+      'Fish, shad, made with added coating and fat',
+      'Oatmeal, no added fat, made with added sugar',
+      'Potato, fried',
+      'Rice, cooked',
+    ],
+  );
+  const loop = { text: 'A', madeOf: ['A', 'Sugars, brown'] };
+  assert.deepEqual([...additions(loop, new Map([['A', loop]]))], ['sugar']);
+  assert.equal(saying('Pie', new Set(['coating', 'fat', 'sugar'])), 'Pie, made with added coating, fat and sugar');
+});
+
+test('each word that changes the numbers is seen in a description, and missed in a name without it', () => {
+  // The word, a description that has it, one that does not, and another way to say it if there is one.
+  const said = [
+    ['canned', 'Potato, canned', 'Potato, boiled'],
+    ['coated', 'Fish, breaded', 'Bread, white'],
+    ['fried', 'Potato, fried', 'Potato, baked'],
+    ['with added fat', 'Beans, fat added', 'Beans, no added fat', 'Potato, roasted, with oil'],
+    ['in oil', 'Tuna, canned in oil', 'Tuna, canned in water'],
+    ['sweetened', 'Tea, sweetened', 'Tea, unsweetened'],
+    ['unsweetened', 'Tea, unsweetened', 'Tea, sweetened'],
+    ['dried', 'Plums, dried', 'Beans, from dried'],
+    ['restaurant', 'Pizza, fast food', 'Pizza, frozen'],
+    ['less fat', 'Milk, reduced fat', 'Tuna, light, canned', 'Milk, 2%'],
+    ['smoked', 'Salmon, smoked', 'Salmon, raw'],
+    ['pickled', 'Herring, pickled', 'Herring, raw'],
+    ['raw', 'Rice, uncooked', 'Chicken, baked, from raw', 'Rice, dry'],
+    ['cooked', 'Fish, broiled', 'Fish, uncooked', 'Egg, fried'],
+    ['with skin', 'Chicken, meat and skin', 'Chicken, skin not eaten'],
+    ['without skin', 'Chicken, skin not eaten', 'Chicken, skin eaten', 'Potato, no skin'],
+    ['not specified', 'Pork, chop, NS as to fat eaten', 'Pork, chop'],
+  ];
+  assert.deepEqual(
+    said.map(([word]) => word),
+    Object.keys(KEEPS),
+  );
+  for (const [word, yes, no, otherwise] of said) {
+    assert.ok(kept(yes).includes(word), yes);
+    assert.ok(!kept(no).includes(word), no);
+    assert.deepEqual(lost('Food', [word]), [word]);
+    assert.deepEqual(lost(otherwise ?? yes, [word]), []);
+  }
+});
+
+test('an everyday food has to say what its row says, but for what goes without saying', () => {
+  const wrong =
+    (name, text, section = 'Dishes') =>
+    () =>
+      plainList([row(1, 'survey', text, 100)], [day(1, name, { section })]);
+  assert.throws(wrong('Potato', 'Potato, canned'), /Potato: leaves out: canned/);
+  assert.throws(wrong('Haddock', 'Haddock, breaded, fried'), /leaves out: coated, fried/);
+  assert.throws(wrong('Sardines', 'Sardines, raw', 'Fish and shellfish'), /leaves out: raw/);
+  assert.doesNotThrow(wrong('Banana', 'Bananas, raw', 'Fruit'));
+  assert.throws(wrong('Banana', 'Bananas, dried', 'Fruit'), /leaves out: dried/);
+  assert.doesNotThrow(wrong('Hummus', 'Hummus, NFS'));
+  assert.ok(needNotSay('Dishes', 'with added fat') && needNotSay('Bread', 'sweetened'));
+  for (const [section, word] of [
+    ['Vegetables', 'with added fat'],
+    ['Drinks', 'sweetened'],
+    ['Vegetables', 'raw'],
+    ['Dishes', 'fried'],
+    ['Dishes', 'restaurant'],
+    ['Fruit', 'canned'],
+  ])
+    assert.ok(!needNotSay(section, word), `${section}: ${word}`);
 });
 
 test('one entry for a food: the survey wins from SR Legacy, and that from Foundation Foods', () => {
@@ -131,41 +229,30 @@ test('one entry for a food: the survey wins from SR Legacy, and that from Founda
 });
 
 test('milk chocolate and chocolate milk are two foods', () => {
-  const hand = (text) => ({ popularity: 0.5, source: 'survey', text, name: text, serving: null, usual: null, aka: [] });
-  const foods = plainList(
-    [row(1, 'survey', 'Milk chocolate', 535), row(2, 'survey', 'Chocolate milk', 76)],
-    [hand('Milk chocolate'), hand('Chocolate milk')],
-  );
+  const foods = plainList([row(1, 'survey', 'Milk chocolate', 535), row(2, 'survey', 'Chocolate milk', 76)], []);
   assert.deepEqual(foods.map(({ id }) => id).sort(), [1, 2]);
 });
 
-test('where it was made is only said when it changes the calories', () => {
-  const names = (...rows) =>
-    plainList(rows, [])
-      .map(({ name, kcal }) => `${name} ${kcal}`)
-      .sort();
-  const made = (id, kcal, where) => row(id, 'survey', `Refried beans, ${where}`, kcal);
-  assert.deepEqual(names(made(1, 90, 'from canned'), made(2, 177, 'from fast food / restaurant')).length, 2);
-  assert.deepEqual(names(made(1, 100, 'home recipe'), made(2, 180, 'restaurant')), [
-    'Refried beans, homemade 100',
-    'Refried beans, restaurant 180',
-  ]);
-  assert.deepEqual(names(made(1, 100, 'restaurant')), ['Refried beans 100']);
-  assert.deepEqual(names(made(1, 100, 'home recipe'), made(2, 104, 'restaurant')).length, 1);
-});
-
 test('of one cut of beef the trimmed one of all grades is in the list, not the prime one with its fat', () => {
-  const cut = (id, kcal, how) => row(id, 'legacy', `Beef, tenderloin, ${how}, raw`, kcal);
-  const [food, ...others] = plainList(
+  const cut = (id, how) => row(id, 'legacy', `Beef, tenderloin, ${how}, raw`, 150);
+  const foods = plainList(
     [
-      cut(1, 274, 'separable lean and fat, trimmed to 1/8" fat, prime'),
-      cut(2, 155, 'separable lean and fat, trimmed to 0" fat, choice'),
-      cut(3, 149, 'roast, boneless, separable lean and fat, trimmed to 0" fat, all grades'),
-      cut(4, 246, 'separable lean and fat, trimmed to 1/8" fat, all grades'),
+      cut(1, 'separable lean and fat, trimmed to 1/8" fat, all grades'),
+      cut(2, 'separable lean and fat, trimmed to 0" fat, choice'),
+      cut(3, 'separable lean and fat, trimmed to 0" fat, all grades'),
+      cut(4, 'separable lean only, trimmed to 0" fat, all grades'),
     ],
     [],
   );
-  assert.deepEqual([food.name, food.kcal, others], ['Beef tenderloin, raw', 149, []]);
+  assert.deepEqual(
+    foods.map(({ id }) => id),
+    [3],
+  );
+});
+
+test('a name longer than a phone can show is left out', () => {
+  const long = (length) => plainList([row(1, 'survey', 'Stew '.repeat(30).slice(0, length - 1) + 's', 100)], []).length;
+  assert.deepEqual([long(99), long(101)], [1, 0]);
 });
 
 test('a cup is offered of what is drunk by the cup, not of spirits', () => {
@@ -197,6 +284,8 @@ test('energy is kcal, from kJ only without it, and what is unknown is never 0', 
   ]);
   const { protein, carbs, fat } = foods.find(({ id }) => id === 1);
   assert.deepEqual([protein, carbs, fat], [0, null, null]);
+  const [bison] = plainList([row(4, 'foundation', 'Bison, raw', 164, { per100: { kcal: 164, carbs: -0.1 } })], []);
+  assert.equal(bison.carbs, 0);
 });
 
 test('the serving in front is the one usually eaten, and a food chosen by hand must exist', () => {
@@ -214,19 +303,16 @@ test('the serving in front is the one usually eaten, and a food chosen by hand m
   const [ounces] = plainList([row(2, 'legacy', 'Figs, raw', 70, { servings: [['3 oz', 85]] })], []);
   assert.deepEqual([ounces.servings, ounces.usual], [[['1 oz', 28.3]], 3]);
 
-  const mine = {
-    popularity: 0.9,
-    source: 'survey',
-    text: 'Hazelnuts',
-    name: 'Hazelnuts',
-    serving: 'cup',
-    usual: 0.25,
-    aka: ['filberts'],
-  };
+  const mine = day(1, 'Hazelnuts', { popularity: 0.9, serving: ['1 cup', 135], usual: 0.25, aka: ['filberts'] });
   const [chosen] = plainList([nuts], [mine]);
   assert.deepEqual([chosen.servings[0], chosen.usual, chosen.aka, chosen.popularity], [['1 cup', 135], 0.25, ['filberts'], 0.9]);
-  assert.throws(() => plainList([nuts], [{ ...mine, text: 'Gone' }]), /no such food any more/);
-  assert.throws(() => plainList([nuts], [{ ...mine, serving: 'slice' }]), /no "slice"/);
+  assert.throws(() => plainList([nuts], [{ ...mine, id: 9 }]), /USDA has no 9 any more/);
+  // Grams that are 15% from USDA's own for the same words are another serving.
+  const cup = (grams) => () => plainList([nuts], [{ ...mine, serving: ['1 cup', grams] }]);
+  assert.doesNotThrow(cup(155));
+  assert.throws(cup(156), /1 cup does not weigh 156 g. USDA has 135/);
+  const two = [nuts, row(2, 'survey', 'Filberts', 628)];
+  assert.throws(() => plainList(two, [mine, day(2, 'Hazelnut', { usual: 0.25 })]), /Two everyday foods are called/);
 });
 
 test('the three kinds of file become one list, the same bytes each time', async () => {
@@ -291,132 +377,217 @@ test('the list that ships is small, has each food once, and holds no number that
   assert.equal(new Set(all.map(({ id }) => id)).size, all.length);
   assert.equal(new Set(all.map(({ name }) => words(name).join(' '))).size, all.length);
   for (const { name, kcal, protein, carbs, fat, servings, usual, popularity } of all) {
-    assert.ok(name && !/\b(NFS|NS as to)\b/.test(name), name);
+    assert.ok(name && !/\b(NFS|NS as to)\b/.test(name) && !name.includes('  '), name);
     assert.ok(kcal >= 0 && kcal <= 905, name);
     for (const value of [protein, carbs, fat]) assert.ok(value === null || (value >= 0 && value <= 100.5), name);
     assert.ok(usual > 0 && popularity > 0 && popularity <= 1, name);
     for (const [label, grams] of servings) assert.ok(label && grams > 0 && grams <= 1000, name);
   }
-  const names = new Set(all.map(({ name }) => name));
-  for (const { name } of EVERYDAY) assert.ok(name === null || names.has(name), name);
 });
 
-test('a bare name never stands on a fried row, or on a restaurant row that differs', () => {
-  const fish = (more) =>
-    plainList(
-      [
-        row(1, 'survey', 'Fish, pike, NFS', 217),
-        row(2, 'survey', 'Fish, pike, fried', 217),
-        row(3, 'survey', 'Fish, pike, baked or broiled', 126, { madeOf: ['Fish, pike, raw', 'Oil or table fat, NFS'] }),
-        row(4, 'survey', 'Fish, pike, steamed', 87),
-        row(9, 'legacy', 'Fish, pike, cooked, dry heat', 90),
-        ...more,
-      ],
-      [],
-    )
-      .map(({ name, kcal }) => `${name} ${kcal}`)
-      .sort();
-  assert.deepEqual(fish([]), ['Pike 87', 'Pike, baked with fat 126', 'Pike, fried 217']);
-  // A row that is no mix says what it is, from what the survey made it of, and the cooked row gets the name.
-  assert.deepEqual(
-    plainList(
-      [
-        row(5, 'survey', 'Fish, shad', 216, { madeOf: ['Fish, shad, raw', 'Breading or batter as ingredient in food'] }),
-        row(6, 'legacy', 'Fish, shad, cooked, dry heat', 130),
-      ],
-      [],
-    )
-      .map(({ name, kcal }) => `${name} ${kcal}`)
-      .sort(),
-    ['Shad 130', 'Shad, breaded 216'],
-  );
-  // What a shop or a kitchen makes has the name. The restaurant's says that it is one.
-  assert.deepEqual(
-    plainList([row(7, 'survey', 'Pierogi, from restaurant', 300), row(8, 'survey', 'Pierogi, from frozen', 200)], [])
-      .map(({ name, kcal }) => `${name} ${kcal}`)
-      .sort(),
-    ['Pierogi, from frozen 200', 'Pierogi, restaurant 300'],
-  );
-  const mine = { popularity: 0.5, source: 'survey', name: 'Pike', serving: null, usual: null, aka: [] };
-  const rows = [row(1, 'survey', 'Fish, pike, NFS', 217), row(3, 'survey', 'Fish, pike, baked or broiled', 126)];
-  assert.throws(() => plainList(rows, [{ ...mine, text: 'Fish, pike, NFS' }]), /Pike has 217 kcal/);
-});
-
-test('every bare or restaurant name in the list that ships holds against what it was compared with', () => {
-  const { foods } = JSON.parse(readFileSync(join(root, 'assets/foods/plain.json'), 'utf8'));
-  const compared = JSON.parse(readFileSync(join(root, 'scripts/foods/plain-compared.json'), 'utf8'));
-  const byId = new Map(foods.map((food) => [food[0], food]));
-  assert.ok(compared.length > 40);
-  for (const [id, plain, home] of compared) {
-    const [, name, kcal] = byId.get(id);
-    assert.equal(wrongName({ name, kcal, plain, home }), null, name);
+test('two rows of a food agree within 10% in energy, and within 2 g or 15% in what is in it', () => {
+  const food = { kcal: 200, protein: 20, carbs: 5, fat: 5 };
+  const off = (more) => apart({ ...food, ...more }, food);
+  assert.deepEqual([off({ kcal: 220 }), off({ kcal: 180 })], [[], []]);
+  assert.deepEqual([off({ kcal: 221 }), off({ kcal: 179 })], [['kcal'], ['kcal']]);
+  assert.deepEqual([off({ protein: 23 }), off({ protein: 17 })], [[], []]);
+  assert.deepEqual([off({ protein: 23.1 }), off({ protein: 16.9 })], [['protein'], ['protein']]);
+  for (const what of ['carbs', 'fat']) {
+    assert.deepEqual([off({ [what]: 7 }), off({ [what]: 3 })], [[], []]);
+    assert.deepEqual([off({ [what]: 7.1 }), off({ [what]: 2.9 })], [[what], [what]]);
   }
-  // The names that were wrong once, and the calories that their bare name has now.
-  for (const [name, kcal] of [
-    ['Haddock', 87],
-    ['Trout', 178],
-    ['Catfish', 150],
-    ['Fish', 171],
-    ['Cod, cooked', 105],
-    ['Perch', 115],
-    ['Whiting', 114],
-    ['Flounder', 88],
-    ['Potato, baked, with skin', 93],
-    ['Sweet potato, baked', 82],
-    ['Halibut', 111],
-    ['Pasta with tomato sauce', 106],
-    ['Spaghetti with meat sauce', 125],
-    ['Waffle', 309],
-    ['Potato tots', 187],
-    ['French fries', 158],
-    ['Chicken tenders', 240],
-  ])
-    assert.equal(foods.find((food) => food[1] === name)?.[2], kcal, name);
-  assert.ok(SAYS_HOW.test('Pike, fried') && !SAYS_HOW.test('Unsweetened tea') && SAYS_WHERE.test('Waffle, plain, restaurant'));
+  // Tea has 1 kcal in one sample and none in the other.
+  const tea = (kcal) => apart({ kcal }, { kcal: 0 });
+  assert.deepEqual([tea(1), tea(1.1)], [[], ['kcal']]);
+});
+
+test('a second row says nothing when it is the first, is made of it, or is made of the same', () => {
+  const pike = { id: 1, text: 'Pike, cooked', madeOf: ['Pike, raw', 'Salt, table'], kcal: 90, protein: 20, carbs: 0, fat: 1 };
+  const other = {
+    id: 2,
+    text: 'Pike, steamed',
+    madeOf: ['Pike, raw', 'Butter, salted'],
+    kcal: 95,
+    protein: 20,
+    carbs: 0,
+    fat: 1,
+  };
+  assert.equal(isIndependent(pike, other), true);
+  assert.equal(isIndependent(pike, { ...other, id: 1 }), false);
+  assert.equal(isIndependent(pike, { ...other, madeOf: ['Pike, cooked', 'Butter, salted'] }), false);
+  assert.equal(isIndependent({ ...pike, madeOf: ['Pike, steamed', 'Butter, salted'] }, other), false);
+  assert.equal(isIndependent(pike, { ...other, madeOf: ['Pike, raw', 'Water, tap'] }), false);
+  assert.equal(isIndependent(pike, { ...other, kcal: 90 }), false, 'the same four numbers');
+});
+
+test('the build stops at an everyday food that is wrong, and says why', () => {
+  const food = { id: 1, text: 'Pike', says: [], madeOf: [], kcal: 100, protein: 10, carbs: 5, fat: 5 };
+  const second = { ...food, id: 2, text: 'Pike two', kcal: 105 };
+  const mine = day(1, 'Pike', { second: 2, reason: null });
+  assert.equal(whyNot(mine, food, second), null);
+  assert.match(whyNot(mine, food, undefined), /second row 2 is gone/);
+  assert.match(whyNot(mine, food, { ...second, madeOf: ['Pike'] }), /the same sample/);
+  assert.match(whyNot(mine, food, { ...second, kcal: 200 }), /differs from its second row in kcal/);
+  assert.equal(whyNot({ ...mine, reason: 'fatter' }, food, { ...second, kcal: 200 }), null);
+  assert.match(whyNot({ ...mine, reason: 'fatter' }, food, second), /does not need its reason/);
+  assert.match(whyNot({ ...mine, second: null }, food), /no second row and no reason/);
+  // The first serving is 200 g of it.
+  const start = (kcal, section) => whyNot(day(1, 'Pike', { section }), { ...food, kcal });
+  assert.deepEqual([start(2.5), start(350)], [null, null]);
+  assert.match(start(2.4), /starts with 5 kcal/);
+  assert.match(start(351), /starts with 702 kcal/);
+  assert.equal(start(0, 'Drinks'), null);
+  assert.match(start(351, 'Drinks'), /starts with 702 kcal/);
+  assert.deepEqual([isHelping(5), isHelping(4.9), isHelping(700), isHelping(701)], [true, false, true, false]);
+  assert.deepEqual(MAY_BE_LIGHT, ['Drinks', 'Spices, seasonings and sweeteners']);
+});
+
+test('a spoon, an ounce and a cup weigh what they can', () => {
+  for (const [label, lowest, highest] of [
+    ['1 oz', 27, 29.5],
+    ['1 tsp', 2, 7.5],
+    ['1 tbsp', 4, 22],
+    ['1 cup', 8, 300],
+    ['1 pear', 0.5, 1000],
+  ]) {
+    assert.ok(labelFits([label, lowest]) && labelFits([label, highest]), label);
+    assert.ok(!labelFits([label, lowest - 0.1]) && !labelFits([label, highest + 0.1]), label);
+  }
+});
+
+test('every everyday food in the list that ships holds against its second row, and starts as one person would eat it', () => {
+  const byId = new Map(shipped().map((food) => [food[0], food]));
+  const { seconds, says } = checks();
+  const other = new Map(seconds.map((second) => [second[0], second]));
+  const said = new Map(Object.entries(says).flatMap(([all, ids]) => ids.map((id) => [id, all.split(', ')])));
+  assert.ok(EVERYDAY.length >= 350);
+  assert.equal(new Set(EVERYDAY.map(({ id }) => id)).size, EVERYDAY.length);
+  assert.equal(EVERYDAY.filter(({ second }) => second).length, seconds.length);
+  for (const mine of EVERYDAY) {
+    const [id, name, kcal, protein, carbs, fat, [[label, grams]], usual, popularity] = byId.get(mine.id);
+    assert.deepEqual([name, label, grams, usual, popularity], [mine.name, ...mine.serving, mine.usual, mine.popularity]);
+    assert.ok(labelFits([label, grams]), name);
+    const helping = (grams * usual * kcal) / 100;
+    assert.ok(isHelping(helping) || (MAY_BE_LIGHT.includes(mine.section) && helping < 5), `${name}: ${helping} kcal`);
+    assert.deepEqual(
+      lost(name, said.get(id) ?? []).filter((word) => !needNotSay(mine.section, word)),
+      [],
+      name,
+    );
+    if (!mine.second) {
+      assert.ok(mine.reason, name);
+      continue;
+    }
+    const [, second, ...numbers] = other.get(id);
+    assert.ok(second === mine.second && second !== id, name);
+    const theirs = Object.fromEntries(['kcal', 'protein', 'carbs', 'fat'].map((what, i) => [what, numbers[i]]));
+    const off = apart({ kcal, protein, carbs, fat }, theirs);
+    assert.ok(!off.length || mine.reason, `${name}: ${off.join(', ')}`);
+  }
+});
+
+test('a food nobody picked is always less usual than one that was', () => {
+  const usual = ['survey', 'legacy', 'foundation'].map((from, i) => plainList([row(i, from, 'Figs', 70)], [])[0].popularity);
+  assert.deepEqual(usual, [0.06, 0.03, 0.03]);
+});
+
+test('the file with the checks has the second rows, the words to keep, and the descriptions of one word', () => {
+  const rows = [
+    row(1, 'survey', 'Pike, canned, raw', 100),
+    row(2, 'legacy', 'Pike, canned', 104, { madeOf: ['Pike'] }),
+    row(3, 'survey', 'Dates', 282),
+  ];
+  const mine = day(1, 'Pike, canned, raw', { second: 2, reason: null });
+  assert.deepEqual(checksOf(plainList(rows, [mine])), {
+    seconds: [[1, 2, 104, 1, 2, 3]],
+    says: { 'canned, raw': [1], canned: [2] },
+    oneWord: [3],
+  });
+});
+
+test('no other food has a short name, or a name without a word that USDA has', () => {
+  const everyday = new Set(EVERYDAY.map(({ id }) => id));
+  const { says, oneWord } = checks();
+  const byId = new Map(shipped().map((food) => [food[0], food]));
+  const others = [...byId.values()].filter(([id]) => !everyday.has(id));
+  assert.ok(others.length > 6000);
+  const short = others.filter(([, name]) => !/\s/.test(name)).map(([id]) => id);
+  assert.deepEqual(
+    short.filter((id) => !oneWord.includes(id)),
+    [],
+  );
+  const words = Object.entries(says);
+  assert.ok(words.length > 50 && words.flatMap(([, ids]) => ids).length > 4000);
+  for (const [all, ids] of words)
+    for (const id of ids) if (!everyday.has(id)) assert.deepEqual(lost(byId.get(id)[1], all.split(', ')), [], byId.get(id)[1]);
+  // An everyday food comes first, whatever else fits.
+  assert.ok(Math.max(...others.map((food) => food[8])) < Math.min(...EVERYDAY.map(({ popularity }) => popularity)));
+});
+
+test('the search finds an everyday food first by its name, and before any other food by its other words', async () => {
+  // The app's own code leaves out the ending of a file, which only its bundler can do without.
+  const hooks = registerHooks({
+    resolve: (file, context, next) => next(/^\.\.?\/[^.]+$/.test(file) ? `${file}.ts` : file, context),
+  });
+  const { buildIndex, searchLine } = await import('../../src/domain/food/search.ts');
+  hooks.deregister();
+  const everyday = new Set(EVERYDAY.map(({ id }) => String(id)));
+  const index = buildIndex(
+    shipped().map(([id, n, , , , , [serving], q, pop, aka]) => [
+      String(id),
+      { n, aka, u: serving?.[0].replace(/^1 /, '') ?? 'g', g: serving?.[1] ?? 1, q, pop },
+    ]),
+  );
+  // A comma in a typed line starts another food.
+  const find = (text) => searchLine(index, text.replaceAll(',', '')).flatMap(({ results }) => results.map(({ id }) => id));
+  for (const { id, name, aka } of EVERYDAY) {
+    assert.equal(find(name)[0], String(id), name);
+    for (const word of aka) {
+      const found = find(word);
+      const before = found.slice(0, found.indexOf(String(id)));
+      assert.ok(found.includes(String(id)) && before.every((one) => everyday.has(one)), `${word}: ${name}`);
+    }
+  }
 });
 
 test('no food starts with more than anybody eats at once, or says one serving twice with other grams', () => {
-  const ring = { servings: [['1 link', 370]], usual: 1 };
-  assert.deepEqual(edible(ring, 333), {
+  const link = (grams) => edible({ servings: [['1 link', grams]], usual: 1 }, 350);
+  assert.deepEqual(link(200), { servings: [['1 link', 200]], usual: 1 });
+  assert.deepEqual(link(201), {
     servings: [
       ['100 g', 100],
-      ['1 link', 370],
+      ['1 link', 201],
     ],
     usual: 1,
   });
-  const { foods } = JSON.parse(readFileSync(join(root, 'assets/foods/plain.json'), 'utf8'));
-  for (const [, name, kcal, , , , servings, usual] of foods) {
-    if (servings.length) assert.ok((servings[0][1] * usual * kcal) / 100 <= 1000, name);
-    assert.ok(!/\brecipe\b|pie (crust|shell)/i.test(servings[0]?.[0] ?? ''), name);
+  for (const [, name, kcal, , , , servings, usual] of shipped()) {
+    if (servings.length) assert.ok((servings[0][1] * usual * kcal) / 100 <= 700, name);
+    assert.ok(!/\brecipe\b|\bdrops?\b|pie (crust|shell)/i.test(servings[0]?.[0] ?? ''), name);
     assert.equal(new Set(servings.map(([label]) => label)).size, servings.length, name);
   }
 });
 
 /** Numbers read from USDA's own files, not from our list: id, our name, kcal in 100 g, one serving and its grams. */
 const KNOWN = [
-  [171287, 'Egg, large', 143, '1 egg', 50],
-  [2709224, 'Banana', 97],
+  [171287, 'Egg, whole, raw', 143, '1 egg', 50],
+  [173944, 'Banana', 89, '1 banana', 118],
+  [2709224, 'Banana, raw', 97],
   [2707513, 'Peanuts, boiled', 318],
-  [2709461, 'French fries, fast food', 312, '1 medium', 145],
-  [173627, 'Chicken thigh, raw', 121, '1 thigh', 149],
+  [173627, 'Chicken thigh, raw, skinless', 121, '1 thigh', 149],
   [172385, 'Chicken thigh, raw, with skin', 221, '1 thigh', 193],
-  [2705874, 'Pork steak', 264],
-  [168371, 'Pork sirloin tip roast, raw', 113],
-  [174819, 'Whiskey, 86 proof', 250, '1 jigger', 42],
-  [2709224, 'Banana', 97, '1 banana', 118],
-  [2706255, 'Haddock, baked with fat', 126],
-  [2706259, 'Haddock', 87],
+  [2705874, 'Pork, steak, lean and fat eaten', 264],
+  [174819, 'Alcoholic beverage, distilled, whiskey, 86 proof', 250, '1 jigger', 42],
+  [2706255, 'Fish, haddock, baked or broiled, made with added fat', 126],
   [168191, 'Dates, medjool', 277, '1 date', 24],
-  [173709, 'Tuna, canned in water', 86],
-  [2727574, 'Top sirloin steak, raw', 146],
-  [2706716, 'Fish, noodles, and vegetables, cheese sauce', 141],
+  [173709, 'Tuna, canned in water', 86, '1 can', 165],
+  [2707387, 'Peruvian beans, from dried, made with added fat', 192],
 ];
 /** The list as it was built. After a build that changes it: look at what changed, then write down the new sum. */
-const BUILT = 'dfbbd2143c33c82dc927fc1c696197beedf515b9e8e7f15261d9ccf7087e4898';
+const BUILT = '8f1147953c6cc6126f4de56b08113e188140c36e06031591dcac0bc7f8131abd';
 
 test('the list that ships is the one that was built, with the numbers USDA has', () => {
   const file = readFileSync(join(root, 'assets/foods/plain.json'), 'utf8');
-  const { foods } = JSON.parse(file);
+  const foods = shipped();
   for (const [id, name, kcal, label, grams] of KNOWN) {
     const food = foods.find(([one]) => one === id);
     assert.deepEqual(food?.slice(0, 3), [id, name, kcal]);
@@ -434,52 +605,17 @@ test('the list that ships is the one that was built, with the numbers USDA has',
   );
 });
 
-test('a bare name is measured against the middle of the other plain rows, never against itself or any one of them', () => {
-  const off = (kcal, plain, more) => wrongName({ name: 'Pike', kcal, plain, home: [], ...more });
-  assert.match(off(126, [126, 87, 88]), /plainly it has 88/);
-  assert.equal(off(90, [126, 87, 88]), null);
-  assert.match(off(126, [], { alone: true }), /no plain row/);
-  assert.match(wrongName({ name: 'Pike', kcal: 100, plain: [80], home: [] }), /plainly it has 80/);
-  assert.match(wrongName({ name: 'Pierogi', kcal: 100, plain: [], home: [80] }), /from a restaurant/);
-});
-
-test('what a row is made with is in its name, whatever USDA calls it, and a mix of such rows is left out', () => {
-  const made = (id, text, kcal, madeOf) => row(id, 'survey', text, kcal, { madeOf });
-  const foods = plainList(
-    [
-      made(1, 'Potato, NFS', 126, ['Potato, baked', 'Potato, boiled, no added fat']),
-      made(2, 'Potato, baked', 126, ['Potatoes, raw', 'Oil or table fat, NFS']),
-      made(3, 'Potato, boiled, no added fat', 93, ['Potatoes, raw', 'Salt, table']),
-    ],
-    [],
-  )
-    .map(({ name, kcal }) => `${name} ${kcal}`)
-    .sort();
-  assert.deepEqual(foods, ['Potato 93', 'Potato, baked with fat 126']);
-});
-
-test('a bare name with nothing plain to measure it by is decided by hand, and a decision nobody needs is an error', () => {
-  const rows = [row(1, 'survey', 'Fish, pike, NFS', 217), row(2, 'survey', 'Fish, pike, fried', 217)];
-  const mine = { popularity: 0.5, source: 'survey', text: 'Fish, pike, NFS', name: 'Pike', serving: null, usual: null, aka: [] };
-  assert.throws(() => plainList(rows, [mine]), /Pike has 217 kcal, and no plain row/);
-  const decided = { 'survey: Fish, pike, NFS': 'Looked at.' };
-  assert.ok(plainList(rows, [mine], decided).some(({ name }) => name === 'Pike'));
-  assert.throws(
-    () => plainList(rows, [mine], { ...decided, 'survey: Fish, eel': 'Gone.' }),
-    /Decided by hand, but not in the list/,
-  );
-});
-
 test('something dense starts as a handful or a few spoons, not a cup or a whole bar', () => {
   const cup = (grams) => ({ servings: [['1 cup', grams]], usual: 1 });
   const first = ({ servings, usual }) => [servings[0][0], usual];
   assert.deepEqual(first(handful(cup(137), { kcal: 574, carbs: 33, fat: 46 })), ['1 oz', 1]);
   assert.deepEqual(first(handful({ servings: [['1 bar', 101]], usual: 1 }, { kcal: 598, carbs: 46, fat: 43 })), ['1 oz', 1]);
   assert.deepEqual(first(handful(cup(192), { kcal: 352, carbs: 63, fat: 1 })), ['1 cup', 0.25]);
+  assert.deepEqual(first(handful(cup(100), { kcal: 400, carbs: 80, fat: 2 })), ['1 cup', 1], '400 kcal');
+  assert.deepEqual(first(handful(cup(101), { kcal: 400, carbs: 80, fat: 2 })), ['1 cup', 0.25], '404 kcal');
   assert.deepEqual(first(handful(cup(30), { kcal: 380, carbs: 80, fat: 2 })), ['1 cup', 1], 'a light cereal');
   assert.deepEqual(first(handful(cup(240), { kcal: 250, carbs: 10, fat: 20 })), ['1 cup', 1], 'not dense');
-  const { foods } = JSON.parse(readFileSync(join(root, 'assets/foods/plain.json'), 'utf8'));
-  for (const [, name, kcal, , carbs, fat, servings, usual] of foods) {
+  for (const [, name, kcal, , carbs, fat, servings, usual] of shipped()) {
     const [label, grams] = servings[0] ?? ['', 0];
     if (kcal >= 300 && (fat >= 25 || carbs >= 50) && /^1 (cup|bar)\b/.test(label))
       assert.ok((grams * usual * kcal) / 100 <= 400, name);
@@ -618,6 +754,28 @@ test('energy: kcal first, kJ only without it, and 0 only when the label means it
   assert.equal(addsUp({ kcal: 150, protein: 5, carbs: 27, fat: 3 }), true);
   assert.equal(addsUp({ kcal: 60, protein: 5, carbs: 27, fat: 3 }), false);
   assert.equal(addsUp({ kcal: 60, protein: 5, carbs: null, fat: 3 }), false);
+});
+
+test('energy adds up within a fifth, and never closer than 20 kcal', () => {
+  const adds = (kcal, protein) => addsUp({ kcal, protein, carbs: 0, fat: 0 });
+  // 100 g of protein would be 400 kcal.
+  assert.deepEqual([adds(500, 100), adds(501.3, 100)], [true, false]);
+  assert.deepEqual([adds(334, 100), adds(333, 100)], [true, false]);
+  assert.deepEqual([adds(60, 20), adds(59.9, 20)], [true, false]);
+});
+
+test('two labels within a tenth of each other say the same', () => {
+  const doubtful = (kcal) =>
+    pick(
+      [
+        { id: 2, kcal, protein: 0, carbs: 10, fat: 0, category: 'Soda', sugary: true },
+        { id: 1, kcal: 40, protein: 0, carbs: 10, fat: 0, category: 'Soda', sugary: true },
+      ],
+      undefined,
+      { zeros: true },
+    ).doubtful ?? false;
+  assert.deepEqual([doubtful(43.9), doubtful(44.1)], [false, true]);
+  assert.deepEqual([doubtful(36.4), doubtful(36.3)], [false, true]);
 });
 
 test('a 0 is believed where the kind of food or its ingredients explain it, and never where a serving can not be 0', () => {
