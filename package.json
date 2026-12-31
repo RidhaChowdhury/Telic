@@ -94,7 +94,8 @@
     "contracts:write": "tsx scripts/contracts/docs.ts --write",
     "looks": "node scripts/looks/looks.mjs",
     "pictures": "node scripts/pictures/build.mjs --approved --missing --size 640 --thumb 168 --out assets/exercises",
-    "flows": "node scripts/flows/run.mjs"
+    "flows": "node scripts/flows/run.mjs",
+    "eval:coach": "tsx server/evals/coach/main.ts"
   },
   "private": true
 }
