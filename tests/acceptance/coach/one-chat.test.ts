@@ -1,6 +1,6 @@
 import { CoachMessage } from '@/contracts/entities/coach';
 
-import { CLIMB, proposed, RUN, SWAP_DAYS } from './coach-cards';
+import { CLIMB, proposed, RUN, MOVE } from './coach-cards';
 import { DONE, says, START, words } from './coach-line';
 import { later, newCoachPhone, putAway, until, withCoach, type CoachPhone } from './coach-phone';
 
@@ -68,7 +68,7 @@ describe('it says it is AI and not a clinician', () => {
     'with a card': async () => {
       phone = await withCoach();
       await phone.had(['planned', CLIMB.id, CLIMB], ['planned', RUN.id, RUN]);
-      await proposed(phone, SWAP_DAYS);
+      await proposed(phone, MOVE);
     },
     'with help on the screen': async () => {
       phone = await withCoach();

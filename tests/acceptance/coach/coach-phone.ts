@@ -1,10 +1,5 @@
-import type { z } from 'zod';
-
 import { Me } from '@/contracts/api/payloads';
-import type { CoachMessage, CoachPrefs, PlanChange } from '@/contracts/entities/coach';
-import type { FoodEntry, WaterEntry } from '@/contracts/entities/food';
-import type { Reminder, Situation } from '@/contracts/entities/recovery';
-import type { PlannedSession } from '@/contracts/entities/training';
+import { RECORDS, type BodyOf, type Kind, type RecordKind } from '@/contracts/records';
 import type { BodyPart } from '@/contracts/safety';
 import type { LogAction, LogState } from '@/state/logStore';
 
@@ -13,12 +8,14 @@ import { emptyD1, type TestD1 } from '../data/d1';
 import { ask, stopTheClock } from '../data/server';
 
 import { CoachLine, timePasses, type Turn } from './coach-line';
+import { noStore, PretendPlan } from './coach-plan';
 
 /**
  * The Coach tab without its drawing. The phone, its database and its network are those of ../data/app.ts, so `open` is a
  * real cold start and the yes goes to the real server code. Only the coach's answers are played, by coach-line.ts.
  *
- * From the app it uses two files. Neither may load a screen.
+ * From the app it uses two files. Neither may load a screen. Who has paid is played by coach-plan.ts, in the place of
+ * src/state/entitlement.ts. Everything is paid for unless a test says otherwise.
  *
  * src/state/coach.ts
  *   coachChat(log)            the one chat, made once when the app starts. It gets the log as the app holds it: `current`,
@@ -109,6 +106,8 @@ export interface MessageText {
   readonly id: string;
   readonly from: 'you' | 'coach' | 'system';
   readonly text: string;
+  /** The small line above it: Lighter model. */
+  readonly above: string;
   /** The small line below it: Waiting to send, Stopped. */
   readonly under: string;
   readonly buttons: readonly string[];
@@ -133,24 +132,15 @@ interface Texts {
   chatText(state: ChatState): ChatText;
 }
 
-/** The records these tests read back. */
-interface Bodies {
-  readonly change: z.infer<typeof PlanChange>;
-  readonly coach_message: z.infer<typeof CoachMessage>;
-  readonly coach_prefs: z.infer<typeof CoachPrefs>;
-  readonly food: z.infer<typeof FoodEntry>;
-  readonly planned: z.infer<typeof PlannedSession>;
-  readonly reminder: z.infer<typeof Reminder>;
-  readonly situation: z.infer<typeof Situation>;
-  readonly water: z.infer<typeof WaterEntry>;
-}
-type AnyRecord = { [K in keyof Bodies]: readonly [kind: K, id: string, body: Bodies[K]] }[keyof Bodies];
+type AnyRecord = { [K in Kind]: readonly [kind: K, id: string, body: BodyOf<K>] }[Kind];
 
 export class CoachPhone extends Phone {
   chat!: Chat;
   private texts!: Texts;
   private starts = 0;
   readonly line = new CoachLine();
+  /** Who has paid, and what waits for it. */
+  readonly pays = new PretendPlan();
   /** Every call that left the app, for whatever address, also what never arrived. */
   readonly tried: string[] = [];
 
@@ -182,7 +172,10 @@ export class CoachPhone extends Phone {
     this.starts += 1;
     const start = this.starts;
     await super.open();
+    process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY = 'public-key-for-tests';
     jest.isolateModules(() => {
+      jest.doMock('react-native-purchases', noStore);
+      jest.doMock('@/state/entitlement', () => this.pays.module, { virtual: true });
       jest.doMock('expo/fetch', () => ({ fetch: (...asked: Parameters<typeof fetch>) => globalThis.fetch(...asked) }));
       jest.doMock('react-native', () => ({
         Platform: { OS: 'ios', select: (of: { ios?: unknown; default?: unknown }) => of.ios ?? of.default },
@@ -235,8 +228,8 @@ export class CoachPhone extends Phone {
   }
 
   /** What is in the phone's own database of this kind, in the order of its ids. */
-  holds<K extends keyof Bodies>(kind: K): Bodies[K][] {
-    return this.records(kind).flatMap((r) => (r.deleted ? [] : [r.body as Bodies[K]]));
+  holds<K extends Kind>(kind: K): BodyOf<K>[] {
+    return this.records(kind).flatMap((r) => (r.deleted ? [] : [r.body as BodyOf<K>]));
   }
   /** Everything but the chat itself and its cards. */
   get plan() {
@@ -248,13 +241,17 @@ export class CoachPhone extends Phone {
   /** Puts these in the closed app's database, as docs/SCHEMA.md, section 5, has them, and opens it. */
   async had(...records: AnyRecord[]) {
     for (const [kind, id, body] of records) {
-      const of = body as { day?: string; from?: string; at?: string };
+      const { day, at, parent }: RecordKind = RECORDS[kind];
+      const column = (field?: string) => (field ? ((body as Record<string, string>)[field] ?? null) : null);
       this.database.rows(
-        `INSERT INTO records (kind, id, day, at, body, edited_at, deleted, dirty) VALUES (?, ?, ?, ?, ?, ?, 0, 1) RETURNING id`,
+        `INSERT INTO records (kind, id, day, at, parent, body, edited_at, deleted, dirty) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1)
+         ON CONFLICT (kind, id) DO UPDATE SET day = excluded.day, body = excluded.body, edited_at = excluded.edited_at, deleted = 0
+         RETURNING id`,
         kind,
         id,
-        of.day ?? (kind === 'situation' ? (of.from ?? null) : null),
-        of.at ?? null,
+        column(day),
+        column(at),
+        column(parent),
         JSON.stringify(body),
         new Date().toISOString(),
       );
@@ -271,9 +268,14 @@ export const wordsOn = (sees: ChatText) => {
 };
 /** The words of one message with its card and its buttons. */
 export const wordsIn = (message: MessageText) =>
-  [message.text, message.under, ...message.buttons, message.card?.title, ...(message.card?.rows ?? []).map((r) => r.text)].join(
-    ' | ',
-  );
+  [
+    message.above,
+    message.text,
+    message.under,
+    ...message.buttons,
+    message.card?.title,
+    ...(message.card?.rows ?? []).map((r) => r.text),
+  ].join(' | ');
 
 const realFetch = globalThis.fetch;
 let made: CoachPhone[] = [];

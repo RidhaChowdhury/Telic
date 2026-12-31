@@ -1,7 +1,7 @@
 import { drink, meal, setClock } from '../data/app';
 import { NOW } from '../data/server';
 
-import { cardEvent, CLIMB, proposes, RUN, SWAP_DAYS } from './coach-cards';
+import { cardEvent, CLIMB, proposes, RUN, MOVE } from './coach-cards';
 import { DONE, says, START, words, type Answer } from './coach-line';
 import { later, putAway, until, withCoach, wordsOn, type CoachPhone } from './coach-phone';
 
@@ -230,7 +230,7 @@ describe('an answer that stops half way', () => {
     phone = await phone.had(['planned', CLIMB.id, CLIMB], ['planned', RUN.id, RUN]);
     await phone.in((chat) => chat.open());
     const before = phone.plan;
-    phone.line.next({ events: [START, ...words('Here it is.'), cardEvent(SWAP_DAYS)], breaks: 'drops' });
+    phone.line.next({ events: [START, ...words('Here it is.'), cardEvent(MOVE)], breaks: 'drops' });
     await send(ASKS);
     expect(phone.plan).toEqual(before);
   });
@@ -265,7 +265,7 @@ describe('an answer as it comes', () => {
   it('[COACH-020] Stop ends it where it is: the words stay, are marked, and nothing comes after them', async () => {
     const before = phone.plan;
     const rest = later();
-    phone.line.next({ ...proposes(SWAP_DAYS), holds: { after: 2, until: rest.promise } });
+    phone.line.next({ ...proposes(MOVE), holds: { after: 2, until: rest.promise } });
     const answered = send(ASKS);
     await until('the first words are there', () => phone.told.length > 0);
     await phone.in((chat) => chat.stop());

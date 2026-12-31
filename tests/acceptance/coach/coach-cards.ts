@@ -1,8 +1,8 @@
 import type { z } from 'zod';
 
+import { COACH_TOOLS, type CoachToolName } from '@/contracts/coach/tools';
 import { PlanChange } from '@/contracts/entities/coach';
-import { FoodEntry, WaterEntry } from '@/contracts/entities/food';
-import { Reminder } from '@/contracts/entities/recovery';
+import type { BodyOf } from '@/contracts/records';
 import { PlannedSession } from '@/contracts/entities/training';
 
 import { NOW } from '../data/server';
@@ -10,124 +10,92 @@ import { NOW } from '../data/server';
 import { DONE, START, words, type Answer, type Event } from './coach-line';
 import type { CoachPhone } from './coach-phone';
 
-/** Changes the coach proposes to somebody made up, on Wednesday, December 30. The shapes are those of src/contracts. */
+/**
+ * Changes the coach proposes to somebody made up, on Wednesday, December 30. The server knows nothing of the person's
+ * records, so a card says what is wanted, in `tool` and `input`, and comes with `after` and `before` empty. The phone works
+ * both out (docs/specs/coach.md, 8.9; tests/acceptance/coach/coach-changes.test.ts holds the server to it).
+ */
 export const TODAY = '2026-12-30';
-type Change = z.infer<typeof PlanChange>;
-type Written = Change['after'][number];
+export type Change = z.infer<typeof PlanChange>;
 
-const planned = (id: string, day: string, sportId: string, title: string) =>
+export const planned = (over: Partial<BodyOf<'planned'>> & Pick<BodyOf<'planned'>, 'id' | 'day' | 'sportId' | 'title'>) =>
   PlannedSession.parse({
-    id,
-    day,
     order: 0,
-    sportId,
     routineId: null,
-    title,
     minutes: 50,
     effort: 'moderate',
     fixed: false,
     status: 'planned',
     offer: null,
+    ...over,
   });
 /** Thursday and Friday of the plan. */
-export const CLIMB = planned('p-climb', '2026-12-31', 'climb', 'Climb');
-export const RUN = planned('p-run', '2027-01-01', 'run', 'Easy run');
-const STRETCH = Reminder.parse({ id: 'r-stretch', text: 'Stretch', day: '2026-12-31', time: '18:00', state: 'set' });
+export const CLIMB = planned({ id: 'p-climb', day: '2026-12-31', sportId: 'climb', title: 'Climb' });
+export const RUN = planned({ id: 'p-run', day: '2027-01-01', sportId: 'run', title: 'Easy run' });
 
-const record = (kind: string, id: string, body: unknown): Written => ({ kind, id, body });
-
-const change = (of: Pick<Change, 'id' | 'area' | 'tool' | 'input' | 'summary' | 'after' | 'before'>): Change =>
+/** A card as the server sends it, before anybody decided. */
+export const cardFor = (id: string, tool: CoachToolName, input: unknown, summary = 'A change to try'): Change =>
   PlanChange.parse({
+    id,
     at: NOW,
     by: 'coach',
+    area: (COACH_TOOLS[tool] as { area?: string }).area,
+    tool,
+    input,
+    summary,
     why: null,
     permission: 'ask',
     status: 'waiting',
     decidedAt: null,
     putBackAt: null,
-    ...of,
+    after: [],
+    before: [],
   });
 
-/** The climb and the run change places, and a reminder comes with it: two records changed and one that is new. */
-export const SWAP_DAYS = change({
-  id: 'c-swap-days',
-  area: 'session',
-  tool: 'propose_move_session',
-  input: { sessionId: CLIMB.id, toDay: RUN.day },
-  summary: 'Climb on Friday, run on Thursday',
-  after: [
-    record('planned', CLIMB.id, { ...CLIMB, day: RUN.day }),
-    record('planned', RUN.id, { ...RUN, day: CLIMB.day }),
-    record('reminder', STRETCH.id, STRETCH),
-  ],
-  before: [record('planned', CLIMB.id, CLIMB), record('planned', RUN.id, RUN), record('reminder', STRETCH.id, null)],
-});
-
-const drink = WaterEntry.parse({ id: 'w-coach', day: TODAY, at: NOW, ml: 500, vessel: null });
-export const WATER = change({
-  id: 'c-water',
-  area: 'foodLog',
-  tool: 'propose_water',
-  input: { ml: 500 },
-  summary: 'Log 500 ml of water',
-  after: [record('water', drink.id, drink)],
-  before: [record('water', drink.id, null)],
-});
+/** The climb goes to the day of the run. */
+export const MOVE = cardFor(
+  'c-move',
+  'propose_move_session',
+  { sessionId: CLIMB.id, toDay: RUN.day },
+  'Move Climb from Thursday to Friday',
+);
+export const WATER = cardFor('c-water', 'propose_water', { ml: 500 }, 'Log 500 ml of water');
 
 const LUNCH = [
   ['Copper beans', 640, 41, 82, 15],
   ['Flat bread', 210, 7, 40, 2],
   ['Meadow yogurt', 130, 12, 9, 5],
 ] as const;
-/** What is on a photo of a plate: three foods, none of them sure. */
-export const PLATE = change({
-  id: 'c-plate',
-  area: 'foodLog',
-  tool: 'propose_food_log',
-  input: {
-    day: TODAY,
-    meal: 'lunch',
-    items: LUNCH.map(([name, kcal, proteinG, carbsG, fatG]) => ({
-      foodId: null,
-      name,
-      amount: 1,
-      unit: 'serving',
-      kcal,
-      proteinG,
-      carbsG,
-      fatG,
-      sure: false,
-    })),
-  },
-  summary: 'Log 3 foods to lunch',
-  after: LUNCH.map(([name, kcal, proteinG, carbsG, fatG], i) =>
-    record(
-      'food',
-      `f-plate-${i}`,
-      FoodEntry.parse({
-        id: `f-plate-${i}`,
-        day: TODAY,
-        at: NOW,
-        meal: 'lunch',
-        item: {
-          key: `photo:plate-${i}`,
-          name,
-          brand: null,
-          servingLabel: '1 serving',
-          perServing: { kcal, proteinG, carbsG, fatG },
-          barcode: null,
-        },
-        quantity: 1,
-        source: 'photo',
-        guess: { low: kcal - 60, high: kcal + 90 },
-      }),
-    ),
-  ),
-  before: LUNCH.map((_, i) => record('food', `f-plate-${i}`, null)),
+const plate = (foods: readonly (typeof LUNCH)[number][]) => ({
+  day: TODAY,
+  meal: 'lunch' as const,
+  items: foods.map(([name, kcal, proteinG, carbsG, fatG]) => ({
+    foodId: null,
+    name,
+    amount: 1,
+    unit: 'serving',
+    kcal,
+    proteinG,
+    carbsG,
+    fatG,
+    sure: false,
+  })),
 });
+/** What is on a photo of a plate: three foods, none of them sure. */
+export const PLATE = cardFor('c-plate', 'propose_food_log', plate(LUNCH), 'Log 3 foods to lunch');
+/** The first of them alone. */
+export const BEANS = cardFor('c-beans', 'propose_food_log', plate(LUNCH.slice(0, 1)), 'Log 1 food to lunch');
+/** Two of them are fine, and of the third there is less than nothing. */
+export const BROKEN_PLATE = cardFor(
+  'c-broken-plate',
+  'propose_food_log',
+  { ...plate(LUNCH), items: plate(LUNCH).items.map((item, i) => (i === 2 ? { ...item, amount: -1, kcal: -130 } : item)) },
+  'Log 3 foods to lunch',
+);
 
-/** "Here it is.", and then this card. Moving sessions has to be held, logging is a tap. */
-export const cardEvent = (of: Change): Event => ({ type: 'card', change: of, hold: of.area !== 'foodLog' });
+/** "Here it is.", and then this card. What changes the plan has to be held, logging and a reminder are a tap. */
+const byTap = ['foodLog', 'reminders', 'memory'];
+export const cardEvent = (of: Change): Event => ({ type: 'card', change: of, hold: !byTap.includes(of.area) });
 export const proposes = (...changes: Change[]): Answer => ({
   events: [START, ...words('Here it is.'), ...changes.map(cardEvent), DONE],
 });

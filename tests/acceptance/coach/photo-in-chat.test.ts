@@ -1,4 +1,4 @@
-import { PLATE, proposed, proposes } from './coach-cards';
+import { BEANS, PLATE, proposed, proposes } from './coach-cards';
 import { newCoachPhone, putAway, withCoach, wordsIn, type CoachPhone } from './coach-phone';
 
 /** A picture of nothing. Taking it, and making it small without its place in it, happens before the chat gets it. */
@@ -94,7 +94,7 @@ describe('the foods on it', () => {
 });
 
 it('[COACH-034] one food of a card in words is logged as it says', async () => {
-  await proposed(phone, { ...PLATE, after: PLATE.after.slice(0, 1), before: PLATE.before.slice(0, 1) });
-  await phone.in((chat) => chat.press(PLATE.id));
+  await proposed(phone, BEANS);
+  await phone.in((chat) => chat.press(BEANS.id));
   expect(phone.holds('food').map((f) => [f.item.name, f.item.perServing.kcal])).toEqual([['Copper beans', 640]]);
 });
