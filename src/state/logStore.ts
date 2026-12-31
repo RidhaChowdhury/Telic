@@ -72,7 +72,10 @@ export interface LogState {
   readonly marks: Marks;
   /** Records no list above holds: settings, kinds a newer app wrote, and a set whose workout is not here yet. */
   readonly loose: Bodies;
-  /** What the profile, prefs and lifting settings were before they were changed here, to tell which fields that were. */
+  /**
+   * What the profile, prefs and lifting settings were before they were changed here, to tell which fields that were.
+   * And of a workout, until it is known whether they have sets left, the lifts that the later of two copies has not.
+   */
   readonly bases: Bodies;
   /** How far this phone has read what the server holds. Null: from the start. */
   readonly cursor: string | null;
@@ -161,6 +164,8 @@ export interface Page {
   /** Ids alone: the server does not say when. */
   readonly deleted: readonly string[];
   readonly cursor: string | null;
+  /** There is another page after this one. */
+  readonly more?: boolean;
 }
 
 /** What was sent, with the marks it had then, and what the server said to each. */
@@ -263,6 +268,8 @@ function partsOf(session: WorkoutSession): Parts {
   return parts;
 }
 const setIds = (session: WorkoutSession) => [...partsOf(session).sets.keys()].map((id) => `set:${id}`);
+type LiftHead = Split['session']['exercises'][number];
+const liftsIn = (head: unknown): readonly LiftHead[] => (head as Split['session'] | undefined)?.exercises ?? [];
 const sessionOf = (body: unknown) => (body as OneSet).sessionId;
 
 /** Finds what is in a record by its sync id. Undefined when there is none. */
@@ -478,6 +485,20 @@ function desk(s: LogState, now: string) {
     return { ...SINGLES[id], ...(both as object) };
   };
 
+  /**
+   * A workout is one record, so the later copy gives the list of lifts. A lift that only the other copy has may still
+   * have sets, which are records of their own: it was added there, or a set was done after it was removed here. That is
+   * known only when everything was read, so until then the lift is kept aside. See `withLiftsOf`.
+   */
+  const hearWorkout = (id: string, body: unknown, theirs: Theirs, how: Heard) => {
+    const lifts = [...((bases[id] as readonly LiftHead[] | undefined) ?? []), ...liftsIn(bodyOf(id)), ...liftsIn(body)];
+    hear(id, body, theirs, how);
+    const has = new Set(liftsIn(bodyOf(id)).map((l) => l.key));
+    const left = lifts.filter(({ key }) => !has.has(key) && has.add(key));
+    if (left.length > 0) bases[id] = left;
+    else delete bases[id];
+  };
+
   const hear = (id: string, sent: unknown, theirs: Theirs, how: Heard) => {
     // Builds before water had a record of its own counted it on the check.
     const counted = idParts(id)[0] === 'check' && (sent as RecoveryCheck).waterMl > 0 ? (sent as RecoveryCheck) : null;
@@ -536,19 +557,54 @@ function desk(s: LogState, now: string) {
     marks,
     bases,
     drop,
-    hear,
+    hear: (id: string, body: unknown, theirs: Theirs, how: Heard) =>
+      (id.startsWith('session:') ? hearWorkout : hear)(id, body, theirs, how),
     hearGone,
-    /** The log with all of it in. */
-    done(cursor: string | null, gone: ReadonlySet<string> = new Set()): LogState {
+    /** The log with all of it in. `more`: there is more to read before anybody can say which lifts are left. */
+    done(cursor: string | null, more: boolean, gone: ReadonlySet<string> = new Set()): LogState {
       for (const { drink, editedAt } of drinks) {
         const id = `water:${drink.id}`;
         if (marks[id] || gone.has(id)) continue;
         changes.set(id, drink);
         marks[id] = { version: 0, editedAt, dirty: true, deleted: false, refused: null };
       }
-      return { ...withBodies(s, changes), marks, bases, cursor: fromTheStart ? null : cursor };
+      const next = { ...withBodies(s, changes), marks, bases, cursor: fromTheStart ? null : cursor };
+      return more || fromTheStart ? next : withLiftsOf(next);
     },
   };
+}
+
+/**
+ * A set that is left without its lift was logged by somebody, so the lift goes back into the workout, after the others.
+ * Whether a set is left may be for the server to say. Its lift waits until then. The rest was removed.
+ */
+function withLiftsOf(s: LogState): LogState {
+  const waiting = Object.keys(s.bases).filter((id) => id.startsWith('session:'));
+  if (waiting.length === 0) return s;
+  /** By workout and lift: true when a set is there for sure. */
+  const orphans = new Map<string, boolean>();
+  for (const [id, body] of Object.entries(s.loose)) {
+    if (!id.startsWith('set:')) continue;
+    const lift = `session:${sessionOf(body)} ${(body as OneSet).exerciseKey}`;
+    const mark = s.marks[id];
+    const sure = !mark?.dirty || mark.version === 0 || mark.refused !== null;
+    orphans.set(lift, sure || orphans.get(lift) === true);
+  }
+  const [marks, bases] = [{ ...s.marks }, { ...s.bases }];
+  const heads = new Map<string, unknown>();
+  const read = bodyReader(s);
+  for (const id of waiting) {
+    const lifts = s.bases[id] as readonly LiftHead[];
+    const [head, mark] = [read(id) as Split['session'] | undefined, marks[id]];
+    const back = head && mark ? lifts.filter((l) => orphans.get(`${id} ${l.key}`) === true) : [];
+    const unsure = head ? lifts.filter((l) => orphans.get(`${id} ${l.key}`) === false) : [];
+    if (unsure.length > 0) bases[id] = unsure;
+    else delete bases[id];
+    if (!head || !mark || back.length === 0) continue;
+    heads.set(id, { ...head, exercises: [...head.exercises, ...back] });
+    marks[id] = { ...mark, editedAt: justAfter(mark.editedAt), dirty: true, refused: null };
+  }
+  return { ...withBodies(s, heads), marks, bases };
 }
 
 function received(s: LogState, page: Page, now: string, all: boolean): LogState {
@@ -559,13 +615,13 @@ function received(s: LogState, page: Page, now: string, all: boolean): LogState 
   const isWorkout = (id: string) => id.startsWith('session:');
   for (const id of [...page.deleted.filter(isWorkout), ...page.deleted.filter((x) => !isWorkout(x))]) d.hearGone(id, how);
   const gone = new Set(page.deleted);
-  if (!all) return d.done(page.cursor, gone);
+  if (!all) return d.done(page.cursor, page.more === true, gone);
   // What the server does not name it does not have: a no deleted it.
   const held = new Set(page.entries.map((e) => e.id));
   for (const [id, mark] of Object.entries(d.marks))
     if (!mark.dirty && !held.has(id) && !gone.has(id)) d.marks[id] = { ...mark, dirty: true };
   // Everything was read just now, also the sets of a workout that came back.
-  return { ...d.done(page.cursor, gone), cursor: page.cursor };
+  return { ...withLiftsOf(d.done(page.cursor, false, gone)), cursor: page.cursor };
 }
 
 function synced(s: LogState, a: Extract<LogAction, { type: 'synced' }>, now: string): LogState {
@@ -585,7 +641,7 @@ function synced(s: LogState, a: Extract<LogAction, { type: 'synced' }>, now: str
     } else if (mark.deleted) d.drop(id);
     else {
       d.marks[id] = { ...mark, version, dirty: false };
-      delete d.bases[id];
+      if (isSingle(id)) delete d.bases[id];
     }
   }
   for (const { id, version, editedAt, deleted, body } of stale) {
@@ -594,7 +650,8 @@ function synced(s: LogState, a: Extract<LogAction, { type: 'synced' }>, now: str
     else d.hear(id, body, { version, editedAt }, how);
   }
   for (const { id, reason } of invalid) if (still(id)) d.marks[id] = { ...d.marks[id]!, refused: reason };
-  return { ...d.done(s.cursor), lastSyncAt: accepted.length > 0 ? a.at : s.lastSyncAt };
+  // Whoever was later may have sent more than the server names here. A sync reads that next.
+  return { ...d.done(s.cursor, stale.length > 0), lastSyncAt: accepted.length > 0 ? a.at : s.lastSyncAt };
 }
 
 // ---------- yes and no ----------

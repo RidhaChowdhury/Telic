@@ -171,7 +171,7 @@ it.each(Array.from({ length: RUNS }, (_, i) => i + 1))(
       const it = phones[pick(2)]!;
       const { log } = it.phone;
       const w = log.sessions.find((s) => s.id === 'w');
-      const turn = pick(11);
+      const turn = pick(12);
       if (turn <= 2) await it.sync();
       else if (turn === 3) await it.does(routine(`name ${i}`));
       else if (turn === 4) await it.does({ type: 'routine/remove', id: 'r' });
@@ -184,6 +184,12 @@ it.each(Array.from({ length: RUNS }, (_, i) => i + 1))(
       else if (turn === 9 && w) await it.does({ type: 'session/put', session: { ...w, notes: `note ${i}` } });
       // The screen offers only the answer that was not given.
       else if (turn === 10) await it.answer(!log.consents.food?.granted);
+      else if (w) {
+        // A lift comes or goes, with its sets.
+        const lift = { name: `Lift ${i}`, sets: [{ weightKg: 50 + i, reps: 5, done: true }] };
+        const exercises = pick(3) ? [...w.exercises, lift] : w.exercises.slice(0, -1);
+        await it.does({ type: 'session/put', session: { ...w, exercises } });
+      }
     }
     // Backup is on again on both, whatever was answered in between.
     for (let i = 0; i < 2; i++)
@@ -195,5 +201,7 @@ it.each(Array.from({ length: RUNS }, (_, i) => i + 1))(
     await rest(a, b);
     expectTheSame(a.phone, b.phone);
     await expectBackedUp(a.phone);
+    // Every set there is can be seen: its lift is in the workout.
+    expect(Object.keys(a.phone.log.loose)).toEqual([]);
   },
 );

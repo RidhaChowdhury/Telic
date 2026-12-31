@@ -109,11 +109,10 @@ export async function runSync(
   if (waitingAnswers().length === 0 && agreed()) await learn({}, await api.getConsents());
   await tellAnswers();
   await read();
-  /** An edit was sent that lies ahead of this phone's clock. The server may have cut its time, so it is asked what it has. */
-  let ahead = false;
+  let readAgain = false;
   for (;;) {
     await tellAnswers();
-    if (get().cursor === null) await read();
+    if (get().cursor === null || readAgain) await read();
     const s = get();
     const ids = unsentIds(s)
       .filter((id) => tried.get(id) !== s.marks[id])
@@ -121,7 +120,8 @@ export async function runSync(
     if (ids.length === 0) break;
     const changes = pendingChanges(s, ids);
     const answer = await api.pushChanges(changes);
-    ahead ||= changes.some((c) => c.editedAt > now());
+    // Another phone wrote just before this. Or an edit lies ahead of this phone's clock, and the server may have cut its time.
+    readAgain = answer.stale.length > 0 || changes.some((c) => c.editedAt > now());
     const sent = changes.map(({ id, body }) => ({ id, body, mark: s.marks[id]! }));
     for (const id of ids) tried.set(id, s.marks[id]);
     dispatch({ type: 'synced', sent, ...answer, at: now() });
@@ -135,6 +135,5 @@ export async function runSync(
     unknown.forEach((k) => toldAgain.add(k));
     if (unknown.size > 0) dispatch({ type: 'consents/again', kinds: [...unknown] });
   }
-  if (ahead) await read();
   if (agreed() && syncableIds(get()).length === 0) dispatch({ type: 'synced', at: now() });
 }

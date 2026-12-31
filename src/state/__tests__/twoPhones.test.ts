@@ -2,7 +2,7 @@ import type { z } from 'zod';
 
 import type { PullResponse, PushResponse } from '@/contracts/api/payloads';
 import type { ConsentKind } from '@/contracts/consent';
-import type { RecoveryCheck } from '@/domain/log';
+import type { RecoveryCheck, WorkoutSession } from '@/domain/log';
 
 import { emptyD1, type TestD1 } from '../../../tests/acceptance/data/d1';
 import { appleKeys, newPhone } from '../../../server/src/__tests__/phones';
@@ -38,6 +38,7 @@ async function namelessPhone(...actions: LogAction[]) {
   const line = await newPhone(db);
   let state: LogState = actions.reduce((s, a) => logReducer(s, a, now()), EMPTY_LOG);
   let lost = false;
+  let beforePush: (() => Promise<void>) | null = null;
   const dispatch = (a: LogAction) => {
     state = logReducer(state, a, now());
   };
@@ -61,6 +62,9 @@ async function namelessPhone(...actions: LogAction[]) {
       getConsents: async () => (await line.send('GET', '/v1/me')).body.consents as unknown as Answers,
       pullEntries,
       pushChanges: async (changes) => {
+        const first = beforePush;
+        beforePush = null;
+        await first?.();
         const {
           accepted = [],
           versions = {},
@@ -81,6 +85,10 @@ async function namelessPhone(...actions: LogAction[]) {
     /** The server does what it is told next, and the phone never hears back. */
     loseAnswer: () => {
       lost = true;
+    },
+    /** Something that happens once, after this phone has read and before it sends. */
+    whenItSends: (what: () => Promise<void>) => {
+      beforePush = what;
     },
     bodies: () => line.held(),
     held: async () => Object.keys(await line.held()).sort(),
@@ -521,6 +529,122 @@ describe('a workout that another phone removed', () => {
     expect(weights(a)).toEqual([[[60, 80, 100]]]);
     expect(a.state().sessions[0]?.notes).toBe('Felt good');
     expect(a.line()).toBe('Backed up. Last backup today.');
+  });
+});
+
+describe('a workout whose lifts were changed on both phones', () => {
+  type P = Awaited<ReturnType<typeof phone>>;
+  type Lift = WorkoutSession['exercises'][number];
+  const lift = (name: string, ...weights: number[]): Lift => ({
+    name,
+    sets: weights.map((weightKg) => ({ weightKg, reps: 5, done: true })),
+  });
+  const change = (p: P, with_: (s: WorkoutSession) => Partial<WorkoutSession>) => {
+    const session = p.state().sessions[0]!;
+    p.dispatch({ type: 'session/put', session: { ...session, ...with_(session) } });
+  };
+  const add = (p: P, ...lifts: Lift[]) => change(p, (s) => ({ exercises: [...s.exercises, ...lifts] }));
+  const drop = (p: P, name: string) => change(p, (s) => ({ exercises: s.exercises.filter((e) => e.name !== name) }));
+  const note = (p: P) => change(p, () => ({ notes: 'Felt good' }));
+  const shown = (p: P) =>
+    p
+      .state()
+      .sessions.flatMap((s) => s.exercises.map((e) => `${e.name}:${e.sets.map((x) => x.weightKg).join()}`))
+      .sort();
+  const pair = async () => {
+    const session: WorkoutSession = {
+      id: 's1',
+      kind: 'lift',
+      title: 'Lifting',
+      day: DAY,
+      startedAt: at('06:00'),
+      endedAt: at('06:50'),
+      exercises: [lift('Squat', 100), lift('Row', 60)],
+      run: null,
+      mobility: null,
+      notes: '',
+    };
+    const a = await phone({ type: 'session/put', session });
+    await a.agree('09:00');
+    const b = await phone();
+    await b.agree('09:10');
+    return { a, b };
+  };
+  const all = async (...phones: P[]) => {
+    for (let i = 0; i < 3; i++) for (const p of phones) await p.sync();
+  };
+  /** Both show this, nothing waits, and no set is held that no screen shows. */
+  const expectBoth = (a: P, b: P, ...lifts: string[]) => {
+    expect([shown(a), shown(b)]).toEqual([lifts, lifts]);
+    expect(a.state().sessions).toEqual(b.state().sessions);
+    for (const p of [a, b]) {
+      expect([p.state().loose, p.state().bases]).toEqual([{}, {}]);
+      expect(p.line()).toBe('Backed up. Last backup today.');
+    }
+  };
+
+  it('keeps a lift that reached the server while the other phone was sending', async () => {
+    const { a, b } = await pair();
+    add(a, lift('Bench', 80));
+    note(b);
+    b.whenItSends(a.sync);
+    await b.sync();
+    await all(a, b);
+    expectBoth(a, b, 'Bench:80', 'Row:60', 'Squat:100');
+  });
+
+  describe.each([
+    ['the phone with the older edit syncs first', true],
+    ['the phone with the later edit syncs first', false],
+  ])('when %s', (_, olderFirst) => {
+    const order = (a: P, b: P) => (olderFirst ? [a, b] : [b, a]);
+
+    it('keeps a lift that was added on one, when only a note was changed later on the other', async () => {
+      const { a, b } = await pair();
+      add(a, lift('Bench', 80));
+      note(b);
+      await all(...order(a, b));
+      expectBoth(a, b, 'Bench:80', 'Row:60', 'Squat:100');
+      expect(a.state().sessions[0]!.notes).toBe('Felt good');
+    });
+
+    it('keeps the lifts of both', async () => {
+      const { a, b } = await pair();
+      add(a, lift('Bench', 80, 85), lift('Curl', 15));
+      add(b, lift('Press', 40), lift('Dip', 10));
+      await all(...order(a, b));
+      expectBoth(a, b, 'Bench:80,85', 'Curl:15', 'Dip:10', 'Press:40', 'Row:60', 'Squat:100');
+    });
+
+    it('does not bring back a lift that was removed', async () => {
+      const { a, b } = await pair();
+      note(a);
+      drop(b, 'Row');
+      await all(...order(a, b));
+      expectBoth(a, b, 'Squat:100');
+    });
+
+    it('does not bring it back either when the other phone made the later edit', async () => {
+      const { a, b } = await pair();
+      drop(a, 'Row');
+      note(b);
+      await all(...order(a, b));
+      // The list of lifts of the later edit counts, and the sets of the one that was removed stay removed.
+      expect([shown(a), shown(b)]).toEqual([
+        ['Row:', 'Squat:100'],
+        ['Row:', 'Squat:100'],
+      ]);
+    });
+
+    it('keeps the set that was done after the other phone removed the lift', async () => {
+      const { a, b } = await pair();
+      drop(a, 'Row');
+      change(b, (s) => ({
+        exercises: s.exercises.map((e) => (e.name === 'Row' ? { ...e, sets: [...e.sets, ...lift('Row', 65).sets] } : e)),
+      }));
+      await all(...order(a, b));
+      expectBoth(a, b, 'Row:65', 'Squat:100');
+    });
   });
 });
 
