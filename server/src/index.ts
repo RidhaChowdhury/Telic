@@ -56,13 +56,18 @@ type Limits = { readonly [binding: `PER_MINUTE_${number}`]: Limiter | undefined 
 const FLOOD = 600;
 
 /**
- * True while `key` is within `limit` a minute. A server without the binding lets the request through: better that than a
- * server that answers nobody. It says which binding in the log, except on the test server, which has none.
+ * True while `key` is within `limit` a minute. A server without the binding, or whose binding fails, lets the request
+ * through: better that than a server that answers nobody. It says which binding in the log, except on the test server,
+ * which has none.
  */
 async function within(env: Env & Limits, limit: number, key: string): Promise<boolean> {
   const binding = `PER_MINUTE_${limit}` as const;
   const limiter = env[binding];
-  if (limiter) return (await limiter.limit({ key })).success;
+  try {
+    if (limiter) return (await limiter.limit({ key })).success;
+  } catch {
+    // The same as having none. What it threw is not logged: it can hold the key.
+  }
   if (env.ENVIRONMENT !== 'staging') console.error(binding);
   return true;
 }

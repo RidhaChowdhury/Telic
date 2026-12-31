@@ -188,6 +188,21 @@ it('takes a missing header, or one that is no address, as it is', async () => {
   expect(await keysFor('1:2:3')).toEqual(keysOf('1:2:3'));
 });
 
+it('lets the request through when a limiter fails, and logs the name of its binding and nothing else', async () => {
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const broken = {
+    limit: async () => {
+      throw new Error('2001:db8::1 is secret');
+    },
+  };
+  const { token } = await newPhone(db);
+  log.mockClear();
+  const down = { PER_MINUTE_600: broken, PER_MINUTE_30: broken };
+  expect((await ask('GET', '/v1/me', { token }, down)).status).toBe(200);
+  expect(log.mock.calls).toEqual([['PER_MINUTE_600'], ['PER_MINUTE_30']]);
+  log.mockRestore();
+});
+
 /** server/wrangler.toml as it stands: each [[ratelimits]], and the parts of the file that have one. */
 function configured() {
   const file = readFileSync(join(__dirname, '../../wrangler.toml'), 'utf8').replace(/#.*/g, '');
