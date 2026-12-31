@@ -1,0 +1,101 @@
+# PAY-001 and PAY-009: the subscribe sheet when the App Store says no price. That is so in the browser, and on a simulator
+# whose build has no RevenueCat key (EXPO_PUBLIC_REVENUECAT_IOS_KEY). A build with a key loads prices: this flow is not for it.
+# With prices, buying, cancelling and restoring are in tests/acceptance/paying, on a pretend store.
+# Its testIDs: subscribe-sheet, -close, -keep, -restore, -try-again, -said (the one plain line), -included, -free, -terms,
+# -privacy, -buy, -plan-yearly and -plan-monthly.
+appId: com.telic.ios
+name: PAY-001 and PAY-009, the sheet without prices
+---
+- runFlow: sub/today.yml
+
+# [PAY-001] Given nobody has paid, when the sheet opens, then Close and the name of what is paid are there.
+- openLink: telic://subscribe?from=settings
+- runFlow: sub/say-open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'subscribe-sheet'
+    timeout: 15000
+- assertVisible:
+    id: 'subscribe-close'
+- assertVisible: 'Telic Pro'
+
+# [PAY-001] It says what is paid and what stays free, and has restore, the terms and the privacy text.
+- assertVisible:
+    id: 'subscribe-restore'
+- scrollUntilVisible:
+    element:
+      id: 'subscribe-included'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?i).*photo.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?i).*check-in.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'subscribe-free'
+    direction: DOWN
+- takeScreenshot: screens/subscribe-1-what-is-in-it
+- scrollUntilVisible:
+    element:
+      id: 'subscribe-terms'
+    direction: DOWN
+- assertVisible:
+    id: 'subscribe-privacy'
+
+# [PAY-001] Close is still in sight down there. The sheet was opened by a link, so Today is behind it.
+- tapOn:
+    id: 'subscribe-close'
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 15000
+- assertNotVisible:
+    id: 'subscribe-sheet'
+
+# [PAY-009] Prices do not load: one line says so, and there is no plan with a price and no button to buy.
+- runFlow: sub/subscribe-open.yml
+- assertVisible:
+    id: 'subscribe-said'
+    text: 'Prices did not load\..*'
+- assertNotVisible:
+    id: 'subscribe-buy'
+- assertNotVisible:
+    id: 'subscribe-plan-yearly'
+- assertNotVisible:
+    id: 'subscribe-plan-monthly'
+- takeScreenshot: screens/subscribe-2-no-prices
+
+# [PAY-009] Try again works: it asks once more, and says the same as long as no price comes.
+- tapOn:
+    id: 'subscribe-try-again'
+- extendedWaitUntil:
+    visible:
+      id: 'subscribe-try-again'
+    timeout: 30000
+- assertNotVisible:
+    id: 'subscribe-buy'
+
+# [PAY-009] Keep using Telic free closes it too.
+- scrollUntilVisible:
+    element:
+      id: 'subscribe-keep'
+      text: 'Keep using Telic free'
+    direction: DOWN
+- tapOn:
+    id: 'subscribe-keep'
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 15000
+
+# [PAY-011] Opened again, Telic shows Today and not the sheet.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 30000
+- assertNotVisible:
+    id: 'subscribe-sheet'

@@ -1,0 +1,15 @@
+# Opens the subscribe sheet with its link, over whatever screen is there, and waits until it has said that no price came.
+# It starts at its top.
+appId: com.telic.ios
+---
+- openLink: telic://subscribe?from=settings
+- runFlow: say-open.yml
+- extendedWaitUntil:
+    visible:
+      id: 'subscribe-sheet'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: 'subscribe-try-again'
+    direction: DOWN
+    timeout: 30000
