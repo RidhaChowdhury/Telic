@@ -149,8 +149,53 @@ describe('a code Apple does not take, or of somebody else', () => {
   });
 });
 
-describe('when something outside does not answer', () => {
-  it.each(['appleTokens', 'appleEnds', 'purchases'] as const)(
+/** Apple answers the code exchange with this, in place of what it would have said. */
+function appleAnswers(status: number, body: unknown) {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (input, init) =>
+    String(input).endsWith('/auth/token') ? Response.json(body, { status }) : real(input, init);
+  return () => (globalThis.fetch = real);
+}
+
+describe('until Apple has taken the code, nothing is deleted', () => {
+  const stillThere = () => expect(holding('soup')).toEqual(['entries', 'records']);
+
+  it.each(['silent', 'busy'] as const)('Apple is %s: upstream, all is there, and a new code finishes it', async (how) => {
+    const before = everything();
+    outside.trouble.appleTokens = how;
+    expect(await robin.deleteAccount(outside.freshCode(ROBIN))).toMatchObject({ status: 502, body: { error: 'upstream' } });
+    expect(everything()).toEqual(before);
+    stillThere();
+    expect([outside.ended, outside.customers.has(robin.person)]).toEqual([[], true]);
+    outside.trouble.appleTokens = null;
+    expect((await robin.deleteAccount(outside.freshCode(ROBIN))).status).toBe(204);
+    expect(holding('soup', robin.person, ROBIN)).toEqual([]);
+  });
+
+  it.each<[number, unknown, number, string]>([
+    [400, { error: 'invalid_grant' }, 400, 'bad_request'],
+    [400, { error: 'invalid_request' }, 400, 'bad_request'],
+    [400, { error: 'invalid_client' }, 500, 'server_error'],
+    [401, { error: 'unauthorized_client' }, 500, 'server_error'],
+    [400, { error: 'unsupported_grant_type' }, 500, 'server_error'],
+    [400, { error: 'invalid_scope' }, 500, 'server_error'],
+    [429, {}, 502, 'upstream'],
+    [500, { error: 'invalid_grant' }, 502, 'upstream'],
+    [200, { nothing: 'of use' }, 502, 'upstream'],
+  ])('Apple answers %i %o: %i %s, and all is there', async (status, said, answered, error) => {
+    const before = everything();
+    const back = appleAnswers(status, said);
+    const answer = await robin.deleteAccount(outside.freshCode(ROBIN));
+    back();
+    expect(answer).toMatchObject({ status: answered, body: { error } });
+    expect(everything()).toEqual(before);
+    stillThere();
+    expect([outside.ended, outside.customers.has(robin.person)]).toEqual([[], true]);
+  });
+});
+
+describe('when something outside does not answer after Apple has taken the code', () => {
+  it.each(['appleEnds', 'purchases'] as const)(
     '%s: the logs are gone at once, and a phone cannot fill them up again before the second try',
     async (which) => {
       outside.trouble[which] = 'silent';

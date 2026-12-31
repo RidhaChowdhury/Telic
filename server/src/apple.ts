@@ -124,6 +124,9 @@ export interface AppleGrant {
   end(): Promise<void>;
 }
 
+/** What Apple says when what is wrong is ours: the key, or the way we ask. */
+const OUR_FAULT = ['invalid_client', 'unauthorized_client', 'unsupported_grant_type', 'invalid_scope'];
+
 /** Null when Apple does not take the code: it was used, it is older than five minutes, or it was never a code. */
 export async function openGrant(env: EnvWithKeys, code: string, now: string): Promise<AppleGrant | null> {
   const us = { client_id: appOf(env), client_secret: await ourSecret(env, now) };
@@ -133,9 +136,11 @@ export async function openGrant(env: EnvWithKeys, code: string, now: string): Pr
   const res = await post('/auth/token', { grant_type: 'authorization_code', code });
   const said: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    const why = z.object({ error: z.string() }).safeParse(said).data?.error;
-    if (why === 'invalid_grant') return null;
+    // Only a 4xx says what was wrong with what we sent. Anything else is Apple having trouble.
+    const why = res.status < 500 ? (z.object({ error: z.string() }).safeParse(said).data?.error ?? '') : '';
+    if (why === 'invalid_grant' || why === 'invalid_request') return null;
     if (why === 'invalid_client') throw new NotSetUp('Apple does not take our key');
+    if (OUR_FAULT.includes(why)) throw new NotSetUp(`Apple answered ${why}`);
     throw new Unanswered('Apple', res.status);
   }
   const tokens = Tokens.safeParse(said).data;
