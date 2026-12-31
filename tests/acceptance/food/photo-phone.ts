@@ -8,7 +8,7 @@ import type { LogAction, LogState } from '@/state/logStore';
 import { Phone } from '../data/app';
 
 import { base64, DETAILS, Files, jpeg } from './photo-files';
-import { PhotoServer, type ServerPhone } from './photo-server';
+import { heardBy, PhotoServer, type ServerPhone } from './photo-server';
 
 /**
  * Food from a photo, without its drawing. The phone, its database and its cold start are those of ../data/app.ts. Below the app
@@ -159,11 +159,7 @@ export class PhotoPhone extends Phone {
     if (this.network.offline) throw new TypeError('Network request failed');
     this.token = request.headers.get('Authorization')?.replace('Bearer ', '') ?? this.token;
     if (call === READ) this.sent.push(await request.clone().json());
-    const hungUp = new Promise<never>((_, reject) =>
-      request.signal.addEventListener('abort', () => reject(request.signal.reason as Error)),
-    );
-    if (this.silent) return hungUp;
-    const answer = await Promise.race([this.server.fetch(request), hungUp]);
+    const answer = await heardBy(request.signal, this.silent ? new Promise(() => undefined) : this.server.fetch(request));
     if (call !== READ || this.losesAnswers === 0) return answer;
     await answer.text();
     this.losesAnswers -= 1;

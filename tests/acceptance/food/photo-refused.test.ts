@@ -144,6 +144,31 @@ describe('an answer that does not come', () => {
   });
 });
 
+describe('a phone that has stopped waiting', () => {
+  // The phone waits 25 seconds for a photo and the server 30 (docs/API_SPEC.md), so an answer can fall between the two.
+  it('[FOOD-020] an answer after 27 seconds, for a phone that left after 25, is not counted', async () => {
+    server.reader.does({ afterMs: 27_000, read: plate([BREAD]) });
+    holdTime();
+    const waiting = server.readAndGo(phone, 25);
+    await wait(40);
+    await waiting;
+    expect([server.reader.asked.length, await server.counted(phone)]).toEqual([1, 0]);
+  });
+
+  it('[FOOD-020] so with one free photo left, the next one is still read', async () => {
+    await start({ tastePhotos: 1 });
+    server.reader.does({ afterMs: 27_000, read: plate([BREAD]) });
+    holdTime();
+    const waiting = server.readAndGo(phone, 25);
+    await wait(40);
+    await waiting;
+    server.reader.sees(plate([BREAD]));
+    const next = server.read(phone);
+    await wait(1);
+    expect((await next).names).toEqual(['Juniper flat bread']);
+  });
+});
+
 describe('what counts', () => {
   beforeEach(() => start({ tastePhotos: 3 }));
 

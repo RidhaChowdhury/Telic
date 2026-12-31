@@ -60,6 +60,23 @@ it('[FOOD-047] a photo without food in it is not kept either', async () => {
   expect(phone.keeps).toEqual([]);
 });
 
+describe('a server that is slow', () => {
+  it.each([20, 24, 26, 27, 29, 31])(
+    '[FOOD-020] an answer after %i seconds: either the plate is there and it counts, or it did not work and it does not',
+    async (seconds) => {
+      phone.server.reader.does({ afterMs: seconds * 1000, read: plate([named('Juniper flat bread', 80, [260, 9, 50, 2])]) });
+      await phone.in((photo) => photo.open());
+      holdTime();
+      const reading = phone.in((photo) => photo.use(phone.takes()));
+      await wait(40);
+      await reading;
+      const failed = /^That didn.t work$/.test(phone.sees.title);
+      const seen = [failed, phone.sees.foods.length, await phone.server.counted(phone.person)];
+      expect(seen).toEqual(seconds > 30 || failed ? [true, 0, 0] : [false, 1, 1]);
+    },
+  );
+});
+
 describe('a server that does not answer', () => {
   it('[FOOD-020] after 30 seconds the phone says so, offers search, and logs nothing', async () => {
     await phone.in((photo) => photo.open());

@@ -60,6 +60,35 @@ export function kcalOf({ item, servings, grams, gramsLow, gramsHigh }: Found) {
   return { kcal, low: (kcal * gramsLow) / grams, high: (kcal * gramsHigh) / grams };
 }
 
+/**
+ * What a phone gets of this answer, for as long as it holds the line. When `phone` is aborted the phone gets nothing more, and
+ * the server is told, as Cloudflare tells it: its stream is cancelled.
+ */
+export async function heardBy(phone: AbortSignal, answering: Promise<Response>): Promise<Response> {
+  const gone = new Promise<never>((_, reject) => {
+    if (phone.aborted) reject(phone.reason as Error);
+    phone.addEventListener('abort', () => reject(phone.reason as Error));
+  });
+  void answering.then((late) => (phone.aborted ? late.body?.cancel(phone.reason) : undefined)).catch(() => undefined);
+  const { body, status, headers } = await Promise.race([answering, gone]);
+  if (!body) return new Response(null, { status, headers });
+  const from = body.getReader();
+  const heard = new ReadableStream<Uint8Array>({
+    async pull(to) {
+      try {
+        const { done, value } = await Promise.race([from.read(), gone]);
+        if (done) to.close();
+        else to.enqueue(value);
+      } catch (error) {
+        to.error(error);
+        await from.cancel(error).catch(() => undefined);
+      }
+    },
+    cancel: (why) => from.cancel(why),
+  });
+  return new Response(heard, { status, headers });
+}
+
 /** Everything a phone got for one photo. */
 export class Reading {
   readonly events: readonly Event[];
@@ -177,11 +206,13 @@ export class PhotoServer {
   private readonly later: Promise<unknown>[] = [];
   settled = () => Promise.all(this.later);
 
-  private async call(method: string, path: string, body?: unknown, token?: string) {
+  private request(method: string, path: string, body?: unknown, token?: string, signal?: AbortSignal) {
     const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-Telic-App': '1.0.0 (1)' };
     if (token) headers.Authorization = `Bearer ${token}`;
-    const request = new Request(`https://telic.test${path}`, { method, headers, body: JSON.stringify(body) });
-    const response = await this.fetch(request);
+    return new Request(`https://telic.test${path}`, { method, headers, body: JSON.stringify(body), signal });
+  }
+  private async call(method: string, path: string, body?: unknown, token?: string) {
+    const response = await this.fetch(this.request(method, path, body, token));
     const raw = await response.text();
     await this.settled();
     return { status: response.status, raw };
@@ -223,6 +254,16 @@ export class PhotoServer {
   async read(phone: Pick<ServerPhone, 'token'>, photo: unknown = photoOf()): Promise<Reading> {
     const { status, raw } = await this.call('POST', '/v1/foods/photo', photo, phone.token);
     return new Reading(status, raw);
+  }
+
+  /** The same, by a phone that stops listening after so many seconds. For after `holdTime`. */
+  async readAndGo(phone: Pick<ServerPhone, 'token'>, afterSec: number): Promise<void> {
+    const line = new AbortController();
+    setTimeout(() => line.abort(new DOMException('The phone is gone', 'AbortError')), afterSec * 1000);
+    const request = this.request('POST', '/v1/foods/photo', photoOf(), phone.token, line.signal);
+    await heardBy(line.signal, this.fetch(request))
+      .then((heard) => heard.text())
+      .catch(() => undefined);
   }
 
   person(phone: Pick<ServerPhone, 'token'>): string {
