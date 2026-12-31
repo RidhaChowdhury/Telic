@@ -4,10 +4,15 @@ import { basename, join } from 'node:path';
 import { createContext, runInContext } from 'node:vm';
 
 import { snapshot } from './dom.mjs';
-import { FlowError, load } from './load.mjs';
+import { badValue, FlowError, isNumber, load } from './load.mjs';
 import { describe, find, onScreen } from './match.mjs';
 
-export const PHONE = { width: 402, height: 874 };
+/**
+ * The room an app has on the iPhone 17 Pro of the walk: 874 points less the status bar (62) and the home bar (34).
+ * The web build draws from the very top, so the window is that much shorter. A taller one holds more than the phone
+ * does, and a flow that scrolls until it sees one thing stops short of the next.
+ */
+export const PHONE = { width: 402, height: 874 - 62 - 34 };
 const LOOKUP = 17_000;
 const OPTIONAL_LOOKUP = 7_000;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -375,7 +380,9 @@ export function player({ app, appId, env = {}, shots, log = () => {}, patience =
       }
     },
     async repeat(c) {
-      const times = c.arg.times === undefined ? Infinity : Number(fill(String(c.arg.times), run));
+      const filledTimes = c.arg.times === undefined ? null : fill(String(c.arg.times), run);
+      if (filledTimes !== null && !isNumber(filledTimes, true, 0)) throw new Error(`times is no number: ${filledTimes}`);
+      const times = filledTimes === null ? Infinity : Number(filledTimes);
       const end = Date.now() + 120_000;
       for (let i = 0; i < times; i++) {
         if (c.arg.while && !(await holds(filled(c.arg.while, run), left(optionalLookup)))) return;
@@ -427,6 +434,8 @@ export function player({ app, appId, env = {}, shots, log = () => {}, patience =
         fill(String(c.arg.script), run);
         arg = { ran: c.arg.script.includes('${'), script: c.arg.script };
       } else arg = filled(c.arg, run);
+      const wrong = c.name !== 'repeat' && c.name !== 'evalScript' && badValue(arg);
+      if (wrong) throw new Error(wrong);
       await COMMANDS[c.name]({ ...c, arg });
     } catch (error) {
       if (error instanceof FlowError) throw error;

@@ -84,6 +84,66 @@ const SHORT = {
 };
 const BARE = ['launchApp', 'stopApp', 'eraseText', 'waitForAnimationToEnd', 'scroll'];
 const HEADER = ['appId', 'name', 'tags', 'env'];
+/** What Maestro can grant on an iPhone, and what it can say to each. */
+const PERMISSIONS = [
+  'all',
+  'bluetooth',
+  'calendar',
+  'camera',
+  'contacts',
+  'faceid',
+  'health',
+  'homekit',
+  'location',
+  'medialibrary',
+  'microphone',
+  'motion',
+  'notifications',
+  'photos',
+  'reminders',
+  'siri',
+  'speech',
+  'usertracking',
+];
+const ANSWERS = ['allow', 'deny', 'unset', 'always', 'inuse', 'never', 'limited'];
+
+/** Options that are numbers: [whole, smallest, largest]. A word here would be read as nothing, and pass. */
+const NUMBERS = {
+  index: [true, -Infinity],
+  width: [false, 0],
+  height: [false, 0],
+  tolerance: [false, 0],
+  timeout: [false, 0],
+  duration: [false, 0],
+  delay: [false, 0],
+  waitToSettleTimeoutMs: [false, 0],
+  repeat: [true, 1],
+  charactersToErase: [true, 1],
+  visibilityPercentage: [false, 1, 100],
+};
+const YES_OR_NO = ['enabled', 'selected', 'checked', 'centerElement', 'clearState', 'stopApp'];
+
+export function isNumber(value, whole, least, most = Infinity) {
+  if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return false;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= least && n <= most && (!whole || Number.isInteger(n));
+}
+
+/** What is wrong with a value of an option, at any depth. A ${...} is asked again once it is filled in. */
+export function badValue(arg) {
+  for (const [key, value] of Object.entries(arg)) {
+    // Commands inside are checked as commands, and env holds any text.
+    if (key === 'commands' || key === 'env' || key === 'arguments' || key === 'permissions') continue;
+    if (typeof value === 'string' && value.includes('${')) continue;
+    if (Object.hasOwn(NUMBERS, key) && !isNumber(value, ...NUMBERS[key])) return `${key} is no number it can be: ${value}`;
+    if (YES_OR_NO.includes(key) && !['true', 'false'].includes(String(value))) return `${key} is true or false, not ${value}`;
+    if (value && typeof value === 'object') {
+      const inner = badValue(value);
+      if (inner) return inner;
+    }
+  }
+  return null;
+}
 
 const isMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -127,14 +187,19 @@ export function load(file, skip = () => null, seen = []) {
   const lineCounter = new LineCounter();
   const docs = parseAllDocuments(readFileSync(path, 'utf8'), { lineCounter });
   for (const d of docs) if (d.errors.length) throw new FlowError(d.errors[0].message, { file: path, line: 1 });
+  const lineOf = (node) => ({ file: path, line: lineCounter.linePos(node.range[0]).line });
+  // The commands are the second document. In a third one they would never be read.
+  if (docs.length > 2)
+    throw new FlowError('A flow has a head and one list of commands, and no third document', lineOf(docs[2].contents ?? docs[2]));
   const header = docs.length > 1 ? (docs[0].toJS() ?? {}) : {};
   only(header, HEADER, 'the head of the flow', { file: path, line: 1 });
   const body = docs.at(-1)?.contents;
   if (!body?.items) throw new FlowError('No commands', { file: path, line: 1 });
   const env = header.env ?? {};
 
-  const list = (seq) => {
-    if (!seq?.items) throw new FlowError('A list of commands is expected', { file: path, line: 1 });
+  const list = (seq, at) => {
+    if (!seq?.items) throw new FlowError('A list of commands is expected', at);
+    if (!seq.items.length) throw new FlowError('No commands', at);
     return seq.items.map(command);
   };
 
@@ -158,6 +223,8 @@ export function load(file, skip = () => null, seen = []) {
         arg = { [SHORT[name]]: arg };
       }
       only(arg, [...COMMANDS[name], ...COMMON], name, at);
+      const wrong = badValue(arg);
+      if (wrong) throw new FlowError(`${name}: ${wrong}`, at);
     }
     const c = { name, at, optional: arg.optional === true, label: arg.label, arg: { ...arg } };
     delete c.arg.optional;
@@ -182,7 +249,7 @@ export function load(file, skip = () => null, seen = []) {
     } else if (name === 'runFlow') {
       if (a.when) a.when = condition(a.when, 'runFlow when', at);
       if ('file' in a === 'commands' in a) throw new FlowError('runFlow needs a file or commands', at);
-      if (a.commands) c.commands = list(sub('commands'));
+      if ('commands' in a) c.commands = list(sub('commands'), at);
       else {
         const target = resolve(dirname(path), a.file);
         const reason = skip(target);
@@ -192,7 +259,18 @@ export function load(file, skip = () => null, seen = []) {
     } else if (name === 'repeat') {
       if (a.while) a.while = condition(a.while, 'repeat while', at);
       if (!a.while && a.times === undefined) throw new FlowError('repeat needs times or while', at);
-      c.commands = list(sub('commands'));
+      // Written out it is one or more: none would play nothing and pass.
+      if (a.times !== undefined && !String(a.times).includes('${') && !isNumber(a.times, true, 1))
+        throw new FlowError(`repeat times is no number of one or more: ${a.times}`, at);
+      c.commands = list(sub('commands'), at);
+    } else if (name === 'launchApp') {
+      if (a.permissions !== undefined) {
+        if (!isMap(a.permissions)) throw new FlowError('launchApp permissions needs names and answers', at);
+        for (const [k, v] of Object.entries(a.permissions)) {
+          if (!PERMISSIONS.includes(k)) throw new FlowError(`The runner does not know the permission "${k}"`, at);
+          if (!ANSWERS.includes(v)) throw new FlowError(`The runner does not know the answer "${v}" for ${k}`, at);
+        }
+      }
     } else if (name === 'runScript') {
       c.script = resolve(dirname(path), a.file);
       if (!existsSync(c.script)) throw new FlowError(`There is no script ${a.file}`, at);
@@ -204,5 +282,5 @@ export function load(file, skip = () => null, seen = []) {
     return c;
   }
 
-  return { path, name: header.name, appId: header.appId, env, commands: list(body) };
+  return { path, name: header.name, appId: header.appId, env, commands: list(body, lineOf(docs.at(-1).contents)) };
 }
