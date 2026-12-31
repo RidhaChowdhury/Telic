@@ -1,0 +1,8 @@
+{
+  "sub/finish.yml > Saving to Apple Health|Saved to Apple Health.*|Not saved to Apple Health.*|Couldn.t save to Apple Health.*": "Apple Health: the web build shows no line about writing the workout there.",
+  "wk1-import.yml": "The export is picked in Apple's Files sheet.",
+  "wk2-lockscreen.yml": "The lock screen, the Dynamic Island and the alert at zero.",
+  "wk5-summary.yml": "Apple Health (the workout is written there and read back) and Apple's share sheet.",
+  "offline/1-log.yml": "Backup is switched on in the SQLite database on the phone, and needs a signed-in account.",
+  "offline/2-backup.yml": "Backup is switched on in the SQLite database on the phone, and needs a signed-in account."
+}

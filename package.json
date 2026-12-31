@@ -93,7 +93,8 @@
     "contracts:check": "tsx scripts/contracts/check.ts && tsx scripts/contracts/docs.ts && redocly lint docs/openapi.yaml --config docs/contracts/redocly.yaml",
     "contracts:write": "tsx scripts/contracts/docs.ts --write",
     "looks": "node scripts/looks/looks.mjs",
-    "pictures": "node scripts/pictures/build.mjs --approved --missing --size 640 --thumb 168 --out assets/exercises"
+    "pictures": "node scripts/pictures/build.mjs --approved --missing --size 640 --thumb 168 --out assets/exercises",
+    "flows": "node scripts/flows/run.mjs"
   },
   "private": true
 }
