@@ -16,7 +16,7 @@ const close = () => (router.canGoBack() ? router.back() : router.replace('/lift/
 /** The rest timer, full screen. The time comes from the clock, so it is right after locking or switching apps. */
 export default function RestScreen() {
   const lifting = useLifting();
-  const { ready } = useLog();
+  const ready = useLog((s) => s.ready);
   const { session, unit, settings, update } = lifting;
   const clock = useRest(lifting);
   const over = ready && clock === null;

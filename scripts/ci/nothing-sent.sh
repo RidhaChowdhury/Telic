@@ -19,7 +19,7 @@ if grep -qF "\"$token\"" "$store"; then found=yes; else found=never; fi
 
 if [ "$2" = never ]; then
   waiting=$(sqlite3 -readonly -cmd '.timeout 10000' "$data/Documents/SQLite/telic.db" \
-    "SELECT count(*) FROM kv, json_each(kv.value, '\$.v') WHERE kv.key = 'outbox';") || exit 1
+    "SELECT count(*) FROM records WHERE dirty = 1;") || exit 1
   [ "${waiting:-0}" -gt 0 ] || fail "Nothing was waiting to be sent, so this proves nothing."
   echo "Nothing was sent. $waiting changes wait on the phone for a yes."
 else

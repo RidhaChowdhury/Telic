@@ -1,6 +1,6 @@
 # Data
 
-The parts between "made by" marks come from `src/contracts` and `docs/contracts/db`. Change the contract, then run `npm run contracts:write`. If this page and the code disagree, the code wins.
+The parts between "made by" marks come from `src/contracts`, `docs/contracts/db` and `server/migrations`. Change the contract, then run `npm run contracts:write`. If this page and the code disagree, the code wins.
 
 ## 1. The shape of it
 
@@ -19,8 +19,13 @@ flowchart TB
 - `dirty = 1` means "changed since the last backup". There is no separate outbox table to keep in step.
 - `version` is the server's number for the copy this one came from. `edited_at` is when the person made the change.
 - A deleted record keeps its row, empty, until the server has heard about it.
+- Of two copies the later edit counts, for the whole record. The profile, the prefs and the lifting settings hold many answers each, so there the phone goes by the field: it keeps what they were before it changed them, and when that copy was edited (`bases` in `kv`). It does so also while the copy waits to be sent again, as after a no. Against a copy older than that one, which has not seen it, the later edit counts for the whole record. So does one that was changed and not backed up before the update to release 1, because what had changed in it is not known. One limit is left: what a phone had already sent, and a no deleted before the other phone read it, can still give way to that phone's later copy. Closing it needs an edit time for each field. A recovery check that does not say how the person felt takes that from the other copy.
+- The list of lifts is part of the workout, so there the later edit counts too. But no logged set may disappear with it. A lift that only the other copy has, and that still has sets once everything was read, goes back into the workout after the others. Until then it waits in `bases`. A lift that was removed stays away, because its sets were removed with it.
+- After a yes, on this phone or another, a phone reads all the server holds before it sends, and then sends only what the server lacks or has older. A no keeps every edit time, so they still say which copy is right.
 
 **Check, never clean.** Zod checks a record when it is saved, sent and received. The stored JSON stays exactly as it came, so a field written by a newer app is not lost by an older one.
+
+**A damaged row** does not keep the log shut. It is set aside as it was, in `damaged` in `kv`, and the rest opens. The next sync then reads from the start, so a copy the server has comes back.
 
 ## 2. Units and times
 
@@ -926,7 +931,7 @@ One row per person: Apple id if signed in, first name, adult or not. **Kept:** u
 
 #### `devices`
 
-Phones and the hash of their token. **Kept:** until signed out or 18 months unused.
+Phones and the hash of their token. **Kept:** until the account is deleted or 18 months unused. Signing out keeps the row, because what was sent before release 1 hangs on it, and puts `ended:` and its id in place of the hash.
 
 | Column | Type | Rules |
 |---|---|---|
@@ -941,7 +946,7 @@ Indexes: `CREATE INDEX devices_account ON devices(account_id)`, `(person_id)`.
 
 #### `records`
 
-The backup: one row per record. **Kept:** until deleted. Deleted rows stay as empty rows.
+The backup: one row per record. **Kept:** until deleted. Deleted rows stay as empty rows until the account is deleted, also after a no, and a removed workout empties its sets too, whenever they were edited.
 
 | Column | Type | Rules |
 |---|---|---|
@@ -956,7 +961,17 @@ The backup: one row per record. **Kept:** until deleted. Deleted rows stay as em
 | `device_id` | text | may be null |
 | `received_at` | text |  |
 
-Indexes: `(person_id, kind)`, `(person_id, seq, id)`.
+Indexes: `(person_id, kind)`, `(person_id, seq, id)`, `(person_id, json_extract(body, '$.sessionId')) WHERE kind = 'set'`.
+
+#### `version_floors`
+
+After a no: the highest version that was deleted of each kind, so a new record starts above it. No id, no text. **Kept:** until the account is deleted.
+
+| Column | Type | Rules |
+|---|---|---|
+| `person_id` | text | key 1, people, deleted with it |
+| `kind` | text | key 2 |
+| `version` | integer |  |
 
 #### `sync_clock`
 
@@ -1192,8 +1207,8 @@ flowchart TB
 | Step | What | State |
 |---|---|---|
 | 1 | food, workouts, checks, key-value | shipped, frozen |
-| 2 | `records` and the rest of section 5. Moves every food, workout, check, routine, program and own exercise, and splits sets out | Release 1 |
-| later | drafts in `db/phone/migrations.ts`, `LATER` | with their feature |
+| 2 | `records` and the rest of section 5. Moves every food, drink, workout, check, routine, program, own exercise and answer about backup, and splits sets out. No older build noted when a record was edited. So it gets the time in the record, or no later than the last backup. What still waited to be sent gets the time that list was last written | Release 1 |
+| later | drafts in `db/phone/later.ts` | with their feature |
 
 **Server, in order**
 
@@ -1204,17 +1219,32 @@ flowchart TB
 | `0003_plan.sql` | entitlement and use | Release 1 |
 | `0004_coach.sql` | coach turns, refusals, decision log | Release 1 |
 | `0005_foods.sql` | packaged and restaurant foods | Release 1 |
+| `0006_records.sql` | everything from `entries` once more, each set as a record of its own, a number for each row, and `version_floors` | Release 1. Safe to run again |
 | `off/0001_products.sql` | Open Food Facts, in its own database `telic-off` | Release 1, if you say yes to it |
 | `later/*.sql` | health files, Crew, routes, the shared gym list | numbered when they ship |
 
-The first run on the live database: `wrangler d1 migrations apply telic --remote` records `0001` and changes nothing, then adds the rest. The deploy workflow must switch to it from `schema.sql`. Between the migration and the new Worker, a phone may still write to the old table, so the copy in `0002` is run once more after the deploy.
+The first run on the live database: `wrangler d1 migrations apply telic --remote` records `0001` and changes nothing, then adds the rest. The deploy workflow must switch to it from `schema.sql`. Between the migration and the new Worker, a phone may still write to the old table. So once the new Worker answers, run `0006` a second time: it takes only what is newer.
+
+```bash
+npx wrangler d1 execute telic --remote --file=migrations/0006_records.sql   # in server/, with the owner
+```
+
+**A phone that changed hands.** The old server moved a phone to another Apple ID by changing `account_id`, and did not note when. So for such a phone, where `account_id` and `person_id` differ, nobody can tell who wrote what is in `entries`. An entry whose writer is not certain goes to neither person:
+
+- To the first person only when `records` has the same id for them, from the same time or later. That proves it is theirs.
+- To the second person, none of what is there. Nothing proves that it was written after the move. What comes after this step is theirs.
+- All others stay in `entries`, on a parked row of `devices` (`<phone>:parked:<n>`) that has no person and no account. They are never copied to `records`, no route reads them, and no sign-in takes them over. They go only with the phone: whoever deletes a phone's row deletes its parked rows too.
+
+`0006` does this in every run, and the Worker does it when such a phone calls (`leaveEntries` in `server/src/people.ts`). Neither deletes anything.
 
 ## 8. How long things are kept
 
 | What | Kept |
 |---|---|
 | A person's records | until they delete them |
-| Deleted records on the server | as empty rows, so a phone that was away learns about them |
+| Deleted records on the server | as empty rows until the account is deleted, so a phone that was away learns about them. A row has the id, the kind, when it was removed, when the server heard of it, which phone said so, and its version and place in the history. Nothing of what was in it, but the id can say something: that of a morning check shows its date, that of a set the key of its lift |
+| After a no | everything of that kind goes at once. What the server had been told to delete while there was a yes stays as those empty rows, or the next yes would bring it back from another phone. Beside them stays one number for each kind, in `version_floors` |
+| A deletion that arrives at the server during a no | accepted, not noted. So after the next yes an older copy on another phone can bring that record back |
 | Coach messages | as set in Settings: forever, 1 year or 90 days |
 | Coach text on the server while answering | until the turn ends, at most 10 minutes |
 | Food photos | not kept |

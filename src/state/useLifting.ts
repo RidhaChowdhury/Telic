@@ -19,8 +19,9 @@ import { swapLift } from '@/domain/lifting/edit';
 import { normalize } from '@/domain/lifting/routineEdit';
 import type { LiftExercise, WeightUnit, WorkoutSession } from '@/domain/log';
 
-import { useLog } from './LogContext';
-import { activeProgram, newId, openSession } from './logStore';
+import { useLog, useLogActions } from './LogContext';
+import { newId } from './logStore';
+import { activeProgram, openSession } from './training';
 
 export interface Lifting {
   readonly unit: WeightUnit;
@@ -49,11 +50,16 @@ export interface Lifting {
 
 /** Everything the lifting screens share. Rules live in src/domain/lifting; this only joins them to the log. */
 export function useLifting(): Lifting {
-  const { ready, state, addBulk, putSession, putRoutine, removeSession } = useLog();
-  const { routines, sessions, lifting: settings, customExercises, programs } = state;
-  const unit = state.profile.weightUnit;
-  const program = activeProgram(state);
-  const open = openSession(state);
+  const ready = useLog((s) => s.ready);
+  const routines = useLog((s) => s.log.routines);
+  const sessions = useLog((s) => s.log.sessions);
+  const settings = useLog((s) => s.log.lifting);
+  const customExercises = useLog((s) => s.log.customExercises);
+  const programs = useLog((s) => s.log.programs);
+  const unit = useLog((s) => s.log.profile.weightUnit);
+  const { addBulk, putSession, putRoutine, removeSession } = useLogActions();
+  const program = activeProgram({ programs, lifting: settings });
+  const open = openSession({ sessions });
   const session = open?.kind === 'lift' ? open : null;
   // The newest session, also before the next render: two changes in one tick both land.
   const newest = useRef(session);

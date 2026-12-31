@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { signInWithApple } from '@/data/account';
-import { useLog } from '@/state/LogContext';
+import { signInWithApple } from '@/state/account';
+import { useLogActions } from '@/state/LogContext';
 import { Button, Column, Text } from '@/ui/kit';
 import { radius, size, space } from '@/ui/tokens';
 
@@ -13,7 +13,7 @@ import { radius, size, space } from '@/ui/tokens';
 export default function Welcome() {
   const insets = useSafeAreaInsets();
   const scheme = useColorScheme();
-  const { restoreFromServer } = useLog();
+  const { restoreFromServer } = useLogActions();
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

@@ -9,9 +9,10 @@ import Database from 'better-sqlite3';
 import { stringify } from 'yaml';
 import { z } from 'zod';
 
-import { LATER, MIGRATIONS } from '../../docs/contracts/db/phone/migrations';
-import { PHONE_TABLES, SERVER_TABLES, type TableNote } from './tables';
+import { LATER } from '../../docs/contracts/db/phone/later';
+import { PHONE_TABLES, readSql, SERVER_TABLES, sqlFiles, type TableNote } from './tables';
 import * as C from '../../src/contracts';
+import { MIGRATIONS } from '../../src/data/db/migrations';
 
 const HERE = path.resolve('docs/contracts');
 const DOCS = path.resolve(HERE, '..');
@@ -134,7 +135,7 @@ const phone = new Database(':memory:');
 MIGRATIONS.flat().forEach((s) => phone.exec(s));
 Object.values(LATER).flat().forEach((s) => phone.exec(s));
 const server = new Database(':memory:');
-for (const dir of ['migrations', 'later']) for (const f of fs.readdirSync(path.join(HERE, 'db/server', dir)).sort()) server.exec(fs.readFileSync(path.join(HERE, 'db/server', dir, f), 'utf8'));
+for (const dir of ['migrations', 'later'] as const) for (const f of sqlFiles(dir)) server.exec(readSql(dir, f));
 
 // ---------- record shapes ----------
 function kindOf(s: Json, depth = 0): string {

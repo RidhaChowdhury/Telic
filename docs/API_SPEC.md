@@ -255,6 +255,13 @@ Add to the day totals for the plan sheet.
 - Sent twice: counts twice. The totals are rough on purpose
 <!-- /made -->
 
+**On the test server only: `POST /walk/person`.** Apple's sign-in cannot be finished on a simulator, so a walk signs its phone in here, as a brand new person who does not exist. It is in no contract, and the app does not know it.
+
+- Who: a phone, by its token. Nothing else that is sent is read, so nobody can ask to be somebody.
+- Get: 200 `{ "account": "<id>" }`. Sent again after the answer: the same person, the same answer. Not made for two calls at the same moment.
+- Refused: 401 without a token, 400 on a phone where somebody signed in with Apple.
+- It answers only with both `ENVIRONMENT` and `WALK_SIGN_IN` set (`docs/ENV_SETUP.md`, section 4). On the live server it is a 404, like any path that does not exist.
+
 ## 3. Sync
 
 ```mermaid

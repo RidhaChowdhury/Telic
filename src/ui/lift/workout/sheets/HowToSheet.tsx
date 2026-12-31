@@ -1,7 +1,7 @@
 import { useWindowDimensions } from 'react-native';
 
-import { exerciseImages } from '@/data/exercises/images';
-import { PICTURE_CREDIT } from '@/data/exercises/library';
+import { exerciseImages } from '@/state/exerciseImages';
+import { PICTURE_CREDIT } from '@/state/exercises';
 import { Button, Column, Row, Sheet, Text } from '@/ui/kit';
 import { ExercisePicture } from '@/ui/lift/ExercisePicture';
 import { size, space } from '@/ui/theme';

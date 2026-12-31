@@ -18,7 +18,7 @@ Work inside out. Each layer is proven before the next uses it.
 While working:
 
 - `npx jest <path> --watchAll=false` for the file you are on.
-- `npm run verify -- --tier fast` when a layer is finished.
+- `npm run verify -- --tier fast` when a layer is finished. The whole of `npm run verify` once, at the end.
 - Look at the screen itself: `npm run looks -- --only <screen>`, then open the pictures. Tests cannot see ugly.
 
 Before you say it is done:

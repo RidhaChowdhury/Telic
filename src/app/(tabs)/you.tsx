@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
-import { loadAccount, type Account } from '@/data/account';
+import { loadAccount, type Account } from '@/state/account';
 import { useLog } from '@/state/LogContext';
 import { useBackup } from '@/state/useBackup';
 import { BACKUP_TEXT } from '@/ui/consent/backupText';
@@ -19,8 +19,7 @@ const FOCUS: Record<string, string> = {
 
 /** You: who the plan is for, then every setting grouped by area. */
 export default function YouScreen() {
-  const { state } = useLog();
-  const { goal, focus } = state.profile;
+  const { goal, focus } = useLog((s) => s.log.profile);
   const backup = useBackup();
   const [account, setAccount] = useState<Account | null>(null);
   useFocusEffect(

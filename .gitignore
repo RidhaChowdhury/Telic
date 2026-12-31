@@ -56,8 +56,9 @@ coverage/
 # Workout exports are personal data
 /private/
 
-# CI: the JavaScript half of the simulator app
+# CI: the JavaScript half of the simulator app. main.js is there for a moment while it is built, and holds RepDB's texts
 /js-half/
+/main.js
 
 # Claude Code worktrees
 .claude/worktrees/
