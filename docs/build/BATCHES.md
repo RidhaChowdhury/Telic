@@ -21,3 +21,10 @@ from what each task waits for. A task that is ready early may land in an earlier
 | 14    | S3-06, S4-14, S5-02, S5-05, S6-07, S7-03                      | The + sheet, exercise pictures, settings pages, first run, coach notices, photo logging                             |
 | 15    | S5-06, S6-06, S6-08                                           | You tab, coach memory, the coach in Settings                                                                        |
 | 16    | S8-01, S8-02, S8-03, S8-05                                    | The whole app: every route, every picture, speed, and the owner's own use                                           |
+
+## What goes first
+
+The owner's order of December 31, 2026: what leads to a first build worth using every day comes before everything else, in
+this order: S3-07, S2-06, S4-08, S5-01, S3-03, S4-04, S3-04, S4-06, S4-05. The rest fills in when a builder is free. Last
+come S7-03, S6-06, S4-10 and S4-13. If the freeze of January 11 gets tight, these four are the first to move to after launch,
+S7-03 before the others, and only with the owner's yes.
