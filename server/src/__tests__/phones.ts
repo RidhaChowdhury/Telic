@@ -1,11 +1,17 @@
 import { webcrypto } from 'node:crypto';
 
+import { ENDPOINTS } from '../../../src/contracts/api/endpoints';
 import type { ConsentKind } from '../../../src/contracts/consent';
 import type { TestD1 } from '../../../tests/acceptance/data/d1';
 import worker from '../index';
 
 /** Phones that call the server, and an Apple that signs for them. Everybody here is invented. */
 const server = worker as unknown as { fetch(request: Request, env: unknown): Promise<Response> };
+
+/** The rate limit bindings of wrangler.toml, which here never say no. limits.test.ts has ones that count. */
+const UNLIMITED = Object.fromEntries(
+  Object.values(ENDPOINTS).map(({ perMinute }) => [`PER_MINUTE_${perMinute.limit}`, { limit: async () => ({ success: true }) }]),
+);
 
 const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const pair = webcrypto.subtle.generateKey(
@@ -55,6 +61,7 @@ export async function call(
   const res = await server.fetch(new Request(`https://telic.test${path}`, { method, headers, ...init }), {
     DB: db,
     VERSION: 'abc',
+    ...UNLIMITED,
     ...vars,
   });
   const text = await res.text();
@@ -92,6 +99,28 @@ export async function signedInPhone(db: TestD1, sub = 'sub-a', old = false) {
   const phone = await newPhone(db, old);
   await phone.signIn(sub);
   return phone;
+}
+
+/** The same database, with a whole other call run just before one of this call's own. */
+export function interrupted(db: TestD1, at: number, other: () => Promise<unknown>) {
+  let asked = 0;
+  const turn = async () => {
+    if (asked++ === at) await other();
+  };
+  type Real = ReturnType<TestD1['prepare']>;
+  const wrap = (real: Real): Real =>
+    Object.assign(Object.create(real) as Real, {
+      real,
+      bind: (...values: unknown[]) => wrap(real.bind(...values)),
+      first: async () => (await turn(), real.first()),
+      all: async () => (await turn(), real.all()),
+      run: async () => (await turn(), real.run()),
+    });
+  const through = Object.assign(Object.create(db) as TestD1, {
+    prepare: (sql: string) => wrap(db.prepare(sql)),
+    batch: async (all: { real: Real }[]) => (await turn(), db.batch(all.map((s) => s.real))),
+  });
+  return { through, asked: () => asked };
 }
 
 export const NINE = '2026-12-29T09:00:00.000Z';

@@ -1,5 +1,6 @@
 import { emptyD1, type TestD1 } from '../../../tests/acceptance/data/d1';
 import { signIn } from '../people';
+import { hashOf } from '../tokens';
 
 import { appleKeys, ELEVEN, food, newPhone, NINE, signedInPhone, TEN, workout } from './phones';
 
@@ -411,21 +412,19 @@ describe('a phone with records of its own that joins a person', () => {
     const b = await newPhone(db);
     await b.answer('body', true, NINE);
     holds('food:1', food('1'), NINE, 1);
-    const [phone] = db.rows(
-      'SELECT d.id AS device, p.id AS person FROM devices d JOIN people p ON p.id = d.person_id WHERE p.apple_sub IS NULL',
-    ) as { device: string; person: string }[];
+    const token = await hashOf(b.token);
     let between = true;
     const slow = {
       prepare: db.prepare.bind(db),
       batch: async (statements: Parameters<TestD1['batch']>[0]) => {
         if (between) {
           between = false;
-          await signIn(db as never, phone!, { sub: first, name: null }, TEN);
+          await signIn(db as never, token, { sub: first, name: null }, TEN);
         }
         return db.batch(statements);
       },
     };
-    const caller = await signIn(slow as never, phone!, { sub: late, name: null }, TEN);
+    const caller = await signIn(slow as never, token, { sub: late, name: null }, TEN);
     const subOf = (from: string) => db.rows(`SELECT p.apple_sub AS sub FROM ${from} t JOIN people p ON p.id = t.person_id`);
     expect(subOf("(SELECT * FROM records WHERE id = 'food:1')")).toEqual([{ sub: first }]);
     expect(subOf("(SELECT * FROM consents WHERE kind = 'body')")).toEqual([{ sub: first }]);

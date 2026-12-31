@@ -1,7 +1,20 @@
 import { Me, PushResponse } from '../../../src/contracts/api/payloads';
 import { emptyD1, type TestD1 } from '../../../tests/acceptance/data/d1';
 
-import { appleKeys, call, ELEVEN, food, newPhone, NINE, phoneWith, routine, signedInPhone, TEN, workout } from './phones';
+import {
+  appleKeys,
+  call,
+  ELEVEN,
+  food,
+  interrupted,
+  newPhone,
+  NINE,
+  phoneWith,
+  routine,
+  signedInPhone,
+  TEN,
+  workout,
+} from './phones';
 
 /** The kinds the app sent before release 1, each once, as it sent them. */
 const EVERY_OLD_KIND = {
@@ -373,28 +386,6 @@ describe('sign out', () => {
     );
   });
 
-  /** The same database, with a whole other call run just before one of this call's own. */
-  function interrupted(at: number, other: () => Promise<unknown>) {
-    let asked = 0;
-    const turn = async () => {
-      if (asked++ === at) await other();
-    };
-    type Real = ReturnType<TestD1['prepare']>;
-    const wrap = (real: Real): Real =>
-      Object.assign(Object.create(real) as Real, {
-        real,
-        bind: (...values: unknown[]) => wrap(real.bind(...values)),
-        first: async () => (await turn(), real.first()),
-        all: async () => (await turn(), real.all()),
-        run: async () => (await turn(), real.run()),
-      });
-    const through = Object.assign(Object.create(db) as TestD1, {
-      prepare: (sql: string) => wrap(db.prepare(sql)),
-      batch: async (all: { real: Real }[]) => (await turn(), db.batch(all.map((s) => s.real))),
-    });
-    return { through, asked: () => asked };
-  }
-
   it.each(['sub-a', 'sub-b'])(
     'holds at every moment of a sign-in as %s, whichever of the two is inside the other',
     async (sub) => {
@@ -409,7 +400,7 @@ describe('sign out', () => {
           const answers: Record<string, number> = {};
           const signIn = async (on: TestD1) => (answers.in = (await phoneWith(on, a.token).signIn(sub)).status);
           const signOut = async (on: TestD1) => (answers.out = (await phoneWith(on, a.token).send(out, PATH)).status);
-          const { through, asked } = interrupted(at, () => (outInside ? signOut(db) : signIn(db)));
+          const { through, asked } = interrupted(db, at, () => (outInside ? signOut(db) : signIn(db)));
           await (outInside ? signIn(through) : signOut(through));
           // Past the last moment: the other call never ran.
           if (asked() <= at) break;
