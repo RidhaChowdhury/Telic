@@ -9,6 +9,7 @@ import { openSession } from '@/state/training';
 import { useWater } from '@/state/useWater';
 import {
   CloseIcon,
+  closeSheet,
   Column,
   FoodIcon,
   Hairline,
@@ -89,7 +90,7 @@ export default function AddSheet() {
   const open = openSession({ sessions });
 
   const go = (path: '/food' | '/workout' | '/scan' | '/lift' | '/lift/workout') => {
-    router.back();
+    closeSheet(router);
     router.push(path);
   };
   const train = (kind: WorkoutKind, title: string) => {
@@ -111,7 +112,7 @@ export default function AddSheet() {
         <Text variant="title" role="heading">
           Log
         </Text>
-        <IconButton icon={CloseIcon} label="Close" onPress={() => router.back()} testID="sheet-close" />
+        <IconButton icon={CloseIcon} label="Close" onPress={() => closeSheet(router)} testID="sheet-close" />
       </Row>
       <Column>
         {open ? (

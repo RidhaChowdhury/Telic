@@ -6,7 +6,7 @@ import { useColorScheme, View } from 'react-native';
 import { HealthProvider } from '@/state/HealthContext';
 import { LogProvider } from '@/state/LogContext';
 import { WorkoutEffects } from '@/state/WorkoutEffects';
-import { SheetFrame, TamaguiProvider, useFontsReady } from '@/ui/kit';
+import { closeSheet, SheetFrame, TamaguiProvider, useFontsReady } from '@/ui/kit';
 import { LogGate } from '@/ui/LogGate';
 import { config } from '@/ui/tamagui.config';
 import { type, usePalette } from '@/ui/theme';
@@ -25,7 +25,7 @@ const sheet = {
 function AsSheet({ children, onSheet }: { children: ReactNode; onSheet: boolean }) {
   const focused = useIsFocused();
   return (
-    <SheetFrame onClose={() => router.back()} dim={!onSheet} covered={!focused}>
+    <SheetFrame onClose={() => closeSheet(router)} dim={!onSheet} covered={!focused}>
       {children}
     </SheetFrame>
   );

@@ -25,6 +25,7 @@ export { Field, IconButton, Stepper, Toggle, ToggleRow } from './controls';
 export type { Running } from './dock';
 export { useFontsReady } from './fonts';
 export { Keypad, type KeypadKey } from './keypad';
+export { closeSheet } from './leave';
 export { StateLine, UndoNote } from './notes';
 export { Sheet, SheetFrame, SheetRow } from './sheet';
 export { TabBar, type Tab } from './tabBar';
