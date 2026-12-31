@@ -202,3 +202,5 @@ The lead adds a few lines after every round, newest last.
 - Kept: every automatic check, health safety, shipped migrations, the yes before data leaves the phone, the dated yes for landing, and the owner alone for the live server, accounts, spending and phone builds.
 - 5:35 PM, S4-01 passed on `build/s4-01` (765af8a): 13 checks in one go, `looks` with Progress drawn again alone, because it came up blank while the machine was overloaded. GitHub repeats all of them once it is pushed.
 - 5:55 PM, S2-02 and S0-11 on `build/cand-6` (6f73d40), walk 52854714352: coach, daily, history and workout passed. start failed in `wk1-import`, on a bug older than this branch (note in S4-10). Only start runs again.
+- 7:40 PM, landed on `build/r1`: S2-02 and S0-11 (6f73d40), walk 52854714352, all five parts, 14 of 14 checks.
+- 7:45 PM, S0-15 goes on `build/r1` as set-up: the cuts to the process the owner approved, 14 of 14 on GitHub. Passed and waiting to land: S3-01, S4-01, S4-03, S5-03. The full checks run on GitHub from now on: this machine ran out of memory with five suites at once, and Progress, the heaviest screen, fell first.

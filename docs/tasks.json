@@ -376,7 +376,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-11",
       "model": "opus",
       "owner": true,
-      "status": "passed",
+      "status": "done",
       "notes": "The owner said yes to exactly this change in the session on December 30, 2026, 3:30 PM Houston. It needs the server of S2-02 to work, so both land together.",
       "why": "Backup needs a signed-in person, and Apple's sign-in cannot be finished on a simulator"
     },
@@ -399,7 +399,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-12",
       "model": "opus",
       "owner": true,
-      "status": "todo",
+      "status": "doing",
       "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. npm run flows plays the same YAML files, unchanged, against the web build. A flow that cannot run there is on a list with its reason. It never passes a step it does not understand."
     },
     {
@@ -422,7 +422,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-13",
       "model": "opus",
       "owner": true,
-      "status": "todo",
+      "status": "doing",
       "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. The full walk stays as it is and can still be started."
     },
     {
@@ -604,7 +604,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-02",
       "model": "opus",
-      "status": "passed",
+      "status": "done",
       "notes": "Migrations 0001 and 0002 and the consent check came with S1-01, still on the old entries table and with a phone token enough. Move to records, and to signed in, as the contract says. `entries` is the truth until this task: the copy in `records` from migration 0002 is not kept up to date. Copy once more in the migration that switches the reads, and never over a record edited later. A set keeps its id for good: work out from the whole workout an old build sends which set is which, never by position alone. The same for lifts typed in by name (x0, x1). `order` is only the place and may change: it follows the workout as it was sent last. own_food has to be taken too, S3-02 needs it. scripts/contracts/check.ts must find the tables of the packaged list in docs/contracts/db/server/off or in server/migrations-off, because S3-02 moves them. An edit from a phone that has not read the newest place of a set brings its old place back: accepted, because edits inside one record are not merged. The unit tests in server/src/__tests__ use phones that never signed in and have to be rewritten."
     },
     {
@@ -831,7 +831,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-01",
       "model": "sonnet",
-      "status": "doing",
+      "status": "passed",
       "reads": [
         "docs/specs/food.md"
       ],
@@ -1098,7 +1098,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-03",
       "model": "opus",
-      "status": "doing",
+      "status": "passed",
       "notes": "LIFT-005 fails today: buildExercises raises the weight on a lighter day. The old tests in telic.test.ts that want mobility or rest on a Recover day change with it."
     },
     {
@@ -1613,7 +1613,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S5-03",
       "model": "opus",
       "notes": "The activity steps 1.3, 1.45 and 1.6 stay in one place: export them from src/domain/nutrition.ts. Takes src/domain/nutrition.ts off docs/build/boundary-todo.json.",
-      "status": "doing"
+      "status": "passed"
     },
     {
       "id": "S5-04",
