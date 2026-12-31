@@ -1,6 +1,7 @@
 import {
   BASELINE_WINDOW_DAYS,
   HRV_MIN_SPREAD_LN,
+  measuredRestingHr,
   median,
   MIN_BASELINE_DAYS,
   RHR_MIN_SPREAD_BPM,
@@ -21,7 +22,8 @@ import type { Band, ComponentKey, ComponentResult, DayKey, DayMetrics, RecoveryR
  * exactly at baseline is 60, one typical swing better is about 82, one worse
  * about 33. With sleep on target, an at-baseline day scores ~72: Maintain.
  * Push has to be earned by being better than your normal, not just normal. Missing inputs are dropped and the remaining
- * weights re-normalised; the result is labelled `partial`.
+ * weights re-normalised; the result is labelled `partial`. With no baseline for HRV or resting HR yet there is no
+ * score at all: sleep alone would be a number that says nothing about how this person recovers.
  */
 export const WEIGHTS: Readonly<Record<ComponentKey, number>> = { hrv: 0.45, restingHr: 0.25, sleep: 0.3 };
 
@@ -97,7 +99,10 @@ export function scoreDay(history: readonly DayMetrics[], settings: Settings): Re
 
   // Resting HR (inverted: higher than baseline is worse)
   const rhrBase = robustBaseline(
-    prior.flatMap((d) => (d.restingHr ? [d.restingHr] : [])),
+    prior.flatMap((d) => {
+      const bpm = measuredRestingHr(d);
+      return bpm ? [bpm] : [];
+    }),
     RHR_MIN_SPREAD_BPM,
   );
   let restingHr: ComponentResult;
@@ -148,25 +153,37 @@ export function scoreDay(history: readonly DayMetrics[], settings: Settings): Re
   const usable = (Object.keys(parts) as ComponentKey[]).filter((k) => parts[k].points !== null);
   const totalWeight = usable.reduce((a, k) => a + WEIGHTS[k], 0);
 
-  if (usable.length === 0) {
-    const anyCalibrating = hrv.state === 'calibrating' || restingHr.state === 'calibrating';
-    return { day: today.day, score: null, band: null, confidence: anyCalibrating ? 'calibrating' : 'none', components: parts };
-  }
-
   const weighted = { ...parts };
-  let score = 0;
+  let total = 0;
   for (const k of usable) {
     const w = WEIGHTS[k] / totalWeight;
     weighted[k] = { ...parts[k], weight: w };
-    score += w * parts[k].points!;
+    total += w * parts[k].points!;
   }
-  score = Math.round(score);
 
-  // Only "calibrating" if neither physiological signal has a baseline yet.
-  const calibrating =
-    hrv.state !== 'ok' && restingHr.state !== 'ok' && (hrv.state === 'calibrating' || restingHr.state === 'calibrating');
-  const confidence = usable.length === 3 ? 'full' : calibrating ? 'calibrating' : 'partial';
+  const learning = !hrvBase && !rhrBase;
+  if (learning || usable.length === 0) {
+    const recorded = history.some((d) => d.hrv !== null || d.restingHr !== null || d.sleep !== null);
+    const confidence = learning && recorded ? 'calibrating' : 'none';
+    return { day: today.day, score: null, band: null, confidence, components: weighted };
+  }
+
+  const score = Math.round(total);
+  const confidence = usable.length === 3 ? 'full' : 'partial';
   return { day: today.day, score, band: bandFor(score), confidence, components: weighted };
+}
+
+/**
+ * The small line above the score.
+ *
+ * @param nights Earlier nights with a reading, from `nightsIn`. Last night is not one of them.
+ */
+export function recoveryLine(result: RecoveryResult, nights: number, usual: number | null): string {
+  const line = ['Recovery'];
+  if (result.score === null && nights < MIN_BASELINE_DAYS) line.push(`${nights} of ${MIN_BASELINE_DAYS} nights`);
+  else if (usual !== null) line.push(`usual ${usual}`);
+  if (result.confidence === 'partial') line.push('partial');
+  return line.join(' · ');
 }
 
 /**

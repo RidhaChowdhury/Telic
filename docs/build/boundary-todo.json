@@ -12,7 +12,6 @@
   "src/data/db/logRepo.ts",
   "src/data/logPersistence.ts",
   "src/domain/coach.ts",
-  "src/domain/nutrition.ts",
   "src/domain/workout.ts",
   "src/state/settings.ts",
   "src/ui/lift/ExercisePicture.tsx",

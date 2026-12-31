@@ -91,10 +91,6 @@ function EatTile({ food, noFood }: Pick<TodayView['plan'], 'food' | 'noFood'>) {
             kcal · {food.proteinG} g protein
           </Text>
         </>
-      ) : noFood === 'under_18' ? (
-        <Text variant="caption" tone="muted" marginTop="s">
-          Calorie targets start the year after you turn 18
-        </Text>
       ) : (
         <Pressable
           onPress={() => router.push({ pathname: '/settings/[area]', params: { area: 'profile' } })}
@@ -112,7 +108,9 @@ function EatTile({ food, noFood }: Pick<TodayView['plan'], 'food' | 'noFood'>) {
             borderRadius="m"
           >
             <Text variant="label" textAlign="center">
-              Add weight and height to get a target
+              {noFood === 'under_18'
+                ? 'Calorie targets start the year after you turn 18'
+                : 'Add weight and height to get a target'}
             </Text>
           </Column>
         </Pressable>
