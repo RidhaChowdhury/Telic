@@ -83,7 +83,9 @@ describe('the tab bar', () => {
 
   // The workout screen's bar of lifts asks for the text style `tabLabel`. It went to 10 with the tab bar once.
   it('is the only place with text under 12', () => {
-    const small = Object.entries(TEXT).filter(([, style]) => style.fontSize < 12).map(([name]) => name);
+    const small = Object.entries(TEXT)
+      .filter(([, style]) => style.fontSize < 12)
+      .map(([name]) => name);
     expect(small).toEqual(['tabName']);
     expect([TEXT.tabLabel.fontSize, TEXT.tabLabel.lineHeight]).toEqual([12, '14px']);
   });

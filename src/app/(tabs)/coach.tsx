@@ -35,6 +35,8 @@ export default function CoachTab() {
             <Label>{"Today's call"}</Label>
             {call.sentence ? <Text variant="call">{call.sentence}</Text> : null}
             <Column>
+              {/* The call reads the body, the plan is what was set. On a low day they are two things, as on Today. */}
+              <Text variant="meta">On your plan</Text>
               <Text variant={call.sentence ? 'strong' : 'call'}>{call.session}</Text>
               <Text>{call.detail}</Text>
             </Column>

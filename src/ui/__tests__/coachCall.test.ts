@@ -14,7 +14,15 @@ const NOW = at(DAY, 9);
 const runner: Profile = { ...DEFAULT_PROFILE, sex: 'female', birthYear: 1990, heightCm: 170, weightKg: 65, focus: 'running' };
 
 /** What the Coach tab is given, from the same rules Today uses. */
-function tab({ nights = 30, band, onSkipped = null }: { nights?: number; band?: Band; onSkipped?: CoachPrefs['onSkippedWorkout'] }) {
+function tab({
+  nights = 30,
+  band,
+  onSkipped = null,
+}: {
+  nights?: number;
+  band?: Band;
+  onSkipped?: CoachPrefs['onSkippedWorkout'];
+}) {
   const days = buildDailyMetrics(steadyRaw(DAY, nights + 1), addDays(DAY, -nights), DAY);
   const scored = scoreHistory(days, DEFAULT_SETTINGS);
   // The band is set by hand, on today and the day before, so each case is about one thing.
@@ -52,7 +60,11 @@ describe('what the Coach tab says about today', () => {
   });
 
   it('says to go hard when the plan does too', () => {
-    expect(tab({ band: 'push' }).call).toMatchObject({ kind: 'call', sentence: 'Go hard today.', session: 'Quality run, 45 minutes' });
+    expect(tab({ band: 'push' }).call).toMatchObject({
+      kind: 'call',
+      sentence: 'Go hard today.',
+      session: 'Quality run, 45 minutes',
+    });
     expect(tab({ band: 'push', onSkipped: 'push' }).call).toMatchObject({
       sentence: 'Go hard today.',
       session: 'Quality run, 45 minutes',
@@ -79,7 +91,11 @@ describe('what the Coach tab says about today', () => {
     expect(early.call).toEqual({ kind: 'learning', nights: 3, needed: MIN_BASELINE_DAYS });
     // A score from sleep alone can exist this early. Today shows none, so the tab has no call either.
     const scored = early.result && { ...early.result, score: 71, band: 'maintain' as const };
-    expect(coachCall({ ...early, result: scored, nights: 3, onSkipped: null })).toEqual({ kind: 'learning', nights: 3, needed: 7 });
+    expect(coachCall({ ...early, result: scored, nights: 3, onSkipped: null })).toEqual({
+      kind: 'learning',
+      nights: 3,
+      needed: 7,
+    });
   });
 
   it('has no call without a score for today', () => {
