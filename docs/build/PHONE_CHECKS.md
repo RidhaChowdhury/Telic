@@ -35,3 +35,7 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Food
 
 - [FOOD-037] The colour part. Log food until the day is about 300 kcal over the target and open Food day, in light and in dark. The number says how much over, and neither the numbers nor the bars are red.
+
+## Screens read from the store
+
+- [QUAL-002] In a workout with a long history, tick sets quickly, then type a weight and tap Finish while the keyboard is up: each tap shows at once, and Finish opens the summary, not Lift. In a mobility routine, let two holds run out by themselves: each next hold waits for Start.
