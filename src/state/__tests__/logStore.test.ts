@@ -2,7 +2,7 @@ import { DEFAULT_PROFILE, type FoodItem } from '@/domain/log';
 
 import type { Program } from '@/domain/lifting';
 
-import { EMPTY_LOG, hydrate, logReducer, pendingChanges, recentFoods, stateFromEntries, type LogState } from '../logStore';
+import { EMPTY_LOG, hydrate, logReducer, pendingChanges, recentFoods, type LogState, type Page } from '../logStore';
 
 const item = (key: string, kcal = 100): FoodItem => ({
   key,
@@ -12,6 +12,22 @@ const item = (key: string, kcal = 100): FoodItem => ({
   perServing: { kcal, proteinG: 10, carbsG: null, fatG: null },
   barcode: null,
 });
+
+const waiting = (s: LogState) =>
+  pendingChanges(s)
+    .map((c) => c.id)
+    .sort();
+/** As a phone that asks the server for everything. */
+const restored = (entries: readonly { id: string; body: unknown }[], from = EMPTY_LOG) => {
+  const at = '2026-12-20T12:00:00.000Z';
+  const held: Page = { entries: entries.map((e) => ({ ...e, updatedAt: at, version: 1 })), deleted: [], cursor: '9' };
+  return logReducer(from, { type: 'restore', held, at });
+};
+/** The server took everything that waited. */
+const backedUp = (s: LogState) => {
+  const sent = pendingChanges(s).map(({ id, body }) => ({ id, body, mark: s.marks[id]! }));
+  return logReducer(s, { type: 'synced', sent, accepted: sent.map((c) => c.id), at: '2026-12-16T08:01:00Z' });
+};
 
 const add = (s: LogState, id: string, key: string, at: string) =>
   logReducer(s, {
@@ -36,14 +52,14 @@ describe('log store', () => {
       add: { routines, programs: [program] },
       lifting: { seeded: true, activeProgramId: 'p' },
     });
-    expect(Object.keys(s.outbox).sort()).toEqual(['lifting', 'program:p', 'routine:a', 'routine:b', 'routine:c']);
-    s = logReducer({ ...s, outbox: {} }, { type: 'routine/remove', id: 'a' });
+    expect(waiting(s)).toEqual(['lifting', 'program:p', 'routine:a', 'routine:b', 'routine:c']);
+    s = logReducer(backedUp(s), { type: 'routine/remove', id: 'a' });
     expect(s.programs[0]).toMatchObject({ days: [null, 'b', 'c'], position: 1, block: { done: [1] } });
-    expect(pendingChanges(s).map((c) => [c.id, c.deleted])).toEqual([
-      ['routine:a', true],
-      ['program:p', false],
-    ]);
-    const back = stateFromEntries(pendingChanges({ ...s, outbox: { 'program:p': 1, 'routine:b': 1, lifting: 1 } }));
+    expect(Object.fromEntries(pendingChanges(s).map((c) => [c.id, c.deleted]))).toEqual({
+      'routine:a': true,
+      'program:p': false,
+    });
+    const back = restored(pendingChanges(s, ['program:p', 'routine:b', 'lifting']));
     expect(back.programs).toEqual(s.programs);
     expect(back.lifting.activeProgramId).toBe('p');
   });
@@ -66,14 +82,14 @@ describe('log store', () => {
   });
   it('queues every change for sync and keeps a change made mid-sync', () => {
     let s = add(EMPTY_LOG, 'a', 'oats', '2026-12-16T08:00:00Z');
-    const sent = { ...s.outbox };
+    const sent = pendingChanges(s).map(({ id, body }) => ({ id, body, mark: s.marks[id]! }));
     s = logReducer(s, { type: 'profile', patch: { goal: 'lose' } });
     // The food entry is edited again (here: removed) before the server answers.
     s = logReducer(s, { type: 'food/remove', id: 'a' });
-    s = logReducer(s, { type: 'synced', sent, at: '2026-12-16T08:01:00Z' });
-    expect(Object.keys(s.outbox).sort()).toEqual(['food:a', 'profile']);
+    s = logReducer(s, { type: 'synced', sent, accepted: ['food:a'], versions: { 'food:a': 1 }, at: '2026-12-16T08:01:00Z' });
+    expect(waiting(s)).toEqual(['food:a', 'profile']);
     const del = pendingChanges(s).find((c) => c.id === 'food:a');
-    expect(del?.deleted).toBe(true);
+    expect(del).toMatchObject({ deleted: true, baseVersion: 1 });
   });
 
   it('lists recent foods newest first without duplicates', () => {
@@ -94,19 +110,19 @@ describe('log store', () => {
     const s = hydrate({ profile: { goal: 'gain' }, outbox: ['old'] });
     expect(s.profile.goal).toBe('gain');
     expect(s.profile.weightUnit).toBe(DEFAULT_PROFILE.weightUnit);
-    expect(s.outbox).toEqual({});
+    // The list said nothing that can be trusted, so the profile counts as older than any other copy.
+    expect(pendingChanges(s)).toEqual([expect.objectContaining({ id: 'profile', editedAt: '1970-01-01T00:00:00.000Z' })]);
     expect(hydrate(null)).toEqual(EMPTY_LOG);
   });
 });
 
 describe('restore from the server', () => {
   it('rebuilds profile, food, sessions and checks from synced entries', () => {
-    const { stateFromEntries } = jest.requireActual('../logStore') as typeof import('../logStore');
-    const s = stateFromEntries([
+    const s = restored([
       { id: 'profile', body: { weightKg: 90, goal: 'gain' } },
       { id: 'food:a1', body: { id: 'a1', day: '2026-12-20' } },
-      { id: 'session:s1', body: { id: 's1', day: '2026-12-20' } },
-      { id: 'check:2026-12-20', body: { day: '2026-12-20', feel: 4 } },
+      { id: 'session:s1', body: { id: 's1', day: '2026-12-20', startedAt: '2026-12-20T10:00:00.000Z', exercises: [] } },
+      { id: 'check:2026-12-20', body: { day: '2026-12-20', feel: 4, waterMl: 0 } },
     ]);
     expect(s.profile.weightKg).toBe(90);
     expect(s.profile.goal).toBe('gain');
@@ -114,6 +130,6 @@ describe('restore from the server', () => {
     expect(s.food).toHaveLength(1);
     expect(s.sessions).toHaveLength(1);
     expect(s.checks).toHaveLength(1);
-    expect(s.outbox).toEqual({});
+    expect(waiting(s)).toEqual([]);
   });
 });

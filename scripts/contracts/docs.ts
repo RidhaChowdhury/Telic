@@ -9,9 +9,10 @@ import Database from 'better-sqlite3';
 import { stringify } from 'yaml';
 import { z } from 'zod';
 
-import { LATER, MIGRATIONS } from '../../docs/contracts/db/phone/migrations';
+import { LATER } from '../../docs/contracts/db/phone/later';
 import { PHONE_TABLES, readSql, SERVER_TABLES, sqlFiles, type TableNote } from './tables';
 import * as C from '../../src/contracts';
+import { MIGRATIONS } from '../../src/data/db/migrations';
 
 const HERE = path.resolve('docs/contracts');
 const DOCS = path.resolve(HERE, '..');

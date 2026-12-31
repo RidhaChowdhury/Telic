@@ -2,15 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import type { z } from 'zod';
 
-import type { Me, PushResponse } from '@/contracts/api/payloads';
+import type { Me, PullResponse, PushRequest, PushResponse } from '@/contracts/api/payloads';
 import type { Consent } from '@/contracts/consent';
 
 /**
  * Client for the Telic backend (server/, Cloudflare Workers + D1).
  *
- * The phone is the source of truth in v1: everything works offline and the
- * backend is a backup plus the future home of the coach. Until the Worker is
- * deployed, EXPO_PUBLIC_API_URL is unset and every call here is a no-op.
+ * Everything works offline from the phone's own database. The backend is a
+ * backup, and what the person's phones hear each other's edits through. Without
+ * EXPO_PUBLIC_API_URL every call here does nothing.
  *
  * Every phone gets a random device token (POST /v1/devices). Sign in with
  * Apple then links the device to a person (POST /v1/auth/apple), so a new
@@ -21,6 +21,8 @@ import type { Consent } from '@/contracts/consent';
  */
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
 const TOKEN_KEY = 'telic.device-token.v1';
+/** The most records the server gives at once. */
+const PULL_PAGE = 500;
 
 export const backendConfigured = () => API_URL.length > 0;
 
@@ -63,12 +65,6 @@ export async function linkAppleAccount(identityToken: string, name: string | nul
   return res.ok;
 }
 
-export interface Change {
-  readonly id: string;
-  readonly deleted: boolean;
-  readonly body: unknown;
-}
-
 /**
  * Tells the server what the person said yes or no to, and resolves with every answer it holds. A phone
  * the server never met has no copy there to take back, so without a yes it stays unknown.
@@ -97,40 +93,34 @@ export async function getConsents(): Promise<readonly z.infer<typeof Consent>[]>
   return ((await res.json()) as Partial<z.infer<typeof Me>>).consents ?? [];
 }
 
+type PushAnswer = z.infer<typeof PushResponse>;
+type PullAnswer = z.infer<typeof PullResponse>;
+
 /** Pushes changes the person said yes to; resolves with what the server took and what it handed back. */
-export async function pushChanges(
-  changes: readonly Change[],
-): Promise<{ accepted: readonly string[]; invalid: NonNullable<z.infer<typeof PushResponse>['invalid']> }> {
-  if (changes.length === 0) return { accepted: [], invalid: [] };
+export async function pushChanges(changes: z.infer<typeof PushRequest>['changes']): Promise<Required<PushAnswer>> {
+  const nothing = { accepted: [], versions: {}, stale: [], invalid: [] };
+  if (changes.length === 0) return nothing;
   const t = await registeredToken();
-  if (!t) return { accepted: [], invalid: [] };
+  if (!t) return nothing;
   const res = await fetch(`${API_URL}/v1/entries`, { method: 'POST', headers: headers(t), body: JSON.stringify({ changes }) });
   if (!res.ok) throw new Error(`Could not back up: ${res.status}`);
-  const { accepted, invalid = [] } = (await res.json()) as z.infer<typeof PushResponse>;
-  return { accepted, invalid };
+  const { accepted, versions = {}, stale = [], invalid = [] } = (await res.json()) as PushAnswer;
+  return { accepted, versions, stale, invalid };
 }
 
-interface Pulled {
-  readonly entries: readonly { id: string; body: unknown }[];
-  /** Missing from a server before release 1. */
-  readonly deleted?: readonly string[];
-}
-
-async function pull(): Promise<Pulled> {
+/**
+ * What changed on the server after a place in this person's history, from every linked phone. '0' is the start. Empty
+ * with no backend, or when this phone never signed in.
+ */
+export async function pullEntries(
+  since: string,
+): Promise<Pick<PullAnswer, 'entries'> & { deleted: readonly string[]; cursor: string; more: boolean }> {
   const t = await savedToken();
-  if (!t) return { entries: [] };
-  const res = await fetch(`${API_URL}/v1/entries`, { headers: headers(t) });
-  if (!res.ok) throw new Error(`Could not restore: ${res.status}`);
-  return (await res.json()) as Pulled;
-}
-
-/** Everything this person has synced, from every linked phone. Empty with no backend, or when this phone never signed in. */
-export const pullEntries = async () => (await pull()).entries;
-
-/** The id of every record the server knows of this person, also of those that were deleted. */
-export async function knownIds(): Promise<readonly string[]> {
-  const { entries, deleted = [] } = await pull();
-  return [...entries.map((e) => e.id), ...deleted];
+  if (!t) return { entries: [], deleted: [], cursor: since, more: false };
+  const res = await fetch(`${API_URL}/v1/entries?since=${encodeURIComponent(since)}&limit=${PULL_PAGE}`, { headers: headers(t) });
+  if (!res.ok) throw new Error(`Could not read your backup: ${res.status}`);
+  const { entries, deleted = [], cursor = since, more = false } = (await res.json()) as PullAnswer;
+  return { entries, deleted, cursor, more };
 }
 
 /** Coach chat is a Pro feature and stubbed in v1: the server answers 501. Without a yes to the coach nothing is sent. */

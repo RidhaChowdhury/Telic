@@ -88,6 +88,9 @@ export interface FoodEntry {
 export type WorkoutKind = 'lift' | 'run' | 'mobility';
 
 export interface LiftSet {
+  /** Which set it is, and where it stands. The log gives both when it is saved, and they never change: see placeSets. */
+  readonly id?: string;
+  readonly order?: number;
   readonly weightKg: number | null;
   readonly reps: number | null;
   readonly done: boolean;
@@ -108,6 +111,8 @@ export interface LiftSet {
 export type SetStyle = 'drop' | 'failure';
 
 export interface LiftExercise {
+  /** Which lift of the workout it is. Its sets are kept under it. Given by the log when it is saved. */
+  readonly key?: string;
   readonly name: string;
   /** Library or custom exercise id. Missing on lifts typed in by name before the library. */
   readonly exerciseId?: string;
@@ -259,3 +264,48 @@ export function mealFor(at: Date): Meal {
   if (m >= 17 * 60) return 'dinner';
   return 'snack';
 }
+
+/** One changed record against another copy of it: which edit is later, and what is kept of each. */
+
+const plain = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+/** The same content, in whatever order its fields are. A field without a value is one that is not there. */
+export function sameContent(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => sameContent(x, b[i]));
+  if (!plain(a) || !plain(b)) return false;
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => sameContent(a[k], b[k]));
+}
+
+/** A moment later. The server takes two edits with one time for the same edit sent twice. */
+export const justAfter = (iso: string) => new Date(Date.parse(iso) + 1).toISOString();
+
+/** The time of an edit made now to a record last edited at `before`. */
+export const editTime = (now: string, before: string | undefined) => (now === before ? justAfter(before) : now);
+
+/** The server cuts an edit time that lies ahead to its own, so a phone does the same before it compares two. */
+export const cutTo = (editedAt: string, now: string) => (editedAt > now ? now : editedAt);
+
+/**
+ * Two phones changed one record that holds many answers, such as the profile. Each keeps the fields it changed since
+ * `base`, the copy both started from. Where both changed the same field, the later edit wins.
+ */
+export function mergeFields(mine: object, theirs: object, base: object, mineIsLater: boolean): object {
+  const [m, t, b] = [mine, theirs, base] as Record<string, unknown>[] as [
+    Record<string, unknown>,
+    Record<string, unknown>,
+    Record<string, unknown>,
+  ];
+  const kept = Object.keys(m).filter((k) => {
+    if (sameContent(m[k], b[k])) return false;
+    return mineIsLater || !(k in t) || sameContent(t[k], b[k]);
+  });
+  return { ...t, ...Object.fromEntries(kept.map((k) => [k, m[k]])) };
+}
+
+/** Opening Recovery makes a check with nothing in it. It must not hide how the person felt that day. */
+export const fillCheck = (later: RecoveryCheck, earlier: RecoveryCheck): RecoveryCheck => ({
+  ...later,
+  viewedAt: later.viewedAt ?? earlier.viewedAt,
+  feel: later.feel ?? earlier.feel,
+});

@@ -1,11 +1,14 @@
+import type { z } from 'zod';
+
+import type { PullResponse, PushResponse } from '@/contracts/api/payloads';
 import type { ConsentKind } from '@/contracts/consent';
 import type { RecoveryCheck } from '@/domain/log';
 
 import { emptyD1, type TestD1 } from '../../../tests/acceptance/data/d1';
 import { appleKeys, newPhone } from '../../../server/src/__tests__/phones';
 import { answersTold, askForYes, backupLine } from '../backup';
-import { BACKUP_KINDS, EMPTY_LOG, logReducer, type LogAction, type LogState } from '../logStore';
-import { runRestore, runSync } from '../syncRun';
+import { BACKUP_KINDS, EMPTY_LOG, hydrate, logReducer, pendingChanges, type LogAction, type LogState } from '../logStore';
+import { runRestore, runSync, type Pull } from '../syncRun';
 
 /** One person's phones and the real server code. Times are in the past, so the server's clock never cuts them. */
 const DAY = '2026-12-16';
@@ -13,6 +16,9 @@ const at = (time: string) => `${DAY}T${time}:00.000Z`;
 type Answers = readonly { kind: ConsentKind; granted: boolean; at: string; wording: string }[];
 
 let db: TestD1;
+/** Every edit is a second after the one before, whichever phone it is made on. */
+let edits = 0;
+const now = () => new Date(Date.parse(at('07:00')) + (edits += 1) * 1000).toISOString();
 const realFetch = globalThis.fetch;
 beforeEach(() => {
   db = emptyD1();
@@ -30,13 +36,18 @@ async function phone(...actions: LogAction[]) {
 
 async function namelessPhone(...actions: LogAction[]) {
   const line = await newPhone(db);
-  let state: LogState = actions.reduce(logReducer, EMPTY_LOG);
+  let state: LogState = actions.reduce((s, a) => logReducer(s, a, now()), EMPTY_LOG);
   let lost = false;
   const dispatch = (a: LogAction) => {
-    state = logReducer(state, a);
+    state = logReducer(state, a, now());
   };
   const say = (granted: boolean, time: string) =>
     dispatch({ type: 'consent', kinds: BACKUP_KINDS, granted, at: at(time), wording: 'x' });
+  const pullEntries: Pull = async (since) => {
+    const { body } = await line.send('GET', `/v1/entries?since=${since}&limit=500`);
+    const { entries = [], deleted = [], cursor = since, more = false } = body as unknown as Partial<z.infer<typeof PullResponse>>;
+    return { entries, deleted, cursor, more };
+  };
   const sync = () =>
     runSync(() => state, dispatch, {
       putConsents: async (consents) => {
@@ -48,16 +59,18 @@ async function namelessPhone(...actions: LogAction[]) {
         return body.consents as unknown as Answers;
       },
       getConsents: async () => (await line.send('GET', '/v1/me')).body.consents as unknown as Answers,
-      knownIds: async () => {
-        const { entries = [], deleted = [] } = (await line.send('GET', '/v1/entries')).body;
-        return [...entries.map((e) => e.id), ...deleted];
-      },
+      pullEntries,
       pushChanges: async (changes) => {
-        const { accepted = [], invalid = [] } = (await line.send('POST', '/v1/entries', { changes })).body;
-        return { accepted, invalid };
+        const {
+          accepted = [],
+          versions = {},
+          stale = [],
+          invalid = [],
+        } = (await line.send('POST', '/v1/entries', { changes })).body as unknown as Partial<z.infer<typeof PushResponse>>;
+        return { accepted, versions, stale, invalid };
       },
     });
-  const restore = () => runRestore(async () => Object.entries(await line.held()).map(([id, body]) => ({ id, body })), dispatch);
+  const restore = () => runRestore(pullEntries, dispatch);
   return {
     dispatch,
     say,
@@ -105,7 +118,7 @@ describe('a second phone of the same person', () => {
     await b.agree('10:00');
     expect(b.state().routines.map((r) => r.id)).toEqual(['rb', 'ra']);
     expect(b.state().water.map((w) => w.id)).toEqual(['a']);
-    expect(await a.held()).toEqual(['lifting', 'prefs', 'profile', 'routine:ra', 'routine:rb', 'water:a']);
+    expect(await a.held()).toEqual(['routine:ra', 'routine:rb', 'water:a']);
   });
 
   it('gets everything back after something was logged first, and writes no empty profile over the good one', async () => {
@@ -132,7 +145,7 @@ describe('a second phone of the same person', () => {
     const b = await phone(drink('a'), { type: 'water/remove', id: 'a' });
     await b.agree('10:00');
     expect(b.state().water.map((w) => w.id)).toEqual(['b']);
-    expect(await a.held()).toEqual(['lifting', 'prefs', 'profile', 'water:b']);
+    expect(await a.held()).toEqual(['water:b']);
   });
 });
 
@@ -226,7 +239,7 @@ describe('a second phone never costs the first one anything', () => {
         .water.map((w) => w.id)
         .sort(),
     ).toEqual(['a1', 'a2', 'b1']);
-    expect(await a.held()).toEqual(['lifting', 'prefs', 'profile', 'water:a1', 'water:a2', 'water:b1']);
+    expect(await a.held()).toEqual(['water:a1', 'water:a2', 'water:b1']);
   });
 
   it('keeps what it changed and deleted when the first phone syncs again', async () => {
@@ -239,7 +252,7 @@ describe('a second phone never costs the first one anything', () => {
     b.dispatch(weight(80));
     await b.sync();
     await a.sync();
-    expect(await a.held()).toEqual(['lifting', 'prefs', 'profile', 'water:y']);
+    expect(await a.held()).toEqual(['profile', 'water:y']);
     expect((await a.bodies()).profile).toMatchObject({ weightKg: 80 });
   });
 
@@ -334,7 +347,7 @@ describe('a second phone never costs the first one anything', () => {
     b.say(false, '10:00');
     await b.agree('10:05');
     await b.sync();
-    expect(await a.held()).toEqual(['lifting', 'prefs', 'profile', 'water:a1', 'water:b1']);
+    expect(await a.held()).toEqual(['water:a1', 'water:b1']);
   });
 
   it('does not bring back a drink that was undone, from an old count on the check', async () => {
@@ -353,7 +366,7 @@ it('when the server cannot say what it holds, the first phone sends nothing and 
   const answers = [{ kind: 'food', granted: true, at: at('10:00'), wording: 'x' }] as const;
   const before = a.state();
   const after = logReducer(before, { type: 'consents/synced', sent: {}, answers });
-  expect(after.outbox).toEqual(before.outbox);
+  expect(after.marks).toEqual(before.marks);
   expect(after.consents.food).toEqual(before.consents.food);
 });
 
@@ -416,14 +429,14 @@ describe('the steps of a yes', () => {
     ).toBe('failed');
     expect(
       await runRestore(
-        async () => [],
+        async () => ({ entries: [], deleted: [], cursor: '0', more: false }),
         (a) => seen.push(a),
       ),
     ).toBe('nothing');
     expect(seen).toEqual([]);
     expect(
       await runRestore(
-        async () => [{ id: 'prefs', body: {} }],
+        async () => ({ entries: [{ id: 'prefs', body: {}, updatedAt: at('08:00') }], deleted: [], cursor: '1', more: false }),
         (a) => seen.push(a),
       ),
     ).toBe('restored');

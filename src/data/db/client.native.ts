@@ -2,6 +2,7 @@ import type * as DrizzleExpoSqlite from 'drizzle-orm/expo-sqlite';
 import type * as ExpoSqlite from 'expo-sqlite';
 
 import { migrate, type SyncDb } from './migrations';
+import { LogProblem } from './problem';
 import { schema } from './schema';
 
 let db: SyncDb | null = null;
@@ -14,6 +15,9 @@ let db: SyncDb | null = null;
  * added). A top-level import would throw while the root layout loads and take every
  * route down with it. Loaded here, the error reaches createLogPersistence, which falls
  * back to AsyncStorage.
+ *
+ * A database that is there but does not open, or cannot be updated, is a LogProblem. The
+ * log is in it, so nothing may stand in for it.
  */
 export function getDb(): SyncDb | null {
   if (!db) {
@@ -21,9 +25,24 @@ export function getDb(): SyncDb | null {
     const { openDatabaseSync } = require('expo-sqlite') as typeof ExpoSqlite;
     const { drizzle } = require('drizzle-orm/expo-sqlite') as typeof DrizzleExpoSqlite;
     /* eslint-enable @typescript-eslint/no-require-imports */
-    const client = drizzle(openDatabaseSync('telic.db'), { schema });
-    migrate(client);
+    const file = trying('open', () => openDatabaseSync('telic.db'));
+    const client = drizzle(file, { schema });
+    try {
+      trying('update', () => migrate(client));
+    } catch (problem) {
+      // Asked for again after some space was made, it starts afresh.
+      file.closeSync();
+      throw problem;
+    }
     db = client;
   }
   return db;
+}
+
+function trying<T>(what: LogProblem['what'], work: () => T): T {
+  try {
+    return work();
+  } catch (error) {
+    throw new LogProblem(what, error);
+  }
 }
