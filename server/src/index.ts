@@ -8,6 +8,7 @@ import { endToken, phoneWith, register, signIn } from './people';
 import { answer, endpointOf, type Env, type Routes } from './router';
 import { deleteMe } from './routes/account';
 import { deleteEntries, getEntries, postEntries } from './routes/entries';
+import { getPlan, refreshPlan, revenueCatHook } from './routes/entitlement';
 import { lookUpBarcode, searchFoods } from './routes/food';
 import { NotSetUp, Unanswered } from './services/deletion/outside';
 import { hashOf, newToken, tokenOf } from './tokens';
@@ -36,14 +37,17 @@ const ROUTES: Routes = {
     return caller ? json({ account: caller.person }) : refuse('unauthorized', 'This phone was signed out');
   },
 
-  'GET /v1/me': ({ env, who }) => getMe(env.DB, who),
+  'GET /v1/me': ({ env, who, now }) => getMe(env, who, now),
   'DELETE /v1/me': deleteMe,
-  'PUT /v1/consents': ({ env, who, body, now }) => putConsents(env.DB, body, who, now),
+  'PUT /v1/consents': ({ env, who, body, now }) => putConsents(env, body, who, now),
   'GET /v1/entries': getEntries,
   'POST /v1/entries': postEntries,
   'DELETE /v1/entries': deleteEntries,
   'GET /v1/foods/search': searchFoods,
   'GET /v1/foods/barcode/{code}': lookUpBarcode,
+  'GET /v1/plan': getPlan,
+  'POST /v1/plan/refresh': refreshPlan,
+  'POST /v1/webhooks/revenuecat': revenueCatHook,
 
   // Only old builds call this. What they send is not read.
   'POST /v1/coach/chat': async () => refuse('not_built', 'Kept for old builds'),

@@ -129,8 +129,21 @@ export const entitlements = sqliteTable(
     /** Subscribed before the founding date. Cleared when the plan ends, because Apple's price lock ends with it. */
     founder: bool('founder').notNull().default(false),
     checkedAt: text('checked_at').notNull(),
+    /** The id at RevenueCat that the plan was last found under. */
+    customerId: text('customer_id'),
   },
   (t) => [index('entitlements_ends').on(t.endsAt)],
+);
+
+/** Ids at RevenueCat of the nameless people who joined this one. A purchase made before signing in stays under its own. */
+export const purchaseIds = sqliteTable(
+  'purchase_ids',
+  {
+    customerId: text('customer_id').primaryKey(),
+    personId: personId(),
+    addedAt: text('added_at').notNull(),
+  },
+  (t) => [index('purchase_ids_person').on(t.personId)],
 );
 
 export const hookEvents = sqliteTable('hook_events', {
@@ -271,6 +284,7 @@ export const schema = {
   versionFloors,
   consents,
   entitlements,
+  purchaseIds,
   hookEvents,
   usage,
   counted,

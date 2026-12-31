@@ -28,6 +28,13 @@ export interface Caller {
  */
 export const PHONES = 'SELECT id FROM devices WHERE account_id = ?1 OR (account_id IS NULL AND person_id = ?1)';
 
+/**
+ * The ids that person ?1 has joined with and that are not in the JSON list ?2: a phone joined them since the list was
+ * read, so what was found out or done for the list is not all of it.
+ */
+export const IDS_NOT_IN = `SELECT customer_id AS id FROM purchase_ids
+  WHERE person_id = ?1 AND customer_id NOT IN (SELECT value FROM json_each(?2))`;
+
 /** Ends an insert into `consents`. The later answer counts, whatever order they arrive in, and on a tie the no does. */
 export const LATER_ANSWER = `ON CONFLICT (person_id, kind) DO UPDATE SET granted = excluded.granted, at = excluded.at, wording = excluded.wording
   WHERE excluded.at > consents.at OR (excluded.at = consents.at AND excluded.granted = 0)`;

@@ -302,7 +302,13 @@ export const CoachEvent = z
 export const RevenueCatHook = z
   .object({
     api_version: z.string(),
-    event: z.looseObject({ id: z.string(), type: z.string(), app_user_id: z.string(), event_timestamp_ms: z.number() }),
+    // A TRANSFER message has no app_user_id: it names who it went from and to.
+    event: z.looseObject({
+      id: z.string(),
+      type: z.string(),
+      app_user_id: z.string().optional(),
+      event_timestamp_ms: z.number(),
+    }),
   })
   .meta({
     id: 'RevenueCatHook',

@@ -76,5 +76,8 @@ it('knows an endpoint that is not built, or not there', async () => {
   for (const path of ['/v1/plan', '/v1/nothing', '/'])
     expect(await ask('GET', path, phone.token)).toMatchObject({ status: 404, body: { error: 'not_found' } });
   await phone.answer('coach', true, NINE);
-  expect((await ask('POST', '/v1/coach/turns', phone.token, '{}')).status).toBe(501);
+  // A paid one asks for its plan too: here there are no limits set, so there is no free try.
+  expect((await ask('POST', '/v1/coach/turns', phone.token, '{}')).status).toBe(402);
+  await phone.answer('training', true, NINE);
+  expect((await ask('POST', '/v1/exercises/match', phone.token, '{}')).status).toBe(501);
 });

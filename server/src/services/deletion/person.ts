@@ -1,7 +1,12 @@
-import type { D1Database, D1PreparedStatement } from '../../d1';
+import { IDS_NOT_IN, type D1Database, type D1PreparedStatement } from '../../d1';
 
 /** Everything the server holds about what a person did, said or agreed to. A test compares this with the database. */
 const LOGS = ['records', 'consents', 'version_floors', 'coach_turns', 'coach_refusals', 'usage', 'counted'];
+/**
+ * The count of used free tries goes only with the person. Gone while the account still works, a deletion that stops half
+ * way would give the tries back.
+ */
+const KEPT_WHILE_IT_WORKS: Record<string, string> = { usage: " AND period <> 'taste'" };
 
 /**
  * The rows of ?1's phones, with those that a phone left behind. The old server passed some phones on without a word: then
@@ -32,39 +37,51 @@ export interface ToDelete {
   readonly sub: string | null;
   /** The person, and who they were without a name (NAMELESS). */
   readonly ids: readonly string[];
+  /** Every id that RevenueCat may know them by: those, and the ones they joined with (`purchase_ids`). */
+  readonly customers: readonly string[];
 }
 
 /** Null when they are gone already. */
 export async function read(db: D1Database, person: string): Promise<ToDelete | null> {
-  const [me, others] = await db.batch<{ id?: string; apple_sub?: string | null }>([
+  const [me, others, joined] = await db.batch<{ id?: string; apple_sub?: string | null }>([
     db.prepare('SELECT apple_sub FROM people WHERE id = ?1').bind(person),
     db.prepare(`SELECT id FROM people WHERE id IN (${NAMELESS})`).bind(person),
+    db.prepare('SELECT customer_id AS id FROM purchase_ids WHERE person_id = ?1').bind(person),
   ]);
   const row = me?.results[0];
   if (!row) return null;
+  const ids = [person, ...(others?.results ?? []).map((r) => String(r.id))];
   return {
     person,
     sub: row.apple_sub ?? null,
-    ids: [person, ...(others?.results ?? []).map((r) => String(r.id))],
+    ids,
+    customers: [...new Set([...ids, ...(joined?.results ?? []).map((r) => String(r.id))])],
   };
 }
 
 /** The phone's row, token and Apple ID stay, so the person can try again when something outside does not answer. */
 export async function deleteLogs(db: D1Database, who: ToDelete): Promise<void> {
-  await db.batch(logsOf(db, who));
+  await db.batch(logsOf(db, who, KEPT_WHILE_IT_WORKS));
 }
 
-const logsOf = (db: D1Database, { person, ids }: ToDelete): D1PreparedStatement[] => [
+const logsOf = (db: D1Database, { person, ids }: ToDelete, kept: Record<string, string> = {}): D1PreparedStatement[] => [
   db.prepare(`DELETE FROM entries WHERE device_id IN (${PHONES_OF} UNION ALL ${PARKED})`).bind(person),
   ...LOGS.map((table) =>
-    db.prepare(`DELETE FROM ${table} WHERE person_id IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(ids)),
+    db
+      .prepare(`DELETE FROM ${table} WHERE person_id IN (SELECT value FROM json_each(?1))${kept[table] ?? ''}`)
+      .bind(JSON.stringify(ids)),
   ),
 ];
 
-/** The rest, all of it or nothing. No token of theirs works after this. */
-export async function deletePerson(db: D1Database, who: ToDelete): Promise<void> {
+/**
+ * The rest, all of it or nothing. No token of theirs works after this. False when a phone has joined them since they were
+ * read: it brought an id that RevenueCat still has. Then they stay, and so do their phones, until that one is removed too.
+ */
+export async function deletePerson(db: D1Database, who: ToDelete): Promise<boolean> {
   const newName = crypto.randomUUID();
-  await db.batch([
+  const customers = JSON.stringify(who.customers);
+  const allRemoved = `NOT EXISTS (${IDS_NOT_IN})`;
+  const done = await db.batch([
     // Once more: another phone of theirs may have sent something since.
     ...logsOf(db, who),
     db.prepare(`DELETE FROM devices WHERE id IN (${PARKED})`).bind(who.person),
@@ -77,13 +94,16 @@ export async function deletePerson(db: D1Database, who: ToDelete): Promise<void>
     ].map((sql) => db.prepare(sql).bind(who.person, newName)),
     // The old server passed this phone on, and it has not called since. It is the other person's.
     db.prepare('UPDATE devices SET person_id = NULL WHERE person_id = ?1 AND account_id <> ?1').bind(who.person),
-    db.prepare('DELETE FROM devices WHERE account_id = ?1 OR person_id = ?1').bind(who.person),
+    db.prepare(`DELETE FROM devices WHERE (account_id = ?1 OR person_id = ?1) AND ${allRemoved}`).bind(who.person, customers),
+    // Before the person, because the ids that say whether all are removed go with them.
+    db.prepare(`DELETE FROM accounts WHERE id = ?1 AND ${allRemoved}`).bind(who.person, customers),
     db
       .prepare(
-        `DELETE FROM people WHERE id = ?1 OR (id IN (SELECT value FROM json_each(?2)) AND apple_sub IS NULL
-           AND NOT EXISTS (SELECT 1 FROM devices WHERE person_id = people.id))`,
+        `DELETE FROM people WHERE (id = ?1 OR (id IN (SELECT value FROM json_each(?3)) AND apple_sub IS NULL
+           AND NOT EXISTS (SELECT 1 FROM devices WHERE person_id = people.id))) AND ${allRemoved}`,
       )
-      .bind(who.person, JSON.stringify(who.ids)),
-    db.prepare('DELETE FROM accounts WHERE id = ?1').bind(who.person),
+      .bind(who.person, customers, JSON.stringify(who.ids)),
+    db.prepare('SELECT 1 FROM people WHERE id = ?1').bind(who.person),
   ]);
+  return done.at(-1)?.results.length === 0;
 }

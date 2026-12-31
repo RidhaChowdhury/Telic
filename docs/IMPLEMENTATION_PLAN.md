@@ -156,7 +156,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 |---|---|---|---|---|
 | **S3-01** done | Food rules: amounts, totals, targets, rounding, days | S2-01 | 6 | sonnet |
 | **S3-02** passed | Food search and barcode on the server, with sources kept apart | S2-02, S2-07 | 4 | sonnet |
-| **S3-07** doing | Fill the food lists from USDA: plain foods into the app, packaged ones as load files for the server | S3-01, S2-02 |  | opus |
+| **S3-07** passed | Fill the food lists from USDA: plain foods into the app, packaged ones as load files for the server | S3-01, S2-02 |  | opus |
 | **S3-03**  | Foods on the phone: own, recent, offline, and food from Apple Health | S3-01, S3-02, S3-07, S2-06, S4-15 | 2 | fable |
 | **S3-04**  | Food day, search, amount panel, by hand, groups | S3-03, S2-05 | 17 | fable |
 | **S3-05**  | Barcode camera and its refusals | S3-04 | 4 | sonnet |
@@ -210,7 +210,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S7-01**  | Who has paid, on the server. _needs a RevenueCat account_ | S2-02, S3-02, S2-03 | 5 | opus |
+| **S7-01** passed | Who has paid, on the server. _needs a RevenueCat account_ | S2-02, S3-02, S2-03 | 5 | opus |
 | **S7-02**  | Subscribe, restore, and the locks on paid features. _needs the Paid Apps agreement, subscriptions in App Store Connect_ | S7-01, S2-05 | 13 | fable |
 | **S7-03**  | Photo food logging. _needs an Anthropic key in Cloudflare, weighed meals (card 3 in DECISIONS). cut 4_ | S6-03, S7-02, S3-05 | 12 | fable |
 

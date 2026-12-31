@@ -7,6 +7,8 @@ import { hasYes } from './consents';
 import type { Caller, D1Database } from './d1';
 import { fieldOf, parseJson, readText, refuse } from './http';
 import { callerOf } from './people';
+import { refusalOf } from './services/entitlement';
+import { fromRevenueCat } from './services/entitlement/hook';
 import { hashOf, tokenOf } from './tokens';
 
 /** What the deploy gives the server. */
@@ -16,6 +18,12 @@ export interface Env {
   APPLE_AUDIENCE?: string;
   /** Set by the deploy job (scripts/ci/same-server.sh). */
   VERSION?: string;
+  /** The plan (services/entitlement). Without them nobody has a plan, a free try or a say in one. */
+  REVENUECAT_SECRET_KEY?: string;
+  REVENUECAT_WEBHOOK_SECRET?: string;
+  PLAN_LIMITS?: string;
+  /** "0" or left out: the coach is off for everyone. */
+  COACH_ON?: string;
   /** Only the test server has these two (walk.ts). */
   ENVIRONMENT?: string;
   WALK_SIGN_IN?: string;
@@ -80,7 +88,7 @@ async function bodyOf(request: Request, key: EndpointKey, endpoint: Endpoint): P
 
 /**
  * Checks a request in the order of docs/API_SPEC.md, and the first thing that fails answers: the route, the token, the
- * shape, the yes. An endpoint of the contract that nobody has built yet still asks for its yes first.
+ * shape, the yes, the plan. An endpoint of the contract that nobody has built yet still asks for its yes and its plan.
  */
 export async function answer(routes: Routes, request: Request, env: Env, now: string): Promise<Response> {
   const found = endpointOf(request);
@@ -88,6 +96,9 @@ export async function answer(routes: Routes, request: Request, env: Env, now: st
   const { key } = found;
   const endpoint: Endpoint = ENDPOINTS[key];
   const run = routes[key] as ((call: unknown) => Promise<Response>) | undefined;
+
+  // Before the body is read: whoever does not hold the secret learns nothing about what we take.
+  if (endpoint.auth === 'hook' && !(await fromRevenueCat(request, env))) return refuse('unauthorized', 'Not our secret');
 
   let who: Caller | null = null;
   if (endpoint.auth === 'device' || endpoint.auth === 'person') {
@@ -99,9 +110,16 @@ export async function answer(routes: Routes, request: Request, env: Env, now: st
 
   const consented = async () => !endpoint.consent || !who || (await hasYes(env.DB, who.person, endpoint.consent));
   const noYes = () => refuse('consent_required', `No stored yes for ${endpoint.consent}`, { consent: endpoint.consent });
+  /** The plan and the cap of a paid endpoint, asked after the yes. */
+  const unpaid = async (body?: unknown) => {
+    if (!endpoint.paid || !who) return null;
+    const sent = body as { turnId?: string; photoId?: string } | undefined;
+    return refusalOf(env, who.person, endpoint.paid, now, endpoint.paid === 'coach' ? sent?.turnId : sent?.photoId);
+  };
   if (!run) {
     if (endpoint.release !== 'R1' || !endpoint.consent) return refuse('not_found', 'No answer is made for this');
-    return (await consented()) ? refuse('not_built', 'The yes is there, the answer is not made here') : noYes();
+    if (!(await consented())) return noYes();
+    return (await unpaid()) ?? refuse('not_built', 'The yes is there, the answer is not made here');
   }
 
   const params = endpoint.params?.safeParse(found.params);
@@ -111,5 +129,5 @@ export async function answer(routes: Routes, request: Request, env: Env, now: st
   const read = await bodyOf(request, key, endpoint);
   if (read instanceof Response) return read;
   if (!(await consented())) return noYes();
-  return run({ env, request, now, who, params: params?.data, query: query?.data, body: read.body });
+  return (await unpaid(read.body)) ?? run({ env, request, now, who, params: params?.data, query: query?.data, body: read.body });
 }

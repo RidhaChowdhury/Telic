@@ -1,9 +1,13 @@
 import { openGrant } from '../apple';
 import { refuse } from '../http';
 import type { Routes } from '../router';
+import { Unanswered } from '../services/deletion/outside';
 import { deleteLogs, deletePerson, read } from '../services/deletion/person';
 import { customersOf, deleteCustomer } from '../services/deletion/purchases';
 import { isMadeUp } from '../walk';
+
+/** More phones than this joining an account in the seconds it takes to delete it: then the person has to ask again. */
+const MOST_JOINS = 3;
 
 const notTheCode = (why: string) => refuse('bad_request', why, { field: 'appleCode' });
 
@@ -14,10 +18,10 @@ const notTheCode = (why: string) => refuse('bad_request', why, { field: 'appleCo
  * `upstream`. The phone can still call, and asking again with a new code finishes it. 204 means that all of it is done.
  */
 export const deleteMe: NonNullable<Routes['DELETE /v1/me']> = async ({ env, who, body, now }) => {
-  const me = await read(env.DB, who.person);
+  let me = await read(env.DB, who.person);
   if (!me) return refuse('unauthorized', 'This account was deleted');
   const madeUp = me.sub !== null && isMadeUp(env, me.sub);
-  const customers = customersOf(env, me.ids, madeUp);
+  const customers = customersOf(env, me.customers, madeUp);
 
   let endSignIn = async () => {};
   if (me.sub !== null && !madeUp) {
@@ -32,6 +36,14 @@ export const deleteMe: NonNullable<Routes['DELETE /v1/me']> = async ({ env, who,
   const asked = await Promise.allSettled([endSignIn(), ...customers.map((id) => deleteCustomer(env, id))]);
   const failed = asked.find((a) => a.status === 'rejected');
   if (failed) throw failed.reason;
-  await deletePerson(env.DB, me);
+  // A phone that has joined them meanwhile brought an id of its own, which has to go there too.
+  for (let more = 0; !(await deletePerson(env.DB, me)); more += 1) {
+    if (more === MOST_JOINS) throw new Unanswered('RevenueCat');
+    const known = new Set(me.customers);
+    me = await read(env.DB, who.person);
+    if (!me) break;
+    const joined = me.customers.filter((id) => !known.has(id));
+    await Promise.all(customersOf(env, joined, madeUp).map((id) => deleteCustomer(env, id)));
+  }
   return new Response(null, { status: 204 });
 };

@@ -6,7 +6,7 @@ export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 /** A refusal in the shape of the contract. `message` is for logs and never holds what a person sent. */
-export const refuse = (error: ErrorCode, message: string, more: { field?: string; consent?: string } = {}) =>
+export const refuse = (error: ErrorCode, message: string, more: { field?: string; consent?: string; resetsAt?: string } = {}) =>
   json({ error, message, requestId: crypto.randomUUID(), ...more }, ERRORS[error].status);
 
 /** Where a shape does not fit, never what was there. */

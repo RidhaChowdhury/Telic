@@ -954,7 +954,7 @@
       "why": "Without it every search on a real server is empty, and no task had it",
       "verify": "node scripts/tasks/tasks.mjs prove S3-07",
       "model": "opus",
-      "status": "doing",
+      "status": "passed",
       "notes": "Rules in docs/specs/food.md, Where it lives and Loading rules. USDA is public domain and asks to be named. Restaurants are not in here. The free plan of Cloudflare allows 100,000 row writes a day for all databases together, the live one too, so the full packaged list waits for the owner. A small part of it may go to the test server."
     },
     {
@@ -2150,7 +2150,7 @@
         "a RevenueCat account"
       ],
       "notes": "Build against recorded webhooks until the account is there. Free tries are counted on the server for the token in the phone's keychain, never by a RevenueCat id. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Waits for S3-02 only because both add a route in server/src/index.ts. Joining a phone to a person carries the plan and the used tries over (people.ts), and GET /v1/me answers the real plan (consents.ts). The migration takes the next free number. From the review of S2-07: once the app talks to RevenueCat, a server without REVENUECAT_SECRET_KEY must refuse to delete an account, or a customer stays behind.",
-      "status": "todo"
+      "status": "passed"
     },
     {
       "id": "S7-02",
