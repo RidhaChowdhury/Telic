@@ -9,7 +9,12 @@ import { hasYes, type LogAction, type LogState } from './logStore';
 export const sentToTelic = (s: LogState) => rules.switchKinds(s.consents).map((kind) => ({ kind, on: hasYes(s, kind) }));
 
 /** What a tap on a switch stores. */
-export const switchKind = (s: LogState, kind: ConsentKind, on: boolean, now: string): Extract<LogAction, { type: 'consent' }> => ({
+export const switchKind = (
+  s: LogState,
+  kind: ConsentKind,
+  on: boolean,
+  now: string,
+): Extract<LogAction, { type: 'consent' }> => ({
   type: 'consent',
   kinds: [kind],
   granted: on,

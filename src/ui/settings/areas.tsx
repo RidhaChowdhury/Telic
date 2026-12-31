@@ -12,6 +12,7 @@ import {
   LiftIcon,
   NotificationsIcon,
   ProfileIcon,
+  ShareIcon,
   RecoveryIcon,
   Section,
   Label,
@@ -19,9 +20,10 @@ import {
 } from '../kit';
 import { BackupSection, DataSourcesSection, ScoreExplainer, SleepTargetSection } from './appSections';
 import { AboutSection, LiftingSection } from './liftingSections';
+import { PrivacyPage } from './privacy/PrivacyPage';
 import { AboutYouSection, GoalSection, NotificationsSection, TrainingSection, WaterSection } from './profileSections';
 
-export type AreaId = 'profile' | 'food' | 'training' | 'lifting' | 'recovery' | 'notifications' | 'account' | 'about';
+export type AreaId = 'profile' | 'food' | 'training' | 'lifting' | 'recovery' | 'notifications' | 'account' | 'privacy' | 'about';
 
 export interface Area {
   id: AreaId;
@@ -40,6 +42,7 @@ export const AREAS: readonly Area[] = [
   { id: 'recovery', title: 'Recovery', icon: RecoveryIcon, detail: 'Sleep target, how the score works' },
   { id: 'notifications', title: 'Notifications', icon: NotificationsIcon, detail: 'Coach notifications per day' },
   { id: 'account', title: 'Account', icon: BackupIcon, detail: 'Data sources, plan, backup' },
+  { id: 'privacy', title: 'Privacy and data', icon: ShareIcon, detail: 'What is sent, export, delete' },
   { id: 'about', title: 'About', icon: AboutIcon, detail: 'Version and credits' },
 ];
 
@@ -82,6 +85,8 @@ export function AreaBody({ id }: { id: AreaId }) {
       return <LiftingSection />;
     case 'about':
       return <AboutSection />;
+    case 'privacy':
+      return <PrivacyPage />;
     case 'recovery':
       return (
         <>

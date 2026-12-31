@@ -62,8 +62,7 @@ export async function runRestore(pull: Pull, dispatch: (a: LogAction) => void): 
       if (page.more) await keepPage(pages++, page);
     }
     const held = { entries: all.entries.filter(canRestore), deleted: all.deleted, cursor: all.cursor };
-    if (held.entries.length > 0 || held.deleted.length > 0)
-      dispatch({ type: 'restore', held, at: new Date().toISOString() });
+    if (held.entries.length > 0 || held.deleted.length > 0) dispatch({ type: 'restore', held, at: new Date().toISOString() });
     await clearProgress();
     return held.entries.length > 0 ? 'restored' : 'nothing';
   } catch (error) {

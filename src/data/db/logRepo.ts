@@ -5,7 +5,7 @@ import { isKind, RECORDS, syncId, type Kind, type RecordKind } from '@/contracts
 import { bodyReader, EMPTY_LOG, idParts, withBodies, type Answer, type LogState, type Mark } from '@/data/logModel';
 
 import type { SyncDb } from './migrations';
-import { consents, kv, records } from './schema';
+import { consents, kv, records, schema } from './schema';
 
 /** What the log keeps that is no record and no answer, one row of kv each. */
 const KV_KEYS = ['entitlement', 'lastSyncAt', 'cursor', 'bases'] as const;
@@ -20,6 +20,16 @@ export function isEmpty(db: SyncDb): boolean {
   return (
     none(db.select({ key: kv.key }).from(kv).limit(1).all()) && none(db.select({ id: records.id }).from(records).limit(1).all())
   );
+}
+
+/** Empties every table, and writes over what was in them, so nothing can be read back out of the file. */
+export function eraseLog(db: SyncDb): void {
+  db.run(sql`PRAGMA secure_delete = ON`);
+  db.transaction((tx) => {
+    for (const table of Object.values(schema)) tx.delete(table).run();
+  });
+  // The journal beside the file still holds the old pages.
+  db.run(sql`PRAGMA wal_checkpoint(TRUNCATE)`);
 }
 
 /** Read the whole log back. What was never written has its default. */

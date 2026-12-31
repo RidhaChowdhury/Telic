@@ -45,7 +45,7 @@ export default function YouScreen() {
           {account ? <Text variant="strong">{account.name ?? 'Signed in with Apple'}</Text> : null}
           <Text variant={account ? 'small' : 'body'} tone="muted">
             {backup.line}
-            {backup.agreed && account?.linked ? ' A new iPhone signed in to this Apple ID gets your logs back.' : ''}
+            {backup.complete && account?.linked ? ' A new iPhone signed in to this Apple ID gets your logs back.' : ''}
           </Text>
           {backup.agreed ? null : (
             <Button

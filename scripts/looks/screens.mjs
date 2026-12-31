@@ -24,6 +24,9 @@ export const SCREENS = [
   { name: 'Add', route: 'add', path: '/add', state: 'used' },
   { name: 'AddWater', route: 'add/water', path: '/add/water', state: 'used' },
   { name: 'ConsentBackup', route: 'consent/[kind]', path: '/consent/backup', state: 'used' },
+  { name: 'ConsentPhoto', route: 'consent/[kind]', path: '/consent/food_photo', state: 'used' },
+  { name: 'SettingsExport', route: 'settings/export', path: '/settings/export', state: 'used' },
+  { name: 'SettingsDelete', route: 'settings/delete', path: '/settings/delete', state: 'used' },
   { name: 'Recovery', route: 'recovery', path: '/recovery', state: 'used' },
   { name: 'Food', route: 'food', path: '/food', state: 'used' },
   { name: 'FoodEmpty', route: 'food', path: '/food', state: 'empty' },
@@ -41,7 +44,7 @@ export const SCREENS = [
   { name: 'LiftRoutine', route: 'lift/routine/[id]', path: '/lift/routine/:routine', state: 'used' },
   { name: 'LiftProgram', route: 'lift/program/[id]', path: '/lift/program/:program', state: 'used' },
   { name: 'LiftImport', route: 'lift/import', path: '/lift/import', state: 'used' },
-  ...['profile', 'food', 'training', 'lifting', 'recovery', 'notifications', 'account', 'about'].map((area) => ({
+  ...['profile', 'food', 'training', 'lifting', 'recovery', 'notifications', 'account', 'privacy', 'about'].map((area) => ({
     name: `Settings${area[0].toUpperCase()}${area.slice(1)}`,
     route: 'settings/[area]',
     path: `/settings/${area}`,

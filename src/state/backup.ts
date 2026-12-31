@@ -37,6 +37,9 @@ export async function answersTold(waiting: () => boolean, sync: () => Promise<vo
 
 export const backupAgreed = (s: LogState) => BACKUP_KINDS.some((k) => hasYes(s, k));
 
+/** True when the backup line says that everything is there, and so a new iPhone would get it all back. */
+export const allBackedUp = (s: LogState, failed: boolean) => backupLine(s, failed, () => '').startsWith('Backed up.');
+
 /** The backup line in Account and on You. It may say "Backed up" only when nothing is left to send. */
 export function backupLine(s: LogState, failed: boolean, time: (iso: string) => string): string {
   if (!backupAgreed(s)) return s.lastSyncAt ? `${NOT_BACKED_UP} A copy may still be on Telic's server.` : NOT_BACKED_UP;

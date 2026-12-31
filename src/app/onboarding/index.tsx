@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { signInWithApple } from '@/state/account';
 import { useLogActions } from '@/state/LogContext';
+import { restoreEnd } from '@/state/restore';
+import { restoreLine, type RestoreEnd } from '@/ui/consent/restoreText';
 import { Button, Column, Text } from '@/ui/kit';
 import { radius, size, space } from '@/ui/tokens';
 
@@ -15,7 +17,8 @@ export default function Welcome() {
   const scheme = useColorScheme();
   const { restoreFromServer } = useLogActions();
   const [appleAvailable, setAppleAvailable] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [ended, setEnded] = useState<RestoreEnd | null>(null);
+  const [restoring, setRestoring] = useState(false);
 
   useEffect(() => {
     if (Platform.OS === 'ios')
@@ -25,21 +28,20 @@ export default function Welcome() {
   }, []);
 
   const signIn = async () => {
-    setError(null);
+    setEnded(null);
     try {
       const account = await signInWithApple();
-      if (!account) return; // Cancelling the Apple sheet is not an error worth showing.
+      if (!account?.linked) return setEnded('failed');
       // Same Apple ID on a new phone: bring the logs back before Health is read.
       // Going on after a failure would start an empty log beside the one on the server.
-      if (account.linked && (await restoreFromServer()) === 'failed') {
-        setError(
-          'You are signed in, but your saved logs did not load. Check the connection and try again, or go on without them.',
-        );
-        return;
-      }
-      router.push('/onboarding/health');
+      setRestoring(true);
+      const end = await restoreEnd(await restoreFromServer());
+      if (end) setEnded(end);
+      else router.push('/onboarding/health');
     } catch {
-      setError('Sign in didn’t finish. You can try again, or continue and sign in later under You.');
+      setEnded('failed');
+    } finally {
+      setRestoring(false);
     }
   };
 
@@ -68,7 +70,7 @@ export default function Welcome() {
         </Column>
       </Column>
       <Column gap="s" paddingHorizontal="m">
-        {appleAvailable ? (
+        {appleAvailable && ended !== 'none' ? (
           <AppleAuthentication.AppleAuthenticationButton
             buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
             buttonStyle={
@@ -82,14 +84,15 @@ export default function Welcome() {
           />
         ) : null}
         <Button
-          title={appleAvailable ? 'Not now' : 'Continue'}
-          kind={appleAvailable ? 'secondary' : 'primary'}
+          title={appleAvailable && ended !== 'none' ? 'Not now' : 'Continue'}
+          kind={appleAvailable && ended !== 'none' ? 'secondary' : 'primary'}
+          disabled={restoring}
           testID="onboarding-skip-signin"
           onPress={() => router.push('/onboarding/health')}
         />
-        {error ? (
-          <Text variant="small" tone="muted" textAlign="center">
-            {error}
+        {restoring || ended ? (
+          <Text variant="small" tone="muted" textAlign="center" aria-live="polite" testID="onboarding-restore">
+            {ended && !restoring ? restoreLine(ended) : 'Restoring your logs.'}
           </Text>
         ) : null}
         <Text variant="small" tone="muted" textAlign="center">

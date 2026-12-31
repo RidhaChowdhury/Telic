@@ -4,7 +4,7 @@ import { EMPTY_LOG, hydrate, type LogState } from '@/data/logModel';
 
 import { getDb } from './db/client';
 import { openLog } from './db/damaged';
-import { isEmpty, writeChanges } from './db/logRepo';
+import { eraseLog, isEmpty, writeChanges } from './db/logRepo';
 import type { SyncDb } from './db/migrations';
 import { LogProblem } from './db/problem';
 
@@ -18,6 +18,11 @@ export interface LogPersistence {
   load: () => Promise<LogState>;
   /** Save `next`; only what changed since the last load or save is written. Refuses until a load has worked. */
   save: (next: LogState) => Promise<void>;
+  /**
+   * Takes everything out of the store. The log in the database is gone by the time this returns, so no save that was
+   * waiting can put any of it back.
+   */
+  erase: () => Promise<void>;
 }
 
 /**
@@ -43,12 +48,18 @@ export function createLogPersistence(): LogPersistence {
       await store.write(saved, next);
       saved = next;
     },
+    erase() {
+      store ??= openStore();
+      saved = EMPTY_LOG;
+      return store.erase();
+    },
   };
 }
 
 interface Store {
   read: () => Promise<LogState>;
   write: (before: LogState, next: LogState) => Promise<void>;
+  erase: () => Promise<void>;
 }
 
 function openStore(): Store {
@@ -69,6 +80,11 @@ const sqliteStore = (db: SyncDb): Store => ({
     return openLog(db);
   },
   write: async (before, next) => writeChanges(db, before, next),
+  erase() {
+    eraseLog(db);
+    // Else the copy of the first builds, kept until now, would be read into the empty database at the next start.
+    return AsyncStorage.removeItem(LEGACY_KEY);
+  },
 });
 
 const asyncStore: Store = {
@@ -77,4 +93,5 @@ const asyncStore: Store = {
     return hydrate(raw ? JSON.parse(raw) : null);
   },
   write: (_, next) => AsyncStorage.setItem(LEGACY_KEY, JSON.stringify(next)),
+  erase: () => AsyncStorage.removeItem(LEGACY_KEY),
 };

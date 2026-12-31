@@ -2,13 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 import { createStore, useStore, type StoreApi } from 'zustand';
 
+import type { ConsentKind } from '@/contracts/consent';
 import { backendConfigured, getConsents, pullEntries, pushChanges, putConsents } from '@/data/api';
 import { saysFull } from '@/data/db/problem';
+import { keepDeleting, readDeleting } from '@/data/deleting';
 import { createLogPersistence, LogProblem } from '@/data/logPersistence';
 
 import { answersTold, BACKUP_WORDING } from './backup';
+import { switchKind } from './consent';
 import { logEdits, type LogEdits } from './logActions';
-import { BACKUP_KINDS, EMPTY_LOG, logReducer, type LogAction, type LogState } from './logStore';
+import { BACKUP_KINDS, EMPTY_LOG, hasYes, logReducer, type LogAction, type LogState } from './logStore';
 import { runRestore, runSync } from './syncRun';
 
 const SAVE_DELAY_MS = 400;
@@ -27,6 +30,12 @@ const inWords = (e: unknown) => {
 /** Shown with the app, while what is on screen is more than what was kept. */
 const notSaved = (e: unknown) =>
   `Your latest changes are not saved yet. ${saysFull(e) ? 'This iPhone is full. Free up some space and keep Telic open.' : 'Keep Telic open while it tries again.'}`;
+
+/** A no to everything that has a yes, so that nothing is sent from here on. */
+function stopped(log: LogState): LogState {
+  const on = (Object.keys(log.consents) as ConsentKind[]).filter((k) => hasYes(log, k));
+  return on.reduce((s, kind) => logReducer(s, switchKind(s, kind, false, new Date().toISOString())), log);
+}
 
 /** What the store holds. A screen reads the part it shows with `useLog`, and is drawn again only when that changes. */
 export interface LogSnapshot {
@@ -55,6 +64,14 @@ export interface LogActions extends LogEdits {
   sync: () => Promise<void>;
   /** After sign-in: bring back what this person backed up. Added to this phone's log, never in place of it. */
   restoreFromServer: () => Promise<'restored' | 'nothing' | 'failed'>;
+  /** A tap on one switch under Sent to Telic. */
+  answerKind: (kind: ConsentKind, on: boolean) => void;
+  /** A no to everything that has a yes. */
+  stopSending: () => void;
+  /** Runs something while nothing is synced, after a sync that was on its way has ended. */
+  withoutSync: <T>(work: () => Promise<T>) => Promise<T>;
+  /** Takes the whole log off this phone, now. */
+  eraseLog: () => Promise<void>;
 }
 
 const SAVE_RETRY_MS = 5000;
@@ -83,10 +100,12 @@ export function LogProvider({ children }: { children: ReactNode }) {
   const loading = useRef<Promise<void> | null>(null);
   const load = useCallback(() => {
     if (snapshot.getState().ready) return;
-    loading.current ??= store
-      .load()
+    loading.current ??= Promise.all([store.load(), readDeleting()])
       .then(
-        (log) => {
+        ([kept, deleting]) => {
+          // Closed in the middle of deleting: the server may have part of it gone, and must not be sent it again.
+          if (deleting === 'started') void keepDeleting('unfinished').catch(() => undefined);
+          const log = deleting === 'started' ? stopped(kept) : kept;
           // In one step, so that nobody sees a log that is ready and still empty.
           snapshot.setState({ log: logReducer(current(), { type: 'load', state: log }), problem: null, ready: true });
         },
@@ -145,11 +164,12 @@ export function LogProvider({ children }: { children: ReactNode }) {
   }, [snapshot, saveNow]);
 
   const syncing = useRef<Promise<void> | null>(null);
+  const held = useRef(false);
   const retries = useRef(0);
   const backUpLater = useRef<() => void>(() => undefined);
   /** One at a time. Asked for while one runs, it is that one. */
   const sync = useCallback((): Promise<void> => {
-    if (!backendConfigured() || !snapshot.getState().ready) return Promise.resolve();
+    if (!backendConfigured() || held.current || !snapshot.getState().ready) return Promise.resolve();
     syncing.current ??= runSync(current, dispatch, { putConsents, getConsents, pullEntries, pushChanges })
       .then(
         () => snapshot.setState({ syncError: null }),
@@ -197,10 +217,40 @@ export function LogProvider({ children }: { children: ReactNode }) {
       const before = BACKUP_KINDS.map((k) => Date.parse(current().consents[k]?.at ?? '') || 0);
       const at = new Date(Math.max(Date.now(), ...before.map((t) => t + 1))).toISOString();
       dispatch({ type: 'consent', kinds: BACKUP_KINDS, granted, at, wording: BACKUP_WORDING });
+      // A yes given by hand ends the wait that a delete left behind.
+      if (granted) void keepDeleting(null).catch(() => undefined);
       void sync();
     },
     [current, dispatch, sync],
   );
+
+  const answerKind = useCallback(
+    (kind: ConsentKind, on: boolean) => {
+      dispatch(switchKind(current(), kind, on, new Date().toISOString()));
+      if (on) void keepDeleting(null).catch(() => undefined);
+      void sync();
+    },
+    [current, dispatch, sync],
+  );
+
+  const stopSending = useCallback(() => snapshot.setState({ log: stopped(current()) }), [snapshot, current]);
+
+  const withoutSync = useCallback(async <T,>(work: () => Promise<T>): Promise<T> => {
+    held.current = true;
+    try {
+      await syncing.current;
+      return await work();
+    } finally {
+      held.current = false;
+    }
+  }, []);
+
+  const eraseLog = useCallback(async () => {
+    const erased = store.erase();
+    // In the same step: a save that was waiting must find the empty log.
+    snapshot.setState({ log: EMPTY_LOG, syncError: null, unsaved: null });
+    await erased;
+  }, [store, snapshot]);
 
   // Sync when the app comes back to the foreground.
   useEffect(() => {
@@ -223,9 +273,27 @@ export function LogProvider({ children }: { children: ReactNode }) {
         tellAnswers,
         sync,
         restoreFromServer,
+        answerKind,
+        stopSending,
+        withoutSync,
+        eraseLog,
       } satisfies LogActions,
     }),
-    [snapshot, dispatch, current, load, saveNow, answerBackup, tellAnswers, sync, restoreFromServer],
+    [
+      snapshot,
+      dispatch,
+      current,
+      load,
+      saveNow,
+      answerBackup,
+      tellAnswers,
+      sync,
+      restoreFromServer,
+      answerKind,
+      stopSending,
+      withoutSync,
+      eraseLog,
+    ],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
