@@ -156,7 +156,7 @@ function about(day: TodayInput, p: Planned): TodaysSession {
   };
 }
 
-/** The session Today is about, or null when there is none. With `plannedId` that one: the one that `pickCard` holds, or that of a row. */
+/** The session Today is about, or null when there is none. With `plannedId` the one that `pickCard` holds, or that of a row. */
 export function todaysSession(day: TodayInput, plannedId?: string): TodaysSession | null {
   const all = sessionsToday(day);
   const p = plannedId === undefined ? all[0] : all.find((x) => x.id === plannedId);

@@ -144,7 +144,8 @@ export const pickCard = (day: TodayInput): CardPick => ({
 
 /**
  * The card for a Today that is open already, or comes back. While somebody looks at it nothing moves, unless they did
- * something: started, finished or skipped a session, paused training, or logged what is on the card. Null for `shown`: Today was just opened.
+ * something: started, finished or skipped a session, paused training, or logged what is on the card. Null for `shown`: Today
+ * was just opened.
  */
 export function cardToShow(shown: Shown | null, day: TodayInput): CardPick {
   if (shown === null || day.openSession) return pickCard(day);
