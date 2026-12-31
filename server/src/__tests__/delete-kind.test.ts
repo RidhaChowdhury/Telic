@@ -49,22 +49,50 @@ it('tells the other phones, page by page, and an older copy cannot bring it back
   expect(Object.keys(await a.held()).sort()).toEqual(['food:3', 'routine:1']);
 });
 
+it('gives what is logged next a number that the other phones have not passed yet', async () => {
+  const a = await withALog();
+  const b = await signedInPhone(db);
+  await clear(a, 'food');
+  const { cursor } = (await b.send('GET', '/v1/entries?since=0')).body;
+  await a.push({ 'food:3': food('3') });
+  expect((await b.send('GET', `/v1/entries?since=${cursor}`)).body.entries).toMatchObject([{ id: 'food:3' }]);
+});
+
+it('an edit made after the last backup but before the clear cannot bring a record back, and one made after it can', async () => {
+  const a = await withALog();
+  const b = await signedInPhone(db);
+  const edited = async (editedAt: string) => {
+    const change = { id: 'food:1', deleted: false, editedAt, baseVersion: 1, body: food('1', 'Changed on b') };
+    return (await b.send('POST', '/v1/entries', { changes: [change] })).body;
+  };
+  // As if it was all sent an hour ago, and b was changed half an hour ago, without a signal.
+  const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+  db.rows('UPDATE records SET edited_at = ?', minutesAgo(60));
+  await clear(a, 'food');
+  expect((await edited(minutesAgo(30))).stale).toMatchObject([{ id: 'food:1', deleted: true }]);
+  expect(await a.held()).toEqual({ 'routine:1': routine('1') });
+  expect((await edited(new Date().toISOString())).accepted).toEqual(['food:1']);
+});
+
 it('leaves no text behind, also not in the old table or inside a change to the plan', async () => {
   const a = await withALog();
   db.rows(
     "INSERT INTO entries (device_id, id, kind, body, updated_at) SELECT id, 'food:9', 'food', '{\"name\":\"Private soup\"}', ? FROM devices",
     NINE,
   );
-  for (const [id, kind] of [
-    ['with', 'food'],
-    ['without', 'routine'],
-  ])
+  const inside = (kind: 'food' | 'routine' | null) =>
+    kind ? [{ kind, id: '1', body: { name: kind === 'food' ? 'Private soup' : 'Legs' } }] : [];
+  for (const [id, before, after] of [
+    ['added', null, 'food'],
+    ['removed', 'food', null],
+    ['without', 'routine', 'routine'],
+  ] as const)
     db.rows(
       `INSERT INTO records (person_id, id, kind, version, edited_at, seq, body, received_at)
        SELECT id, ?1, 'change', 1, ?2, 1, ?3, ?2 FROM people`,
       `change:${id}`,
       NINE,
-      JSON.stringify({ before: [], after: [{ kind, id: '1', body: { name: kind === 'food' ? 'Private soup' : 'Legs' } }] }),
+      JSON.stringify({ before: inside(before), after: inside(after) }),
     );
   await clear(a, 'food');
   expect(db.tablesHolding('Private soup')).toEqual([]);
