@@ -31,6 +31,18 @@ export function OtherSessionCard({ session }: { session: WorkoutSession }) {
   );
 }
 
+/** No plan at all: make one, or lift without. */
+export function NoPlanCard({ onBuild, onEmpty }: { onBuild: () => void; onEmpty: () => void }) {
+  return (
+    <Card testID="lift-no-plan">
+      <Text variant="title">No plan yet</Text>
+      <Text tone="muted">A plan puts your workouts in order. You can also just start lifting.</Text>
+      <Button title="Build a plan" testID="lift-build-plan" onPress={onBuild} />
+      <Button title="Empty workout" kind="quiet" testID="lift-empty" onPress={onEmpty} />
+    </Card>
+  );
+}
+
 /** The routine list is empty: all of them were deleted. */
 export function NoRoutinesCard() {
   return (

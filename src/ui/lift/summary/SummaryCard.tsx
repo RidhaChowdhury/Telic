@@ -1,6 +1,7 @@
 import type { Ref } from 'react';
 import { View } from 'react-native';
 
+import { shortDay } from '@/domain/dates';
 import { formatSet, inUnit, type SessionPr } from '@/domain/lifting';
 import { addsWeight, formatTimeRange, type NextTarget, type SessionTotals } from '@/domain/lifting/summary';
 import type { WeightUnit, WorkoutSession } from '@/domain/log';
@@ -67,6 +68,7 @@ export function SummaryCard({
   kcal: number | null;
 }) {
   const range = session.endedAt ? formatTimeRange(new Date(session.startedAt), new Date(session.endedAt)) : '';
+  const when = [shortDay(session.day), range, `${totals.minutes} min`].filter(Boolean).join(' · ');
   return (
     <Column
       ref={cardRef as never}
@@ -77,12 +79,10 @@ export function SummaryCard({
       testID="summary-card"
     >
       <Column gap="m">
-        <Column gap="hair">
-          <Text variant="largeTitle" role="heading">
-            {session.title}
-          </Text>
+        <Column gap="hair" accessible role="heading" aria-label={`${session.title}, ${when}`}>
+          <Text variant="largeTitle">{session.title}</Text>
           <Text variant="small" tone="muted">
-            {range} · {totals.minutes} min
+            {when}
           </Text>
         </Column>
         <Column gap="gap">

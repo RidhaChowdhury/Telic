@@ -59,6 +59,7 @@ function RootStack() {
       <Stack.Screen name="scan" options={{ title: 'Scan barcode', presentation: 'modal' }} />
       <Stack.Screen name="workout" options={{ title: 'Workout', gestureEnabled: false }} />
       <Stack.Screen name="lift/index" options={{ title: 'Lift' }} />
+      <Stack.Screen name="lift/history" options={{ title: 'History' }} />
       <Stack.Screen name="lift/workout" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="lift/rest" options={{ title: 'Rest', presentation: 'modal' }} />
       <Stack.Screen name="lift/picker" options={{ title: 'Add exercise', presentation: 'modal' }} />

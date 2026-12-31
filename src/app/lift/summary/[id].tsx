@@ -1,8 +1,9 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, type View } from 'react-native';
+import { Platform, type View } from 'react-native';
 
 import { liftingKcal, sameExercise, sessionPrs } from '@/domain/lifting';
+import { keepable, routineThen } from '@/domain/lifting/day';
 import {
   applyChanges,
   changesQuestion,
@@ -16,16 +17,19 @@ import type { WorkoutSession } from '@/domain/log';
 import { useHealth } from '@/state/HealthContext';
 import { useHealthWrite } from '@/state/useHealthWrite';
 import { useLog, useLogActions } from '@/state/LogContext';
+import { useFormula, useLiftLog } from '@/state/useLifting';
 import { effectiveProfile } from '@/state/useToday';
 import { Screen } from '@/ui/components';
 import { Button, Column, Row, ShareIcon, Text } from '@/ui/kit';
-import { size } from '@/ui/tokens';
+import { HeaderButton } from '@/ui/lift/HeaderButton';
 import { ChangesPrompt } from '@/ui/lift/summary/ChangesPrompt';
 import { EditSets } from '@/ui/lift/summary/EditSets';
 import { healthText, RetryHealth } from '@/ui/lift/summary/HealthStatus';
+import { size } from '@/ui/tokens';
 import { shareView } from '@/ui/lift/summary/share';
 import { LiftResults } from '@/ui/lift/summary/LiftResults';
 import { SummaryCard } from '@/ui/lift/summary/SummaryCard';
+import { settle } from '@/ui/lift/workout/useSettled';
 
 /** Back to Today with no lifting screen left behind it. */
 function goToToday() {
@@ -33,7 +37,8 @@ function goToToday() {
   router.replace('/');
 }
 
-function Summary({ session }: { session: WorkoutSession }) {
+/** `past`: opened from History, a lift or the finished day, so it goes back there. After a workout it goes to Today. */
+function Summary({ session, past }: { session: WorkoutSession; past: boolean }) {
   const { putSession, putRoutine } = useLogActions();
   const sessions = useLog((s) => s.log.sessions);
   const routines = useLog((s) => s.log.routines);
@@ -41,6 +46,8 @@ function Summary({ session }: { session: WorkoutSession }) {
   const lifting = useLog((s) => s.log.lifting);
   const profile = useLog((s) => s.log.profile);
   const { extras } = useHealth();
+  const formula = useFormula();
+  const liftLog = useLiftLog(session.day);
   const unit = profile.weightUnit;
   // Read once on arrival: after the Health result is stored the session no longer counts as fresh.
   const [fresh] = useState(() => isFresh(session, Date.now()));
@@ -50,7 +57,7 @@ function Summary({ session }: { session: WorkoutSession }) {
   const cardRef = useRef<View>(null);
 
   const totals = sessionTotals(session);
-  const prs = sessionPrs(sessions, session);
+  const prs = sessionPrs(sessions, session, formula);
   const kcal = session.health?.kcal ?? liftingKcal(totals.minutes, effectiveProfile(profile, extras).weightKg);
   const { saving, retry } = useHealthWrite(session, fresh, kcal);
 
@@ -58,7 +65,9 @@ function Summary({ session }: { session: WorkoutSession }) {
   const program = programs.find((p) => p.id === session.program?.programId) ?? null;
   const next = nextForMain(session, sessions, unit, lifting, routine, program);
   const results = liftResults(session, sessions, unit, lifting, routine, program);
-  const changes = fresh && !session.changesAnswered ? routineChanges(session, routine) : [];
+  const then = routine && routineThen(routine, session, liftLog);
+  const changes =
+    routine && then && fresh && !session.changesAnswered ? keepable(routineChanges(session, then), routine, then) : [];
 
   const answer = () => putSession({ ...session, changesAnswered: true });
   const health = healthText(session.health, saving);
@@ -74,16 +83,15 @@ function Summary({ session }: { session: WorkoutSession }) {
     <Screen>
       <Stack.Screen
         options={{
+          ...(past ? { title: 'Workout', gestureEnabled: true, headerBackVisible: true } : null),
           headerRight: () => (
-            <Pressable
-              onPress={() => setEditing((on) => !on)}
+            <HeaderButton
+              title={editing ? 'Done' : 'Edit'}
+              label={editing ? 'Done editing' : 'Edit sets'}
+              // A number that is still being typed is saved first.
+              onPress={() => settle(() => setEditing((on) => !on))}
               testID="summary-edit"
-              accessibilityRole="button"
-              accessibilityLabel={editing ? 'Close editing' : 'Edit sets'}
-              style={{ minHeight: size.tap, minWidth: size.tap, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Text variant="strong">{editing ? 'Close' : 'Edit'}</Text>
-            </Pressable>
+            />
           ),
         }}
       />
@@ -124,23 +132,30 @@ function Summary({ session }: { session: WorkoutSession }) {
             />
           ) : null}
           {shareFailed ? <Text tone="muted">{"Couldn't make the picture. Try again."}</Text> : null}
-          <Row gap="s">
-            {Platform.OS === 'web' ? null : (
+          {editing ? null : (
+            <Row gap="s">
+              {Platform.OS === 'web' ? null : (
+                <Column flex={1}>
+                  <Button
+                    title="Share"
+                    kind="secondary"
+                    icon={ShareIcon}
+                    disabled={sharing}
+                    onPress={share}
+                    testID="summary-share"
+                  />
+                </Column>
+              )}
               <Column flex={1}>
                 <Button
-                  title="Share"
-                  kind="secondary"
-                  icon={ShareIcon}
-                  disabled={sharing}
-                  onPress={share}
-                  testID="summary-share"
+                  title="Done"
+                  compact
+                  onPress={past && router.canGoBack() ? () => router.back() : goToToday}
+                  testID="summary-done"
                 />
               </Column>
-            )}
-            <Column flex={1}>
-              <Button title="Done" compact onPress={goToToday} testID="summary-done" />
-            </Column>
-          </Row>
+            </Row>
+          )}
         </Column>
       </Column>
     </Screen>
@@ -148,11 +163,11 @@ function Summary({ session }: { session: WorkoutSession }) {
 }
 
 export default function WorkoutSummary() {
-  const params = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string; from?: string }>();
   const ready = useLog((s) => s.ready);
   const sessions = useLog((s) => s.log.sessions);
   if (!ready) return <Screen>{null}</Screen>;
   const session = sessions.find((s) => s.id === params.id && s.kind === 'lift' && s.endedAt !== null);
   if (!session) return <Redirect href="/lift" />;
-  return <Summary key={session.id} session={session} />;
+  return <Summary key={session.id} session={session} past={params.from === 'past'} />;
 }

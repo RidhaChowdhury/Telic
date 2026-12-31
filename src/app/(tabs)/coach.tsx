@@ -7,6 +7,7 @@ import { useLog } from '@/state/LogContext';
 import { useToday } from '@/state/useToday';
 import { Screen } from '@/ui/components';
 import { Card, coachCall, Column, Hairline, Label, ListRow, PageTitle, RecoveryIcon, StateLine, Text } from '@/ui/kit';
+import { HurtingNow } from '@/ui/lift/start/HurtingNow';
 
 /**
  * The Coach tab, until the coach can answer (S6-04): the call of the day with the reasons behind it, and the way to
@@ -29,6 +30,7 @@ export default function CoachTab() {
   return (
     <Screen onRefresh={refresh} refreshing={status === 'loading' && call.kind === 'call'}>
       <PageTitle title="Coach" />
+      <HurtingNow />
       {call.kind === 'call' ? (
         <Column gap="l">
           <Card testID="coach-call">

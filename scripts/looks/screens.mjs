@@ -31,6 +31,8 @@ export const SCREENS = [
   { name: 'Workout', route: 'workout', path: '/workout', state: 'used' },
   { name: 'Lift', route: 'lift/index', path: '/lift', state: 'used' },
   { name: 'LiftEmpty', route: 'lift/index', path: '/lift', state: 'empty' },
+  { name: 'LiftHistory', route: 'lift/history', path: '/lift/history', state: 'used' },
+  { name: 'LiftHistoryEmpty', route: 'lift/history', path: '/lift/history', state: 'empty' },
   { name: 'LiftWorkout', route: 'lift/workout', path: '/lift/workout', state: 'training' },
   { name: 'LiftRest', route: 'lift/rest', path: '/lift/rest', state: 'training' },
   { name: 'LiftPicker', route: 'lift/picker', path: '/lift/picker?for=workout', state: 'training' },

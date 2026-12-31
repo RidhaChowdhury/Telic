@@ -1,18 +1,18 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, useWindowDimensions } from 'react-native';
 
-import { shortDay } from '@/domain/dates';
-import { exerciseHistory, formatSet, formatSets, formatWeight, inUnit } from '@/domain/lifting';
+import { exerciseHistory, formatSet, formatWeight, inUnit } from '@/domain/lifting';
 import { findExercise, libraryExercise, mainMuscles, matchLibrary, PICTURE_CREDIT } from '@/state/exercises';
 import { useLog } from '@/state/LogContext';
+import { useFormula } from '@/state/useLifting';
 import { Screen } from '@/ui/components';
-import { Card, ChevronDown, ChevronRight, Column, Hairline, Icon, Label, ListRow, Row, Text } from '@/ui/kit';
+import { Card, ChevronDown, ChevronRight, Column, Hairline, Icon, Label, Row, Text } from '@/ui/kit';
 import { ExercisePicture } from '@/ui/lift/ExercisePicture';
 import { seriesFor, type Metric } from '@/ui/lift/history/chartMath';
 import { LineChart } from '@/ui/lift/history/LineChart';
 import { MetricTabs } from '@/ui/lift/history/MetricTabs';
-import { PrBadge } from '@/ui/lift/history/PrBadge';
+import { SessionRow } from '@/ui/lift/history/SessionRow';
 import { size, space } from '@/ui/tokens';
 
 function Figure({ label, value }: { label: string; value: string }) {
@@ -68,6 +68,8 @@ export default function ExerciseHistory() {
   const unit = useLog((s) => s.log.profile.weightUnit);
   const sessions = useLog((s) => s.log.sessions);
   const customExercises = useLog((s) => s.log.customExercises);
+  const ready = useLog((s) => s.ready);
+  const formula = useFormula();
   const { width } = useWindowDimensions();
   const [metric, setMetric] = useState<Metric>('e1rm');
 
@@ -79,9 +81,10 @@ export default function ExerciseHistory() {
   const pictureId = exercise?.id ?? library?.id;
 
   // The React Compiler memoizes these.
-  const rows = name ? exerciseHistory(sessions, byName ? { name } : { exerciseId: id, name }) : [];
+  const rows = name ? exerciseHistory(sessions, byName ? { name } : { exerciseId: id, name }, formula) : [];
   const series = seriesFor(rows, metric, unit);
 
+  if (!ready) return <Screen>{null}</Screen>;
   if (!name) {
     return (
       <Screen>
@@ -139,14 +142,13 @@ export default function ExerciseHistory() {
             <Label>Sessions</Label>
             <Column borderTopWidth={1} borderTopColor="hairline">
               {rows.map((r, i) => (
-                <View key={r.sessionId} testID={`history-row-${i}`}>
-                  <ListRow
-                    label={shortDay(r.day)}
-                    detail={formatSets(r.sets, unit)}
-                    trailing={r.prs.length ? <PrBadge /> : undefined}
-                    last={i === rows.length - 1}
-                  />
-                </View>
+                <SessionRow
+                  key={r.sessionId}
+                  row={r}
+                  unit={unit}
+                  last={i === rows.length - 1}
+                  onPress={() => router.push({ pathname: '/lift/summary/[id]', params: { id: r.sessionId, from: 'past' } })}
+                />
               ))}
             </Column>
           </Column>

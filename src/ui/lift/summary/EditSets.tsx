@@ -2,7 +2,7 @@ import { inUnit, stepperStep } from '@/domain/lifting';
 import { toKg, type LiftSet, type WeightUnit, type WorkoutSession } from '@/domain/log';
 import { Card, Column, Hairline, Label, Row, Stepper, Text } from '@/ui/kit';
 
-/** Fix a typo after the fact: every finished work set, weight and reps. Nothing is reopened or saved to Health again. */
+/** Fix a typo after the fact: every finished work set, weight and reps. Nothing is reopened. */
 export function EditSets({
   session,
   unit,
@@ -40,7 +40,7 @@ export function EditSets({
                       value={set.weightKg === null ? null : inUnit(set.weightKg, unit)}
                       step={stepperStep(unit)}
                       onChange={(v) => patch(e, s, { weightKg: v === null ? null : toKg(v, unit) })}
-                      testID={`summary-set-weight-${e}-${s}`}
+                      testID={`edit-weight-${e}-${s}`}
                     />
                   </Column>
                   <Column flex={1}>
@@ -49,7 +49,7 @@ export function EditSets({
                       value={set.reps}
                       min={1}
                       onChange={(v) => patch(e, s, { reps: v })}
-                      testID={`summary-set-reps-${e}-${s}`}
+                      testID={`edit-reps-${e}-${s}`}
                     />
                   </Column>
                 </Row>
