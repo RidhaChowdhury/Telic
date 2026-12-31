@@ -50,4 +50,4 @@ export const SCREENS = [
 ];
 
 /** Files in src/app that draw nothing of their own. */
-export const NOT_SCREENS = ['(tabs)/log'];
+export const NOT_SCREENS = ['(tabs)/log', '(tabs)/crew'];

@@ -182,6 +182,8 @@ export const type = {
   meta: { ...base, fontSize: 13, lineHeight: 18, fontWeight: '500', letterSpacing: 0 },
   /** The names in the tab bar, and nothing else: no other text goes under 12. */
   tabLabel: { ...base, fontSize: 10, lineHeight: 13, fontWeight: '600', letterSpacing: 0 },
+  /** The names in the workout's bar of lifts and the small words beside it. What the tab bar's names were until they went to 10. */
+  liftTab: { ...base, fontSize: 12, lineHeight: 14, fontWeight: '600', letterSpacing: 0 },
   /** The smallest text: scale labels, changes. */
   caption: { ...base, fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: 0 },
 } as const;

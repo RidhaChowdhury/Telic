@@ -37,7 +37,11 @@ export const TEXT = {
   small: role(type.small),
   meta: role(type.meta),
   caption: role(type.caption),
-  tabLabel: role(type.tabLabel),
+  // The workout screen asks for `tabLabel` for its bar of lifts, and has to stay at 12. Its files belong to other
+  // tasks, so the name stays theirs here, and the tab bar has `tabName`.
+  tabLabel: role(type.liftTab),
+  /** The tab bar only: the one text under 12. */
+  tabName: role(type.tabLabel),
 };
 
 export type TextVariant = keyof typeof TEXT;

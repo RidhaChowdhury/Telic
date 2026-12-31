@@ -58,3 +58,31 @@ export const addLabel = (running: Running) =>
 
 /** How VoiceOver names a tab: iOS adds no place by itself to a bar the app draws. */
 export const tabLabel = (name: string, index: number, count: number) => `${name}, tab, ${index + 1} of ${count}`;
+
+/**
+ * One touch on the +, as far as a slide off matters. React Native tells that the press is out up to 130 ms late, so it
+ * can arrive after the finger is up. Then it is about a touch that is over, and must not count against the next one.
+ */
+export type AddTouch = { readonly down: boolean; readonly slidOff: boolean };
+export const NO_TOUCH: AddTouch = { down: false, slidOff: false };
+
+export type AddTouchEvent =
+  /** The finger lands. */
+  | { readonly type: 'start' }
+  /** The press is out: a lift or a slide off. `inside` is null when there is no place, as with a key or VoiceOver. */
+  | { readonly type: 'out'; readonly inside: boolean | null }
+  /** The finger is up, and the press has been told. */
+  | { readonly type: 'over' };
+
+export function addTouchAfter(touch: AddTouch, event: AddTouchEvent): AddTouch {
+  if (event.type === 'start') return { down: true, slidOff: false };
+  if (event.type === 'over') return NO_TOUCH;
+  // Only a finger that is still down can come back and press again. That is the one press to refuse.
+  return touch.down && event.inside === false ? { down: true, slidOff: true } : touch;
+}
+
+/** Is a place inside the touch area of the +? Null when it is no place. The area goes on under the bar. */
+export function insideAdd(x: unknown, y: unknown, bottomInset: number): boolean | null {
+  if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return x >= 0 && x <= size.addTargetWidth && y >= 0 && y <= size.addTargetHeight + bottomInset;
+}

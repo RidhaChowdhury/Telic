@@ -43,8 +43,9 @@ export default function TabsLayout() {
       {TABS.map((tab) => (
         <Tabs.Screen key={tab.route} name={tab.route} options={{ title: tab.label }} />
       ))}
-      {/* An old address of the + that draws nothing. It has no place in the bar. */}
+      {/* Old addresses that draw nothing: the + and Crew. They have no place in the bar. */}
       <Tabs.Screen name="log" options={{ href: null }} />
+      <Tabs.Screen name="crew" options={{ href: null }} />
     </Tabs>
   );
 }

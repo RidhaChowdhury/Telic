@@ -15,7 +15,7 @@ import { useTheme } from 'tamagui';
 
 import { motion, size } from '../tokens';
 import { useReduceMotion } from '../useReduceMotion';
-import { addLabel, dock, isLargeText, type Running } from './dock';
+import { addLabel, addTouchAfter, dock, insideAdd, isLargeText, NO_TOUCH, type Running } from './dock';
 
 /** True while the iPhone's Increase Contrast is on, or the browser asks for more contrast. */
 export function useMoreContrast(): boolean {
@@ -79,17 +79,17 @@ export function AddButton({
 
   const fill = useState(() => new Animated.Value(0))[0];
   const scale = useState(() => new Animated.Value(1))[0];
-  /** The finger left the area during this touch. Coming back does not press again. */
-  const slidOff = useRef(false);
+  /** Whether the finger left the area during this touch. Coming back does not press again. */
+  const touch = useRef(NO_TOUCH);
   // A browser has no native driver, and says so on every start.
   const useNativeDriver = Platform.OS !== 'web';
 
   /** The finger is up: the next touch is a new one. After the press has been told, whichever of the two comes first. */
   const touchOver = () => {
-    setTimeout(() => (slidOff.current = false), 0);
+    setTimeout(() => (touch.current = addTouchAfter(touch.current, { type: 'over' })), 0);
   };
   const down = () => {
-    if (slidOff.current) return;
+    if (touch.current.slidOff) return;
     // At once, with no time to animate: the press has to answer in the same frame.
     fill.setValue(1);
     if (!reduceMotion) scale.setValue(motion.addPressScale);
@@ -99,10 +99,11 @@ export function AddButton({
   const up = (e: GestureResponderEvent) => {
     // React Native tells a lift and a slide off the same way. Only the place of the finger says which it was.
     // A key or VoiceOver has no place, and never slides off.
-    const { locationX: x, locationY: y } = e.nativeEvent ?? {};
-    const inside = x >= 0 && x <= size.addTargetWidth && y >= 0 && y <= size.addTargetHeight + bottomInset;
+    // It can come after the finger is up, and then it says nothing about the next touch.
+    const { locationX, locationY } = e.nativeEvent ?? {};
     // A browser tells a slide off by itself: it sends no press when the button comes up somewhere else.
-    if (Platform.OS !== 'web' && Number.isFinite(x) && Number.isFinite(y) && !inside) slidOff.current = true;
+    if (Platform.OS !== 'web')
+      touch.current = addTouchAfter(touch.current, { type: 'out', inside: insideAdd(locationX, locationY, bottomInset) });
     Animated.timing(fill, { toValue: 0, duration: motion.addFillBackMs, easing: Easing.linear, useNativeDriver }).start();
     Animated.timing(scale, {
       toValue: 1,
@@ -115,10 +116,11 @@ export function AddButton({
   return (
     <Pressable
       onPress={() => {
-        if (!slidOff.current) onPress();
+        if (!touch.current.slidOff) onPress();
       }}
       onPressIn={down}
       onPressOut={up}
+      onTouchStart={() => (touch.current = addTouchAfter(touch.current, { type: 'start' }))}
       onTouchEnd={touchOver}
       onTouchCancel={touchOver}
       onFocus={(e) => {

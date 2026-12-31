@@ -49,6 +49,7 @@ The flows in `.maestro/accept/` tap the + and measure it. This is the part they 
 - [LOG-011] The + sheet and the water sheet are drawn by the app now, not by iOS. Open the +: the sheet comes up from the bottom, as wide as the screen, with no gap at its sides and nothing empty under its last row but the home bar. Drag its grabber down: it closes. Drag it a little and let go: it comes back. Open Water from it and go back: the + sheet is there again, and the screen behind was dimmed once, not twice. With VoiceOver, the two-finger scrub closes it.
 - [LOG-012] On an iPhone with a home bar, the bar's paper goes down to the edge of the screen, and cards scroll away under the + without showing through its paper ring. Turn on Increase Contrast, then the first accessibility text size, while the app is open: the bar changes at once, without a restart.
 - [LOG-011] With a keyboard connected, Tab to the +: a ring shows round it, and Return opens the sheet.
+- [LOG-011] Flick your thumb off the + as fast as you can, so nothing opens. Then tap the + once: the sheet opens at the first tap. This was a fault, and it was only shown and repaired with React Native's own press code on a desk, never on a phone.
 
 ## Apple Health
 
