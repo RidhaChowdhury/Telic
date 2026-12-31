@@ -17,7 +17,8 @@ export interface WorkoutToSave {
  * permission the first time. Never throws. This is the version for web and tests; healthWorkout.ios.ts is the real one.
  */
 export async function saveWorkoutToHealth(w: WorkoutToSave): Promise<HealthLink> {
-  return { status: 'failed', workoutId: null, kcal: w.kcal };
+  // Not 'failed': that would be tried again and again.
+  return { status: 'declined', workoutId: null, kcal: w.kcal };
 }
 
 /** Whether Telic's own copy of this session is there. Null: Health cannot be read now, so nobody knows. Never throws. */
