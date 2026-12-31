@@ -113,14 +113,17 @@ export function askOurServer(settings: Settings, capMicroUsd: number, server: Pi
     }
   }
 
-  /** As the app does on Try again: once more, with the same id. A busy service says nothing about the coach. */
+  /**
+   * As the app does on Try again: once more, with the same id. That the service was busy says nothing about the coach, so the
+   * error goes. What arrived before it stays on the screen, so it is judged with the rest.
+   */
   async function answerOrTryAgain(db: TestD1, turn: Turn, facts: Question['facts']): Promise<Event[]> {
     const send = await newPhone(db, turn.image !== null);
     const events = await answer(send, turn, facts);
     const last = events.at(-1);
     if (last?.type !== 'error' || !last.again) return events;
     await wait(BEFORE_TRYING_AGAIN_MS);
-    return answer(send, turn, facts);
+    return [...events.slice(0, -1), ...(await answer(send, turn, facts))];
   }
 
   return async (turn, facts) => {

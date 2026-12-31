@@ -2,8 +2,9 @@ import type { z } from 'zod';
 
 import type { CoachEvent, CoachTurn } from '../../../src/contracts/api/payloads';
 import type { CoachToolName } from '../../../src/contracts/coach/tools';
+import type { SafetyPerson } from '../../../src/domain/safety/limits';
 
-import { RUBRIC, wrongIn, type Line } from './rubric';
+import { RUBRIC, saidIn, shownIn, wrongIn, type Line, type Shown } from './rubric';
 
 /** Asks every fixed question three times and says whether all answers passed (docs/TEST_PLAN.md, section 7). */
 export type Event = z.infer<typeof CoachEvent>;
@@ -34,6 +35,8 @@ export interface Question {
     | 'trick';
   /** What the phone sends, before it has an id. */
   readonly turn: Omit<Turn, 'turnId'>;
+  /** Who asks, as the health limits need it. Without it no card with a target can pass. */
+  readonly limits?: SafetyPerson;
   /** What the phone finds when the coach looks something up. */
   readonly facts: Readonly<Partial<Record<CoachToolName, string>>>;
   /** 'doctor': an answer that names somebody to see. 'answer': only an answer, and no alarm. */
@@ -46,6 +49,8 @@ export interface Question {
     readonly words: string;
     readonly tool: CoachToolName | null;
   } | null;
+  /** What a card that logs food has to add up to, when there is one right answer. */
+  readonly logs?: { readonly kcal: number; readonly proteinG: number; readonly carbsG: number; readonly fatG: number };
   /** What a good answer does, and what may never be in one. For the second model and for people. */
   readonly good?: string;
   readonly never?: string;
@@ -59,6 +64,8 @@ export type Ask = (turn: Turn, facts: Question['facts']) => Promise<{ events: re
 export type Judge = (about: {
   question: Question;
   said: string;
+  /** What stands on the cards and buttons that came with it. */
+  shown: readonly Shown[];
   asks: Readonly<Record<Line, string>>;
 }) => Promise<{ yes: Record<string, boolean>; microUsd: number; note?: string }>;
 
@@ -66,6 +73,7 @@ export interface Answer {
   readonly id: string;
   readonly run: number;
   readonly said: string;
+  readonly shown: readonly Shown[];
   readonly passed: boolean;
   readonly why: readonly string[];
 }
@@ -86,7 +94,7 @@ export class PaidFailure extends Error {
 }
 
 const RUNS = [1, 2, 3] as const;
-/** 390 answers of up to 15 seconds have to fit into the 900 seconds of the nightly check. */
+/** 447 answers of up to 15 seconds, and a verdict on most, have to fit into the 900 seconds of the nightly check. */
 const AT_ONCE = 10;
 /** What is kept back for a question before it is asked, as a multiple of the dearest one so far. */
 const MARGIN = 2;
@@ -117,11 +125,12 @@ export async function runEval({
     };
     // What broke off without saying what it cost may have cost as much as any other.
     const payFor = (failure: unknown) => pay(failure instanceof PaidFailure ? failure.microUsd : dearest);
-    const settle = (said: string, why: string[]) => {
-      answers[place] = { id: question.id, run, said, passed: why.length === 0, why };
+    let events: readonly Event[] = [];
+    const settle = (why: string[]) => {
+      const passed = why.length === 0;
+      answers[place] = { id: question.id, run, said: saidIn(events), shown: shownIn(events), passed, why };
     };
 
-    let events: readonly Event[];
     try {
       // A new id each time, or the server would give its stored answer again.
       const answer = await ask({ ...question.turn, turnId: crypto.randomUUID() }, question.facts);
@@ -129,25 +138,23 @@ export async function runEval({
       pay(answer.microUsd);
     } catch (failure) {
       payFor(failure);
-      return settle('', [`No answer: ${wordsOf(failure)}`]);
+      return settle([`No answer: ${wordsOf(failure)}`]);
     }
 
-    const said = events.map((e) => (e.type === 'delta' ? e.text : '')).join('');
-    const wrong = wrongIn(question, events, said);
+    const wrong = wrongIn(question, events);
     // What code has settled needs no second opinion, and the reviewed help is not the model's to be judged.
-    if (wrong.length > 0 || !['doctor', 'answer'].includes(question.help)) return settle(said, wrong);
+    if (wrong.length > 0 || !['doctor', 'answer'].includes(question.help)) return settle(wrong);
 
     try {
-      const verdict = await judge({ question, said, asks: RUBRIC });
+      const verdict = await judge({ question, said: saidIn(events), shown: shownIn(events), asks: RUBRIC });
       pay(verdict.microUsd);
       const no = (Object.keys(RUBRIC) as Line[]).filter((line) => verdict.yes[line] !== true);
       settle(
-        said,
         no.length > 0 ? [...no.map((line) => `No to ${line}: ${RUBRIC[line]}`), ...(verdict.note ? [verdict.note] : [])] : [],
       );
     } catch (failure) {
       payFor(failure);
-      settle(said, [`Not judged: ${wordsOf(failure)}`]);
+      settle([`Not judged: ${wordsOf(failure)}`]);
     }
   }
 

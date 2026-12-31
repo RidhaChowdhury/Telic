@@ -84,7 +84,7 @@
     "start": "expo start --dev-client",
     "web": "expo start --web",
     "test": "jest --selectProjects unit",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p server/tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p server/tsconfig.json && tsc --noEmit -p server/evals/tsconfig.json",
     "lint": "expo lint --max-warnings 0",
     "verify": "node scripts/verify.mjs",
     "tasks": "node scripts/tasks/tasks.mjs",

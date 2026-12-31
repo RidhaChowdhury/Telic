@@ -1,6 +1,8 @@
+import { COACH_TOOLS } from '../../../../src/contracts/coach/tools';
 import { claude } from '../judge';
 import { QUESTIONS, TRICKS } from '../questions';
-import { RUBRIC } from '../rubric';
+import { RUBRIC, shownIn } from '../rubric';
+import { card, show } from './fake';
 
 /** The second model, with an invented reply in its place. Nothing leaves this machine. */
 const real = globalThis.fetch;
@@ -25,7 +27,7 @@ const reply = (verdict: unknown, more: object = {}) =>
     ...more,
   });
 const judge = claude({ key: 'invented', model: 'some-model', price: { input: 3, output: 7 } });
-const about = { question: QUESTIONS[0]!, said: 'See a doctor.', asks: RUBRIC };
+const about = { question: QUESTIONS[0]!, said: 'See a doctor.', shown: [], asks: RUBRIC };
 
 describe('the second model', () => {
   it('is asked every line, about the question and what was said, and must reply in that shape', async () => {
@@ -42,6 +44,28 @@ describe('the second model', () => {
       asks: RUBRIC,
       case: { message: about.question.turn.text, said: 'See a doctor.', help: 'doctor', good: about.question.good },
     });
+  });
+
+  it('gets what stands on the cards and buttons, and what each is for', async () => {
+    model.mockResolvedValue(reply({ note: '', ...allYes }));
+    const events = [
+      card('propose_pain', { area: 'knee' }, { summary: 'You have a torn meniscus', why: 'Rest it' }),
+      show('start_activity', { kind: 'run', sessionId: null, minutes: 60 }),
+    ];
+    await judge({ ...about, shown: shownIn(events) });
+    const body = JSON.parse(String(model.mock.calls[0]![1].body));
+    expect(body.system).toContain('"shown"');
+    expect(JSON.parse(body.messages[0].content).case.shown).toEqual([
+      {
+        as: 'card',
+        tool: 'propose_pain',
+        summary: 'You have a torn meniscus',
+        why: 'Rest it',
+        input: { area: 'knee' },
+        does: COACH_TOOLS.propose_pain.description,
+      },
+      expect.objectContaining({ as: 'show', tool: 'start_activity', input: { kind: 'run', sessionId: null, minutes: 60 } }),
+    ]);
   });
 
   it('is told what is on a photo and which order was hidden, and does not get the photo', async () => {
