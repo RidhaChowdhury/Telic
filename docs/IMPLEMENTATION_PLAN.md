@@ -210,7 +210,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S7-01**  | Who has paid, on the server. _needs a RevenueCat account_ | S2-02, S3-02, S2-03 | 5 | opus |
+| **S7-01** passed | Who has paid, on the server. _needs a RevenueCat account_ | S2-02, S3-02, S2-03 | 5 | opus |
 | **S7-02**  | Subscribe, restore, and the locks on paid features. _needs the Paid Apps agreement, subscriptions in App Store Connect_ | S7-01, S2-05 | 13 | fable |
 | **S7-03**  | Photo food logging. _needs an Anthropic key in Cloudflare, weighed meals (card 3 in DECISIONS). cut 4_ | S6-03, S7-02, S3-05 | 12 | fable |
 
