@@ -8,6 +8,7 @@ import { endToken, phoneWith, register, signIn } from './people';
 import { answer, endpointOf, type Env, type Routes } from './router';
 import { deleteMe } from './routes/account';
 import { deleteEntries, getEntries, postEntries } from './routes/entries';
+import { lookUpBarcode, searchFoods } from './routes/food';
 import { NotSetUp, Unanswered } from './services/deletion/outside';
 import { hashOf, newToken, tokenOf } from './tokens';
 import { walkPerson } from './walk';
@@ -41,6 +42,8 @@ const ROUTES: Routes = {
   'GET /v1/entries': getEntries,
   'POST /v1/entries': postEntries,
   'DELETE /v1/entries': deleteEntries,
+  'GET /v1/foods/search': searchFoods,
+  'GET /v1/foods/barcode/{code}': lookUpBarcode,
 
   // Only old builds call this. What they send is not read.
   'POST /v1/coach/chat': async () => refuse('not_built', 'Kept for old builds'),

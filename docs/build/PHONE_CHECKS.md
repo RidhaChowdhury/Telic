@@ -35,6 +35,7 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Food
 
 - [FOOD-037] The colour part. Log food until the day is about 300 kcal over the target and open Food day, in light and in dark. The number says how much over, and neither the numbers nor the bars are red.
+- [FOOD-023] The part with real foods. The tests use made-up numbers and barcodes. Once USDA's list is loaded on the test server, search the 36 typed names in `tests/acceptance/food/everyday-foods.ts`, and scan 14 packages from a US supermarket. At least 40 of the 50 are found, and calories and protein match the package.
 
 ## Screens read from the store
 
