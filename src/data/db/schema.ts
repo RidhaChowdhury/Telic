@@ -110,7 +110,7 @@ export const placeCards = sqliteTable(
 export const coachTurns = sqliteTable('coach_turns', {
   id: text('id').primaryKey(),
   messageId: text('message_id').notNull(),
-  state: text('state', { enum: ['sending', 'answering', 'waiting-for-facts', 'failed', 'done'] }).notNull(),
+  state: text('state', { enum: ['sending', 'answering', 'waiting-for-facts', 'stopped', 'done'] }).notNull(),
   partial: text('partial'),
   tries: integer('tries').notNull().default(0),
   startedAt: text('started_at').notNull(),

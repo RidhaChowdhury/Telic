@@ -46,7 +46,7 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     `CREATE TABLE pins (place_id TEXT PRIMARY KEY NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, radius_m INTEGER NOT NULL DEFAULT 150, named INTEGER NOT NULL DEFAULT 1 CHECK (named IN (0, 1)), used_at TEXT NOT NULL)`,
     `CREATE TABLE place_choices (place_a TEXT NOT NULL, place_b TEXT NOT NULL, chosen TEXT NOT NULL, PRIMARY KEY (place_a, place_b))`,
     `CREATE TABLE place_cards (place_id TEXT NOT NULL, card TEXT NOT NULL, answer TEXT CHECK (answer IN ('yes', 'no')), ignored INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL, PRIMARY KEY (place_id, card))`,
-    `CREATE TABLE coach_turns (id TEXT PRIMARY KEY NOT NULL, message_id TEXT NOT NULL, state TEXT NOT NULL CHECK (state IN ('sending', 'answering', 'waiting-for-facts', 'failed', 'done')), partial TEXT, tries INTEGER NOT NULL DEFAULT 0, started_at TEXT NOT NULL)`,
+    `CREATE TABLE coach_turns (id TEXT PRIMARY KEY NOT NULL, message_id TEXT NOT NULL, state TEXT NOT NULL CHECK (state IN ('sending', 'answering', 'waiting-for-facts', 'stopped', 'done')), partial TEXT, tries INTEGER NOT NULL DEFAULT 0, started_at TEXT NOT NULL)`,
     `CREATE TABLE photo_queue (id TEXT PRIMARY KEY NOT NULL, file TEXT NOT NULL, taken_at TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0)`,
     // Search over the whole chat. Triggers keep it in step, whoever writes the record.
     `CREATE VIRTUAL TABLE coach_fts USING fts5 (id UNINDEXED, text, tokenize = 'unicode61 remove_diacritics 2')`,
