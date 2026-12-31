@@ -7,7 +7,7 @@
 #   phone  after every flow passed, builds the installable app on Expo
 #
 # Started by hand with walk=lean, only what a browser cannot show runs (scripts/ci/lean-walk.json), on two Macs.
-# Its jobs are named "lean walk", so it never counts as the walk that merging and phone builds ask for.
+# Its jobs are named "lean walk": merging takes it when the iPhone side changed, and a phone build never does.
 #
 # The app under test is the compiled shell with this commit's JavaScript put in.
 # The phone app is always compiled in full by Expo.
@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       walk:
-        description: full plays every flow, and merging asks for it. lean plays only what a browser cannot show, and never counts as full
+        description: full plays every flow, and a phone build asks for it. lean plays only what a browser cannot show, and is enough for merging
         type: choice
         options: [full, lean]
         default: full
