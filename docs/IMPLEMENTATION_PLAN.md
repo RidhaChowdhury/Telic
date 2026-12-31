@@ -130,7 +130,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S0-14** passed | Land on the browser flows, and walk only what changed on the iPhone side. _with the owner_ | S0-12, S0-13, S0-15 |  | opus |
 | **S0-16** done | Progress opens at once: one date formatter for all bars | S0-08 |  | opus |
 | **S0-17** passed | The walk's set-up scripts write and count in the new tables. _with the owner_ | S2-03 |  | opus |
-| **S0-18** doing | Landing and iPhone builds no longer wait for a dated yes. _with the owner_ | S0-13, S0-14 |  | opus |
+| **S0-18** passed | Landing and iPhone builds no longer wait for a dated yes. _with the owner_ | S0-13, S0-14 |  | opus |
 
 ### Step 1. Walking skeleton, alone
 

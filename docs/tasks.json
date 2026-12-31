@@ -564,7 +564,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-18",
       "model": "opus",
       "owner": true,
-      "status": "doing",
+      "status": "passed",
       "notes": "The owner in the session on December 31, 2026, about the yes to an iPhone build and starting it by hand: \"can we just remove all this process i don't want to have to do this at this stage\". Not changed: every check, the browser flows, the walk before an iPhone build, the live server, main, the Apple, Expo and RevenueCat accounts, submitting, prices, keys, shipped migrations, acceptance tests, health safety, and the yes before data leaves the phone."
     },
     {
