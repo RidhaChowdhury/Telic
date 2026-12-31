@@ -412,10 +412,11 @@ Asking Apple again at that moment means we never store an Apple token. Once the 
 - **Why:** a file is a screen, deep links come free, and an agent can find a screen by its route.
 - **Not React Navigation by hand:** Router sits on it; more code for the same thing. **Not a native navigation library:** smoother in places, outside Expo.
 - **Costs:** route params are strings, so pass ids, never objects.
+- **Ours, not the system's:** the tab bar (`TabBar` in `ui/kit`, given to Router's `Tabs`), because the + stands out over its top line and is touched there. The + sheet and the water sheet (`SheetFrame`), as transparent screens over the one before: iOS's own sheet floats in from the sides at a low height. Cost: the drag to close and the way up are our code.
 - **Change when:** no reason in sight.
 
 ### C4. Tamagui behind a kit
-- **Why it is fine:** six files in `ui/kit` import it. Screens import the kit, so it can be swapped without touching them.
+- **Why it is fine:** ten files in `ui/kit` import it. Screens import the kit, so it can be swapped without touching them.
 - **Weak spot:** it exists to share styles between web and native, which we do not do. Its config has sharp edges (a launch crash on December 20) and it is a large dependency.
 - **I would use instead:** React Native styles with our `tokens.ts`. **Or NativeWind**, Tailwind for native, if you want the class names you know.
 - **Costs of switching now:** a day or two and a full visual re-check, for nothing a user sees.
