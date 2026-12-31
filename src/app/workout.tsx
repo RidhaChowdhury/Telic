@@ -190,7 +190,7 @@ export default function Workout() {
       </Column>
       {session.kind === 'run' && <Run session={session} />}
       {session.kind === 'mobility' && <Mobility session={session} />}
-      <Button title="Finish workout" onPress={finish} />
+      <Button title="Finish workout" onPress={finish} testID="session-finish" />
       {confirmDiscard ? (
         <Column gap="s">
           <Text variant="strong">Delete this workout? This cannot be undone.</Text>

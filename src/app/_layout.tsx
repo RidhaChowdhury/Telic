@@ -1,19 +1,47 @@
-import { Stack } from 'expo-router';
+import { router, Stack, useIsFocused } from 'expo-router';
+import type { ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme, View } from 'react-native';
 
 import { HealthProvider } from '@/state/HealthContext';
 import { LogProvider } from '@/state/LogContext';
 import { WorkoutEffects } from '@/state/WorkoutEffects';
-import { TamaguiProvider, useFontsReady } from '@/ui/kit';
+import { SheetFrame, TamaguiProvider, useFontsReady } from '@/ui/kit';
 import { LogGate } from '@/ui/LogGate';
 import { config } from '@/ui/tamagui.config';
 import { type, usePalette } from '@/ui/theme';
+import { motion } from '@/ui/tokens';
+
+/** Routes drawn as a sheet over the screen before them. Water opens over the + sheet, which stays to come back to. */
+const SHEETS = ['add', 'add/water'];
+const sheet = {
+  presentation: 'transparentModal',
+  // The screen behind fades to dim. The sheet itself comes up from the bottom (SheetFrame).
+  animation: 'fade',
+  animationDuration: motion.fadeMs,
+  headerShown: false,
+  contentStyle: { backgroundColor: 'transparent' },
+} as const;
+
+function AsSheet({ children, onSheet }: { children: ReactNode; onSheet: boolean }) {
+  const focused = useIsFocused();
+  return (
+    <SheetFrame onClose={() => router.back()} dim={!onSheet} covered={!focused}>
+      {children}
+    </SheetFrame>
+  );
+}
 
 function RootStack() {
   const p = usePalette();
   return (
     <Stack
+      screenLayout={({ children, route, navigation }) => {
+        if (!SHEETS.includes(route.name)) return children;
+        const { routes } = navigation.getState();
+        const below = routes[routes.findIndex((r: { key: string }) => r.key === route.key) - 1];
+        return <AsSheet onSheet={!!below && SHEETS.includes(below.name)}>{children}</AsSheet>;
+      }}
       screenOptions={{
         headerStyle: { backgroundColor: p.page },
         headerTintColor: p.ink,
@@ -27,7 +55,6 @@ function RootStack() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="recovery" options={{ title: 'Recovery' }} />
-      <Stack.Screen name="coach" options={{ title: 'Coach' }} />
       <Stack.Screen name="food" options={{ title: 'Log food' }} />
       <Stack.Screen name="scan" options={{ title: 'Scan barcode', presentation: 'modal' }} />
       <Stack.Screen name="workout" options={{ title: 'Workout', gestureEnabled: false }} />
@@ -42,29 +69,9 @@ function RootStack() {
       <Stack.Screen name="lift/routine/[id]" options={{ title: 'Routine' }} />
       <Stack.Screen name="lift/program/[id]" options={{ title: 'Program' }} />
       <Stack.Screen name="lift/import" options={{ title: 'Import workouts' }} />
-      <Stack.Screen
-        name="add"
-        options={{
-          title: 'Log',
-          presentation: 'formSheet',
-          sheetAllowedDetents: 'fitToContents',
-          sheetGrabberVisible: true,
-          headerShown: false,
-          contentStyle: { backgroundColor: p.sheet },
-        }}
-      />
+      <Stack.Screen name="add" options={{ title: 'Log', ...sheet }} />
       {/* Opened from the + sheet, which stays underneath so Back returns to it. */}
-      <Stack.Screen
-        name="add/water"
-        options={{
-          title: 'Water',
-          presentation: 'formSheet',
-          sheetAllowedDetents: 'fitToContents',
-          sheetGrabberVisible: true,
-          headerShown: false,
-          contentStyle: { backgroundColor: p.sheet },
-        }}
-      />
+      <Stack.Screen name="add/water" options={{ title: 'Water', ...sheet }} />
       <Stack.Screen name="consent/[kind]" options={{ title: 'Back up', presentation: 'modal' }} />
       <Stack.Screen name="settings/[area]" options={{ title: '' }} />
     </Stack>
