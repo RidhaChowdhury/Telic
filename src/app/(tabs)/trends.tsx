@@ -61,7 +61,8 @@ export default function Trends() {
   const foodVals = food.flatMap((x) => (x.value !== null ? [x.value] : []));
   const allTraining = history.map((x) => ({
     day: x.day,
-    value: x.workoutMin + sessions.filter((s) => s.day === x.day && s.endedAt).reduce((a, s) => a + sessionMinutes(s, new Date()), 0),
+    value:
+      x.workoutMin + sessions.filter((s) => s.day === x.day && s.endedAt).reduce((a, s) => a + sessionMinutes(s, new Date()), 0),
   }));
   const training = allTraining.slice(-WINDOW);
   const trained = training.some((x) => x.value > 0);

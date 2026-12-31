@@ -16,7 +16,15 @@ import {
   type Mark,
   type WaterEntry,
 } from '@/data/logModel';
-import { editTime, sameContent, type CoachPrefs, type FoodEntry, type Profile, type RecoveryCheck, type WorkoutSession } from '@/domain/log';
+import {
+  editTime,
+  sameContent,
+  type CoachPrefs,
+  type FoodEntry,
+  type Profile,
+  type RecoveryCheck,
+  type WorkoutSession,
+} from '@/domain/log';
 import { removeDay } from '@/domain/lifting/programEdit';
 import type { Exercise, LiftingSettings, Program, Routine } from '@/domain/lifting/types';
 

@@ -70,11 +70,10 @@ export function LogProvider({ children }: { children: ReactNode }) {
   const [snapshot] = useState(emptyStore);
   const current = useCallback(() => snapshot.getState().log, [snapshot]);
   // The store moves with the action, not with the next draw: a sync reads it between two calls, and a no counts at once.
-  const loaded = useRef(false);
   const dispatch = useCallback(
     (a: LogAction) => {
       // A log that was not read is not an empty one. An edit to it would be shown and then lost.
-      if (!loaded.current) return;
+      if (!snapshot.getState().ready) return;
       snapshot.setState((s) => ({ log: logReducer(s.log, a) }));
     },
     [snapshot],
@@ -83,12 +82,11 @@ export function LogProvider({ children }: { children: ReactNode }) {
   const [store] = useState(createLogPersistence);
   const loading = useRef<Promise<void> | null>(null);
   const load = useCallback(() => {
-    if (loaded.current) return;
+    if (snapshot.getState().ready) return;
     loading.current ??= store
       .load()
       .then(
         (log) => {
-          loaded.current = true;
           // In one step, so that nobody sees a log that is ready and still empty.
           snapshot.setState({ log: logReducer(current(), { type: 'load', state: log }), problem: null, ready: true });
         },
@@ -141,17 +139,17 @@ export function LogProvider({ children }: { children: ReactNode }) {
   // person may have made room.
   useEffect(() => {
     const sub = AppState.addEventListener('change', () => {
-      if (loaded.current) saveNow();
+      if (snapshot.getState().ready) saveNow();
     });
     return () => sub.remove();
-  }, [saveNow]);
+  }, [snapshot, saveNow]);
 
   const syncing = useRef<Promise<void> | null>(null);
   const retries = useRef(0);
   const backUpLater = useRef<() => void>(() => undefined);
   /** One at a time. Asked for while one runs, it is that one. */
   const sync = useCallback((): Promise<void> => {
-    if (!backendConfigured() || !loaded.current) return Promise.resolve();
+    if (!backendConfigured() || !snapshot.getState().ready) return Promise.resolve();
     syncing.current ??= runSync(current, dispatch, { putConsents, getConsents, pullEntries, pushChanges })
       .then(
         () => snapshot.setState({ syncError: null }),
@@ -188,7 +186,10 @@ export function LogProvider({ children }: { children: ReactNode }) {
     return backendConfigured() ? runRestore(pullEntries, dispatch) : 'nothing';
   }, [dispatch]);
 
-  const tellAnswers = useCallback(() => answersTold(() => Object.keys(current().consentOutbox).length > 0, sync), [current, sync]);
+  const tellAnswers = useCallback(
+    () => answersTold(() => Object.keys(current().consentOutbox).length > 0, sync),
+    [current, sync],
+  );
 
   const answerBackup = useCallback(
     (granted: boolean) => {

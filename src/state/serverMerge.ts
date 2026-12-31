@@ -1,6 +1,4 @@
-import type { z } from 'zod';
-
-import type { Consent, ConsentKind } from '@/contracts/consent';
+import type { ConsentKind } from '@/contracts/consent';
 import {
   bodyReader,
   idParts,

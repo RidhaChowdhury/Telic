@@ -1,5 +1,4 @@
-/** The exercise library, as screens use it: finding, searching, matching names and the pictures. */
-export { exerciseImages } from '@/data/exercises/images';
+/** The exercise library, as screens use it: finding, searching and matching names. */
 export { findExercise, LIBRARY, libraryExercise, PICTURE_CREDIT } from '@/data/exercises/library';
 export { matchLibrary } from '@/data/exercises/match';
 export {

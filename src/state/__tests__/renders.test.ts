@@ -99,9 +99,7 @@ it('draws only the screens that show a workout when a set is ticked', async () =
   const session = lifting.session!;
   const [lift] = session.exercises;
   expect(
-    await drawnBy(() =>
-      actions.putSession({ ...session, exercises: [{ ...lift!, sets: [{ ...lift!.sets[0]!, done: true }] }] }),
-    ),
+    await drawnBy(() => actions.putSession({ ...session, exercises: [{ ...lift!, sets: [{ ...lift!.sets[0]!, done: true }] }] })),
   ).toEqual({ workout: 1, today: 1 });
 });
 
