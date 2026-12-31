@@ -13,12 +13,11 @@ export const walkParts = (parts = readParts()) => [...new Set([...WALK_PARTS, ..
 export const LEAN_PARTS = ['health', 'phone'];
 export const leanWalkParts = (lean = readLean()) => [...new Set([...LEAN_PARTS, ...lean.parts.map((p) => p.part)])];
 
-/** The jobs of these names whose newest finished try did not pass. */
-const notGreen = (jobs, names) =>
-  names.filter((name) => {
-    const tries = jobs.filter((j) => j.name === name && j.completed_at).sort((a, b) => a.completed_at.localeCompare(b.completed_at));
-    return tries.at(-1)?.conclusion !== 'success';
-  });
+/** How the newest finished try of a job ended. */
+const ended = (jobs, name) => jobs.filter((j) => j.name === name && j.completed_at).sort((a, b) => a.completed_at.localeCompare(b.completed_at)).at(-1)?.conclusion;
+const notGreen = (jobs, names) => names.filter((name) => ended(jobs, name) !== 'success');
+/** Those that were played and failed. One that is cancelled never had a Mac. */
+export const walkFailed = (jobs, names) => names.filter((name) => ['failure', 'timed_out'].includes(ended(jobs, name)));
 export const walkMissing = (jobs, parts = walkParts()) => notGreen(jobs, parts.map((part) => `walk (${part})`));
 export const leanMissing = (jobs, parts = leanWalkParts()) => notGreen(jobs, parts.map((part) => `lean walk (${part})`));
 
@@ -49,6 +48,9 @@ export function checkSays(runs, name, { sha, branch }) {
   if (run.conclusion === 'success' && job.conclusion === 'success') return { state: 'passed', run: run.id };
   return ['failure', 'timed_out'].includes(job.conclusion) ? { state: 'failed', run: run.id } : { state: 'unknown' };
 }
+
+/** The jobs of Checks that are not green on this commit of the branch, which a phone build asks for. */
+export const checksMissing = (runs, at) => ['verify', 'flows'].filter((name) => checkSays(runs, name, at).state !== 'passed');
 
 /** A phone build comes after a full walk of the same commit. The workflow holds the two together. */
 export const PHONE_BUILD = { walk: 'full', phone: 'true', phone_profile: 'production' };

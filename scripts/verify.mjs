@@ -32,7 +32,7 @@ export const GATES = [
   { id: 'safety', tiers: ['fast', 'full'], run: 'npx --no -- jest --selectProjects safety', budget: 20, ready: file('tests/acceptance/safety'), task: 'S2-01', catches: 'Any break of the health limits' },
   { id: 'accept', tiers: ['full'], run: 'npx --no -- jest --selectProjects acceptance', budget: 90, ready: file('tests/acceptance/lifting'), task: 'S0-09', catches: 'Behaviour that does not match the PRD' },
   { id: 'claims', tiers: ['full'], run: 'node scripts/checks/acceptance.mjs', budget: 2, catches: 'Tasks called done without a test' },
-  { id: 'tools', tiers: ['full'], run: 'node --test "scripts/__tests__/*.test.mjs"', budget: 30, catches: 'Broken hooks and checkers' },
+  { id: 'tools', tiers: ['full'], run: 'node --test "scripts/__tests__/*.test.mjs" "scripts/foods/*.test.mjs"', budget: 40, catches: 'Broken hooks and checkers, and a changed number in the foods that ship' },
   { id: 'looks', tiers: ['full'], run: 'npm run looks', budget: 240, ready: () => 'looks' in scripts(), task: 'S0-08', catches: 'Cut-off text, small targets, missing labels, crashes, in light, dark and large text' },
   { id: 'bundle', tiers: ['full'], run: 'bash scripts/ci/bundle.sh', budget: 180, catches: 'JavaScript that does not build for the iPhone' },
   { id: 'packages', tiers: ['night'], run: 'npm audit --omit=dev --audit-level=high', budget: 20, catches: 'Known security holes in packages' },

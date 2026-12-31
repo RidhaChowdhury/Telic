@@ -942,8 +942,8 @@
         "docs/specs/food.md"
       ],
       "files": [
-        "scripts/foods/**",
-        "assets/foods/**"
+        "assets/foods/**",
+        "scripts/foods/**"
       ],
       "accept": [],
       "why": "Without it every search on a real server is empty, and no task had it",

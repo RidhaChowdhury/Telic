@@ -32,7 +32,7 @@ const INSIDE = [
 ];
 
 /** Packages that do in a browser what they do on an iPhone. Any other one, such as the camera, needs a walk. */
-const IN_BROWSER = /^(react|zod|zustand|tamagui|@tamagui\/.+|lucide-react-native|expo-router|expo-image|expo-font|expo-constants|@expo-google-fonts\/.+|react-native-(svg|gesture-handler|reanimated|safe-area-context)|@react-native-async-storage\/async-storage)(\/|$)/;
+const IN_BROWSER = /^(react|zod|zustand|tamagui|@tamagui\/.+|lucide-react-native|expo-router(?!\/(unstable-)?native-tabs)|expo-image|expo-font|expo-constants|@expo-google-fonts\/.+|react-native-(svg|gesture-handler|reanimated|safe-area-context)|@react-native-async-storage\/async-storage)(\/|$)/;
 /**
  * The same for react-native, name by name. What is not here needs a walk: some of it does nothing in a browser (Alert,
  * Keyboard, RefreshControl, Share), some is Apple's own there (Switch, the keyboard of TextInput), some is not there at all.
@@ -59,7 +59,8 @@ function imports(path, text) {
       else if (c.phaseModifier !== ts.SyntaxKind.TypeKeyword) add(node.moduleSpecifier.text, c.name || (c.namedBindings && ts.isNamespaceImport(c.namedBindings)) ? null : named(c.namedBindings));
     } else if (ts.isExportDeclaration(node) && node.moduleSpecifier) {
       if (!node.isTypeOnly) add(node.moduleSpecifier.text, node.exportClause && ts.isNamedExports(node.exportClause) ? named(node.exportClause) : null);
-    } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) add(node.moduleReference.expression.text ?? null, null);
+    } else if (ts.isCallExpression(node) && /^require\.context$/.test(node.expression.getText?.(file) ?? '')) add(null, null);
+    else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) add(node.moduleReference.expression.text ?? null, null);
     else if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require'))) {
       const [name] = node.arguments;
       add(name && ts.isStringLiteralLike(name) ? name.text : null, null);

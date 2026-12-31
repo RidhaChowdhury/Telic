@@ -7,9 +7,9 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { flowFiles, leanParts, matrix, problems, readLean, readParts } from '../checks/parts.mjs';
-import { checkSays, leanMissing, leanWalkParts, ofTheBranch, PHONE_BUILD, walkParts, walkPassed } from '../release/github.mjs';
+import { checksMissing, checkSays, leanMissing, leanWalkParts, ofTheBranch, PHONE_BUILD, walkParts, walkPassed } from '../release/github.mjs';
 import { iphoneSide, playedOnPhone, REACT_NATIVE } from '../release/iphone-side.mjs';
-import { land, PROOF, startWalk } from '../release/merge.mjs';
+import { land, PROOF, startWalk, wrongPackages } from '../release/merge.mjs';
 import { countBuilds, mayBuild, mayMerge } from '../release/rule.mjs';
 import { HELP, tail, wrongArgs } from '../verify.mjs';
 
@@ -241,7 +241,7 @@ test('from react-native itself, only what a browser really does is free of a wal
     'AppState', 'Linking', 'Share', 'AccessibilityInfo', 'RefreshControl', 'Switch', 'TextInput', 'Modal', 'StatusBar', 'SomethingNew',
   ])
     for (const line of ["import { View, NAME } from 'react-native';", 'import {\n  NAME as Other,\n} from "react-native";', "export { NAME } from 'react-native';"].map((l) => l.replace('NAME', name))) assert.equal(need(screen, '', line), true, line);
-  for (const line of ["import * as RN from 'react-native';", "import RN from 'react-native';", "const { Alert } = require('react-native');", "export * from 'react-native';", "import X from 'react-native/Libraries/Alert/Alert';"]) assert.equal(need(screen, '', line), true, line);
+  for (const line of ["import * as RN from 'react-native';", "import RN from 'react-native';", "const { Alert } = require('react-native');", "export * from 'react-native';", "import X from 'react-native/Libraries/Alert/Alert';", "import { NativeTabs } from 'expo-router/unstable-native-tabs';", "import { NativeTabs } from 'expo-router/native-tabs';", "const all = require.context('../native');"]) assert.equal(need(screen, '', line), true, line);
   assert.equal(need(screen, '', "import { FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View as Box } from 'react-native';"), false);
   // Every name that is free is there in a browser too.
   const web = readFileSync(join(ROOT, 'node_modules/react-native-web/dist/index.js'), 'utf8');
@@ -393,6 +393,9 @@ test('a branch that changes what GitHub runs is checked here, however green GitH
     // A package brings programs that run on GitHub before the checks do.
     ['package.json', pack({ dependencies: { zod: '1' } }), true],
     ['package-lock.json', '{}', true],
+    // npm runs this one while it installs, before any check.
+    ['scripts/fetch-exercises.mjs', '1', true],
+    ['binding.gyp', '{}', true],
     ['docs/a.md', 'a', false],
   ]) {
     const { root, put, push, go, landed } = repository();
@@ -421,15 +424,19 @@ test('landing names every rule file the branch changes, such as the walk itself'
   put('src/ui/Row.tsx', '');
   push();
   const r = go({ checks: [made(1)], walks: [walkOf(walkParts(readParts(ROOT)).map((p) => `walk (${p})`))] });
-  assert.match(r.said[0], /changes rule files[\s\S]*: \.github\/workflows\/ios-smoke\.yml, scripts\/flows\/run\.mjs$/);
+  assert.match(r.said[0], /changes what judges it[\s\S]*: \.github\/workflows\/ios-smoke\.yml, scripts\/flows\/run\.mjs$/);
   const plain = repository();
   plain.put('docs/a.md', 'a');
   plain.push();
-  assert.doesNotMatch(plain.go({ checks: [made(1)] }).said.join(), /rule files/);
+  assert.doesNotMatch(plain.go({ checks: [made(1)] }).said.join(), /judges/);
+  const looks = repository();
+  looks.put('scripts/looks/looks.mjs', 'process.exit(0)');
+  looks.push();
+  assert.match(looks.go({ checks: [made(1)] }).said[0], /changes what judges it.*: scripts\/looks\/looks\.mjs$/);
 });
 
 test('a branch that changes the walk lands on a full walk only', () => {
-  for (const path of ['.github/workflows/ios-smoke.yml', 'scripts/ci/flow.sh', 'scripts/checks/parts.mjs', 'scripts/flows/iphone-only.mjs']) {
+  for (const path of ['.github/workflows/ios-smoke.yml', 'scripts/ci/flow.sh', 'scripts/checks/parts.mjs', 'scripts/flows/iphone-only.mjs', 'scripts/fetch-exercises.mjs', '.maestro/smoke.after.sh', 'fingerprint.config.js', '.fingerprintignore']) {
     const { put, push, go, landed } = repository();
     put(path, '1');
     const sha = push();
@@ -439,6 +446,48 @@ test('a branch that changes the walk lands on a full walk only', () => {
     assert.equal(go({ checks: [made(1)], walks: [walkOf(walkParts(readParts(ROOT)).map((p) => `walk (${p})`))] }).refused, null, path);
     assert.equal(landed(), sha);
   }
+});
+
+test('checks run here only on the packages the commit asks for', () => {
+  const lock = (over) => JSON.stringify({ packages: { '': { name: 'telic' }, 'node_modules/dep': { version: '1.0.0', integrity: 'a' }, 'node_modules/mac': { version: '1.0.0', optional: true }, ...over } });
+  const { root, git, put, push, go, landed } = repository();
+  put('.gitignore', 'node_modules');
+  put('package-lock.json', lock({ 'node_modules/dep': { version: '2.0.0', integrity: 'b' } }));
+  put('node_modules/.package-lock.json', lock());
+  const sha = push();
+  const full = [walkOf(walkParts(readParts(ROOT)).map((p) => `walk (${p})`))];
+  const old = go({ walks: full });
+  assert.match(old.refused ?? 'landed', /other packages than those of \w{7}: node_modules\/dep\.\n {2}npm ci$/);
+  assert.deepEqual(old.ran, []);
+  assert.notEqual(landed(), sha);
+  // As npm ci leaves it, without what is not for this system.
+  put('node_modules/.package-lock.json', JSON.stringify({ packages: { 'node_modules/dep': { version: '2.0.0', integrity: 'b' } } }));
+  assert.deepEqual(wrongPackages(root), []);
+  assert.equal(go({ walks: full }).refused, null);
+  assert.equal(landed(), sha);
+  put('node_modules/.package-lock.json', JSON.stringify({ packages: {} }));
+  assert.deepEqual(wrongPackages(root), ['node_modules/dep']);
+  assert.equal(git('status', '--porcelain'), '');
+});
+
+test('a full walk that failed on the commit is not passed over for a green lean one', () => {
+  const { put, push, go, landed } = repository();
+  put('src/data/api.ts', 'export const a = 1;');
+  const sha = push();
+  const lean = walkOf(LEAN);
+  const red = { ...walkOf(['walk (start)'], {}, 'failure'), id: 8 };
+  assert.match(go({ checks: [made(1)], walks: [lean, red] }).refused ?? 'landed', /full walk of \w{7} failed: walk \(start\)[\s\S]*gh run rerun 8 /);
+  // One that never had a Mac says nothing.
+  assert.equal(go({ checks: [made(1)], walks: [lean, { ...walkOf(['walk (start)'], {}, 'cancelled'), id: 8 }] }).refused, null);
+  assert.equal(landed(), sha);
+});
+
+test('a lean walk that is going is not waited for when only a full one counts', () => {
+  const { put, push, go } = repository();
+  put('scripts/ci/flow.sh', '1');
+  push();
+  const going = made(7, { event: 'workflow_dispatch', status: 'in_progress', conclusion: null }, [['lean walk (health)', null]]);
+  assert.match(go({ checks: [made(1)], walks: [going] }).refused ?? 'landed', /inputs\[walk\]=full/);
 });
 
 test('nothing lands on red checks, wherever they ran', () => {
@@ -645,4 +694,13 @@ test('what failed is shown, also when a hundred lines came after it', () => {
   assert.match(tail(out), /^not ok 2 - the one\n  error: why/);
   assert.match(tail(out), /# fail 1$/);
   assert.equal(tail('one\ntwo'), 'one\ntwo');
+});
+
+test('a phone build asks for both jobs of Checks, green on that commit of the branch', () => {
+  const at = { sha: SHA, branch: 'build/cand-9' };
+  assert.deepEqual(checksMissing([made(1)], at), []);
+  assert.deepEqual(checksMissing([], at), ['verify', 'flows']);
+  assert.deepEqual(checksMissing([made(1, { conclusion: 'failure' }, [['verify', 'success'], ['flows', 'failure']])], at), ['verify', 'flows']);
+  assert.deepEqual(checksMissing([made(1)], { ...at, branch: 'build/r1' }), ['verify', 'flows']);
+  assert.match(readFileSync(join(ROOT, 'scripts/release/build.mjs'), 'utf8'), /checksMissing\(checkRuns\(sha\)[\s\S]*process\.exit\(1\)[\s\S]*startWalk\(/);
 });

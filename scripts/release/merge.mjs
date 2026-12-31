@@ -10,10 +10,12 @@
  * It lands by fast-forward, so what was tested is what is merged.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isRuleFile } from '../../.claude/hooks/policy.mjs';
 import { readLean, readParts } from '../checks/parts.mjs';
-import { checkRuns, checkSays, leanMissing, leanWalkParts, REPO, walkMissing, walkParts, walkRuns } from './github.mjs';
+import { checkRuns, checkSays, leanMissing, leanWalkParts, REPO, walkFailed, walkMissing, walkParts, walkRuns } from './github.mjs';
 import { changedBetween, iphoneSide } from './iphone-side.mjs';
 import { mayMerge, RELEASE_BRANCH } from './rule.mjs';
 
@@ -32,10 +34,25 @@ export const PROOF = [
   { job: 'flows', what: 'The browser flows', here: ['node', 'scripts/flows/run.mjs'], again: 'npm run flows' },
 ];
 
-/** What decides what GitHub runs in those jobs. The packages are among it: they bring programs that run there while they are installed. */
-const JOBS = ['.github/workflows/checks.yml', '.npmrc', 'package.json', 'package-lock.json', 'npm-shrinkwrap.json'];
+/** What `npm ci` reads or runs. It comes before the checks and before the walk's list is read, and could rewrite either. */
+const INSTALL = ['.npmrc', 'package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'binding.gyp', 'scripts/fetch-exercises.mjs'];
+/** What decides what GitHub runs in those jobs. */
+const JOBS = ['.github/workflows/checks.yml', ...INSTALL];
 /** What decides whether a walk is green. The lean walk of a branch that changes it is not believed, because the branch could have emptied its list. */
-const WALK = /^(\.github\/workflows\/ios-smoke\.yml$|scripts\/ci\/|scripts\/checks\/parts\.mjs$|scripts\/flows\/iphone-only\.)/;
+const WALK = /^(\.github\/workflows\/ios-smoke\.yml$|scripts\/ci\/|scripts\/checks\/parts\.mjs$|scripts\/fetch-exercises\.mjs$|scripts\/flows\/iphone-only\.|\.maestro\/.*\.sh$|fingerprint\.config\.|\.fingerprintignore$|binding\.gyp$)/;
+/** Not rule files, because a task may list them, but they decide what a check sees. Landing names them too. */
+const JUDGES = /^(scripts\/(looks|contracts|__tests__)\/|scripts\/foods\/.*\.test\.mjs$|docs\/contracts\/redocly\.yaml$)/;
+
+/** The packages that are installed here and are not those of the lock file. What is left out for this system is not missed. */
+export function wrongPackages(root = '.') {
+  const read = (path) => (existsSync(join(root, path)) ? (JSON.parse(readFileSync(join(root, path), 'utf8')).packages ?? {}) : {});
+  const [asked, here] = [read('package-lock.json'), read('node_modules/.package-lock.json')];
+  return Object.keys({ ...asked, ...here }).filter((path) => {
+    if (!path || asked[path]?.link) return false;
+    if (!here[path]) return !asked[path].optional && !asked[path].peer && !asked[path].devOptional;
+    return here[path].version !== asked[path]?.version || here[path].integrity !== asked[path]?.integrity;
+  });
+}
 
 export const startWalk = (branch, walk) => `gh api -X POST repos/${REPO}/actions/workflows/ios-smoke.yml/dispatches -f ref=${branch} -f 'inputs[walk]=${walk}'`;
 
@@ -55,8 +72,12 @@ function needWalk({ changes, sha, from, root, readRuns }) {
   if (!full.length) return 'The full walk passed.';
   const itsOwn = changes.changes.map((c) => c.path).filter((path) => WALK.test(path));
   const missing = itsOwn.length ? full : leanMissing(jobs, leanWalkParts(readLean(root)));
+  // Nobody has to play the full walk, but what it found on this commit counts.
+  const red = walkFailed(jobs, full);
+  if (red.length) stop(`A full walk of ${sha.slice(0, 7)} failed: ${red.join(', ')}. Fix it, or play it again if the machine was at fault.`, `gh run rerun ${runs.find((r) => r.jobs.some((j) => red.includes(j.name))).id} -R ${REPO} --failed`);
   if (!missing.length) return 'The lean walk passed.';
-  const going = runs.find((r) => r.status !== 'completed');
+  // A lean walk that is going is no use to a branch that needs the full one.
+  const going = runs.find((r) => r.status !== 'completed' && !(itsOwn.length && r.jobs.some((j) => j.name.startsWith('lean walk'))));
   const why = `The iPhone side changed: ${files}. ${itsOwn.length ? `This branch changes the walk (${itsOwn.join(', ')}), so only a full walk counts. ` : ''}Not green on ${sha.slice(0, 7)}: ${missing.join(', ')}.`;
   if (going) stop(`${why} A walk of it is still going.`, `gh run watch ${going.id} -R ${REPO}`);
   return stop(why, startWalk(from, itsOwn.length ? 'full' : 'lean'));
@@ -64,9 +85,9 @@ function needWalk({ changes, sha, from, root, readRuns }) {
 
 /**
  * @param {string|undefined} from the branch to land
- * @param {object} io what the tests replace. `run` starts a program and says whether it passed. `now` is asked twice, because the checks take a while
+ * @param {object} io what the tests replace. `run` starts a program and says whether it passed. The program hears the branch's name, because HEAD may be detached. `now` is asked twice, because the checks take a while
  */
-export function land(from, { root = '.', now = () => new Date(), env = process.env, checks = checkRuns, walks = walkRuns, run = ([cmd, ...args]) => spawnSync(cmd, args, { cwd: root, stdio: 'inherit' }).status === 0, say = console.log } = {}) {
+export function land(from, { root = '.', now = () => new Date(), env = process.env, checks = checkRuns, walks = walkRuns, run = ([cmd, ...args]) => spawnSync(cmd, args, { cwd: root, stdio: 'inherit', env: { ...process.env, GITHUB_REF_NAME: from } }).status === 0, say = console.log } = {}) {
   const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const inside = (older, newer) => spawnSync('git', ['merge-base', '--is-ancestor', older, newer], { cwd: root }).status === 0;
   const bringIn = `git merge origin/${RELEASE_BRANCH} && git push origin HEAD:${from}`;
@@ -95,8 +116,8 @@ export function land(from, { root = '.', now = () => new Date(), env = process.e
   const changes = changedBetween(base, sha, root);
   const paths = changes.changes.map((c) => c.path);
   // Those who made the proof followed the branch's own version of these. Nobody should have to find that out later.
-  const rules = paths.filter(isRuleFile);
-  if (rules.length) say(`This branch changes rule files, and what proves it, the walk too, went by its own version of them. Read these changes: ${rules.join(', ')}`);
+  const rules = paths.filter((path) => isRuleFile(path) || JOBS.includes(path) || WALK.test(path) || JUDGES.test(path));
+  if (rules.length) say(`This branch changes what judges it, and the proof, the walk too, went by its own version. Read these changes: ${rules.join(', ')}`);
   // What takes no time comes first, so nobody waits for the checks to hear that a walk is missing.
   say(needWalk({ changes, sha, from, root, readRuns: walks }));
   let runs = [];
@@ -113,6 +134,8 @@ export function land(from, { root = '.', now = () => new Date(), env = process.e
     if (p.state === 'passed' && !itsOwn.length) say(`${p.what} passed on GitHub on ${short} (run ${p.run}).`);
     else {
       say(itsOwn.length ? `${p.what} run here.` : `${p.what} have no finished, green run on GitHub on ${short}, so they run here.`);
+      const wrong = wrongPackages(root);
+      if (wrong.length) stop(`${p.what} would run on other packages than those of ${short}: ${wrong.slice(0, 3).join(', ')}${wrong.length > 3 ? ` and ${wrong.length - 3} more` : ''}.`, 'npm ci');
       if (!run(p.here)) stop(`${p.what} failed here on ${short}.`, p.again);
     }
   }

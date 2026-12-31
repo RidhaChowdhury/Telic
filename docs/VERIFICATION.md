@@ -36,7 +36,7 @@ Made by `npm run verify -- --list`. Seconds are the budget. A gate that takes fo
 | `safety` | Any break of the health limits | fast, full | 20 |
 | `accept` | Behaviour that does not match the PRD | full | 90 |
 | `claims` | Tasks called done without a test | full | 2 |
-| `tools` | Broken hooks and checkers | full | 30 |
+| `tools` | Broken hooks and checkers, and a changed number in the foods that ship | full | 40 |
 | `looks` | Cut-off text, small targets, missing labels, crashes, in light, dark and large text | full | 240 |
 | `bundle` | JavaScript that does not build for the iPhone | full | 180 |
 | `packages` | Known security holes in packages | night | 20 |
