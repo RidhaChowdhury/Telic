@@ -1,0 +1,28 @@
+# LIFT-006: Lift while a shoulder hurts. Which lifts go out is decided by COACH-004, and S6-01 builds that after S4-08.
+# Until then this flow cannot pass.
+# lift-hurting.before.sh marks a shoulder as hurting since yesterday. Upper is today.
+appId: com.telic.ios
+name: LIFT-006, Lift while a shoulder hurts
+---
+# Given a shoulder is marked as hurting.
+- runFlow: sub/lift-open.yml
+- takeScreenshot: screens/lift-hurting-1
+
+# [LIFT-006] The lift that was taken out is named, and it says why.
+- assertVisible: '.*Bench Press.*[^A-Za-z]out([^A-Za-z].*)?'
+- assertVisible:
+    id: 'lift-hurting'
+    text: '.*shoulder hurts.*'
+
+# [LIFT-006] A lift that does not load the shoulder is still in, with its sets.
+- assertVisible: '.*Pushdown.*3 sets of 10 to 15 reps.*'
+
+# [LIFT-006] Coach opens the setting.
+- tapOn:
+    id: 'lift-hurting'
+- extendedWaitUntil:
+    notVisible:
+      id: 'lift-hurting'
+    timeout: 10000
+- assertVisible: '.*shoulder.*'
+- takeScreenshot: screens/lift-hurting-2-setting

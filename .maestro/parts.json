@@ -1,7 +1,25 @@
 {
   "parts": [
     { "part": "start", "flows": ["wk1-start", "wk1-program", "wk1-import", "wk7-routines"] },
-    { "part": "workout", "flows": ["wk2-workout", "wk6-rest", "wk2-lockscreen"] },
+    {
+      "part": "workout",
+      "flows": [
+        "wk2-workout",
+        "wk6-rest",
+        "accept/lift-day",
+        "accept/lift-rest",
+        "accept/lift-no-plan",
+        "accept/lift-done",
+        "accept/lift-month",
+        "accept/lift-past",
+        "accept/lift-picker",
+        "accept/lift-weight",
+        "accept/lift-effort",
+        "accept/lift-hurting",
+        "accept/lift-how",
+        "wk2-lockscreen"
+      ]
+    },
     {
       "part": "history",
       "flows": ["wk3-picker", "wk4-history", "wk5-summary", "wk8-settings"],

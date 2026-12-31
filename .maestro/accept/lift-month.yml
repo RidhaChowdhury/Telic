@@ -1,0 +1,55 @@
+# LIFT-007: the history of a month with 15 workouts. lift-month.before.sh puts them in the month before this one, on the days
+# below. On day n the first lift was done with 100 + 5n lb.
+appId: com.telic.ios
+name: LIFT-007, a month with 15 workouts
+---
+# Given 15 workouts in one month, when History shows that month.
+- runScript: sub/lifter/dates.js
+- runFlow: sub/lift-open.yml
+- tapOn:
+    id: 'lift-open-history'
+- extendedWaitUntil:
+    visible:
+      id: 'history-previous-month'
+    timeout: 10000
+# Just after midnight on the first, History may still open on that month.
+- runFlow:
+    when:
+      notVisible: '(.*[^0-9])?15 workouts.*'
+    commands:
+      - tapOn:
+          id: 'history-previous-month'
+- extendedWaitUntil:
+    visible: '.*${output.lastMonthName}.*'
+    timeout: 5000
+- takeScreenshot: screens/lift-month-1
+
+# [LIFT-007] It counts them, and marks each of those days.
+- assertVisible: '(.*[^0-9])?15 workouts.*'
+- assertVisible: { id: 'history-day-${output.lastMonth}-01', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-02', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-04', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-06', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-08', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-10', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-12', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-14', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-16', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-18', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-20', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-22', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-24', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-26', text: '.*Opens the workout.*' }
+- assertVisible: { id: 'history-day-${output.lastMonth}-28', text: '.*Opens the workout.*' }
+# [LIFT-007] A day without a workout is not marked.
+- assertNotVisible: { id: 'history-day-${output.lastMonth}-03', text: '.*Opens the workout.*' }
+- assertNotVisible: { id: 'history-day-${output.lastMonth}-27', text: '.*Opens the workout.*' }
+
+# [LIFT-007] Tapping the 14th opens the workout of the 14th: Upper, with 170 lb on the bench.
+- tapOn:
+    id: 'history-day-${output.lastMonth}-14'
+- extendedWaitUntil:
+    visible: '.*Bench Press.*170 × 8, 8, 7, 6.*'
+    timeout: 10000
+- assertVisible: '.*Upper.*${output.the14th}.*'
+- takeScreenshot: screens/lift-month-2-opened

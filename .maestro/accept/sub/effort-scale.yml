@@ -1,0 +1,25 @@
+# From any tab: You, Lifting, and effort shown as TO, which is rpe or rir. Then waits until it is saved.
+appId: com.telic.ios
+---
+- runFlow: ../../sub/open.yml
+- tapOn: 'You, tab.*'
+- scrollUntilVisible:
+    element: 'Lifting.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Lifting.*'
+- scrollUntilVisible:
+    element:
+      id: 'lifting-effort-${TO}'
+    direction: DOWN
+- tapOn:
+    id: 'lifting-effort-${TO}'
+- extendedWaitUntil:
+    visible:
+      id: 'lifting-effort-${TO}'
+      selected: true
+    timeout: 5000
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true

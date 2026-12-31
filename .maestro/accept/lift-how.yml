@@ -1,0 +1,47 @@
+# LIFT-134: the two sheets of a lift, and one line of LIFT-143. lift-how.before.sh gave bench press four earlier times: 190, 195, 200 and 205 lb for 8, 8, 7
+# and 6, the newest last. Leaves no workout open. The words of the steps are not ours, so only their numbers are read here.
+appId: com.telic.ios
+name: LIFT-134, the last times and how to do a lift
+---
+- runFlow: sub/lift-start-upper.yml
+
+# [LIFT-143] How many reps the lift asks for has a voice of its own, next to the name that opens the history.
+- assertVisible: '6 to 8 reps.*'
+
+# [LIFT-134] History shows the last three times, with every set.
+- tapOn:
+    id: 'lift-history'
+- extendedWaitUntil:
+    visible:
+      id: 'sheet-history'
+    timeout: 5000
+- takeScreenshot: screens/lift-how-1-history
+- assertVisible: '(.*[^0-9])?205 × 8, 8, 7, 6([^0-9].*)?'
+- assertVisible: '(.*[^0-9])?200 × 8, 8, 7, 6([^0-9].*)?'
+- assertVisible: '(.*[^0-9])?195 × 8, 8, 7, 6([^0-9].*)?'
+- assertNotVisible: '(.*[^0-9])?190 × 8, 8, 7, 6([^0-9].*)?'
+- tapOn:
+    id: 'sheet-close'
+- assertNotVisible:
+    id: 'sheet-history'
+
+# [LIFT-134] How to shows the picture of this lift, and its steps in order.
+- tapOn:
+    id: 'lift-how'
+- extendedWaitUntil:
+    visible:
+      id: 'sheet-how'
+    timeout: 5000
+- takeScreenshot: screens/lift-how-2-how
+- assertVisible:
+    id: 'how-picture'
+    text: '.*Bench Press.*'
+- assertVisible: '1\. .+'
+- scrollUntilVisible:
+    element: '2\. .+'
+    direction: DOWN
+- tapOn:
+    id: 'sheet-close'
+- assertNotVisible:
+    id: 'sheet-how'
+- runFlow: ../sub/discard.yml

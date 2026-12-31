@@ -1,0 +1,58 @@
+# LIFT-003 and LIFT-008: Lift and its history for somebody with no plan and no workout. Logs nothing.
+appId: com.telic.ios
+name: LIFT-003 and 008, no plan and no workouts
+---
+# Given no plan exists.
+- runFlow: sub/lift-open.yml
+- takeScreenshot: screens/lift-no-plan-1
+
+# [LIFT-003] Build a plan and Empty workout are both offered, and there is no workout to start.
+- assertVisible:
+    id: 'lift-build-plan'
+    text: 'Build a plan.*'
+- assertVisible:
+    id: 'lift-empty'
+    text: 'Empty workout.*'
+- assertNotVisible:
+    id: 'lift-start'
+
+# [LIFT-003] Build a plan opens a page. Which one belongs to S4-09, so only that it opened is read here.
+- tapOn:
+    id: 'lift-build-plan'
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: 'lift-build-plan'
+- takeScreenshot: screens/lift-no-plan-2-build
+
+# [LIFT-003] Empty workout starts one, with the list of lifts open.
+- runFlow: sub/lift-open.yml
+- runFlow: sub/empty-workout.yml
+- tapOn:
+    id: 'picker-cancel'
+- runFlow: ../sub/discard.yml
+
+# Given there are no workouts.
+- runFlow: sub/lift-open.yml
+- tapOn:
+    id: 'lift-open-history'
+
+# [LIFT-008] History offers Bring in older workouts.
+- extendedWaitUntil:
+    visible:
+      id: 'history-import'
+      text: 'Bring in older workouts.*'
+    timeout: 10000
+- takeScreenshot: screens/lift-no-plan-3-history
+
+# [LIFT-008] No chart is drawn of nothing, and no estimate is claimed.
+- assertNotVisible:
+    id: 'history-chart'
+- assertNotVisible: '.*best estimate.*'
+
+# [LIFT-008] The offer opens the page that picks a file.
+- tapOn:
+    id: 'history-import'
+- extendedWaitUntil:
+    visible:
+      id: 'import-pick'
+    timeout: 10000

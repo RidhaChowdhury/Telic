@@ -1,0 +1,7 @@
+# Reads the weight in the panel into output.weight, as a number.
+appId: com.telic.ios
+---
+- waitForAnimationToEnd
+- copyTextFrom:
+    id: 'set-weight'
+- evalScript: ${output.weight = Number((/[0-9]+(\.[0-9]+)?/.exec(maestro.copiedText) || ['-1'])[0])}
