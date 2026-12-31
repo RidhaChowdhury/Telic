@@ -2,6 +2,7 @@
 export { findExercise, LIBRARY, libraryExercise, PICTURE_CREDIT } from '@/data/exercises/library';
 export { matchLibrary } from '@/data/exercises/match';
 export {
+  KITS,
   mainMuscles,
   MUSCLE_GROUPS,
   muscleGroup,
@@ -9,5 +10,7 @@ export {
   recentLifts,
   searchExercises,
   similarLifts,
+  type Kit,
   type MuscleGroup,
+  type RecentLift,
 } from '@/data/exercises/search';

@@ -2,7 +2,17 @@ import type { Exercise } from '@/domain/lifting';
 import type { WorkoutSession } from '@/domain/log';
 
 import { LIBRARY } from '../library';
-import { mainMuscles, MUSCLE_GROUPS, muscleLabel, queryWords, recentLifts, searchExercises, similarLifts } from '../search';
+import {
+  kitOf,
+  KITS,
+  mainMuscles,
+  MUSCLE_GROUPS,
+  muscleLabel,
+  queryWords,
+  recentLifts,
+  searchExercises,
+  similarLifts,
+} from '../search';
 
 const names = (xs: readonly Exercise[]) => xs.map((e) => e.name);
 
@@ -70,10 +80,26 @@ describe('searchExercises', () => {
     };
     const all = [...LIBRARY, custom];
     expect(names(searchExercises('zottish', all))).toEqual(['Zottish Press']);
-    expect(searchExercises('', all, { group: 'chest' }).map((e) => e.id)).toContain('custom-1');
-    const legs = searchExercises('', all, { group: 'legs' });
+    expect(searchExercises('', all, { muscles: ['chest'] }).map((e) => e.id)).toContain('custom-1');
+    const legs = searchExercises('', all, { muscles: ['legs'] });
     expect(legs.length).toBeGreaterThan(50);
     expect(legs.map((e) => e.id)).not.toContain('custom-1');
+  });
+
+  it('filters by muscle and by equipment together', () => {
+    const ids = searchExercises('', LIBRARY, { muscles: ['chest'], kits: ['cable'] }).map((e) => e.id);
+    expect(ids).toEqual(expect.arrayContaining(['cable-fly', 'cable-chest-press']));
+    // A barbell for the chest, dumbbells for the chest, and a cable for the back.
+    for (const id of ['bench-press', 'db-fly', 'lat-pulldown']) expect(ids).not.toContain(id);
+  });
+
+  it('two muscles are either, and the words still count', () => {
+    const chest = searchExercises('', LIBRARY, { muscles: ['chest'] }).length;
+    expect(searchExercises('', LIBRARY, { muscles: ['chest', 'back'] }).length).toBeGreaterThan(chest);
+    expect(searchExercises('fly', LIBRARY, { muscles: ['chest'], kits: ['cable', 'dumbbell'] }).map((e) => e.id)).toEqual(
+      expect.arrayContaining(['cable-fly', 'db-fly']),
+    );
+    expect(searchExercises('squat', LIBRARY, { muscles: ['chest'], kits: ['cable'] })).toEqual([]);
   });
 
   it('is fast on the full library plus 200 custom lifts', () => {
@@ -102,6 +128,28 @@ describe('searchExercises', () => {
   });
 });
 
+describe('equipment', () => {
+  it('puts every library lift under one chip, and only what is none of them under Other', () => {
+    const other = new Set(LIBRARY.filter((e) => kitOf(e.equipment) === 'other').map((e) => e.equipment));
+    expect([...other].sort()).toEqual([
+      'ab_wheel',
+      'bosu_ball',
+      'medicine_ball',
+      'plates',
+      'sandbag',
+      'slam_ball',
+      'sled',
+      'stability_ball',
+      'wall_ball',
+      'wrist_roller',
+    ]);
+    for (const k of KITS) expect(searchExercises('', LIBRARY, { kits: [k.id] }).length).toBeGreaterThan(0);
+  });
+  it('reads the kit of an own lift back as it was picked', () => {
+    for (const k of KITS) expect(kitOf(k.id)).toBe(k.id);
+  });
+});
+
 describe('muscle names', () => {
   it('names every library muscle without an underscore', () => {
     const ids = new Set(LIBRARY.flatMap((e) => [...e.primaryMuscles, ...e.secondaryMuscles]));
@@ -110,7 +158,7 @@ describe('muscle names', () => {
     expect(muscleLabel('some_new_muscle')).toBe('Some new muscle');
   });
   it('puts every library lift under at least one chip', () => {
-    const orphan = LIBRARY.filter((e) => MUSCLE_GROUPS.every((g) => searchExercises('', [e], { group: g.id }).length === 0));
+    const orphan = LIBRARY.filter((e) => MUSCLE_GROUPS.every((g) => searchExercises('', [e], { muscles: [g.id] }).length === 0));
     expect(orphan.map((e) => e.name)).toEqual([]);
   });
   it('reads Chest · Triceps', () => {

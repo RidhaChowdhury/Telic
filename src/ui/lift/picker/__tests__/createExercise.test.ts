@@ -2,20 +2,21 @@ import { findExercise } from '@/data/exercises/library';
 import { searchExercises } from '@/data/exercises/search';
 import { planFor } from '@/domain/lifting';
 
-import { buildExercise, CREATE_MUSCLES, isLowerBody, nameError } from '../createExercise';
+import { buildExercise, CREATE_MUSCLES, missing, nameError, type CreateInput } from '../createExercise';
 
-const input = {
+const input: CreateInput = {
   name: '  Incline   cable fly ',
   liftType: 'isolation',
   repMin: 12,
   repMax: 20,
   equipment: 'cable',
-  muscleId: 'pectoralis_major',
-} as const;
+  muscle: 'chest',
+};
+const build = (id: string, change: Partial<CreateInput> = {}) => buildExercise({ ...input, ...change }, id)!;
 
 describe('create exercise', () => {
   it('builds a custom lift whose plan uses its own rep range', () => {
-    const e = buildExercise(input, 'custom-abc');
+    const e = build('custom-abc');
     expect(e).toMatchObject({
       id: 'custom-abc',
       name: 'Incline cable fly',
@@ -27,21 +28,34 @@ describe('create exercise', () => {
     expect(planFor(e, 'k')).toMatchObject({ repMin: 12, repMax: 20, exerciseId: 'custom-abc' });
   });
   it('is found by search and by id', () => {
-    const e = buildExercise(input, 'custom-abc');
+    const e = build('custom-abc');
     expect(searchExercises('incline cable', [e]).map((x) => x.id)).toEqual(['custom-abc']);
     expect(findExercise('custom-abc', [e])).toBe(e);
   });
   it('works out lower body from the muscle', () => {
-    expect(CREATE_MUSCLES.filter((m) => isLowerBody(m.id)).map((m) => m.label)).toEqual([
+    expect(CREATE_MUSCLES.filter((m) => build('x', { muscle: m.id }).lowerBody).map((m) => m.label)).toEqual([
       'Quads',
       'Hamstrings',
       'Glutes',
       'Calves',
     ]);
-    expect(buildExercise({ ...input, muscleId: 'quadriceps' }, 'x').lowerBody).toBe(true);
+  });
+  it('guesses neither the equipment nor the muscle: it names what is missing and builds nothing', () => {
+    const bare = { ...input, equipment: null, muscle: null };
+    expect(missing(bare, [])).toEqual(['Pick the equipment.', 'Pick the main muscle.']);
+    expect(missing({ ...bare, name: ' ' }, [])[0]).toBe('Give it a name.');
+    expect(missing(input, [])).toEqual([]);
+    expect(buildExercise(bare, 'x')).toBeNull();
+    expect(buildExercise({ ...input, equipment: null }, 'x')).toBeNull();
+    expect(buildExercise({ ...input, muscle: null }, 'x')).toBeNull();
+  });
+  it('is under the chips of its muscle and its equipment', () => {
+    const e = build('custom-abc');
+    expect(searchExercises('', [e], { muscles: ['chest'], kits: ['cable'] })).toEqual([e]);
+    expect(searchExercises('', [e], { muscles: ['chest'], kits: ['barbell'] })).toEqual([]);
   });
   it('rejects an empty name or one that exists, in the library or custom', () => {
-    const mine = buildExercise(input, 'custom-abc');
+    const mine = build('custom-abc');
     expect(nameError('   ', [])).toBe('Give it a name.');
     expect(nameError('bench   PRESS'.replace('bench', 'barbell bench'), [])).toMatch(/already exists/);
     expect(nameError('incline cable FLY', [mine])).toMatch(/already exists/);

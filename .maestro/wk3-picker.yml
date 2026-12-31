@@ -73,8 +73,20 @@ name: WK-3, exercise picker and create exercise
     id: 'create-name'
     text: ${output.liftName}
 - tapOn:
+    id: 'create-kit-machine'
+- tapOn:
+    id: 'create-muscle-chest'
+- scrollUntilVisible:
+    element:
+      id: 'create-type-isolation'
+    direction: DOWN
+- tapOn:
     id: 'create-type-isolation'
 - takeScreenshot: screens/wk3-create
+- scrollUntilVisible:
+    element:
+      id: 'create-name'
+    direction: UP
 # An empty name is refused inline.
 - tapOn:
     id: 'create-name'

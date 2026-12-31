@@ -13,6 +13,47 @@ export const MUSCLE_GROUPS: readonly { readonly id: MuscleGroup; readonly label:
   { id: 'core', label: 'Core' },
 ];
 
+/** What a lift is done with, as the picker's chips and an own lift name it. An own lift stores the id itself. */
+export const KITS = [
+  { id: 'barbell', label: 'Barbell' },
+  { id: 'dumbbell', label: 'Dumbbell' },
+  { id: 'cable', label: 'Cable' },
+  { id: 'machine', label: 'Machine' },
+  { id: 'bodyweight', label: 'Bodyweight' },
+  { id: 'kettlebell', label: 'Kettlebell' },
+  { id: 'band', label: 'Band' },
+  { id: 'other', label: 'Other' },
+] as const;
+
+export type Kit = (typeof KITS)[number]['id'];
+
+/** RepDB's words for kit that say something else than their chip. Words with "machine" in them need no line. */
+const KIT_OF: Readonly<Record<string, Kit>> = {
+  ez_bar: 'barbell',
+  trap_bar: 'barbell',
+  leg_press: 'machine',
+  hack_squat: 'machine',
+  leg_extension: 'machine',
+  leg_curl: 'machine',
+  pec_deck: 'machine',
+  glute_ham_developer: 'machine',
+  pull_up_bar: 'bodyweight',
+  dip_station: 'bodyweight',
+  rings: 'bodyweight',
+  suspension_trainer: 'bodyweight',
+  climbing_rope: 'bodyweight',
+  flat_bench: 'bodyweight',
+  plyo_box: 'bodyweight',
+  resistance_band: 'band',
+  loop_band: 'band',
+};
+
+/** The chip a lift's equipment belongs to. What no chip names is Other, so every lift can be found. */
+export function kitOf(equipment: string): Kit {
+  const known = KIT_OF[equipment] ?? KITS.find((k) => k.id === equipment)?.id;
+  return known ?? (equipment.includes('machine') ? 'machine' : 'other');
+}
+
 /** RepDB muscle id -> what a person calls it, and which chip it belongs to. */
 const MUSCLES: Readonly<Record<string, { label: string; group: MuscleGroup }>> = {
   pectoralis_major: { label: 'Chest', group: 'chest' },
@@ -65,8 +106,10 @@ export function mainMuscles(e: Pick<Exercise, 'primaryMuscles'>, max = 2): strin
 }
 
 export interface SearchOptions {
-  /** Chip: only lifts whose main muscles are in this group. */
-  readonly group?: MuscleGroup | 'all';
+  /** Only lifts whose main muscles are in one of these. None = every muscle. */
+  readonly muscles?: readonly MuscleGroup[];
+  /** Only lifts done with one of these. None = any. Together with muscles, both have to fit. */
+  readonly kits?: readonly Kit[];
   /** Exercise ids, newest first. Ranks above the rest of an equal match. */
   readonly recentIds?: readonly string[];
 }
@@ -78,7 +121,8 @@ interface Entry {
   readonly key: string;
   /** Words of muscles (both our names and RepDB's) and equipment. */
   readonly extra: readonly string[];
-  readonly groups: ReadonlySet<MuscleGroup>;
+  readonly groups: readonly MuscleGroup[];
+  readonly kit: Kit;
 }
 
 const split = (s: string) =>
@@ -101,7 +145,8 @@ function entryFor(e: Exercise): Entry {
       words,
       key: words.join(' '),
       extra: [...muscles.flatMap((m) => [...split(m), ...split(muscleLabel(m))]), ...split(e.equipment)],
-      groups: new Set(e.primaryMuscles.flatMap((m) => muscleGroup(m) ?? [])),
+      groups: e.primaryMuscles.flatMap((m) => muscleGroup(m) ?? []),
+      kit: kitOf(e.equipment),
     };
     entries.set(e, entry);
   }
@@ -152,12 +197,13 @@ function wordTier(entry: Entry, w: string): 0 | 1 | 2 | null {
 export function searchExercises(query: string, all: readonly Exercise[], opts: SearchOptions = {}): Exercise[] {
   const words = queryWords(query);
   const joined = words.join(' ');
-  const group = opts.group && opts.group !== 'all' ? opts.group : null;
+  const { muscles = [], kits = [] } = opts;
   const recent = new Map((opts.recentIds ?? []).map((id, i) => [id, i]));
   const hits: { e: Exercise; tier: number; cls: number; recent: number }[] = [];
   for (const exercise of all) {
     const entry = entryFor(exercise);
-    if (group && !entry.groups.has(group)) continue;
+    if (muscles.length && !entry.groups.some((g) => muscles.includes(g))) continue;
+    if (kits.length && !kits.includes(entry.kit)) continue;
     let tier = 0;
     for (const w of words) {
       const t = wordTier(entry, w);

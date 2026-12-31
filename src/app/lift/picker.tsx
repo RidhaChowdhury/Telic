@@ -1,53 +1,18 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
-import { formatSet, type Exercise } from '@/domain/lifting';
-import { LIBRARY, mainMuscles, recentLifts, searchExercises } from '@/state/exercises';
+import type { Exercise } from '@/domain/lifting';
+import { LIBRARY, recentLifts } from '@/state/exercises';
 import { useLifting } from '@/state/useLifting';
 import { useLog } from '@/state/LogContext';
-import { AddIcon, Button, Field, Icon, Label, Text } from '@/ui/kit';
-import { MuscleChips, type Chip } from '@/ui/lift/picker/MuscleChips';
+import { AddIcon, Button, Column, Field, Label, Text } from '@/ui/kit';
+import { FilterChips } from '@/ui/lift/picker/FilterChips';
+import { HeaderButton } from '@/ui/lift/picker/HeaderButton';
+import { canCreate, filtering, NO_FILTERS, pickerItems, type Filters, type PickerItem } from '@/ui/lift/picker/pickerList';
 import { PickerRow } from '@/ui/lift/picker/PickerRow';
 import { usePalette } from '@/ui/theme';
-import { size, space } from '@/ui/tokens';
-
-const RECENT_MAX = 8;
-
-type Item = { kind: 'header'; key: string; title: string } | { kind: 'row'; key: string; exercise: Exercise; detail: string };
-
-function HeaderButton({
-  label,
-  onPress,
-  disabled,
-  testID,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  testID: string;
-}) {
-  return (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
-      style={{
-        minHeight: size.tap,
-        minWidth: size.tap,
-        paddingHorizontal: space.s,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: disabled ? 0.4 : 1,
-      }}
-    >
-      <Text variant="strong">{label}</Text>
-    </Pressable>
-  );
-}
+import { space } from '@/ui/tokens';
 
 /** Pick lifts for the workout or a routine. Several in the order tapped, or one to swap. */
 export default function ExercisePicker() {
@@ -60,15 +25,35 @@ export default function ExercisePicker() {
   const { unit, addToWorkout, addToRoutine } = useLifting();
 
   const [query, setQuery] = useState('');
-  const [chip, setChip] = useState<Chip>('all');
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [seenCreated, setSeenCreated] = useState<string | undefined>();
-  const deferred = useDeferredValue(query);
+  // Typing and tapping a chip show at once, and the list follows when there is time.
+  const listed = useDeferredValue(useMemo(() => ({ query, filters }), [query, filters]));
 
-  // A lift just made on the create screen comes back selected, and findable by its name.
+  // What is asked for changed, so the best match is at the top again, not wherever the old list was scrolled to.
+  const list = useRef<FlatList<PickerItem>>(null);
+  const toTop = useCallback(() => list.current?.scrollToOffset({ offset: 0, animated: false }), []);
+  const search = useCallback(
+    (text: string) => {
+      setQuery(text);
+      toTop();
+    },
+    [toTop],
+  );
+  const filter = useCallback(
+    (f: Filters) => {
+      setFilters(f);
+      toTop();
+    },
+    [toTop],
+  );
+
+  // A lift just made on the create screen comes back picked, and in sight: found by its name, with no filter over it.
   if (created && created !== seenCreated) {
     setSeenCreated(created);
     setQuery(customExercises.find((e) => e.id === created)?.name ?? '');
+    setFilters(NO_FILTERS);
     if (!swapping) setPicked((list) => (list.includes(created) ? list : [...list, created]));
   }
 
@@ -100,42 +85,20 @@ export default function ExercisePicker() {
 
   const all = useMemo<readonly Exercise[]>(() => [...LIBRARY, ...customExercises], [customExercises]);
   const recents = useMemo(() => recentLifts(sessions), [sessions]);
-  const results = useMemo(
-    () => searchExercises(deferred, all, { group: chip, recentIds: recents.map((r) => r.exerciseId) }),
-    [deferred, all, chip, recents],
-  );
-
-  const items = useMemo<Item[]>(() => {
-    const found = new Map(results.map((e) => [e.id, e]));
-    const recentRows: Item[] = recents
-      .filter((r) => found.has(r.exerciseId))
-      .slice(0, RECENT_MAX)
-      .map((r) => {
-        const e = found.get(r.exerciseId)!;
-        const last = r.best ? `last ${formatSet(r.best, unit)}` : '';
-        return { kind: 'row', key: `r-${e.id}`, exercise: e, detail: [mainMuscles(e), last].filter(Boolean).join(' · ') };
-      });
-    const shown = new Set(recentRows.map((r) => (r.kind === 'row' ? r.exercise.id : '')));
-    const rest: Item[] = results
-      .filter((e) => !shown.has(e.id))
-      .map((e) => ({ kind: 'row', key: e.id, exercise: e, detail: mainMuscles(e) }));
-    return [
-      ...(recentRows.length ? [{ kind: 'header' as const, key: 'h-recent', title: 'Recent' }, ...recentRows] : []),
-      ...(rest.length
-        ? [{ kind: 'header' as const, key: 'h-rest', title: deferred.trim() ? 'Results' : 'All lifts' }, ...rest]
-        : []),
-    ];
-  }, [results, recents, unit, deferred]);
+  const items = useMemo(() => pickerItems({ ...listed, all, recents, unit }), [listed, all, recents, unit]);
 
   const order = useMemo(() => new Map(picked.map((id, i) => [id, i + 1])), [picked]);
-  const create = () =>
-    router.push({ pathname: '/lift/create', params: { name: query.trim(), for: target, id: routineId, replace } });
+  const typed = query.trim();
+  const filtered = filtering(listed.filters);
+  const nothing = listed.query.trim()
+    ? `No lifts match "${listed.query.trim()}"${filtered ? ' with these filters' : ''}.`
+    : 'No lifts match these filters.';
 
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
       <Stack.Screen
         options={{
-          title: swapping ? 'Swap exercise' : 'Add exercise',
+          title: swapping ? 'Swap lift' : 'Add lifts',
           headerLeft: () => <HeaderButton testID="picker-cancel" label="Cancel" onPress={() => router.back()} />,
           headerRight: swapping
             ? undefined
@@ -150,18 +113,19 @@ export default function ExercisePicker() {
               ),
         }}
       />
-      <View style={{ paddingHorizontal: space.m, paddingTop: space.m, gap: space.s }}>
+      <Column paddingHorizontal="m" paddingTop="m" paddingBottom="s" gap="s">
         <Field
           search
           label="Search lifts"
           placeholder="Search lifts"
           value={query}
-          onChangeText={setQuery}
+          onChangeText={search}
           testID="picker-search"
         />
-        <MuscleChips value={chip} onChange={setChip} />
-      </View>
+        <FilterChips value={filters} onChange={filter} />
+      </Column>
       <FlatList
+        ref={list}
         data={items}
         extraData={order}
         keyExtractor={(i) => i.key}
@@ -174,7 +138,7 @@ export default function ExercisePicker() {
         contentContainerStyle={{ paddingHorizontal: space.m, paddingBottom: space.xl }}
         renderItem={({ item }) =>
           item.kind === 'header' ? (
-            <View style={{ paddingTop: space.l, paddingBottom: space.xs, borderBottomWidth: 1, borderBottomColor: p.hairline }}>
+            <View style={{ paddingTop: space.m, paddingBottom: space.xs, borderBottomWidth: 1, borderBottomColor: p.hairline }}>
               <Label>{item.title}</Label>
             </View>
           ) : (
@@ -182,26 +146,33 @@ export default function ExercisePicker() {
               exercise={item.exercise}
               detail={item.detail}
               order={order.get(item.exercise.id) ?? null}
+              swapping={swapping}
               onPress={onPress}
             />
           )
         }
         ListEmptyComponent={
-          <View style={{ paddingTop: space.l }}>
-            <Text tone="muted">{deferred.trim() ? `No lifts match "${deferred.trim()}".` : 'No lifts here.'}</Text>
-          </View>
+          <Column paddingTop="m" gap="m">
+            <Text tone="muted">{nothing}</Text>
+            {filtered ? (
+              <Button title="Clear filters" kind="secondary" onPress={() => filter(NO_FILTERS)} testID="picker-clear-filters" />
+            ) : null}
+          </Column>
         }
         ListFooterComponent={
-          <Pressable
-            testID="picker-create"
-            onPress={create}
-            accessibilityRole="button"
-            accessibilityLabel="Can't find it? Create exercise"
-            style={{ minHeight: size.tap, marginTop: space.m, flexDirection: 'row', alignItems: 'center', gap: space.s }}
-          >
-            <Icon icon={AddIcon} small />
-            <Text variant="strong">Can&apos;t find it? Create exercise</Text>
-          </Pressable>
+          canCreate(typed, all) ? (
+            <Column paddingTop="m">
+              <Button
+                kind="secondary"
+                icon={AddIcon}
+                title={typed ? `Create "${typed}"` : 'Create a lift'}
+                testID="picker-create"
+                onPress={() =>
+                  router.push({ pathname: '/lift/create', params: { name: typed, for: target, id: routineId, replace } })
+                }
+              />
+            </Column>
+          ) : undefined
         }
       />
     </View>
