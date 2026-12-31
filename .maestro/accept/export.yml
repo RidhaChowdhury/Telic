@@ -1,0 +1,16 @@
+# DATA-011: everything in one file, without an account. No simulator here has one.
+# What is in the file, and that it needs no signal, is proven in tests/acceptance/data/export.test.ts.
+appId: com.telic.ios
+name: DATA-011, make the file and share it
+---
+# [DATA-011] Make the file opens the share sheet, with CSV picked.
+- runFlow:
+    file: sub/export.yml
+    env:
+      FORMAT: 'CSV'
+
+# [DATA-011] The same with JSON picked.
+- runFlow:
+    file: sub/export.yml
+    env:
+      FORMAT: 'JSON'

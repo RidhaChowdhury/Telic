@@ -67,3 +67,10 @@ The tests prove the next two on a made-up Apple Health. No screen shows energy, 
 
 - [SPORT-010] Do a walk and one other workout with the Watch, then open Telic. Under Today so far each is there once, with its type, start and minutes as in the Fitness app. After S4-04, also with its active energy, average heart rate and distance; a workout without a distance shows none, not 0.
 - [SPORT-014] Start a session in Telic, start the same sport on the Watch within 2 minutes, and finish both. Under Today so far there is one line, with the name and minutes from Telic. After S4-04, also with the heart rate and energy from the Watch.
+
+## Your data
+
+- [DATA-004] On a phone that backs up, open You, Privacy and data, and switch off Food and water. Today's food and water are still in the app. Wait half a minute, then restore on a second phone with the same Apple account: training, recovery and weight are there, and no food or water.
+- [DATA-007] With an active subscription (a sandbox one will do), open You, Privacy and data, Delete everything. It says that Apple keeps billing until you cancel. Tap the link: Apple's own page with your subscriptions opens. Come back: nothing was deleted.
+- [DATA-008] On a phone that backs up, write down today's water and how many workouts you have. On a new install, sign in with the same Apple account to restore: the water and the number of workouts are the same. Do it again and turn on airplane mode half way: it says in one line that it stopped, and with signal again it carries on. Cancel Apple's sheet: it says in one line that you were not signed in.
+- [DATA-011] Turn on airplane mode, on an install that never signed in. Open You, Privacy and data, Export everything, pick CSV, tap Make the file and save it to Files. Open the zip: there is a file for each kind you logged, and the last drink and the last workout are in them. Do it again with JSON.

@@ -1,0 +1,128 @@
+# DATA-001 and DATA-005: a phone that says no to each thing it is asked, and goes on working.
+# privacy.after.sh then checks that this phone never called Telic's server.
+# Of DATA-005 this proves the question for photos, reached from Settings, and that no is fine. That the camera asks at
+# the first photo is FOOD-045 (S7-03), and the first place is asked for where places are added (S4-13).
+appId: com.telic.ios
+name: DATA-001 and DATA-005, every switch is off, photos are asked for alone, and no is fine
+---
+- runFlow: sub/today.yml
+- evalScript: ${output.more = output.water + 16}
+- runFlow: sub/privacy.yml
+
+# [DATA-001] Before any yes, every switch under Sent to Telic is off. Nobody is signed in here, and the page says why
+# they cannot be used yet.
+- scrollUntilVisible:
+    element: '(.*\W)?Sign in first(\W.*)?'
+    direction: DOWN
+- runFlow:
+    file: sub/switch-off.yml
+    env:
+      ID: 'send-training'
+- runFlow:
+    file: sub/switch-off.yml
+    env:
+      ID: 'send-food'
+- runFlow:
+    file: sub/switch-off.yml
+    env:
+      ID: 'send-recovery'
+- runFlow:
+    file: sub/switch-off.yml
+    env:
+      ID: 'send-body'
+- takeScreenshot: screens/privacy-1-all-off
+
+# [DATA-005] Photos ask by themselves, on a screen that names all three who see the photo: our server, Cloudflare and Anthropic.
+- scrollUntilVisible:
+    element:
+      id: 'send-more'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'send-more'
+- runFlow:
+    file: sub/switch-off.yml
+    env:
+      ID: 'send-food_photo'
+- tapOn:
+    id: 'send-food_photo'
+- extendedWaitUntil:
+    visible:
+      id: 'consent-food_photo'
+    timeout: 10000
+- assertNotVisible:
+    id: 'consent-backup'
+- scrollUntilVisible:
+    element: '(?i).*photo.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?i).*\bserver.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '.*Cloudflare.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '.*Anthropic.*'
+    direction: DOWN
+- takeScreenshot: screens/privacy-2-photo-ask
+- scrollUntilVisible:
+    element:
+      id: 'consent-agree'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'consent-not-now'
+    direction: DOWN
+- assertVisible:
+    id: 'consent-not-now'
+    text: 'Not now'
+
+# [DATA-005] Not now goes back, and photos stay off.
+- tapOn:
+    id: 'consent-not-now'
+- extendedWaitUntil:
+    notVisible:
+      id: 'consent-food_photo'
+    timeout: 10000
+- runFlow:
+    file: sub/switch-off.yml
+    env:
+      ID: 'send-food_photo'
+- takeScreenshot: screens/privacy-3-still-off
+
+# [DATA-005] After each no, water can still be logged and Today shows it.
+- runFlow: sub/today.yml
+- tapOn:
+    id: 'log-button'
+- tapOn:
+    id: 'log-water'
+- extendedWaitUntil:
+    visible:
+      id: 'water-sheet'
+    timeout: 10000
+- assertVisible:
+    id: 'water-add'
+    text: 'Add 16 oz'
+- tapOn:
+    id: 'water-add'
+- extendedWaitUntil:
+    notVisible:
+      id: 'water-sheet'
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: 'log-sheet'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'today-water'
+    direction: DOWN
+- assertVisible:
+    id: 'today-water'
+    text: '(.*[^0-9])?${output.more} oz of [0-9]+ oz.*'
+- takeScreenshot: screens/privacy-4-still-logs
+# The log is saved a moment after a change, and privacy.after.sh reads it from the phone.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true

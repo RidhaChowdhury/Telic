@@ -1,0 +1,11 @@
+# One switch further down the page is there, and it is off. Needs ID.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element:
+      id: ${ID}
+    direction: DOWN
+    centerElement: true
+- assertVisible:
+    id: ${ID}
+    checked: false
