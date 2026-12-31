@@ -18,7 +18,7 @@ function splitHeredocs(text) {
   return { text: out.join('\n'), scripts };
 }
 
-/** @returns {{ argv: string[], env: Record<string,string>, writes: string[], pipedFrom: string|null, more: boolean, words: string[] }[]} more: xargs adds words nobody sees here. words: all as written */
+/** @returns {{ argv: string[], env: Record<string,string>, writes: string[], pipedFrom: string|null, more: boolean, words: string[] }[]} more: started through xargs, which adds words nobody sees here. words: all as written */
 export function parse(source, depth = 0) {
   if (depth > 5) return [];
   const { text, scripts } = splitHeredocs(source.replace(/\\\r?\n/g, ' '));
@@ -156,7 +156,7 @@ function make(words, writes, pipedFrom) {
     } else break;
     argv = argv.slice(1);
   }
-  if (!argv.length && !Object.keys(env).length && !writes.length) return null;
+  if (!argv.length && !Object.keys(env).length && !writes.length && !more) return null;
   if (argv[0]) argv[0] = argv[0].replace(/\\/g, '/').split('/').at(-1).replace(/\.(exe|cmd)$/i, '');
   return { argv, env, writes, pipedFrom, more, words };
 }

@@ -124,7 +124,7 @@ function checkOne(c, ctx) {
     // This keeps honest work on its rails. It is no wall: an agent runs code of its own. What lands is judged by the checks, a review and the lead.
     const harmless = (k) => /^(GIT_PAGER|GIT_EDITOR|PAGER|EDITOR|VISUAL)$/.test(k) ? /^(true|:|cat)$/.test(c.env[k] ?? '') : k === 'GIT_TERMINAL_PROMPT';
     if (Object.keys(all).some((k) => /^(GIT_\w+|PAGER|EDITOR|VISUAL|HOME|XDG_CONFIG_HOME)$/.test(k) && !harmless(k))) return deny('Git runs with the settings it has.');
-    if (c.more && !/^(wc|cat|grep|rg|ls|head|tail|stat|du|file|basename|dirname|echo)$/.test(name ?? '')) return deny('With xargs nobody can see what would run. Name the files.');
+    if (c.more || name === 'xargs') return deny('With xargs nobody can see what would run. Name the files.');
   }
   if (name === 'git') return checkGit(args, ctx);
   if (name === 'gh') return checkGh(args);
@@ -169,7 +169,7 @@ function checkAgentGit(args, ctx) {
   if (sub === 'config' && /^(--get|--get-all|--get-regexp|--list|-l|get|list)$/.test(rest[0] ?? '')) return null;
   if (sub === 'remote' && (!rest.length || /^(-v|show|get-url)$/.test(rest[0]))) return null;
   // Git takes any clear start of a long option, so --exe is --exec.
-  const starts = (o) => /^--\w{2,}/.test(o) && ['--exec', '--upload-pack', '--receive-pack', '--ext-diff', '--open-files-in-pager'].some((x) => x.startsWith(o.split('=')[0]));
+  const starts = (o) => /^--\w/.test(o) && ['--exec', '--upload-pack', '--receive-pack', '--ext-diff', '--open-files-in-pager'].some((x) => x.startsWith(o.split('=')[0]));
   if (rest.some(starts) || (sub === 'rebase' && rest.some((o) => /^-[a-z]*x/.test(o))) || (sub === 'grep' && rest.some((o) => /^-[a-zA-Z]*O/.test(o)))) return deny('Git does not start other programs here.');
   if (GIT_READS.has(sub)) return null;
   if (!GIT_WORK.has(sub)) return deny(`git ${sub}: not something ${ctx.agent} does. Report it, and the lead will.`);

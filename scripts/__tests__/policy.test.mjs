@@ -53,9 +53,25 @@ test('an agent pushes only its own task', () => {
     'echo HEAD:build/cand-7 | xargs git push origin build/s3-01', 'git send-pack origin HEAD:build/cand-7', 'echo push | xargs git', 'echo x | xargs -a f git push', 'echo S3-02 | xargs node scripts/tasks/tasks.mjs start', 'git rebase -x "git push" HEAD~1', 'git fetch --upload-pack=x origin', 'git ls-remote --upload-p=x origin', 'git diff --ext-diff', 'git grep -nOvi x', 'git grep --open=vi x', 'echo x | xargs python3', 'echo x | xargs rm', 'echo x | xargs Git.exe push', 'GIT_EDITOR="git push" git commit', 'HOME=/tmp/x git status', 'echo x | xargs git -C . push origin build/s3-01', 'node scripts/tasks/tasks.mjs start S3-02',
   ], agent);
   table('deny', ['git push origin HEAD:build/cand-7'], { ...agent, branch: 'build/cand-7', task: null });
-  table('ok', ['git config --get remote.origin.url', 'git commit -m "-c is fine"', 'git log -c', 'git remote -v', 'git --no-pager diff', 'GIT_EDITOR=true git merge --continue', 'git ls-files | xargs wc -l', 'node scripts/tasks/tasks.mjs start S3-01', 'git merge origin/build/r1'], agent);
+  table('ok', ['git config --get remote.origin.url', 'git commit -m "-c is fine"', 'git log -c', 'git remote -v', 'git --no-pager diff', 'GIT_EDITOR=true git merge --continue', 'grep -rn xargs scripts', 'git log --oneline --reverse', 'node scripts/tasks/tasks.mjs start S3-01', 'git merge origin/build/r1'], agent);
   table('deny', ['git push origin HEAD:build/s3-02'], { ...agent, branch: 'build/s3-02' });
   table('ok', ['git push', 'git push origin HEAD:claude/x', 'git push origin HEAD:build/cand-7']);
+});
+
+test('an agent never uses xargs, and one letter of a long git option is read too', () => {
+  const agent = { agent: 'implementer', branch: 'build/s3-01', task: { id: 'S3-01', files: [] } };
+  table('deny', [
+    'git ls-files | xargs wc -l', 'git ls-files | xargs cat', 'echo x | xargs', 'echo x | xargs -a list.txt', 'echo x | xargs -0 -n 1 grep x', 'echo x | /usr/bin/xargs ls', 'echo x | sudo xargs ls', 'echo x | command xargs', 'bash -c "ls | xargs echo"', 'echo $(ls | xargs echo)',
+    'git fetch --u=x origin', 'git rebase --e "git push" HEAD~1', 'git push --r=x origin build/s3-01', 'git grep --o=vi x', 'git diff --e',
+  ], agent);
+  // The lead is not held to this one.
+  table('ok', ['git ls-files | xargs wc -l']);
+});
+
+test('a small walk may be started by hand, and never one with a phone build', () => {
+  const go = "gh api -X POST repos/RidhaChowdhury/Telic/actions/workflows/ios-smoke.yml/dispatches -f ref=build/cand-1 -f 'inputs[walk]=lean'";
+  table('ok', [go, 'gh workflow run ios-smoke.yml -R RidhaChowdhury/Telic --ref build/cand-1 -f walk=lean']);
+  table('deny', [`${go} -f 'inputs[phone]=true'`, 'gh workflow run ios-smoke.yml --ref build/cand-1 -f walk=lean -f phone=true']);
 });
 
 test('a builder may add a file, unless another task has it or it is one that has to be planned', () => {
