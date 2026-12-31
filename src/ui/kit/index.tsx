@@ -18,7 +18,7 @@ import { FAMILY, TEXT, type TextVariant } from './text';
 export { TamaguiProvider } from 'tamagui';
 export { XStack as Row, YStack as Column };
 export * from './icons';
-export { AddButton, useMoreContrast } from './addButton';
+export { AddButton } from './addButton';
 export { Chip, ChipRow } from './chip';
 export { Field, IconButton, Stepper, Toggle, ToggleRow } from './controls';
 export type { Running } from './dock';
