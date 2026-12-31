@@ -104,19 +104,35 @@ export function worthNow<T extends Standing & { founder: boolean }>(s: T, now: s
   return { ...s, plan: 'free', state: 'expired', founder: false, graceEndsAt: null };
 }
 
+/** Apple charges for the next year up to this long before the old one ends. */
+const EARLY_MS = 86_400_000;
+
+/**
+ * Is what was bought then the plan we knew, or its renewal? The line is the moment the plan we knew was paid until, with
+ * Apple's own grace time where we were told of one. Bought at that moment or before it: it goes on. A second later: it
+ * had ended, and this is a new one. The 3 days in `worthNow` are for a RevenueCat that does not answer, and give nobody
+ * more time. The other side: something bought since we last asked, and more than a day before that end, is no renewal
+ * either. The plan we knew was refunded without a word to us.
+ */
+const carriesOn = (before: Standing & { checkedAt: string }, boughtAt: string | null) => {
+  const end = endOf(before);
+  if (boughtAt === null || end === null) return true;
+  const renews = !before.endsAt || Date.parse(boughtAt) >= Date.parse(before.endsAt) - EARLY_MS;
+  return boughtAt <= end && (boughtAt <= before.checkedAt || renews);
+};
+
 /**
  * Whether this is a founding member (docs/specs/paywall.md, section 5, point 8): the yearly plan, bought before the date,
  * and not ended since. The day it was first bought does not count, or a switch from monthly after the date would pass.
  */
 export const isFounder = (
   is: Standing,
-  before: (Standing & { founder: boolean }) | null,
+  before: (Standing & { founder: boolean; checkedAt: string }) | null,
   foundingEndsAt: string | null,
 ): boolean =>
   is.plan === 'pro' &&
   is.product === 'pro_yearly' &&
-  // The stored plan may have ended without a word to us: what was bought after that does not carry it on.
-  ((before?.plan === 'pro' && before.founder && (is.boughtAt === null || worthNow(before, is.boughtAt).plan === 'pro')) ||
+  ((before?.plan === 'pro' && before.founder && carriesOn(before, is.boughtAt)) ||
     (foundingEndsAt !== null && is.boughtAt !== null && is.boughtAt < foundingEndsAt));
 
 /** A missing or broken number is 0, and 0 refuses. So a forgotten value costs nothing (docs/ENV_SETUP.md). */
