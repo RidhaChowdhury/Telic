@@ -19,7 +19,6 @@ import {
   upNext,
   warmupCounts,
   warmupSets,
-  weekStrip,
   withKind,
   type Exercise,
   type Program,
@@ -137,18 +136,6 @@ describe('programs', () => {
     // Thursday and Friday missed: Push still waits on Saturday.
     expect(upNext(twoDone, R, '2026-12-26')!.routine.name).toBe('Push');
     expect(upNext(afterSession(twoDone, R, 3, '2026-12-26'), R, '2026-12-27')!.routine.name).toBe('Pull');
-  });
-  it('shows the week with rest days', () => {
-    const did = [
-      { day: '2026-12-21', title: 'Upper' },
-      { day: '2026-12-22', title: 'Lower' },
-    ];
-    const week = (today: string) => weekStrip(twoDone, R, did, today).map((d) => d.label);
-    const usual = ['Upper', 'Lower', 'Rest', 'Push', 'Pull', 'Legs', 'Rest'];
-    expect(week('2026-12-22')).toEqual(usual);
-    expect(week('2026-12-23')).toEqual(usual);
-    expect(week('2026-12-24')).toEqual(usual);
-    expect(week('2026-12-25')).toEqual(['Upper', 'Lower', 'Rest', 'Rest', 'Push', 'Pull', 'Legs']);
   });
   it('leaves the order alone when another day is done early', () => expect(afterSession(split, R, 4, '2026-12-21')).toBe(split));
   it('passes over a deleted routine', () => {

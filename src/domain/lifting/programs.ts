@@ -131,27 +131,20 @@ export interface WeekDay {
   readonly state: 'done' | 'rest' | 'today' | 'ahead';
 }
 
-/** Monday to Sunday for the strip on the start screen: what was done, then the order from today. */
-export function weekStrip(
-  p: Program,
-  routines: readonly Routine[],
+/** Monday to Sunday: what was done, and from today on the name of the workout each day has. */
+export function weekFrom(
+  names: ReadonlyMap<DayKey, string>,
   finished: readonly { day: DayKey; title: string }[],
   today: DayKey,
 ): WeekDay[] {
   const dow = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
   const monday = addDays(today, -dow);
-  const trainedToday = finished.some((f) => f.day === today);
-  // When today is already done, the order carries on tomorrow.
-  const start = trainedToday ? addDays(today, 1) : today;
-  const ahead = p.kind === 'rotation' ? rotationFrom(p, routines, start, 7) : [];
   return Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i);
     const was = finished.filter((f) => f.day === day);
     if (was.length) return { day, label: was[was.length - 1]!.title, state: 'done' as const };
-    if (day < today) return { day, label: 'Rest', state: 'rest' as const };
-    const at = ahead[daysBetween(start, day)];
-    const routine = at === null || at === undefined ? null : routines.find((r) => r.id === p.days[at]);
-    if (!routine) return { day, label: 'Rest', state: 'rest' as const };
-    return { day, label: routine.name, state: day === today ? ('today' as const) : ('ahead' as const) };
+    const name = day < today ? undefined : names.get(day);
+    if (name === undefined) return { day, label: 'Rest', state: 'rest' as const };
+    return { day, label: name, state: day === today ? ('today' as const) : ('ahead' as const) };
   });
 }

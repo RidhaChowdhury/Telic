@@ -88,3 +88,9 @@ export function starterProgram(
     },
   };
 }
+
+/** A plan of the routines somebody has already: in their order, with a rest day after every two. */
+export function programOf(routines: readonly Routine[], id: string): Program {
+  const days = routines.flatMap((r, i) => (i % 2 === 1 || i === routines.length - 1 ? [r.id, null] : [r.id]));
+  return { id, name: 'My plan', kind: 'rotation', days, position: 0, lastDay: null, block: null };
+}
