@@ -21,7 +21,10 @@ export async function saveWorkoutToHealth(w: WorkoutToSave): Promise<HealthLink>
   return { status: 'declined', workoutId: null, kcal: w.kcal };
 }
 
-/** Whether Telic's own copy of this session is there. Null: Health cannot be read now, so nobody knows. Never throws. */
+/**
+ * Whether Telic's own copy of this session is there. Null: nobody knows, because saving is off or Health cannot be read now.
+ * Never throws.
+ */
 export async function isWorkoutInHealth(_id: string): Promise<boolean | null> {
   return false;
 }
