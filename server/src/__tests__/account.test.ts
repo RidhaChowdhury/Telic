@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { emptyD1, type TestD1 } from '../../../tests/acceptance/data/d1';
 import { pretendOutside, type Outside } from '../../../tests/acceptance/data/outside';
 import { hashOf } from '../tokens';
@@ -99,11 +102,7 @@ describe('a key that is not there yet, or is wrong', () => {
       'Not set up: APPLE_PRIVATE_KEY is not the text of a .p8 file',
     ],
     ['the id of another key', () => (outside.settings.APPLE_KEY_ID = 'KEY0000002'), 'Not set up: Apple does not take our key'],
-    [
-      'no key of RevenueCat, after a purchase',
-      () => delete outside.settings.REVENUECAT_SECRET_KEY,
-      'Not set up: the key of RevenueCat',
-    ],
+    ['no key of RevenueCat', () => delete outside.settings.REVENUECAT_SECRET_KEY, 'Not set up: the key of RevenueCat'],
   ])('%s: refused, the log says why, and nothing at all is deleted', async (_, spoil, why) => {
     const before = everything();
     spoil();
@@ -117,11 +116,16 @@ describe('a key that is not there yet, or is wrong', () => {
     expect([outside.ended, outside.customers.has(robin.person)]).toEqual([[], true]);
   });
 
-  it('without a key of RevenueCat, who never bought anything is deleted all the same', async () => {
+  it('without a key of RevenueCat nobody is told 204: who never bought anything can have a customer there too', async () => {
     delete outside.settings.REVENUECAT_SECRET_KEY;
     db.rows("UPDATE entitlements SET plan = 'free', state = 'none'");
-    expect((await robin.deleteAccount(outside.freshCode(ROBIN))).status).toBe(204);
-    expect(holding(robin.person, robin.row, ROBIN, 'soup')).toEqual([]);
+    const phone = await phoneOf();
+    outside.customers.add(phone.person);
+    const before = everything();
+    for (const answer of [await robin.deleteAccount(outside.freshCode(ROBIN)), await phone.deleteAccount(null)])
+      expect(answer).toMatchObject({ status: 500, body: { error: 'server_error' } });
+    expect(everything()).toEqual(before);
+    expect(outside.customers).toEqual(new Set([robin.person, phone.person]));
   });
 
   it('a phone nobody signed in on needs no key of Apple', async () => {
@@ -235,6 +239,40 @@ describe('a phone that the old server passed from Robin to Kim', () => {
     expect((await lee.send('GET', '/v1/entries')).status).toBe(200);
   });
 
+  /** 0006 has to run once more when the new server is live. Migrations count the moves that are left, and never change. */
+  it.each([
+    ['Robin', () => robin, ROBIN],
+    ['Kim', () => kim, KIM],
+  ])('0006 can still run again after it was passed on twice and %s is gone', async (name, who, sub) => {
+    await phone.send('GET', '/v1/me');
+    const lee = await phoneOf(LEE, 'Lee');
+    passOn(phone, lee);
+    await phone.send('GET', '/v1/me');
+    await sayYes(phone);
+    await backUp(phone, 'Lee soup');
+    expect((await who().deleteAccount(outside.freshCode(sub))).status).toBe(204);
+
+    // The old server writes a copy of what is certainly Lee's, and passes the phone on.
+    db.rows("INSERT INTO entries VALUES (?, 'food:1', 'food', ?, 0, ?)", phone.row, '{"name":"Lee soup"}', NINE);
+    oldLog(phone, 'Unclear soup');
+    const [other, theirs, otherSub] = name === 'Robin' ? [kim, 'Kim', KIM] : [robin, 'Robin', ROBIN];
+    passOn(phone, other);
+    db.load(readFileSync(join(__dirname, '../../migrations/0006_records.sql'), 'utf8'));
+
+    const ownerOf = (text: string) =>
+      db.rows(
+        'SELECT d.person_id AS person FROM entries e JOIN devices d ON d.id = e.device_id WHERE e.body LIKE ?',
+        `%${text}%`,
+      );
+    expect(ownerOf('Lee soup')).toEqual([{ person: lee.person }]);
+    expect(ownerOf('Unclear soup')).toEqual([{ person: null }]);
+    expect((await phone.send('GET', '/v1/me')).status).toBe(200);
+    expect(db.rows('PRAGMA foreign_key_check')).toEqual([]);
+    // What was kept for the other one is still theirs, and goes with them.
+    expect((await other.deleteAccount(outside.freshCode(otherSub))).status).toBe(204);
+    expect(holding(other.person, otherSub, theirs)).toEqual([]);
+  });
+
   it('leaves the parked rows of other phones alone', async () => {
     await phone.send('GET', '/v1/me');
     const lee = await phoneOf(LEE, 'Lee');
@@ -246,9 +284,9 @@ describe('a phone that the old server passed from Robin to Kim', () => {
 describe('somebody a walk made up', () => {
   const ON_THE_TEST_SERVER = { ENVIRONMENT: 'staging', WALK_SIGN_IN: '1' };
 
-  it('has no Sign in with Apple to end, and is deleted on the test server', async () => {
+  it('has nothing at Apple or RevenueCat, so the test server deletes them without a key', async () => {
     Object.assign(outside.settings, ON_THE_TEST_SERVER);
-    delete outside.settings.APPLE_PRIVATE_KEY;
+    for (const name of ['APPLE_PRIVATE_KEY', 'REVENUECAT_SECRET_KEY']) delete outside.settings[name];
     const phone = await phoneOf();
     expect((await phone.send('POST', '/walk/person')).status).toBe(200);
     expect((await phone.deleteAccount(null)).status).toBe(204);

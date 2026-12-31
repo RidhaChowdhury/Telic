@@ -3,7 +3,7 @@ import { refuse } from '../http';
 import type { Routes } from '../router';
 import { Unanswered } from '../services/deletion/outside';
 import { deleteLogs, deletePerson, read } from '../services/deletion/person';
-import { deleteCustomer, mustBeAbleToDelete } from '../services/deletion/purchases';
+import { customersOf, deleteCustomer } from '../services/deletion/purchases';
 import { isMadeUp } from '../walk';
 
 const notTheCode = (why: string) => refuse('bad_request', why, { field: 'appleCode' });
@@ -16,10 +16,11 @@ const notTheCode = (why: string) => refuse('bad_request', why, { field: 'appleCo
 export const deleteMe: NonNullable<Routes['DELETE /v1/me']> = async ({ env, who, body, now }) => {
   const me = await read(env.DB, who.person);
   if (!me) return refuse('unauthorized', 'This account was deleted');
-  mustBeAbleToDelete(env, me.bought);
+  const madeUp = me.sub !== null && isMadeUp(env, me.sub);
+  const customers = customersOf(env, me.ids, madeUp);
 
   let endSignIn = async () => {};
-  if (me.sub !== null && !isMadeUp(env, me.sub)) {
+  if (me.sub !== null && !madeUp) {
     if (!body.appleCode) return notTheCode('Sign in with Apple can only be ended with a new code');
     const grant = await openGrant(env, body.appleCode, now).catch(async (e: unknown) => {
       if (e instanceof Unanswered) await deleteLogs(env.DB, me);
@@ -31,7 +32,7 @@ export const deleteMe: NonNullable<Routes['DELETE /v1/me']> = async ({ env, who,
     endSignIn = grant.end;
   }
   await deleteLogs(env.DB, me);
-  const asked = await Promise.allSettled([endSignIn(), ...me.ids.map((id) => deleteCustomer(env, id))]);
+  const asked = await Promise.allSettled([endSignIn(), ...customers.map((id) => deleteCustomer(env, id))]);
   const failed = asked.find((a) => a.status === 'rejected');
   if (failed) throw failed.reason;
   await deletePerson(env.DB, me);
