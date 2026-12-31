@@ -36,11 +36,20 @@ const page = {
   ownerDocument: { nodeType: 9, ...listens },
 };
 const settled = () => new Promise((r) => setTimeout(r, 50));
+/** Waits for the thing itself. On a busy machine a fixed time is too short. */
+const until = async (there: () => boolean) => {
+  for (const end = Date.now() + 4000; !there();) {
+    if (Date.now() > end) throw new Error(`Never came: ${there}`);
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  await settled();
+};
 
 const NOW = new Date();
 let actions: LogActions;
 let lifting: Lifting;
 let drawn: Record<string, number> = {};
+let ready = false;
 
 const screen = (name: string, use: () => void) => {
   const Screen = () => {
@@ -70,6 +79,7 @@ const screens = [
   }),
   screen('root', () => {
     actions = useLogActions();
+    ready = useLog((s) => s.ready);
   }),
 ];
 
@@ -77,21 +87,21 @@ let root: ReturnType<typeof createRoot>;
 beforeAll(async () => {
   root = createRoot(page);
   root.render(createElement(LogProvider, null, ...screens));
-  await settled();
+  await until(() => ready);
   lifting.startEmpty();
-  await settled();
+  await until(() => !!lifting.session);
   actions.putSession({
     ...lifting.session!,
     exercises: [{ name: 'Squat', sets: [{ weightKg: 100, reps: 5, done: false }] }],
   });
-  await settled();
+  await until(() => lifting.session?.exercises.length === 1);
 });
 afterAll(() => root.unmount());
 
 const drawnBy = async (change: () => void) => {
   drawn = {};
   change();
-  await settled();
+  await until(() => Object.keys(drawn).length > 0);
   return drawn;
 };
 
