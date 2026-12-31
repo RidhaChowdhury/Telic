@@ -95,3 +95,10 @@ it('opens a log with a damaged row in it', async () => {
   expect(log.food.map((f) => f.id)).not.toContain('f-oats');
   expect(log.sessions.map((s) => s.id)).not.toContain('s-run');
 });
+
+it('says the phone is full also when it was full before Telic was ever opened', async () => {
+  phone = new PhoneDatabase();
+  // Room for a few tables only. SQLite takes no limit of 0, which is what an empty file has.
+  phone.file.pragma('max_page_count = 4');
+  await expect(open().load()).rejects.toMatchObject({ name: 'LogProblem', what: 'update', full: true });
+});

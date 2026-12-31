@@ -37,7 +37,10 @@ function withoutDamaged<T>(db: SyncDb, work: () => T): T {
 const notObject = (body: SQL) => sql`CASE WHEN json_valid(${body}) THEN json_type(${body}) <> 'object' ELSE 1 END`;
 
 function setAside(db: SyncDb): number {
-  const moved = (db.get<{ user_version: number }>(sql`PRAGMA user_version`)?.user_version ?? 0) >= 2;
+  const version = db.get<{ user_version: number }>(sql`PRAGMA user_version`)?.user_version ?? 0;
+  // A new phone has no rows yet, so what went wrong is something else.
+  if (version === 0) return 0;
+  const moved = version >= 2;
   return db.transaction((tx) => {
     const found: Damaged[] = [];
     const take = (table: SQL, what: SQL, body: SQL, damaged: SQL = notObject(body)) => {
