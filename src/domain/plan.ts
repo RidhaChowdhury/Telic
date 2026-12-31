@@ -82,7 +82,7 @@ function sessionFor(band: Band | null, profile: Profile, log: readonly Trained[]
           }
         : {
             kind: 'lift',
-            title: 'Moderate lift',
+            title: 'Steady lift',
             detail: 'Repeat last session’s weights. Stop each set with two reps left.',
             minutes: 45,
             routineId: null,

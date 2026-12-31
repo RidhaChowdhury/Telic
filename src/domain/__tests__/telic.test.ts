@@ -180,7 +180,7 @@ describe('daily plan', () => {
         now: NOW,
       });
     expect(on('push')).toMatchObject({ session: { title: 'Heavy lift' }, note: expect.stringMatching(/moves to today/) });
-    expect(on('adjust')).toMatchObject({ session: { title: 'Moderate lift' }, note: expect.stringMatching(/stays moderate/) });
+    expect(on('adjust')).toMatchObject({ session: { title: 'Steady lift' }, note: expect.stringMatching(/stays moderate/) });
   });
 
   it('alternates lift and run for a hybrid athlete', () => {
@@ -356,7 +356,7 @@ describe('second card', () => {
     food: null,
     noFood: 'details',
     note: null,
-    session: { kind: 'lift', title: 'Moderate lift', detail: '', minutes: 45, routineId: null },
+    session: { kind: 'lift', title: 'Steady lift', detail: '', minutes: 45, routineId: null },
   };
   const base = {
     focus: null,
