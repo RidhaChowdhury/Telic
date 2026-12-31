@@ -20,6 +20,9 @@ const going = (day: TodayInput, kind: TodayInput['situations'][number]['kind'], 
 /** Sick, until the person says otherwise. */
 export const isPaused = (day: TodayInput): boolean => going(day, 'sick');
 
+/** Something hurts, from the day it was said until the last day it counts. */
+export const isHurting = (day: TodayInput): boolean => going(day, 'hurting');
+
 /** Something was taken out of the plan a week ago or longer, and nobody has asked since. */
 export const askIfHurting = (day: TodayInput): boolean => going(day, 'hurting', addDays(todayKey(day.now), -HURTING_ASK_DAYS));
 

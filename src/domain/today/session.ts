@@ -1,12 +1,12 @@
 import { lighterMinutes, lighterName, toFiveMinutes } from '../lifting/lighter';
 import { apart, clockMin, todayKey } from './clock';
-import { isPaused } from './facts';
+import { isHurting, isPaused } from './facts';
 import { AROUND_NOW_MIN, EASIER_LEAST_MIN, ROUGH, USUAL_TRAINING_MIN } from './limits';
 import type { DayChoice, Offer, Planned, TodayInput } from './types';
 
 /** Today's session, and what was picked for it. A low day changes neither: it only offers less. */
 export interface TodaysSession {
-  /** As it is in the plan. */
+  /** As it is in the plan. A saved workout picked on a day without one has the day as its id, and is in no plan. */
   readonly session: Planned;
   readonly selected: DayChoice['pick'];
   /** A saved workout that was picked in its place. */
@@ -22,8 +22,13 @@ export const usualMinOf = (day: TodayInput, sportId: string): number => day.usua
 export const isNearUsualTime = (day: TodayInput, sportId: string): boolean =>
   apart(clockMin(day.now), usualMinOf(day, sportId)) <= AROUND_NOW_MIN;
 
+/** The id a choice is stored under. Each session of a day has its own, so a tap on one never undoes a tap on the other. */
+export const choiceId = (c: Pick<DayChoice, 'day' | 'plannedId'>): string =>
+  c.plannedId === null ? c.day : `${c.day}:${c.plannedId}`;
+
+/** A choice without a plannedId belongs to the session that `pickedAlone` makes of it, which has the day as its id. */
 const choiceFor = (day: TodayInput, p: Planned): DayChoice | null =>
-  day.choices.filter((c) => c.day === p.day && c.plannedId === p.id).at(-1) ?? null;
+  day.choices.filter((c) => c.day === p.day && (c.plannedId ?? c.day) === p.id).at(-1) ?? null;
 
 /** The saved workout picked in place of this session. One that was deleted since does not count. */
 function pickedRoutine(day: TodayInput, p: Planned): string | null {
@@ -43,6 +48,28 @@ export function doing(day: TodayInput, p: Planned): Planned {
   return { ...p, sportId: 'lift', routineId: id, style: null, distanceKm: null, offer: null, ...named };
 }
 
+/** The session made of a saved workout that was picked while nothing was planned. Null without one. */
+function pickedAlone(day: TodayInput): Planned | null {
+  const key = todayKey(day.now);
+  const c = day.choices.filter((x) => x.day === key && x.plannedId === null).at(-1);
+  const saved = day.saved?.find((w) => w.id === c?.routineId);
+  // One that was deleted since does not count.
+  if (!c?.routineId || (day.saved && !saved)) return null;
+  return {
+    id: key,
+    day: key,
+    order: 0,
+    sportId: c.sportId,
+    routineId: c.routineId,
+    title: saved?.name ?? 'Workout',
+    minutes: saved?.minutes ?? null,
+    effort: null,
+    fixed: false,
+    status: day.finished?.some((s) => s.program?.routineId === c.routineId) ? 'done' : 'planned',
+    offer: null,
+  };
+}
+
 /** Today's sessions: those still to do first, then the usual time nearest to now, then the person's order of sports. */
 export function sessionsToday(day: TodayInput): Planned[] {
   const key = todayKey(day.now);
@@ -51,8 +78,8 @@ export function sessionsToday(day: TodayInput): Planned[] {
     const at = day.sports.findIndex((s) => s.id === p.sportId);
     return [isOpen(day, p) ? 0 : 1, apart(now, usualMinOf(day, p.sportId)), at < 0 ? day.sports.length : at, p.order];
   };
-  return day.planned
-    .filter((p) => p.day === key)
+  const alone = pickedAlone(day);
+  return [...day.planned.filter((p) => p.day === key), ...(alone ? [alone] : [])]
     .map((p) => ({ p, rank: rank(p) }))
     .sort((a, b) => {
       const i = a.rank.findIndex((n, k) => n !== b.rank[k]);
@@ -65,22 +92,23 @@ export function sessionsToday(day: TodayInput): Planned[] {
 export const easierMinutes = (minutes: number): number =>
   Math.min(minutes, Math.max(EASIER_LEAST_MIN, toFiveMinutes(minutes / 2)));
 
-/** "Easy ride" has no easier name, only a shorter one. */
-const easierName = (title: string) =>
-  /^easy\b/i.test(title) ? `Shorter ${title[0]!.toLowerCase()}${title.slice(1)}` : `Easier ${title}`;
+/** The words of a session that say what is hard about it. */
+const HARD_PART = /\b(intervals?|tempo|threshold|fartlek|sprints?|hills?|races?|sparring|hard)\b/i;
 
-/**
- * The lighter version of a lifting session, or the easier one of any other sport: the one the plan holds, else made here.
- * One set less leaves the effort of each set as it was. Half the time also leaves out the hard part.
- */
-export function lighterVersion(p: Planned, reason: string): Offer {
-  if (p.offer) return p.offer;
+/** "Easy ride" has no easier name, only a shorter one. */
+const easierName = (title: string) => {
+  if (HARD_PART.test(title)) return 'Easier session';
+  return /^easy\b/i.test(title) ? `Shorter ${title[0]!.toLowerCase()}${title.slice(1)}` : `Easier ${title}`;
+};
+
+/** One set less leaves the effort of each set as it was. Half the time also leaves out the hard part. */
+function madeLighter(p: Planned, reason: string): Offer {
   const lifting = p.sportId === 'lift';
   const minutes = p.minutes === null ? null : lifting ? lighterMinutes(p.minutes) : easierMinutes(p.minutes);
   const share = p.minutes ? minutes! / p.minutes : 0.5;
   return {
     title: lifting ? lighterName(p.title) : easierName(p.title),
-    style: p.style ?? null,
+    style: !lifting && HARD_PART.test(p.style ?? '') ? null : (p.style ?? null),
     minutes,
     effort: lifting ? p.effort : 'easy',
     ...(p.distanceKm ? { distanceKm: p.distanceKm * share } : {}),
@@ -89,22 +117,46 @@ export function lighterVersion(p: Planned, reason: string): Offer {
   };
 }
 
+const EFFORTS = ['easy', 'moderate', 'hard'];
+const more = (a: number | null | undefined, b: number | null | undefined) => a != null && b != null && a > b;
+
+/**
+ * The lighter version of a lifting session, or the easier one of any other sport: the one the plan holds, else made here.
+ * What is longer, farther or harder in the plan's one than in the session itself is taken from the one made here.
+ */
+export function lighterVersion(p: Planned, reason: string): Offer {
+  const made = madeLighter(p, reason);
+  const { offer } = p;
+  if (!offer) return made;
+  // With no effort given, a session counts as moderate.
+  const harder = offer.effort !== null && EFFORTS.indexOf(offer.effort) > EFFORTS.indexOf(p.effort ?? 'moderate');
+  return {
+    ...offer,
+    ...(more(offer.minutes, p.minutes) ? { minutes: made.minutes } : {}),
+    ...(more(offer.distanceKm, p.distanceKm) ? { distanceKm: made.distanceKm } : {}),
+    ...(harder ? { title: made.title, style: made.style, effort: made.effort } : {}),
+  };
+}
+
 const feelsRough = (day: TodayInput) => day.feel !== null && day.feel <= ROUGH;
 
 function about(day: TodayInput, p: Planned): TodaysSession {
   const low = day.band === 'recover';
-  const reason = low ? 'A low day' : feelsRough(day) ? 'You feel rough' : 'Less today';
+  // Pain always offers less, whatever the score says (docs/GUARDRAILS.md, section 5).
+  const hurts = isHurting(day) || p.offer?.from === 'hurting';
+  const rough = feelsRough(day);
+  const reason = hurts ? 'Something hurts' : low ? 'A low day' : rough ? 'You feel rough' : 'Less today';
   return {
     session: p,
     selected: choiceFor(day, p)?.pick ?? 'full',
     routineId: pickedRoutine(day, p),
     skipped: isSkipped(day, p),
     lighter: lighterVersion(doing(day, p), reason),
-    offered: (low || feelsRough(day)) && isOpen(day, p) && !isPaused(day),
+    offered: (hurts || low || rough) && isOpen(day, p) && !isPaused(day),
   };
 }
 
-/** The session Today is about, or null when none is planned. With `plannedId` that one, for the row of a skipped session. */
+/** The session Today is about, or null when there is none. With `plannedId` that one: the one that `pickCard` holds, or that of a row. */
 export function todaysSession(day: TodayInput, plannedId?: string): TodaysSession | null {
   const all = sessionsToday(day);
   const p = plannedId === undefined ? all[0] : all.find((x) => x.id === plannedId);
@@ -114,7 +166,7 @@ export function todaysSession(day: TodayInput, plannedId?: string): TodaysSessio
 export const isDue = (t: TodaysSession | null): boolean => t !== null && t.session.status === 'planned' && !t.skipped;
 
 export type Change = Partial<Pick<DayChoice, 'pick' | 'routineId' | 'skipped'>> & {
-  /** Another session than the one Today is about. */
+  /** The session that was tapped. Without it, the one that is nearest to the usual time at this moment. */
   readonly plannedId?: string;
 };
 
@@ -127,10 +179,11 @@ export function makeChoice(day: TodayInput, change: Change): DayChoice {
   const p = todaysSession(day, change.plannedId)?.session ?? null;
   const before = p && choiceFor(day, p);
   const another = change.routineId !== undefined;
+  const main = (another && day.sports.find((s) => s.id === 'lift')) || day.sports[0];
   return {
     day: todayKey(day.now),
-    sportId: p?.sportId ?? day.sports[0]?.id ?? 'custom:training',
-    plannedId: p?.id ?? null,
+    sportId: p?.sportId ?? main?.id ?? 'custom:training',
+    plannedId: day.planned.find((x) => x.id === p?.id)?.id ?? null,
     pick: change.pick ?? (another ? 'full' : (before?.pick ?? 'full')),
     routineId: another ? change.routineId! : (before?.routineId ?? null),
     skipped: change.skipped ?? false,

@@ -46,6 +46,8 @@ export interface TodayInput {
   readonly choices: readonly DayChoice[];
   /** Saved workouts, for the name and length of one that is picked in place of the plan. */
   readonly saved?: readonly { readonly id: string; readonly name: string; readonly minutes: number | null }[];
+  /** Workouts finished today. A saved one that was picked without a plan has no status of its own. */
+  readonly finished?: readonly Pick<z.infer<typeof WorkoutSession>, 'program'>[];
   /** The usual time of each sport, in minutes after midnight. */
   readonly usualMin: Readonly<Record<string, number>>;
   readonly openSession: z.infer<typeof WorkoutSession> | null;

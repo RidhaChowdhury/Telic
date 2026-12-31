@@ -1,7 +1,23 @@
+import { checkBody } from '@/contracts/records';
+
 import { addDays, startOfDay } from '../../dates';
 import type { DayMetrics, Night } from '../../types';
-import { alwaysHere, cardToShow, lighterVersion, makeChoice, pickCard, sleepCard, theCall, todaysSession } from '..';
-import type { Open, Planned, TodayInput } from '..';
+import {
+  alwaysHere,
+  cardToShow,
+  choiceId,
+  lighterVersion,
+  makeChoice,
+  pickCard,
+  sleepCard,
+  theCall,
+  todaysSession,
+  type DayChoice,
+  type Offer,
+  type Open,
+  type Planned,
+  type TodayInput,
+} from '..';
 
 /** A Wednesday. Tests of the criteria are in tests/acceptance/today; these are the rules of the spec that have no criterion. */
 const DAY = '2026-12-16';
@@ -68,12 +84,26 @@ const hurting = (from: string, until: string | null = null) => ({
   detail: ['shoulder'],
   minutes: null,
 });
+const SICK = { ...hurting(DAY), id: 's', kind: 'sick' as const };
+const offer = (over: Partial<Offer> = {}): Offer => ({
+  title: 'Easy laps',
+  style: null,
+  minutes: 35,
+  effort: 'easy',
+  reason: 'A shorter one',
+  from: 'coach',
+  ...over,
+});
 
 describe('a card that was asked for from outside', () => {
   const from = (name: string, clock = '12:59') => ({ card: name, at: at(clock).toISOString() });
 
   it('shows for a minute, unless there is nothing in it', () => {
-    expect(pickCard(day({ openedFrom: from('recovery') }))).toEqual({ card: 'recovery', reason: 'This morning', ask: null });
+    expect(pickCard(day({ openedFrom: from('recovery') }))).toMatchObject({
+      card: 'recovery',
+      reason: 'This morning',
+      ask: null,
+    });
     expect(card({ openedFrom: from('recovery', '12:58') })).toBe('day');
     expect(card({ openedFrom: from('recovery', '13:01') })).toBe('day');
     expect(card({ openedFrom: from('session'), planned: [plan({ status: 'done' })] })).toBe('day');
@@ -92,6 +122,58 @@ describe('something that hurts', () => {
     expect(card({ situations: [hurting('2026-12-09')] })).toBe('hurting');
     expect(card({ situations: [hurting('2026-12-01', DAY)] })).toBe('hurting');
     expect(card({ situations: [hurting('2026-12-01', '2026-12-15')] })).toBe('day');
+  });
+
+  it.each(['push', 'maintain', null] as const)('never asks for more and offers the easier version, with the band %s', (band) => {
+    const sore = day({ band, situations: [hurting('2026-12-15')] });
+    expect(theCall(sore)).toBe('Easier is an option.');
+    expect(todaysSession(sore)).toMatchObject({
+      session: plan(),
+      selected: 'full',
+      offered: true,
+      lighter: { reason: 'Something hurts' },
+    });
+  });
+
+  it('does so for as long as it goes on, and for the version that the plan holds because of it', () => {
+    expect(theCall(day({ band: 'push', situations: [hurting('2026-12-01', '2026-12-15')] }))).toBe('Push today.');
+    const planned = [plan({ offer: offer({ from: 'hurting' }) })];
+    expect(todaysSession(day({ band: 'push', planned }))).toMatchObject({ offered: true, lighter: planned[0]!.offer });
+    expect(theCall(day({ band: 'push', planned }))).toBe('Easier is an option.');
+  });
+
+  it('counts for a saved workout in place of the plan as well', () => {
+    const sore = day({ band: 'push', situations: [hurting(DAY)], saved: [{ id: 'lower', name: 'Lower', minutes: 65 }] });
+    expect(theCall({ ...sore, choices: [makeChoice(sore, { routineId: 'lower' })] })).toBe('Lighter is an option.');
+  });
+});
+
+describe('a pause that starts while Today is open', () => {
+  const shown = (over: Partial<TodayInput> = {}) => ({
+    ...pickCard(day({ now: at('10:55'), ...over })),
+    awaySince: null as string | null,
+  });
+  const sick = { situations: [SICK] };
+
+  it('is on the card at once, looked at or not', () => {
+    expect(shown().card).toBe('recovery');
+    expect(cardToShow(shown(), day({ ...sick, now: at('10:56') })).card).toBe('paused');
+    expect(cardToShow({ card: 'recovery', awaySince: at('12:55').toISOString() }, day(sick)).card).toBe('paused');
+    // Set within the minute after a notification named the card.
+    const openedFrom = { card: 'recovery', at: at('10:55').toISOString() };
+    expect(cardToShow(shown({ openedFrom }), day({ ...sick, openedFrom, now: at('10:55') })).card).toBe('paused');
+  });
+
+  it('gives way to a card that a notification named later, and that one then stays', () => {
+    const openedFrom = { card: 'recovery', at: at('10:55').toISOString() };
+    const named = shown({ ...sick, openedFrom });
+    expect(named.card).toBe('recovery');
+    expect(cardToShow(named, day({ ...sick, openedFrom, now: at('10:58') })).card).toBe('recovery');
+  });
+
+  it('leaves the card once the person is back', () => {
+    const now = at('13:00');
+    expect(cardToShow(shown({ ...sick }), day({ now })).card).toBe('day');
   });
 });
 
@@ -131,7 +213,7 @@ describe('what was learned at a place', () => {
 
   it('is asked about once', () => {
     const ask = { placeId: GYM.id, card: 'recovery' };
-    expect(pickCard(day(there))).toEqual({ card: 'recovery', reason: 'At the gym, around now', ask });
+    expect(pickCard(day(there))).toMatchObject({ card: 'recovery', reason: 'At the gym, around now', ask });
     expect(pickCard(day({ ...there, now: at('20:00') })).reason).toBe('At the gym');
     expect(pickCard(day({ ...there, placeCards: [row] }))).toMatchObject({ card: 'recovery', ask: null });
     // The question stays while it is looked at.
@@ -141,7 +223,7 @@ describe('what was learned at a place', () => {
 
   it('is not asked when the plan and the clock say the same, or nothing says where', () => {
     expect(pickCard(day({ ...there, now: at('10:00') })).ask).toBeNull();
-    expect(pickCard(day({ opens: opens('recovery', HABIT) }))).toEqual({
+    expect(pickCard(day({ opens: opens('recovery', HABIT) }))).toMatchObject({
       card: 'recovery',
       reason: 'Usually around now',
       ask: null,
@@ -153,7 +235,11 @@ describe('what was learned at a place', () => {
       { ...row, card: 'plan', answer: 'yes' as const, at: at('13:00', '2026-12-01').toISOString() },
       { ...row, card: 'session', answer: 'yes' as const },
     ];
-    expect(pickCard(day({ place: GYM, placeCards }))).toEqual({ card: 'session', reason: 'At the gym, your pick', ask: null });
+    expect(pickCard(day({ place: GYM, placeCards }))).toMatchObject({
+      card: 'session',
+      reason: 'At the gym, your pick',
+      ask: null,
+    });
     expect(card({ place: GYM, placeCards, planned: [] })).toBe('day');
     expect(card({ placeCards })).toBe('day');
     expect(card({ place: GYM, placeCards, settings: { 'today.learn': false } })).toBe('day');
@@ -207,6 +293,58 @@ describe('two sessions in a day', () => {
     expect(theCall({ ...both, choices: [skip, second] })).toBe('Rest day.');
     expect(theCall({ ...both, planned: [plan({ status: 'done' }), SOCCER], choices: [second] })).toBe('Training done.');
   });
+
+  it('each have a choice of their own, stored under an id of its own', () => {
+    // As it is stored: one record for each id, the last one written wins.
+    const stored = new Map<string, DayChoice>();
+    const store = (c: DayChoice) => stored.set(choiceId(c), c);
+    store(makeChoice(both, { skipped: true, plannedId: 'soccer' }));
+    store(makeChoice(both, { skipped: true, plannedId: 'swim' }));
+    const after = { ...both, choices: [...stored.values()] };
+    expect(todaysSession(after, 'soccer')!.skipped).toBe(true);
+    expect(todaysSession(after, 'swim')!.skipped).toBe(true);
+    expect(theCall(after)).toBe('Rest day.');
+    // A new tap on the same session takes the place of the one before.
+    store(makeChoice(after, { skipped: false, plannedId: 'swim' }));
+    expect(stored.size).toBe(2);
+    for (const [id, body] of stored) expect([id, checkBody('day_choice', body)]).toEqual([id, { ok: true }]);
+  });
+
+  it('do not change places while somebody looks at the card', () => {
+    // Halfway between 14:20 and 15:20, the other one becomes the nearest.
+    const usualMin = { swim: 14 * 60 + 20, soccer: 15 * 60 + 20 };
+    const before = { ...both, usualMin, now: at('14:49') };
+    const after = { ...before, now: at('14:51') };
+    const shown = { ...pickCard(before), awaySince: null };
+    expect(shown).toMatchObject({ card: 'session', plannedId: 'swim' });
+    expect(pickCard(after).plannedId).toBe('soccer');
+    expect(cardToShow(shown, after)).toMatchObject({ card: 'session', plannedId: 'swim' });
+    // Also under another card, for the words beside the score.
+    expect(cardToShow({ ...shown, card: 'day' }, after)).toMatchObject({ card: 'day', plannedId: 'swim' });
+    // Once it is skipped, or after the app was away, the other one has its turn.
+    const choices = [makeChoice(after, { skipped: true, plannedId: 'swim' })];
+    expect(cardToShow(shown, { ...after, choices })).toMatchObject({ card: 'session', plannedId: 'soccer' });
+    expect(cardToShow({ ...shown, card: 'day' }, { ...after, choices }).plannedId).toBe('soccer');
+    expect(cardToShow({ ...shown, awaySince: at('14:40').toISOString() }, after).plannedId).toBe('soccer');
+  });
+
+  it('do not change places in the minute after a notification named the card either', () => {
+    const usualMin = { swim: 14 * 60 + 20, soccer: 15 * 60 + 20 };
+    const openedFrom = { card: 'session', at: at('14:50').toISOString() };
+    const before = { ...both, usualMin, openedFrom, now: at('14:50') };
+    const after = { ...before, now: at('14:51') };
+    const shown = { ...pickCard(before), awaySince: null };
+    expect(pickCard(after)).toMatchObject({ card: 'session', plannedId: 'soccer' });
+    expect(cardToShow(shown, after).plannedId).toBe('swim');
+  });
+
+  it('have the words of the one that is on the screen', () => {
+    const run = plan({ id: 'run', sportId: 'run', title: 'Run' });
+    const usualMin = { run: 14 * 60 + 20, soccer: 15 * 60 + 20 };
+    const after = day({ planned: [run, SOCCER], usualMin, now: at('14:51') });
+    expect(theCall(after)).toBe('Train as planned.');
+    expect(theCall(after, 'run')).toBe('Run as planned.');
+  });
 });
 
 describe('a saved workout in place of the plan', () => {
@@ -242,7 +380,94 @@ describe('a saved workout in place of the plan', () => {
   });
 });
 
+describe('a saved workout on a day with nothing planned', () => {
+  const saved = [{ id: 'lower', name: 'Lower', minutes: 65 }];
+  const free = day({ planned: [], saved, now: at('18:00') });
+  const picked = makeChoice(free, { routineId: 'lower' });
+  const now = { ...free, choices: [picked] };
+  const after = (choice: DayChoice, over: Partial<TodayInput> = {}) => ({ ...now, choices: [choice], ...over });
+
+  it('is the session of today', () => {
+    expect(picked).toMatchObject({ day: DAY, sportId: 'swim', plannedId: null, routineId: 'lower' });
+    expect(todaysSession(free)).toBeNull();
+    expect(todaysSession(now)).toMatchObject({
+      session: { title: 'Lower', minutes: 65, routineId: 'lower', status: 'planned' },
+      selected: 'full',
+      routineId: 'lower',
+      skipped: false,
+      offered: false,
+      lighter: { title: 'Lighter Lower', minutes: 50 },
+    });
+    expect(theCall(now)).toBe('Train as planned.');
+    expect(pickCard(now).card).toBe('session');
+    expect(alwaysHere(now)[0]).toMatchObject({ id: 'swim', line: 'Lower' });
+  });
+
+  it('stands on the row of lifting for somebody who lifts', () => {
+    const lifts = { ...free, sports: [sport('swim', 'Swimming'), sport('lift', 'Lifting')] };
+    const rows = alwaysHere({ ...lifts, choices: [makeChoice(lifts, { routineId: 'lower' })] });
+    expect(rows.map((r) => r.line)).toEqual([null, 'Lower', null, null]);
+  });
+
+  it('can be made lighter, skipped, brought back and let go, from its row too', () => {
+    const id = alwaysHere(now)[0]!.plannedId!;
+    const lighter = makeChoice(now, { pick: 'lighter', plannedId: id });
+    expect(lighter).toMatchObject({ plannedId: null, routineId: 'lower', pick: 'lighter' });
+    expect(theCall(after(lighter))).toBe('Lighter today.');
+    const skipped = makeChoice(after(lighter), { skipped: true });
+    expect(checkBody('day_choice', skipped)).toEqual({ ok: true });
+    expect(alwaysHere(after(skipped))[0]!.line).toBe('Skipped');
+    expect(pickCard(after(skipped)).card).toBe('day');
+    expect(theCall(after(skipped))).toBe('');
+    expect(makeChoice(after(skipped), { skipped: false, plannedId: id })).toEqual(lighter);
+    expect(todaysSession(after(makeChoice(now, { routineId: null })))).toBeNull();
+    expect([picked, lighter, skipped].map(choiceId)).toEqual([DAY, DAY, DAY]);
+  });
+
+  it('is done once it was finished, and gone when it was deleted or the day is over', () => {
+    const finished = [{ program: { programId: null, routineId: 'lower', dayIndex: null, week: null, deload: false } }];
+    const done = after(picked, { finished });
+    expect(alwaysHere(done)[0]!.line).toBe('Lower, done');
+    expect(theCall(done)).toBe('Training done.');
+    expect(pickCard(done).card).toBe('day');
+    expect(todaysSession(after(picked, { saved: [] }))).toBeNull();
+    expect(todaysSession(after(picked, { now: at('18:00', '2026-12-17') }))).toBeNull();
+  });
+});
+
 describe('the lighter version', () => {
+  it('leaves the hard part out of the style and the name', () => {
+    const run = { sportId: 'run', minutes: 45, effort: 'hard' } as const;
+    expect(lighterVersion(plan({ ...run, title: 'Intervals', style: 'intervals' }), 'x')).toMatchObject({
+      title: 'Easier session',
+      style: null,
+      minutes: 25,
+      effort: 'easy',
+    });
+    expect(lighterVersion(plan({ ...run, title: 'Hill run', style: 'hills' }), 'x')).toMatchObject({ style: null });
+    expect(lighterVersion(plan(), 'x')).toMatchObject({ title: 'Easier Swim', style: 'drills' });
+  });
+
+  it('takes nothing from the plan that is longer, farther or harder than the session', () => {
+    const lighter = (over: Partial<Offer>, session: Partial<Planned> = {}) =>
+      lighterVersion(plan({ minutes: 90, distanceKm: 4, ...session, offer: offer({ distanceKm: 2, ...over }) }), 'x');
+    expect(lighter({})).toEqual(offer({ distanceKm: 2 }));
+    expect(lighter({ minutes: 150 })).toEqual(offer({ distanceKm: 2, minutes: 45 }));
+    expect(lighter({ distanceKm: 9 })).toEqual(offer({ distanceKm: 2 }));
+    expect(lighter({ effort: 'hard', title: 'Race', style: 'race' })).toMatchObject({
+      title: 'Easier Swim',
+      style: 'drills',
+      effort: 'easy',
+      minutes: 35,
+      reason: 'A shorter one',
+    });
+    // With no effort given, a session counts as moderate.
+    expect(lighter({ effort: 'hard' }, { effort: null }).effort).toBe('easy');
+    expect(lighter({ effort: 'moderate' }, { effort: null }).effort).toBe('moderate');
+    // Nothing to compare with.
+    expect(lighter({ minutes: 50 }, { minutes: null }).minutes).toBe(50);
+  });
+
   it('goes by the words and the distance of its sport', () => {
     expect(lighterVersion(plan({ title: 'Easy ride', minutes: 60, distanceKm: 20 }), 'x')).toMatchObject({
       title: 'Shorter easy ride',
@@ -258,7 +483,6 @@ describe('the lighter version', () => {
 
 describe('the words of the day', () => {
   const said = (over: Partial<TodayInput>) => theCall(day(over));
-  const SICK = { ...hurting(DAY), kind: 'sick' as const };
 
   it('follow the table and what stands above it', () => {
     expect(said({ band: 'push' })).toBe('Push today.');
@@ -277,6 +501,10 @@ describe('the words of the day', () => {
     const line = (over: Partial<TodayInput>) => alwaysHere(day({ sports: [sport('swim', 'Swimming')], ...over }))[0]!;
     expect(line({})).toEqual({ id: 'training', title: 'Training', line: 'Swim', plannedId: 'swim' });
     expect(line({ situations: [SICK] }).line).toBe('Paused');
+    // Also with nothing planned, on every row that is about training and on no other.
+    expect(line({ situations: [SICK], planned: [] })).toMatchObject({ line: 'Paused', plannedId: null });
+    const paused = day({ situations: [SICK], planned: [] });
+    expect(alwaysHere(paused).map((r) => r.line)).toEqual(['Paused', 'Paused', null, null]);
     expect(line({ planned: [plan({ status: 'done' })] }).line).toBe('Swim, done');
     expect(line({ choices: [makeChoice(day(), { pick: 'mobility' })] }).line).toBe('Mobility');
     expect(line({ choices: [makeChoice(day(), { pick: 'lighter' })] }).line).toBe('Swim, easier');
