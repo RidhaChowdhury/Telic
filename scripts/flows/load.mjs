@@ -122,6 +122,10 @@ const NUMBERS = {
   visibilityPercentage: [false, 1, 100],
 };
 const YES_OR_NO = ['enabled', 'selected', 'checked', 'centerElement', 'clearState', 'stopApp'];
+/** Empty or a list, these match nothing, and an assertNotVisible of nothing passes. */
+const WORDS = ['id', 'text'];
+/** A word that is none of these would leave its branch out on every platform. */
+const PLATFORM = /^(ios|android|web)$/i;
 
 export function isNumber(value, whole, least, most = Infinity) {
   if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return false;
@@ -135,6 +139,9 @@ export function badValue(arg) {
     // Commands inside are checked as commands, and env holds any text.
     if (key === 'commands' || key === 'env' || key === 'arguments' || key === 'permissions') continue;
     if (typeof value === 'string' && value.includes('${')) continue;
+    if (WORDS.includes(key) && !(['string', 'number', 'boolean'].includes(typeof value) && String(value) !== ''))
+      return `${key} needs words to look for, not ${JSON.stringify(value)}`;
+    if (key === 'platform' && !PLATFORM.test(value)) return `platform is iOS, Android or Web, not ${value}`;
     if (Object.hasOwn(NUMBERS, key) && !isNumber(value, ...NUMBERS[key])) return `${key} is no number it can be: ${value}`;
     if (YES_OR_NO.includes(key) && !['true', 'false'].includes(String(value))) return `${key} is true or false, not ${value}`;
     if (value && typeof value === 'object') {
@@ -159,10 +166,12 @@ export function selector(value, what, at, extra = []) {
   const out = { ...value };
   for (const k of NESTED) if (k in out) out[k] = selector(out[k], `${what} ${k}`, at);
   if ('containsDescendants' in out) {
-    if (!Array.isArray(out.containsDescendants)) throw new FlowError(`containsDescendants in ${what} needs a list`, at);
+    if (!Array.isArray(out.containsDescendants) || !out.containsDescendants.length)
+      throw new FlowError(`containsDescendants in ${what} needs a list`, at);
     out.containsDescendants = out.containsDescendants.map((s) => selector(s, `${what} containsDescendants`, at));
   }
-  const says = [...SELECTOR, 'point'].some((k) => k in out && !['optional', 'label'].includes(k));
+  // A tolerance alone names nothing.
+  const says = [...SELECTOR, 'point'].some((k) => k in out && k !== 'tolerance');
   if (!says) throw new FlowError(`${what} has an empty selector`, at);
   return out;
 }
@@ -170,6 +179,9 @@ export function selector(value, what, at, extra = []) {
 function condition(value, what, at) {
   if (!isMap(value)) throw new FlowError(`${what} needs a condition`, at);
   only(value, CONDITION, what, at);
+  if (!Object.keys(value).length) throw new FlowError(`${what} has an empty condition`, at);
+  // Read as false, so the branch would be left out without a word.
+  if ('true' in value && (value.true === null || value.true === '')) throw new FlowError(`${what}: true has no value`, at);
   const out = { ...value };
   for (const k of ['visible', 'notVisible']) if (k in out) out[k] = selector(out[k], `${what} ${k}`, at);
   return out;
@@ -248,10 +260,10 @@ export function load(file, skip = () => null, seen = []) {
       if (!DIRECTIONS.includes(a.direction ?? 'DOWN')) throw new FlowError(`No direction "${a.direction}"`, at);
     } else if (name === 'swipe') {
       if (a.direction && !DIRECTIONS.includes(a.direction)) throw new FlowError(`No direction "${a.direction}"`, at);
-      if (a.from) a.from = selector(a.from, 'swipe from', at);
+      if ('from' in a) a.from = selector(a.from, 'swipe from', at);
       if (!a.direction && !(a.start && a.end)) throw new FlowError('swipe needs a direction, or a start and an end', at);
     } else if (name === 'runFlow') {
-      if (a.when) a.when = condition(a.when, 'runFlow when', at);
+      if ('when' in a) a.when = condition(a.when, 'runFlow when', at);
       if ('file' in a === 'commands' in a) throw new FlowError('runFlow needs a file or commands', at);
       if ('commands' in a) c.commands = list(sub('commands'), at);
       else {
@@ -261,7 +273,7 @@ export function load(file, skip = () => null, seen = []) {
         else c.flow = load(target, skip, [...seen, path]);
       }
     } else if (name === 'repeat') {
-      if (a.while) a.while = condition(a.while, 'repeat while', at);
+      if ('while' in a) a.while = condition(a.while, 'repeat while', at);
       if (!a.while && a.times === undefined) throw new FlowError('repeat needs times or while', at);
       // Written out it is one or more: none would play nothing and pass.
       if (a.times !== undefined && !String(a.times).includes('${') && !isNumber(a.times, true, 1))

@@ -45,10 +45,18 @@ function fill(text, run) {
   return out;
 }
 
-const filled = (value, run) => {
-  if (typeof value === 'string') return fill(value, run);
-  if (Array.isArray(value)) return value.map((v) => filled(v, run));
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, filled(v, run)]));
+/** In what is looked for or typed, a name that holds nothing would read as the word "undefined". */
+const held = (run) => (code) => {
+  const value = run(code);
+  if (value === undefined || value === null) throw new Error(`\${${code}} has no value`);
+  return value;
+};
+
+const filled = (value, run, key) => {
+  if (typeof value === 'string') return fill(value, key === 'id' || key === 'text' ? held(run) : run);
+  if (Array.isArray(value)) return value.map((v) => filled(v, run, key));
+  if (value && typeof value === 'object')
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, filled(v, run, k)]));
   return value;
 };
 
@@ -416,7 +424,12 @@ export function player({ app, appId, env = {}, shots, log = () => {}, patience =
       const times = filledTimes === null ? Infinity : Number(filledTimes);
       const end = Date.now() + 120_000;
       for (let i = 0; i < times; i++) {
-        if (c.arg.while && !(await holds(filled(c.arg.while, run), left(optionalLookup)))) return;
+        if (c.arg.while) {
+          const cond = filled(c.arg.while, run);
+          const wrong = badValue(cond);
+          if (wrong) throw new Error(wrong);
+          if (!(await holds(cond, left(optionalLookup)))) return;
+        }
         if (Date.now() > end) throw new Error('repeat ran for two minutes and did not end');
         await commands(c.commands);
       }
