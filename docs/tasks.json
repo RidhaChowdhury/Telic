@@ -733,7 +733,9 @@
       "release": "R1",
       "lane": "app",
       "deps": [
-        "S2-04"
+        "S2-04",
+        "S0-12",
+        "S0-13"
       ],
       "reads": [
         "docs/DESIGN_SYSTEM.md",
@@ -752,7 +754,12 @@
         "src/app/add.tsx",
         "src/app/coach.tsx",
         "src/app/workout.tsx",
-        ".maestro/smoke.yml"
+        ".maestro/smoke.yml",
+        "scripts/looks/screens.mjs",
+        "scripts/looks/known.json",
+        "scripts/flows/iphone-only.json",
+        "scripts/ci/lean-walk.json",
+        "docs/ARCHITECTURE.md"
       ],
       "accept": [
         "QUAL-004",
@@ -763,7 +770,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S2-05",
       "model": "fable",
       "status": "doing",
-      "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it. The new sizes hero 64/64 and score 56/56 lose the tops of their figures on iOS: a line has to be about 1.05 times the type size. Seen at 84/80 on a simulator, never in a browser. src/app/coach.tsx has the address of the new Coach tab: move it or take it away in the same commit. The Crew steps in .maestro/smoke.yml go with the tab, and its step after ask-why looks for Telic Pro. The finish button of a run gets the testID session-finish. scripts/looks/screens.mjs names both old files: by the lead. Seen on iOS, walk 52708098915 against the drawings: sheets float in from the sides with an empty strip below the main button, drawn at full width; a dark arc of the screen below shows at the top corner of the modals."
+      "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it. The new sizes hero 64/64 and score 56/56 lose the tops of their figures on iOS: a line has to be about 1.05 times the type size. Seen at 84/80 on a simulator, never in a browser. src/app/coach.tsx has the address of the new Coach tab: move it or take it away in the same commit. The Crew steps in .maestro/smoke.yml go with the tab, and its step after ask-why looks for Telic Pro. The finish button of a run gets the testID session-finish. scripts/looks/screens.mjs names both old files. Until S6-04 the Coach tab shows only what works today: the call of the day with its reasons, and the way to the recovery check. Nothing is sold there and nothing is promised for later. Seen on iOS, walk 52708098915 against the drawings: sheets float in from the sides with an empty strip below the main button, drawn at full width; a dark arc of the screen below shows at the top corner of the modals."
     },
     {
       "id": "S2-06",
