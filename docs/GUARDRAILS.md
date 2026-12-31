@@ -61,7 +61,7 @@ Approved by the owner on December 29, 2026. **January 3, 2027 00:00 to January 8
 | During those days, without asking | Only if |
 |---|---|
 | Merge into the release branch, `build/r1` | every check and every browser flow passed on exactly that commit, and a lean walk when the iPhone side changed |
-| Up to **4** Expo builds in total, sent to TestFlight for the owner's own team | the full simulator walk passed on exactly that commit, and fewer than 4 builds exist since January 3 |
+| Up to **4** Expo builds in total, sent to TestFlight for the owner's own team | every check, every browser flow and the full simulator walk passed on exactly that commit, and fewer than 4 builds exist since January 3 |
 
 What is asked before a merge is the owner's rule of December 30, 2026: "Browser tests every time; a small walk when iPhone code changes, plus nightly", and "Quick checks while building, all 14 once before landing".
 
@@ -83,7 +83,7 @@ If behind on January 6, cut in this order, already approved: **coach memory, coa
 | `tests/acceptance/**`, `.maestro/accept/**`, `.maestro/parts.json` | the `acceptance-writer` agent |
 | `.claude/**`, `CLAUDE.md`, `AGENTS.md`, this file | the owner, in a session he is in |
 | `.github/workflows/**`, `.eas/**`, `eas.json`, `app.config.ts` | same |
-| `eslint.config.js`, `jest.config.js`, `tsconfig.json`, `scripts/verify.mjs`, and `scripts/` for lint, checks, tasks, release and the walk (`scripts/ci/`) | same |
+| `eslint.config.js`, `jest.config.js`, `tsconfig.json`, `scripts/verify.mjs`, and `scripts/` for lint, checks, tasks, release, the browser flows (`scripts/flows/`) and the walk (`scripts/ci/`) | same |
 | `scripts/ci/say-yes.sh` and `empty-app.sh`, which only bring the simulated phone into a state | the lead session. A builder only when its task lists it. Never to make a failing walk pass |
 | `docs/tasks.json`, `docs/acceptance.json`, `docs/PRD.md` | the lead session, never a lane |
 | `package.json`, `package-lock.json` | one task at a time, listed in the plan |

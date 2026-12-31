@@ -80,7 +80,9 @@ test('a builder may add a file, unless another task has it or it is one that has
   assert.equal(file('src/ui/kit/Row.tsx'), 'ok');
   assert.equal(file('src/domain/recovery/score.ts'), 'deny');
   for (const p of ['package.json', 'package-lock.json', 'scripts/ci/say-yes.sh', 'docs/tasks.json', 'tests/acceptance/a.test.ts', '.env.local', 'ios/Podfile']) assert.equal(file(p), 'deny', p);
-  for (const p of ['scripts/verify.mjs', '.claude/hooks/policy.mjs', '.github/workflows/checks.yml', 'app.config.ts', 'scripts/ci/same-server.sh', 'scripts/ci/flow.sh', 'scripts/ci/nothing-sent.sh', 'scripts/ci/new.sh']) assert.equal(file(p), 'ask', p);
+  for (const p of ['scripts/verify.mjs', '.claude/hooks/policy.mjs', '.github/workflows/checks.yml', 'app.config.ts', 'scripts/ci/same-server.sh', 'scripts/ci/flow.sh', 'scripts/ci/nothing-sent.sh', 'scripts/ci/new.sh', 'scripts/flows/run.mjs', 'scripts/flows/iphone-only.json']) assert.equal(file(p), 'ask', p);
+  // The browser flows decide what lands, so naming them in a task is not enough.
+  assert.equal(file('scripts/flows/run.mjs', { task: { id: 'S3-01', files: ['scripts/flows/**'] } }), 'ask');
   assert.equal(file('scripts/ci/say-yes.sh', { task: { id: 'S0-13', files: ['scripts/ci/**'] } }), 'ok');
   assert.equal(file('scripts/ci/say-yes.sh', { agent: 'general-purpose', task: null }), 'deny');
   assert.equal(file('scripts/ci/say-yes.sh', { agent: null, task: null, others: [] }), 'ok');
