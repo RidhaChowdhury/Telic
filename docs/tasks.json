@@ -399,7 +399,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-12",
       "model": "opus",
       "owner": true,
-      "status": "doing",
+      "status": "passed",
       "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. npm run flows plays the same YAML files, unchanged, against the web build. A flow that cannot run there is on a list with its reason. It never passes a step it does not understand."
     },
     {
@@ -423,7 +423,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-13",
       "model": "opus",
       "owner": true,
-      "status": "doing",
+      "status": "passed",
       "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. The full walk stays as it is and can still be started."
     },
     {
@@ -473,15 +473,21 @@
         "docs/GUARDRAILS.md",
         "docs/TEST_PLAN.md",
         ".claude/skills/**",
-        "AGENTS.md"
+        "AGENTS.md",
+        ".github/workflows/checks.yml",
+        ".claude/hooks/**",
+        "scripts/checks/parts.mjs",
+        "scripts/__tests__/policy.test.mjs",
+        "scripts/__tests__/hooks.test.mjs",
+        "scripts/__tests__/parts.test.mjs"
       ],
       "accept": [],
       "why": "The landing rule asks for the whole walk each time",
       "verify": "node scripts/tasks/tasks.mjs prove S0-14",
       "model": "opus",
       "owner": true,
-      "status": "todo",
-      "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. Before landing: every check, the browser flows, and the lean walk when the iPhone side changed. A walk of build/r1 each night. The full walk before a phone build."
+      "status": "doing",
+      "notes": "The owner asked for this on December 30, 2026, about 5:07 PM Houston: a small, curated simulator walk, and everything else in a browser with Playwright and made-up data. Before landing: every check, the browser flows, and the lean walk when the iPhone side changed. A walk of build/r1 each night. The full walk before a phone build. Also the two findings left from S0-15: agents may not use xargs at all, and `starts` in the guard reads an option of one letter too. verify.mjs refuses an option it does not know: `--help` ran everything six times in one night."
     },
     {
       "id": "S0-16",

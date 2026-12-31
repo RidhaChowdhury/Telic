@@ -124,10 +124,10 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S0-09** done | Put acceptance ids on the 44 workout checks that already exist, so they count and cannot be lost | S0-05 | 44 | sonnet |
 | **S0-10** done | Add every Release 1 package and permission text in one go, and compile once. _with the owner_ | S0-08, S0-05 |  | opus |
 | **S0-11** done | The walk signs its simulator in on the test server, as somebody made up. _with the owner_ | S0-05, S0-07 |  | opus |
-| **S0-12** doing | Play the Maestro flows in a browser with Playwright, with made-up data. _with the owner_ | S0-08, S0-05 |  | opus |
-| **S0-13** doing | A lean walk for what only an iPhone can show, on one or two Macs. _with the owner_ | S0-05, S0-11 |  | opus |
+| **S0-12** passed | Play the Maestro flows in a browser with Playwright, with made-up data. _with the owner_ | S0-08, S0-05 |  | opus |
+| **S0-13** passed | A lean walk for what only an iPhone can show, on one or two Macs. _with the owner_ | S0-05, S0-11 |  | opus |
 | **S0-15** passed | Cut the process: start behind passed work, deploy the test server, widen a task, review by risk. _with the owner_ | S0-05 |  | opus |
-| **S0-14**  | Land on the browser flows, and walk only what changed on the iPhone side. _with the owner_ | S0-12, S0-13, S0-15 |  | opus |
+| **S0-14** doing | Land on the browser flows, and walk only what changed on the iPhone side. _with the owner_ | S0-12, S0-13, S0-15 |  | opus |
 | **S0-16** passed | Progress opens at once: one date formatter for all bars | S0-08 |  | opus |
 | **S0-17** passed | The walk's set-up scripts write and count in the new tables. _with the owner_ | S2-03 |  | opus |
 
