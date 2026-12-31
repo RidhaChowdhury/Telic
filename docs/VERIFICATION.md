@@ -27,7 +27,7 @@ Made by `npm run verify -- --list`. Seconds are the budget. A gate that takes fo
 | `plan` | Loops in the plan, two agents owning one file, acceptance ids nobody covers | fast, full | 2 |
 | `guardrails` | Changed migrations, edited acceptance tests, silenced errors, unfinished text, secrets, Claude as author | fast, full | 5 |
 | `types` | Type errors in the app | fast, full | 20 |
-| `server-types` | Type errors in the server | fast, full | 10 |
+| `server-types` | Type errors in the server | fast, full | 20 |
 | `lint` | Screens that reach into the database, raw colours and sizes, hooks used wrongly | fast, full | 40 |
 | `format` | Noise in later changes | full | 10 |
 | `contracts` | App, server, database and documents that disagree | full | 30 |
