@@ -61,7 +61,7 @@ const OF_THE_PART: Readonly<Record<BodyPart, { readonly main: readonly string[];
   elbow: { main: ARMS },
   wrist: { main: [...GRIP, 'biceps_brachii'] },
   back: { main: TRUNK, helps: ['erector_spinae', 'quadratus_lumborum'] },
-  hip: { main: ['gluteus_maximus', 'gluteus_medius', 'adductors', 'abductors', 'hip_flexors'] },
+  hip: { main: ['gluteus_maximus', 'gluteus_medius', 'adductors', 'abductors', 'hip_flexors'], helps: ['hip_flexors'] },
   knee: { main: ['quadriceps'], helps: ['quadriceps'] },
   ankle: { main: CALVES },
   neck: { main: ['trapezius', 'anterior_deltoid'] },

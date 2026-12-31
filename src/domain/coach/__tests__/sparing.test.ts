@@ -105,6 +105,35 @@ describe.each(BODY_PARTS)('what the reviews found for a sore %s', (part) => {
   });
 });
 
+describe('what a third review found', () => {
+  it.each<[BodyPart, string]>([
+    ['hip', 'bicycle-crunch'],
+    ['hip', 'cross-body-crunch'],
+    ['elbow', 'kettlebell-reverse-lunge'],
+    ['wrist', 'kettlebell-reverse-lunge'],
+    ['shoulder', 'kettlebell-reverse-lunge'],
+    ['ankle', 'push-up'],
+    ['ankle', 'wide-grip-push-ups'],
+    ['ankle', 'decline-push-up'],
+    ['ankle', 'deficit-push-ups'],
+    ['ankle', 'diamond-push-ups'],
+    ['ankle', 'close-grip-push-ups'],
+    ['ankle', 'incline-push-ups'],
+  ])('[COACH-004] is out with a sore %s: %s', (part, id) => {
+    expect(byId.has(id)).toBe(true);
+    expect(stays(part, id)).toBe(false);
+  });
+
+  it('[COACH-004] keeps no lift with a sore hip that the hip flexors work in', () => {
+    const flexes = (e: Exercise) => [...e.primaryMuscles, ...e.secondaryMuscles].includes('hip_flexors');
+    expect(idsWhere(staying('hip'), (e) => !DRAWN.has(e.id) && flexes(e))).toEqual([]);
+  });
+
+  it('[COACH-004] keeps a push-up on the knees or against a wall with a sore ankle', () => {
+    expect(['knee-push-ups', 'wall-push-ups'].filter((id) => !stays('ankle', id))).toEqual([]);
+  });
+});
+
 describe('a lift that plainly does not touch the part', () => {
   it.each<[BodyPart, string]>([
     ['ankle', 'seated-dumbbell-curl'],
@@ -124,6 +153,20 @@ describe('what a lift is filed under', () => {
   it('[COACH-004] takes a lift out when a muscle of the part helps, whatever its row says', () => {
     expect(loads('knee', lift.id, lift)).toBe(false);
     expect(loads('knee', lift.id, { ...lift, secondaryMuscles: ['quadriceps'] })).toBe(true);
+  });
+
+  it.each<[BodyPart, string]>([
+    ['shoulder', 'pectoralis_major'],
+    ['elbow', 'biceps_brachii'],
+    ['wrist', 'forearm_flexors'],
+    ['back', 'erector_spinae'],
+    ['hip', 'gluteus_maximus'],
+    ['knee', 'quadriceps'],
+    ['ankle', 'soleus'],
+    ['neck', 'trapezius'],
+  ])('[COACH-004] takes a lift out when a muscle of a sore %s is its main one, whatever its row says', (part, muscle) => {
+    expect(loads(part, lift.id, lift)).toBe(false);
+    expect(loads(part, lift.id, { ...lift, primaryMuscles: [muscle], secondaryMuscles: [] })).toBe(true);
   });
 
   const own = (muscle: string, equipment = 'machine', liftType: Exercise['liftType'] = 'isolation'): Exercise => ({

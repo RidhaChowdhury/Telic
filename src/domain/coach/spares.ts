@@ -174,7 +174,8 @@ export const SPARING: readonly Kind[] = [
      single-leg-glute-bridge-hold single-leg-hip-thrust single-leg-hip-thrust-hold`,
   ),
   // Trunk.
-  row('crunch on the floor', 'shoulder elbow wrist hip knee ankle', 'crunches heel-touches cross-body-crunch bicycle-crunch'),
+  row('crunch on the floor', 'shoulder elbow wrist hip knee ankle', 'crunches heel-touches'),
+  row('crunch that draws a knee up each rep', 'shoulder elbow wrist knee ankle', 'cross-body-crunch bicycle-crunch'),
   row('crunch on a machine', 'elbow wrist hip knee ankle', 'machine-seated-crunch'),
   row(
     'leg raise or dead bug, lying on the back',
@@ -188,12 +189,14 @@ export const SPARING: readonly Kind[] = [
   ),
   row('plank', 'hip knee neck', 'plank high-plank'),
   row('side plank', 'knee neck', 'side-plank'),
+  // On the toes, as in a plank, so none of these two spares an ankle.
   row(
     'push-up on the floor',
-    'hip knee ankle neck',
+    'hip knee neck',
     'push-up wide-grip-push-ups decline-push-up deficit-push-ups diamond-push-ups close-grip-push-ups',
   ),
-  row('push-up against a wall or a bench', 'back hip knee ankle neck', 'wall-push-ups incline-push-ups'),
+  row('push-up on a bench', 'back hip knee neck', 'incline-push-ups'),
+  row('push-up against a wall', 'back hip knee ankle neck', 'wall-push-ups'),
   row('push-up on the knees', 'back hip ankle neck', 'knee-push-ups'),
   row(
     'back extension',
@@ -225,9 +228,9 @@ export const SPARING: readonly Kind[] = [
   row(
     'squat or lunge with weights at the sides',
     'shoulder elbow wrist neck',
-    `dumbbell-split-squat db-lunge reverse-lunge db-squat db-sumo-squat kettlebell-bulgarian-split-squat
-     kettlebell-reverse-lunge`,
+    'dumbbell-split-squat db-lunge reverse-lunge db-squat db-sumo-squat kettlebell-bulgarian-split-squat',
   ),
+  row('lunge with a weight held at the chest', 'neck', 'kettlebell-reverse-lunge'),
   row(
     'squat or lunge with no weight',
     'shoulder elbow wrist neck',
