@@ -1,3 +1,8 @@
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { ENDPOINTS } from '../../../src/contracts/api/endpoints';
 import { ApiError } from '../../../src/contracts/api/errors';
 import { emptyD1, type TestD1 } from '../../../tests/acceptance/data/d1';
 import worker from '../index';
@@ -25,7 +30,13 @@ const limiter = (most: number) => ({
     return { success: n <= most };
   },
 });
-const LIMITS = { PER_MINUTE_5: limiter(5), PER_MINUTE_10: limiter(10), PER_MINUTE_30: limiter(30), PER_MINUTE_60: limiter(60) };
+const LIMITS = {
+  PER_MINUTE_5: limiter(5),
+  PER_MINUTE_10: limiter(10),
+  PER_MINUTE_30: limiter(30),
+  PER_MINUTE_60: limiter(60),
+  PER_MINUTE_600: limiter(600),
+};
 
 async function ask(method: string, path: string, from: { token?: string; address?: string } = {}, more = {}) {
   const headers: Record<string, string> = { 'CF-Connecting-IP': from.address ?? '192.0.2.1' };
@@ -84,8 +95,83 @@ it('never counts by the token itself, only by its hash', async () => {
   expect([...counts.keys()].filter((key) => key.includes(token))).toEqual([]);
 });
 
-it('a server without the bindings answers as before', async () => {
+it('a new random token on each request does not get a new count, on any kind of endpoint', async () => {
+  const random = () => ({ token: randomBytes(32).toString('hex') });
+  // Counted by phone, and by person.
+  expect(await statuses(31, () => ask('GET', '/v1/me', random()))).toEqual([...Array<number>(30).fill(401), 429]);
+  expect(await statuses(61, () => ask('GET', '/v1/entries', random()))).toEqual([...Array<number>(60).fill(401), 429]);
+  expect([...counts.keys()].sort()).toEqual(['GET /v1/entries 192.0.2.1', 'GET /v1/me 192.0.2.1', 'any 192.0.2.1']);
+});
+
+it('counts an address before anything reads the database, whatever token or path comes', async () => {
+  let read = 0;
+  const watched = Object.assign(Object.create(db) as TestD1, { prepare: (sql: string) => (read++, db.prepare(sql)) });
+  const few = { DB: watched, PER_MINUTE_600: limiter(3) };
+  const random = () => ({ token: randomBytes(32).toString('hex') });
+  expect(await statuses(3, () => ask('GET', '/v1/me', random(), few))).toEqual([401, 401, 401]);
+  expect(read).toBeGreaterThan(0);
+  read = 0;
   const { token } = await newPhone(db);
-  const none = Object.fromEntries(Object.keys(LIMITS).map((name) => [name, undefined]));
-  expect(new Set(await statuses(40, () => ask('GET', '/v1/me', { token }, none)))).toEqual(new Set([200]));
+  for (const [method, path, from] of [
+    ['GET', '/v1/me', random()],
+    ['GET', '/v1/me', { token }],
+    ['POST', '/walk/person', random()],
+    ['GET', '/nothing', {}],
+  ] as const) {
+    const over = await ask(method, path, from, few);
+    expect(ApiError.parse(await over.json())).toMatchObject({ error: 'rate_limited', retryAfterSec: 60 });
+  }
+  expect(read).toBe(0);
+  expect((await ask('GET', '/v1/me', { token, address: '192.0.2.2' }, few)).status).toBe(200);
+});
+
+const none = () => Object.fromEntries(Object.keys(LIMITS).map((name) => [name, undefined]));
+
+it('a server without the bindings answers as before, and the log has the names of what is missing', async () => {
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const { token } = await newPhone(db);
+  log.mockClear();
+  expect(new Set(await statuses(40, () => ask('GET', '/v1/me', { token }, none())))).toEqual(new Set([200]));
+  expect(log.mock.calls).toEqual(Array.from({ length: 40 }, () => [['PER_MINUTE_600'], ['PER_MINUTE_30']]).flat());
+  log.mockRestore();
+});
+
+it('the test server has none, and says nothing about it', async () => {
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const { token } = await newPhone(db);
+  log.mockClear();
+  expect((await ask('GET', '/v1/me', { token }, { ...none(), ENVIRONMENT: 'staging' })).status).toBe(200);
+  expect(log).not.toHaveBeenCalled();
+  log.mockRestore();
+});
+
+/** server/wrangler.toml as it stands: each [[ratelimits]], and the parts of the file that have one. */
+function configured() {
+  const file = readFileSync(join(__dirname, '../../wrangler.toml'), 'utf8').replace(/#.*/g, '');
+  const parts = file.split(/^(?=\[)/m).filter((part) => part.includes('ratelimits'));
+  return {
+    heads: parts.map((part) => part.split('\n')[0]),
+    bindings: parts.map((part) => {
+      const [, name, id, limit, period] =
+        /name = "(\w+)"\s+namespace_id = "(\d+)"\s+simple = \{ limit = (\d+), period = (\d+) \}/.exec(part) ?? [];
+      return { name, id, limit: Number(limit), period: Number(period) };
+    }),
+  };
+}
+
+describe('wrangler.toml', () => {
+  const numbers = [...new Set(Object.values(ENDPOINTS).map(({ perMinute }) => perMinute.limit))].sort((a, b) => a - b);
+
+  it('has one binding for each number of the contract, and none besides, each counting that many a minute', () => {
+    const { bindings } = configured();
+    expect(bindings.map(({ name }) => name)).toEqual(numbers.map((n) => `PER_MINUTE_${n}`));
+    expect(bindings.map(({ limit }) => limit)).toEqual(numbers);
+    expect(new Set(bindings.map(({ period }) => period))).toEqual(new Set([60]));
+    expect(new Set(bindings.map(({ id }) => id)).size).toBe(numbers.length);
+    expect(numbers).toContain(600);
+  });
+
+  it('has them for the live server only: the deploy of the test server refuses a name the live one has', () => {
+    expect(new Set(configured().heads)).toEqual(new Set(['[[ratelimits]]']));
+  });
 });

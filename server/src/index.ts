@@ -52,25 +52,43 @@ interface Limiter {
 }
 type Limits = { readonly [binding: `PER_MINUTE_${number}`]: Limiter | undefined };
 
+/** Every request counts by its address, up to the highest number of the contract, before anything reads the database. */
+const FLOOD = 600;
+
 /**
- * Null while the request is within the limit of its endpoint, or where the server has no binding for it. A phone counts
- * by its token, which stays the same when somebody signs in. A token that no phone has counts by the address: anybody can
- * invent a new one for each request. Asked before anything else, so a flood costs no more than that one look.
+ * True while `key` is within `limit` a minute. A server without the binding lets the request through: better that than a
+ * server that answers nobody. It says which binding in the log, except on the test server, which has none.
+ */
+async function within(env: Env & Limits, limit: number, key: string): Promise<boolean> {
+  const binding = `PER_MINUTE_${limit}` as const;
+  const limiter = env[binding];
+  if (limiter) return (await limiter.limit({ key })).success;
+  if (env.ENVIRONMENT !== 'staging') console.error(binding);
+  return true;
+}
+
+function tooMany(limit: number): Response {
+  const said = { error: 'rate_limited', message: `Over ${limit} a minute`, requestId: crypto.randomUUID(), retryAfterSec: 60 };
+  return json(said, ERRORS.rate_limited.status);
+}
+
+/**
+ * Null while the request is within the limit of its address and of its endpoint. A phone counts by its token, which stays
+ * the same when somebody signs in, or by its person. Only a token that is in the database counts so: anybody can invent a
+ * new one for each request, so any other counts by the address. To know which it is, the database is read, which is why
+ * the address is counted first.
  */
 async function overLimit(request: Request, env: Env & Limits): Promise<Response | null> {
+  const address = request.headers.get('CF-Connecting-IP') ?? '';
+  if (!(await within(env, FLOOD, `any ${address}`))) return tooMany(FLOOD);
   const key = endpointOf(request)?.key;
   if (!key) return null;
   const { limit, by } = ENDPOINTS[key].perMinute;
-  const limiter = env[`PER_MINUTE_${limit}`];
-  if (!limiter) return null;
   const token = tokenOf(request);
   const hash = by !== 'address' && token ? await hashOf(token) : null;
   const phone = hash && (await phoneWith(env.DB, hash));
-  const who = phone && ((by === 'person' && phone.person) || hash);
-  const { success } = await limiter.limit({ key: `${key} ${who ?? request.headers.get('CF-Connecting-IP') ?? ''}` });
-  if (success) return null;
-  const said = { error: 'rate_limited', message: `Over ${limit} a minute`, requestId: crypto.randomUUID(), retryAfterSec: 60 };
-  return json(said, ERRORS.rate_limited.status);
+  const who = phone ? (by === 'person' && phone.person) || hash : address;
+  return (await within(env, limit, `${key} ${who}`)) ? null : tooMany(limit);
 }
 
 export default {

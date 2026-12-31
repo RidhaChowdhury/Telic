@@ -1,11 +1,17 @@
 import { webcrypto } from 'node:crypto';
 
+import { ENDPOINTS } from '../../../src/contracts/api/endpoints';
 import type { ConsentKind } from '../../../src/contracts/consent';
 import type { TestD1 } from '../../../tests/acceptance/data/d1';
 import worker from '../index';
 
 /** Phones that call the server, and an Apple that signs for them. Everybody here is invented. */
 const server = worker as unknown as { fetch(request: Request, env: unknown): Promise<Response> };
+
+/** The rate limit bindings of wrangler.toml, which here never say no. limits.test.ts has ones that count. */
+const UNLIMITED = Object.fromEntries(
+  Object.values(ENDPOINTS).map(({ perMinute }) => [`PER_MINUTE_${perMinute.limit}`, { limit: async () => ({ success: true }) }]),
+);
 
 const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const pair = webcrypto.subtle.generateKey(
@@ -55,6 +61,7 @@ export async function call(
   const res = await server.fetch(new Request(`https://telic.test${path}`, { method, headers, ...init }), {
     DB: db,
     VERSION: 'abc',
+    ...UNLIMITED,
     ...vars,
   });
   const text = await res.text();
