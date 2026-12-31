@@ -481,7 +481,10 @@
         "scripts/__tests__/hooks.test.mjs",
         "scripts/__tests__/parts.test.mjs",
         "scripts/ci/lean-walk.json",
-        "scripts/flows/iphone-only.json"
+        "scripts/flows/iphone-only.json",
+        "jest.config.js",
+        "server/tsconfig.json",
+        "app.config.ts"
       ],
       "accept": [],
       "why": "The landing rule asks for the whole walk each time",
@@ -2303,7 +2306,8 @@
         "S2-02",
         "S3-02",
         "S0-10",
-        "S2-08"
+        "S2-08",
+        "S0-14"
       ],
       "reads": [
         "docs/ENV_SETUP.md"

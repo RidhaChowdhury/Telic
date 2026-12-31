@@ -221,7 +221,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S8-03**  | Start-up speed and smooth lists | S8-02 | 1 | opus |
 | **S8-04**  | Store page, privacy answers, policies and notes for the reviewer, as drafts. _needs the owner to read every text, telicapp.com_ | S2-06, S7-02 |  | opus |
 | **S8-05**  | The owner uses it on his iPhone and goes through the phone checks. _with the owner. needs an iPhone, the people who check the safety texts (card 2 in DECISIONS)_ | S8-03, S8-06 | 3 | sonnet |
-| **S8-06**  | Move the app and the server to api.telicapp.com. The old address stays for installed apps. _with the owner. needs telicapp.com on the owner's Cloudflare account_ | S2-02, S3-02, S0-10, S2-08 |  | sonnet |
+| **S8-06**  | Move the app and the server to api.telicapp.com. The old address stays for installed apps. _with the owner. needs telicapp.com on the owner's Cloudflare account_ | S2-02, S3-02, S0-10, S2-08, S0-14 |  | sonnet |
 
 ### Release 1.1, mid February
 
