@@ -22,10 +22,11 @@ const names = async (db: unknown, typed: string, limit = 25) =>
 
 describe('what is typed, as a question to the word index', () => {
   it.each([
-    ['chick brea', '"chick"* "brea"*'],
-    ["Joe's O'Brien", '"Joe"* "O" "Brien"*'],
-    ['m&m', '"m" "m"'],
-    ['"peanut" OR NEAR(x*', '"peanut"* "OR"* "NEAR"* "x"'],
+    ['chick brea', '"chick"* AND "brea"*'],
+    ['diet c', '"diet"* AND "c"*'],
+    ["Joe's O'Brien", '"Joe"* AND "O" AND "Brien"*'],
+    ['m&m', '"m" AND "m"*'],
+    ['"peanut" OR NEAR(x*', '"peanut"* AND "OR"* AND "NEAR"* AND "x"*'],
     ['crème 🥐', '"crème"*'],
   ])('%s', (typed, query) => {
     expect(wordQuery(typed)).toBe(query);
@@ -36,7 +37,7 @@ describe('what is typed, as a question to the word index', () => {
   });
 
   it('takes the first 8 words', () => {
-    expect(wordQuery('a1 a2 a3 a4 a5 a6 a7 a8 a9')?.split(' ')).toHaveLength(8);
+    expect(wordQuery('a1 a2 a3 a4 a5 a6 a7 a8 a9')?.split(' AND ')).toHaveLength(8);
   });
 });
 
@@ -68,6 +69,79 @@ describe('search in the packaged list', () => {
     add('fdc:1', 'Oat bar', null, { kcal: -5 });
     add('fdc:2', 'Oat cake');
     expect(await names(db, 'oat')).toEqual(['Oat cake']);
+  });
+});
+
+describe('words still being typed, or typed wrong', () => {
+  const many = () => {
+    const { db, add } = list();
+    const foods = [
+      'Diet Coke',
+      'Chocolate Quark',
+      'Vegetable Quark',
+      "McDonald's Fries",
+      'Canned Beans',
+      'Chicken Breast',
+      'Protein Bar',
+      'Frozen Pizza',
+      'Crème Fraîche',
+      'Car Oil',
+    ];
+    foods.forEach((name, i) => add(`fdc:${i}`, name));
+    return db;
+  };
+
+  it.each([
+    ['diet c', 'Diet Coke'],
+    ['frozen p', 'Frozen Pizza'],
+  ])('%s still shows the food at the first letter of its second word', async (typed, name) => {
+    expect(await names(many(), typed)).toEqual([name]);
+  });
+
+  // The index keeps stems, which are shorter than these starts of words.
+  it.each([
+    ['chocola quark', 'Chocolate Quark'],
+    ['chocolat quarks', 'Chocolate Quark'],
+    ['quark vegetab', 'Vegetable Quark'],
+    ['quark vegetabl', 'Vegetable Quark'],
+    ['mcdonalds frie', "McDonald's Fries"],
+    ['canne', 'Canned Beans'],
+    ['creme frai', 'Crème Fraîche'],
+  ])('%s finds %s', async (typed, name) => {
+    expect(await names(many(), typed)).toEqual([name]);
+  });
+
+  it.each([
+    ['chiken', 'Chicken Breast'],
+    ['protien bar', 'Protein Bar'],
+    ['chiken brest', 'Chicken Breast'],
+    ['chocolste quark', 'Chocolate Quark'],
+    ['piza', 'Frozen Pizza'],
+  ])('%s, one slip, finds %s', async (typed, name) => {
+    expect(await names(many(), typed)).toEqual([name]);
+  });
+
+  it.each(['carton', 'quark kumquat', 'chxkxn', 'oil cax', 'x'.repeat(80)])('%s finds no other food', async (typed) => {
+    expect(await names(many(), typed)).toEqual([]);
+  });
+
+  it('puts the word itself before a word that only starts with it', async () => {
+    const { db, add } = list();
+    add('fdc:b1', 'Oatly Zorb');
+    add('fdc:b2', 'Oat Zorb');
+    expect(await names(db, 'oat zorb')).toEqual(['Oat Zorb', 'Oatly Zorb']);
+  });
+
+  it('puts a food with the word as typed before one a slip away', async () => {
+    const { db, add } = list();
+    add('fdc:1', 'Pita', null, { popularity: 1 });
+    add('fdc:2', 'Pica');
+    expect(await names(db, 'pica')).toEqual(['Pica', 'Pita']);
+  });
+
+  it('takes 8 long words with slips in them', async () => {
+    const typed = Array.from({ length: 8 }, (_, i) => `abcdefghijklmn${i}`).join(' ');
+    expect(await names(many(), typed.slice(0, 80))).toEqual([]);
   });
 });
 
