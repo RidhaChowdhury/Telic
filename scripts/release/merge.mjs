@@ -4,12 +4,15 @@
  *   npm run release:merge -- build/cand-3
  *
  * The owner's rule of December 30, 2026 (docs/GUARDRAILS.md, section 3). On exactly the commit that will land:
- *   every check of npm run verify, and every browser flow: read from GitHub's green run of the push, or run here
+ *   every check of npm run verify, and every browser flow: read from GitHub's green run of the push, or run here.
+ *     A branch that changes what GitHub runs is never believed on GitHub's word: a job emptied by it is green too
  *   a lean walk, or the full one, when the iPhone side changed (iphone-side.mjs)
  * It lands by fast-forward, so what was tested is what is merged.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
+import { isRuleFile } from '../../.claude/hooks/policy.mjs';
 import { readLean, readParts } from '../checks/parts.mjs';
 import { checkRuns, checkSays, leanMissing, leanWalkParts, REPO, walkMissing, walkParts, walkRuns } from './github.mjs';
 import { changedBetween, iphoneSide } from './iphone-side.mjs';
@@ -29,6 +32,18 @@ export const PROOF = [
   { job: 'verify', what: 'The checks', here: ['node', 'scripts/verify.mjs'], again: 'npm run verify' },
   { job: 'flows', what: 'The browser flows', here: ['node', 'scripts/flows/run.mjs'], again: 'npm run flows' },
 ];
+
+/** The changed files that decide what GitHub runs in those jobs. In package.json only the scripts do. An .npmrc can name another shell for them. */
+function changesTheJobs(paths, read) {
+  const scripts = (text) => {
+    try {
+      return JSON.parse(text).scripts ?? {};
+    } catch {
+      return text;
+    }
+  };
+  return ['.github/workflows/checks.yml', '.npmrc', 'package.json'].filter((path) => paths.includes(path) && !(path === 'package.json' && isDeepStrictEqual(...read(path).map(scripts))));
+}
 
 export const startLean = (branch) => `gh api -X POST repos/${REPO}/actions/workflows/ios-smoke.yml/dispatches -f ref=${branch} -f 'inputs[walk]=lean'`;
 
@@ -82,8 +97,14 @@ export function land(from, { root = '.', now = () => new Date(), env = process.e
     else stop(`HEAD is not what will land: ${from} at ${short}.`, `git checkout --detach origin/${from}`);
   if (!inside(`origin/${RELEASE_BRANCH}`, sha)) stop(`${RELEASE_BRANCH} has moved on and is not in ${from}. What is tested has to hold it.`, bringIn);
 
+  const base = `origin/${RELEASE_BRANCH}`;
+  const changes = changedBetween(base, sha, root);
+  const paths = changes.changes.map((c) => c.path);
+  // Those who made the proof followed the branch's own version of these. Nobody should have to find that out later.
+  const rules = paths.filter(isRuleFile);
+  if (rules.length) say(`This branch changes rule files, and what proves it, the walk too, went by its own version of them. Read these changes: ${rules.join(', ')}`);
   // What takes no time comes first, so nobody waits for the checks to hear that a walk is missing.
-  say(needWalk({ changes: changedBetween(`origin/${RELEASE_BRANCH}`, sha, root), sha, from, root, readRuns: walks }));
+  say(needWalk({ changes, sha, from, root, readRuns: walks }));
   let runs = [];
   try {
     runs = checks(sha);
@@ -91,11 +112,14 @@ export function land(from, { root = '.', now = () => new Date(), env = process.e
     say(`GitHub's checks could not be read (${firstLine(e)}), so they run here.`);
   }
   const proof = PROOF.map((p) => ({ ...p, ...checkSays(runs, p.job, { sha, branch: from }) }));
+  const text = (commit, path) => (git('ls-tree', '--name-only', commit, '--', path) ? git('show', `${commit}:${path}`) : null);
+  const itsOwn = changesTheJobs(paths, (path) => [text(base, path), text(sha, path)]);
+  if (itsOwn.length) say(`This branch changes what GitHub runs (${itsOwn.join(', ')}), so a green run there proves nothing.`);
   for (const p of proof) if (p.state === 'failed') stop(`${p.what} failed on GitHub on ${short}. Fix it and push, or play it again if the machine was at fault.`, `gh run rerun ${p.run} -R ${REPO} --failed`);
   for (const p of proof) {
-    if (p.state === 'passed') say(`${p.what} passed on GitHub on ${short} (run ${p.run}).`);
+    if (p.state === 'passed' && !itsOwn.length) say(`${p.what} passed on GitHub on ${short} (run ${p.run}).`);
     else {
-      say(`${p.what} have no finished, green run on GitHub on ${short}, so they run here.`);
+      say(itsOwn.length ? `${p.what} run here.` : `${p.what} have no finished, green run on GitHub on ${short}, so they run here.`);
       if (!run(p.here)) stop(`${p.what} failed here on ${short}.`, p.again);
     }
   }

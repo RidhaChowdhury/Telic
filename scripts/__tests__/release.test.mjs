@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -339,6 +339,62 @@ test('a change the browser proves lands on the checks and the flows alone, from 
   assert.match(r.said.join(), /could not be read \(gh: not logged in\), so they run here/);
   assert.deepEqual(r.ran, HERE);
   assert.equal(landed(), sha);
+});
+
+test('a branch that changes what GitHub runs is checked here, however green GitHub is', () => {
+  const scripts = { verify: 'node scripts/verify.mjs', flows: 'node scripts/flows/run.mjs' };
+  const pack = (over) => JSON.stringify({ name: 'telic', scripts, ...over });
+  const full = walkParts(readParts(ROOT)).map((p) => `walk (${p})`);
+  const github = { checks: [made(1)], walks: [walkOf(full)] };
+  for (const [path, text, here] of [
+    ['.github/workflows/checks.yml', "jobs: { verify: { steps: [{ run: 'true' }] }, flows: { steps: [{ run: 'true' }] } }", true],
+    ['.npmrc', 'script-shell=true', true],
+    ['package.json', pack({ scripts: { verify: 'true', flows: 'true' } }), true],
+    ['package.json', pack({ scripts: { ...scripts, preverify: 'exit 0' } }), true],
+    ['package.json', null, true],
+    ['package.json', 'not JSON', true],
+    // Another package changes no job.
+    ['package.json', pack({ dependencies: { zod: '1' } }), false],
+  ]) {
+    const { root, git, put, push, go, landed } = repository();
+    git('checkout', '-q', 'build/r1');
+    put('package.json', pack());
+    put('.github/workflows/checks.yml', 'jobs: {}');
+    git('add', '-A');
+    git('commit', '-qm', 'set up');
+    git('push', '-q', 'origin', 'build/r1');
+    git('checkout', '-q', 'build/cand-9');
+    git('merge', '-q', 'build/r1');
+    if (text === null) rmSync(join(root, path));
+    else put(path, text);
+    const sha = push();
+    const before = landed();
+    if (here) {
+      const red = go({ ...github, fails: HERE });
+      assert.match(red.refused ?? 'landed', /The checks failed here/, text);
+      assert.match(red.said.join('\n'), new RegExp(`changes what GitHub runs \\(${path}\\)`));
+      assert.match(go({ ...github, fails: [HERE[1]] }).refused ?? 'landed', /The browser flows failed here/, text);
+      assert.equal(landed(), before);
+    }
+    const r = go(github);
+    assert.equal(r.refused, null);
+    assert.deepEqual(r.ran, here ? HERE : [], text);
+    assert.equal(landed(), sha);
+  }
+});
+
+test('landing names every rule file the branch changes, such as the walk itself', () => {
+  const { put, push, go } = repository();
+  put('.github/workflows/ios-smoke.yml', 'jobs: {}');
+  put('scripts/flows/run.mjs', 'process.exit(0)');
+  put('src/ui/Row.tsx', '');
+  push();
+  const r = go({ checks: [made(1)], walks: [walkOf(LEAN)] });
+  assert.match(r.said[0], /changes rule files[\s\S]*: \.github\/workflows\/ios-smoke\.yml, scripts\/flows\/run\.mjs$/);
+  const plain = repository();
+  plain.put('docs/a.md', 'a');
+  plain.push();
+  assert.doesNotMatch(plain.go({ checks: [made(1)] }).said.join(), /rule files/);
 });
 
 test('nothing lands on red checks, wherever they ran', () => {
