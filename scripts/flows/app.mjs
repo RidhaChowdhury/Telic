@@ -1,6 +1,8 @@
 /** The app under test: one browser context, which is the phone's storage, and the page that is the app running. */
 import { PHONE } from './engine.mjs';
 
+/** iPhone 17 Pro, in points. */
+const SAFE = { top: 62, bottom: 34 };
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 export async function phone({ browser, origin, state }) {
@@ -34,6 +36,10 @@ export async function phone({ browser, origin, state }) {
 
   const load = async (path) => {
     page = await context.newPage();
+    // The room the status bar and the home bar take on the phone the walk uses. Without it a screen holds more
+    // than on the phone, and a flow that scrolls until it sees one thing stops short of the next.
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: SAFE });
     page.on('pageerror', (e) => faults.push(`The app threw: ${e.message.split('\n')[0]}`));
     await page.goto(origin + path);
     await page.waitForFunction(() => document.body.innerText.trim().length > 2, null, { timeout: 60_000 });

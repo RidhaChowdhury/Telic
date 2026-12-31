@@ -26,6 +26,7 @@ It is the web build, not the app on an iPhone.
 
 ## How it plays
 
+- The window is 402 by 874 points with the iPhone's safe areas, 62 at the top and 34 at the bottom.
 - Meanings and waiting times are those of Maestro's `Orchestra.kt` and `Filters.kt`: a text selector matches the
   whole text, whatever the case; 17 s to find, 7 s for an optional one.
 - Visible means: in the window and its scroll views, not transparent or hidden, and nothing painted over it.
