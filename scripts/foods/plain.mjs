@@ -5,7 +5,7 @@
  */
 import { G_PER_OZ } from '../../src/domain/food/amount.ts';
 import { words } from '../../src/domain/food/words.ts';
-import { EVERYDAY, MAY_BE_LIGHT, needNotSay } from './everyday.mjs';
+import { EVERYDAY, MAY_BE_LIGHT, needNotSay, WEIGHS } from './everyday.mjs';
 import { additions, kept, lost, saying, tidy } from './names.mjs';
 import { readCsv, readJson } from './sources.mjs';
 
@@ -20,10 +20,10 @@ const number = (text) => (text === undefined || text === null || text === '' ? n
 /** kcal as USDA states it. Turned from kJ only when that is all there is. Unknown stays null. */
 const kcalOf = (kcal, kj) => kcal ?? (kj === null || kj === undefined ? null : kj / KJ_PER_KCAL);
 
-/** USDA's numbers for the four things we show, by the ids of each source. The survey uses the old numbers. */
+/** USDA's numbers for the four things we show, and the two that explain energy, by the ids of each source. The survey uses the old numbers. */
 const NUTRIENTS = {
-  survey: { 208: 'kcal', 268: 'kj', 203: 'protein', 205: 'carbs', 204: 'fat' },
-  legacy: { 1008: 'kcal', 1062: 'kj', 1003: 'protein', 1005: 'carbs', 1004: 'fat' },
+  survey: { 208: 'kcal', 268: 'kj', 203: 'protein', 205: 'carbs', 204: 'fat', 221: 'alcohol', 291: 'fibre' },
+  legacy: { 1008: 'kcal', 1062: 'kj', 1003: 'protein', 1005: 'carbs', 1004: 'fat', 1018: 'alcohol', 1079: 'fibre' },
 };
 
 /** Rows of one source as { id, source, text, group, kcal, protein, carbs, fat, servings, usualGrams, also }. */
@@ -95,6 +95,8 @@ async function readFoundation(archive) {
         protein: amount(1003),
         carbs: amount(1005) ?? amount(1050),
         fat: amount(1004) ?? amount(1085),
+        alcohol: amount(1018),
+        fibre: amount(1079),
       },
       servings: (food.foodPortions ?? [])
         .filter((p) => p.measureUnit?.name !== 'RACC' && p.gramWeight > 0)
@@ -143,6 +145,8 @@ const NOT_HERE = {
       /^Beef, .*(cured, (breakfast|luncheon)|grass-fed, strip)|patties|^Pork, .*(backfat|breakfast strips|rendered|ears|jowl|links)|mince/i,
       /^(Peppers, hot|Spinach|Squash|Potato(es)?|Corn|Peas|Broccoli|Carrots|Cauliflower|Brussels|Kale|Collards|Okra|Onions|Beans, snap).*(frozen|canned|microwaved|sauteed)/i,
       /ground.*(crumbles|loaf|pan-broiled)|patties, frozen/i,
+      // Their energy is a third away from what USDA says is in them, and nothing tells which of the two is right.
+      /^Chicken spread$|^Seasoning mix, dry, taco, original$/,
       /^Pork, .*(cured, (ham|shoulder)|rump|shank half|picnic|whole)|(top|center) loin \(roasts|country-style/i,
     ],
   },
@@ -254,11 +258,15 @@ function usualOf(servings, grams) {
   return { servings: [first, ...servings.filter((s) => s !== first)].slice(0, MOST_SERVINGS), usual: best.times };
 }
 
-/** What a measure of a food can weigh, in grams: the lightest leaf and the heaviest syrup. */
-const WEIGHS = { oz: [27, 29.5], tsp: [2, 7.5], tbsp: [4, 22], cup: [8, 300] };
-export function labelFits([label, grams]) {
-  const [lowest, highest] = WEIGHS[label.replace(/^1 /, '')] ?? [0.5, 1000];
-  return grams >= lowest && grams <= highest;
+/** Nobody eats more grams at once, and a can of cola is the most of these. A meal has 700 kcal. */
+const MOST_GRAMS = 400;
+/**
+ * Whether one person eats this at once: what one of each serving weighs, how many are eaten, and how much that is. A
+ * serving nobody has weighed does not pass.
+ */
+export function servingFits([label, grams], usual) {
+  const [lightest, heaviest, most] = WEIGHS[label.replace(/^1 /, '')] ?? [];
+  return grams >= lightest && grams <= heaviest && usual <= most && grams * usual <= MOST_GRAMS;
 }
 /** How far the grams in everyday.mjs may be from USDA's own for the same words. */
 const SAME_SERVING = 0.15;
@@ -266,8 +274,9 @@ const SAME_SERVING = 0.15;
 /** The serving everyday.mjs asks for, and after it USDA's. */
 function chosen({ name, serving: [label, grams], usual }, servings) {
   const usda = servings.filter(([said]) => said === label).map(([, one]) => one);
-  if (!labelFits([label, grams]) || (usda.length && !usda.some((one) => Math.abs(grams - one) <= SAME_SERVING * one)))
-    throw new Error(`${name}: ${label} does not weigh ${grams} g. USDA has ${usda.join(', ') || 'none'}`);
+  if (usda.length && !usda.some((one) => Math.abs(grams - one) <= SAME_SERVING * one))
+    throw new Error(`${name}: ${label} does not weigh ${grams} g. USDA has ${usda.join(', ')}`);
+  if (!servingFits([label, grams], usual)) throw new Error(`${name}: nobody eats ${usual} x ${label} of ${grams} g at once`);
   const others = servings.filter(([said, one]) => said !== label && one !== grams);
   return { servings: [[label, grams], ...others].slice(0, MOST_SERVINGS), usual };
 }
@@ -303,46 +312,169 @@ export function handful({ servings, usual }, { kcal, carbs, fat }) {
   return carbs >= 50 && first[0].startsWith('1 cup') ? { servings, usual: 0.25 } : { servings, usual };
 }
 
-// ---------- a second look at the everyday foods ----------
+// ---------- a second look at the numbers ----------
+const PARTS = ['protein', 'carbs', 'fat'];
+
+/** How far energy may be from what protein, carbs, fat and alcohol add up to: in kcal, or by part. */
+const ADDS_UP = { kcal: 20, part: 0.15 };
+/** Foods whose energy USDA works out in another way, with the kcal it gives: we know why, and looked at each. */
+export const ODD_ENERGY = new Map([
+  // Sweet, but hardly digested: gum and sugar substitutes.
+  [2710372, 268],
+  [2710264, 0],
+  [2710266, 0],
+  // USDA counts less for the protein and starch of cocoa, sprouts, seaweed, fungi, bran, leavening and spices.
+  [167567, 472],
+  [169593, 228],
+  [169594, 220],
+  [172803, 53],
+  [172804, 51],
+  [172805, 97],
+  [168427, 106],
+  [170422, 124],
+  [169284, 122],
+  [168872, 246],
+  [168418, 298],
+  [170495, 290],
+  [171315, 263],
+  [171318, 237],
+  // Lecithin is a fat with less energy than oil.
+  [171426, 763],
+]);
+/** Whether energy fits what is in a food. Fibre may count for anything from nothing to as much as starch. */
+export function energyFits({ kcal, protein, carbs, fat, alcohol, fibre }) {
+  const most = 4 * (protein ?? 0) + 4 * (carbs ?? 0) + 9 * (fat ?? 0) + 7 * (alcohol ?? 0);
+  const least = most - 4 * (fibre ?? 0);
+  const room = Math.max(ADDS_UP.kcal, ADDS_UP.part * kcal);
+  return kcal >= least - room && kcal <= most + room;
+}
+
+/** Why the energy of a food can not be right, or null. */
+export function oddEnergy(food) {
+  const known = ODD_ENERGY.get(food.id);
+  if (energyFits(food)) return known === undefined ? null : `${food.name}: is no odd energy any more`;
+  return known === food.kcal ? null : `${food.name}: ${food.kcal} kcal do not fit what is in it`;
+}
+
 /** How far the first row may be from the second: in energy, and in protein, carbs and fat by grams or by part. */
 const NEAR = { kcal: 0.1, grams: 2, part: 0.15 };
 
-/** What differs too much between two rows of one food, as words. */
+/** What differs too much between two rows of one food, and by how much more or less the second has. */
 export function apart(food, second) {
-  const off = ['protein', 'carbs', 'fat'].filter((what) => {
+  const off = PARTS.filter((what) => {
     const [one, other] = [food[what] ?? 0, second[what] ?? 0];
     return Math.abs(one - other) > Math.max(NEAR.grams, NEAR.part * other) + 1e-9;
   });
   // Tea has 1 kcal or none.
-  return Math.abs(food.kcal - second.kcal) > Math.max(1, NEAR.kcal * second.kcal) + 1e-9 ? ['kcal', ...off] : off;
+  if (Math.abs(food.kcal - second.kcal) > Math.max(1, NEAR.kcal * second.kcal) + 1e-9) off.unshift('kcal');
+  return Object.fromEntries(off.map((what) => [what, round((second[what] ?? 0) - (food[what] ?? 0), what === 'kcal' ? 0 : 1)]));
+}
+const inWords = (by) =>
+  Object.entries(by)
+    .map(([what, more]) => `${what} ${more > 0 ? '+' : ''}${more}`)
+    .join(', ');
+
+/** The numbers as the list holds them, so that the build and the test see the same difference. */
+export const asShipped = (food) => ({
+  kcal: round(food.kcal, 0),
+  ...Object.fromEntries(PARTS.map((what) => [what, round(food[what], 1)])),
+});
+
+/**
+ * Why the numbers of an everyday food are not what everyday.mjs says of them, or null. With a second row it says how far
+ * the two are apart, without one what the energy is. So a reason stands for one difference, and not for any.
+ */
+export function numbersOff(mine, food, second) {
+  if (mine.second === null) {
+    if (!mine.reason) return 'has no second row and no reason';
+    return mine.kcal === round(food.kcal, 0) ? null : `has ${round(food.kcal, 0)} kcal, not ${mine.kcal}`;
+  }
+  const by = apart(asShipped(food), asShipped(second));
+  if (![...Object.keys(by), ...Object.keys(mine.by)].every((what) => by[what] === mine.by[what]))
+    return `differs from its second row in (${inWords(by) || 'nothing'}), not in (${inWords(mine.by) || 'nothing'})`;
+  return !mine.reason === !Object.keys(by).length ? null : 'needs a reason for what differs, and only for that';
 }
 
 const SEASONING = /^(salt|water|beverages, water|spices|oil or table fat)/i;
-/** Whether a second row says anything: not when one is made of the other, both of one thing, or all numbers are the same. */
-export function isIndependent(food, second) {
-  const [mine, other] = [food, second].map(({ madeOf }) => madeOf.filter((one) => !SEASONING.test(one)));
-  return (
-    food.id !== second.id &&
-    !food.madeOf.includes(second.text) &&
-    !second.madeOf.includes(food.text) &&
-    !(mine.length === 1 && other.length === 1 && mine[0] === other[0]) &&
-    ['kcal', 'protein', 'carbs', 'fat'].some((what) => food[what] !== second[what])
-  );
+const mainOf = ({ madeOf }) => madeOf.filter((one) => !SEASONING.test(one));
+
+/** Whether two rows are one sample with more or less water or salt: then all numbers are off by the same part. */
+function isDiluted(one, other) {
+  const pairs = PARTS.map((what) => [one[what] ?? 0, other[what] ?? 0]);
+  // With one thing in it, as in oil or cola, there is nothing to compare it with.
+  if (pairs.filter(([mine]) => mine >= 0.5).length < 2)
+    return one.kcal === other.kcal && pairs.every(([mine, theirs]) => mine === theirs);
+  const [most, theirs] = pairs.reduce((a, b) => (b[0] > a[0] ? b : a));
+  const part = theirs / most;
+  return Math.abs(1 - part) < 0.1 && pairs.every(([mine, its]) => Math.abs(mine * part - its) <= 0.015);
+}
+
+/** The rows a row is made of. `byText` has them by description. Two parts of USDA's data may use one description. */
+function madeFrom(row, byText) {
+  const main = mainOf(row);
+  return main.map((text) => {
+    const rows = byText.get(text) ?? [];
+    const copied = main.length === 1 ? rows.filter((one) => isDiluted(one, row)) : [];
+    return { text, rows: copied.length ? copied : rows };
+  });
+}
+/** A row and all it is made of. */
+function tracesOf(row, byText, seen = new Set()) {
+  if (seen.has(row.id)) return seen;
+  seen.add(row.id);
+  for (const { text, rows } of madeFrom(row, byText))
+    if (rows.length) rows.forEach((one) => tracesOf(one, byText, seen));
+    else seen.add(text);
+  return seen;
+}
+/** A row, and the row it is a copy of: made of that one thing, with a little salt or water. */
+function samplesOf(row, byText, seen = new Set()) {
+  if (seen.has(row)) return seen;
+  seen.add(row);
+  const from = madeFrom(row, byText);
+  if (from.length === 1) from[0].rows.forEach((one) => samplesOf(one, byText, seen));
+  return seen;
+}
+
+/** Whether a second row says anything: not when it shares an ingredient with the first, or is its sample under another name. */
+export function isIndependent(food, second, byText = new Map()) {
+  const traces = tracesOf(food, byText);
+  if ([...tracesOf(second, byText)].some((one) => traces.has(one))) return false;
+  const theirs = [...samplesOf(second, byText)];
+  return ![...samplesOf(food, byText)].some((one) => theirs.some((other) => isDiluted(one, other)));
+}
+
+/** Words that say nothing about which food it is, and other names for one. */
+const ANY_FOOD = new Set(
+  'raw cooked fresh frozen canned dried dry boiled baked roasted grilled fried drained plain white whole ground meat only no not with without added fat salt and or in of'.split(
+    ' ',
+  ),
+);
+const ALSO_CALLED = { calamari: ['squid'], edamame: ['soybean'], soy: ['soymilk'] };
+const foodWords = (text) => words(text).filter((word) => !ANY_FOOD.has(word));
+
+/** What a second row is called or made of that has nothing of the food in it: turkey, for ground chicken. */
+export function otherFood(mine, food, second, byText = new Map()) {
+  const own = new Set(foodWords(`${mine.name} ${food.text}`).flatMap((word) => [word, ...(ALSO_CALLED[word] ?? [])]));
+  const called = [...samplesOf(second, byText)].flatMap((row) => {
+    const main = mainOf(row);
+    return main.length === 1 ? [row.text, main[0]] : [row.text];
+  });
+  return called.find((text) => !foodWords(text).some((word) => own.has(word))) ?? null;
 }
 
 /** Why an everyday food may not ship as it is written in everyday.mjs, or null. */
-export function whyNot(mine, food, second) {
+export function whyNot(mine, food, second, byText) {
   const gone = lost(mine.name, food.says).filter((word) => !needNotSay(mine.section, word));
   if (gone.length) return `leaves out: ${gone.join(', ')}`;
   const helping = (mine.serving[1] * mine.usual * food.kcal) / 100;
   if (!isHelping(helping) && !(MAY_BE_LIGHT.includes(mine.section) && helping < AT_ONCE[0]))
     return `starts with ${round(helping, 0)} kcal`;
-  if (mine.second === null) return mine.reason ? null : 'has no second row and no reason';
-  if (!second) return `its second row ${mine.second} is gone`;
-  if (!isIndependent(food, second)) return `its second row ${mine.second} is the same sample`;
-  const off = apart(food, second);
-  if (off.length && !mine.reason) return `differs from its second row in ${off.join(', ')}`;
-  return !off.length && mine.reason ? 'does not need its reason' : null;
+  if (mine.second !== null && !second) return `its second row ${mine.second} is gone`;
+  if (second && !isIndependent(food, second, byText)) return `its second row ${mine.second} is the same sample`;
+  const other = second && otherFood(mine, food, second, byText);
+  if (other) return `its second row ${mine.second} is another food: ${other}`;
+  return numbersOff(mine, food, second);
 }
 
 const round = (value, places) => (value === null || value === undefined ? null : Math.round(value * 10 ** places) / 10 ** places);
@@ -376,21 +508,22 @@ const RARE = { survey: 0.06, legacy: 0.03, foundation: 0.03 };
 /** The list from rows of the three sources. Pure, so it can be tested on a handful of them. */
 export function plainList(rows, everyday = EVERYDAY) {
   const picked = new Map(everyday.map((one) => [one.id, one]));
-  const byText = new Map(rows.filter(({ source }) => source === 'survey').map((row) => [row.text, row]));
-  const foods = rows.flatMap((row) => {
+  const surveyByText = new Map(rows.filter(({ source }) => source === 'survey').map((row) => [row.text, row]));
+  const all = rows.map((row) => {
     const { per100 } = row;
-    const kcal = kcalOf(per100.kcal ?? null, per100.kj);
-    if (kcal === null) return [];
-    const added = additions(row, byText);
-    const { protein, fat } = per100;
+    const added = additions(row, surveyByText);
     // USDA counts carbs as what is left when all else is taken away, which can come out just under 0.
     const carbs = per100.carbs && Math.max(0, per100.carbs);
     const says = kept(saying(row.text, added));
-    return [{ ...row, kcal, protein, carbs, fat, says, usda: saying(tidy(row.text), added) }];
+    return { ...row, ...per100, kcal: kcalOf(per100.kcal ?? null, per100.kj), carbs, says, usda: saying(tidy(row.text), added) };
   });
+  const byText = Map.groupBy(all, ({ text }) => text);
+  const foods = all.filter(({ kcal }) => kcal !== null);
   const byId = new Map(foods.map((food) => [food.id, food]));
   const wrong = everyday.flatMap((mine) => {
-    const why = byId.has(mine.id) ? whyNot(mine, byId.get(mine.id), byId.get(mine.second)) : `USDA has no ${mine.id} any more`;
+    const why = byId.has(mine.id)
+      ? whyNot(mine, byId.get(mine.id), byId.get(mine.second), byText)
+      : `USDA has no ${mine.id} any more`;
     return why ? [`${mine.name}: ${why}`] : [];
   });
   if (wrong.length) throw new Error(wrong.join('\n'));
@@ -405,7 +538,7 @@ export function plainList(rows, everyday = EVERYDAY) {
     if (!listed.has(key)) listed.set(key, { ...food, name, mine });
     else if (mine) throw new Error(`Two everyday foods are called ${name}`);
   }
-  return [...listed.values()]
+  const list = [...listed.values()]
     .map(({ mine, ...food }) => {
       const { kcal, carbs, fat } = food;
       const servings = servingsOf(food);
@@ -425,9 +558,14 @@ export function plainList(rows, everyday = EVERYDAY) {
         says: food.says,
         text: food.text,
         second: mine && byId.get(mine.second),
+        alcohol: round(food.alcohol, 1),
+        fibre: round(food.fibre, 1),
       };
     })
     .sort((a, b) => b.popularity - a.popularity || (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id));
+  const odd = list.flatMap((food) => oddEnergy(food) ?? []);
+  if (odd.length) throw new Error(odd.join('\n'));
+  return list;
 }
 
 export async function readPlain({ survey, legacy, foundation }) {
@@ -439,18 +577,20 @@ const COLUMNS = ['id', 'name', 'kcal', 'protein', 'carbs', 'fat', 'servings', 'u
 
 /**
  * What the test holds the list to, since it has none of USDA's rows: the numbers of the second row of each everyday
- * food, the ids whose description is one word, and the words a name must keep, each with the ids that have them.
+ * food, the alcohol and fibre of the foods whose energy does not add up without them, the ids whose description is one word, and the words a name must keep, each with the ids that have them.
  */
 export function checksOf(foods) {
   const byId = [...foods].sort((a, b) => a.id - b.id);
+  const bare = (food) => ({ ...food, alcohol: null, fibre: null });
   const says = Object.groupBy(
     byId.filter((food) => food.says.length),
     (food) => food.says.join(', '),
   );
   return {
-    seconds: byId
-      .filter(({ second }) => second)
-      .map(({ id, second }) => [id, second.id, ...['kcal', 'protein', 'carbs', 'fat'].map((what) => round(second[what], 1))]),
+    seconds: byId.filter(({ second }) => second).map(({ id, second }) => [id, second.id, ...Object.values(asShipped(second))]),
+    fuels: byId
+      .filter((food) => !energyFits(bare(food)) && energyFits(food))
+      .map(({ id, alcohol, fibre }) => [id, alcohol, fibre]),
     says: Object.fromEntries(Object.entries(says).map(([said, all]) => [said, all.map(({ id }) => id)])),
     oneWord: byId.filter(({ text }) => !/\s/.test(text)).map(({ id }) => id),
   };

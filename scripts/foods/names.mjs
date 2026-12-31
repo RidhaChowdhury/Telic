@@ -22,12 +22,13 @@ export function tidy(text) {
 const ADDED = {
   coating: { put: /breading|batter\b|battered|breaded/i, said: /breaded|breading|batter|coated|nuggets|tempura/i },
   fat: {
-    put: /^(oils?\b|table fat|vegetable oil|olive oil|industrial oil|animal fat|fat,|butter,|margarine|shortening|lard)|(?<!pan-)\bfried\b/i,
+    put: /^(oils?\b|table fat|vegetable oil|olive oil|industrial oil|animal fat|fat,|butter,|margarine|shortening|lard)|(?<!pan-)\bfried\b|\boil-(roasted|popped)\b|\b(in|vinegar and) oil\b|\bbuttered\b/i,
     said: /fried|\bfries\b|sauteed|\boil\b|margarine|shortening|\blard\b|drippings|fat added|no added fat|with (added )?(butter|fat)|^butter\b/i,
   },
   sugar: {
-    put: /^(sugars?,|syrups?\b|honey\b)|(?<!un)sweetened/i,
-    said: /(?<!un)sweetened|(?<!no )sugar(?! free)|syrup|honey|candied|glazed|frosted/i,
+    // "Heavy syrup", a glaze and jelly are sugar as well. "No sugar" and "sugar free" are not.
+    put: /^(sugars?,|honey\b)|\bsyrups?\b|(?<!un)sweetened|\b(glazed|frosted|brown sugar)\b|\b(jelly|jellies|jams)\b(?!.*(no sugar|sugar free))/i,
+    said: /(?<!un)sweetened|(?<!no )sugar(?! free)|syrup|honey|candied|glazed|frosted|sweetener|^jell(y|ies)\b/i,
   },
 };
 
