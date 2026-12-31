@@ -52,10 +52,10 @@ name: LOG-013, the + while something is running
     visible:
       id: 'log-sheet'
     timeout: 10000
-- assertNotVisible:
-    text: '(?i)(.*\W)?resume(\W.*)?'
-    childOf:
-      id: 'log-sheet'
+# Its rows are there to be read, and nothing on the whole screen says Resume.
+- assertVisible:
+    id: 'log-food'
+- assertNotVisible: '(?i)(.*\W)?resume(\W.*)?'
 
 # Given a run is running. The words for a session that is not a workout are not settled, so any that end in "running" do.
 - tapOn:

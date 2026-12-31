@@ -1,5 +1,9 @@
 # Opens the + sheet: Resume stands above every logger. Then taps it. Needs SHOT.
-# Today behind the sheet may say Resume too, so only the sheet is read.
+#
+# Nothing here asks for a child of log-sheet: on the iPhone a view with only a testID stands beside its rows, not round
+# them, so it has no children. "Below log-sheet" is below its top edge, which is true on the iPhone and in the browser.
+# Today behind the sheet may say Resume too, but it is not found: the iPhone does not list what is behind a sheet, and
+# in the browser the sheet's shade covers it.
 appId: com.telic.ios
 ---
 - tapOn:
@@ -12,17 +16,24 @@ appId: com.telic.ios
 - takeScreenshot: screens/${SHOT}
 - assertVisible:
     text: '(?i)(.*\W)?resume(\W.*)?'
-    childOf:
+    below:
       id: 'log-sheet'
     above:
       id: 'log-food'
 - assertVisible:
     text: '(?i)(.*\W)?resume(\W.*)?'
-    childOf:
+    below:
       id: 'log-sheet'
     above:
       id: 'log-water'
+# No logger at all stands above it, also one that is added later.
+- assertNotVisible:
+    id: 'log-(?!sheet|resume).*'
+    above:
+      text: '(?i)(.*\W)?resume(\W.*)?'
 - tapOn:
     text: '(?i)(.*\W)?resume(\W.*)?'
-    childOf:
+    below:
       id: 'log-sheet'
+    above:
+      id: 'log-food'
