@@ -2,6 +2,7 @@ import { DEFAULT_PROFILE, type FoodItem } from '@/domain/log';
 
 import type { Program } from '@/domain/lifting';
 
+import { logEdits } from '../logActions';
 import { EMPTY_LOG, hydrate, logReducer, pendingChanges, recentFoods, type LogState, type Page } from '../logStore';
 
 const item = (key: string, kcal = 100): FoodItem => ({
@@ -131,5 +132,22 @@ describe('restore from the server', () => {
     expect(s.sessions).toHaveLength(1);
     expect(s.checks).toHaveLength(1);
     expect(waiting(s)).toEqual([]);
+  });
+});
+
+describe('a change to a recovery check', () => {
+  it('keeps what the change does not name', () => {
+    let s = EMPTY_LOG;
+    const edits = logEdits(
+      (a) => {
+        s = logReducer(s, a);
+      },
+      () => s,
+    );
+    edits.putCheck({ feel: 4 }, '2026-12-16');
+    edits.putCheck({ viewedAt: '2026-12-16T07:00:00.000Z' }, '2026-12-16');
+    expect(s.checks).toEqual([{ day: '2026-12-16', viewedAt: '2026-12-16T07:00:00.000Z', feel: 4, waterMl: 0 }]);
+    edits.putCheck({ feel: 2 }, '2026-12-16');
+    expect(s.checks).toEqual([{ day: '2026-12-16', viewedAt: '2026-12-16T07:00:00.000Z', feel: 2, waterMl: 0 }]);
   });
 });

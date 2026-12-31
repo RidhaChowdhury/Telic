@@ -3,7 +3,8 @@ import { Platform } from 'react-native';
 
 import type { WorkoutSession } from '@/domain/log';
 import { saveWorkoutToHealth } from '@/native/healthWorkout';
-import { useLog } from '@/state/LogContext';
+
+import { useLogActions } from './LogContext';
 
 /**
  * Saves a just-finished session to Apple Health once. The result is stored on
@@ -12,7 +13,7 @@ import { useLog } from '@/state/LogContext';
  * after the write and before the store.
  */
 export function useHealthWrite(session: WorkoutSession, fresh: boolean, kcal: number | null) {
-  const { putSession } = useLog();
+  const { putSession } = useLogActions();
   const latest = useRef(session);
   useEffect(() => {
     latest.current = session;

@@ -4,7 +4,7 @@ import { Pressable, ScrollView } from 'react-native';
 
 import { moveItem, NEW_ROUTINE_NAME } from '@/domain/lifting/routineEdit';
 import type { Routine } from '@/domain/lifting';
-import { useLog } from '@/state/LogContext';
+import { useLog, useLogActions } from '@/state/LogContext';
 import { newId } from '@/state/logStore';
 import { useLifting } from '@/state/useLifting';
 import { AddIcon, Button, Card, Column, DeleteIcon, Hairline, IconButton, Row, Text } from '@/ui/kit';
@@ -19,11 +19,12 @@ const counts = (r: Routine) => {
 /** WK-7, the list: every routine, in order. */
 export default function Routines() {
   const { routines } = useLifting();
-  const { state, putRoutine, removeRoutine, addBulk } = useLog();
+  const programs = useLog((s) => s.log.programs);
+  const { putRoutine, removeRoutine, addBulk } = useLogActions();
   const [asking, setAsking] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const target = routines.find((r) => r.id === asking);
-  const usedBy = target ? state.programs.filter((p) => p.days.includes(target.id)).map((p) => p.name) : [];
+  const usedBy = target ? programs.filter((p) => p.days.includes(target.id)).map((p) => p.name) : [];
 
   const create = () => {
     const id = newId();

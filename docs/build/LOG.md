@@ -205,3 +205,5 @@ The lead adds a few lines after every round, newest last.
 - 7:40 PM, landed on `build/r1`: S2-02 and S0-11 (6f73d40), walk 52854714352, all five parts, 14 of 14 checks.
 - 8:05 PM, `build/cand-7`: S0-15, S0-16, S3-01, S4-01, S4-03 and S5-03, on their way to `build/r1` with one walk. A push of S0-15 alone was refused by the guard, rightly.
 - Correction: running out of memory was not the whole reason Progress came up blank in the picture check. The screen made a new date formatter for each of 168 bars, and took over 40 seconds on a crowded machine. S0-16 makes one: 6.3 seconds in the same test, and no blank in 28 openings.
+- 10:41 PM, landed on `build/r1`: S0-15, S0-16, S3-01, S4-01, S4-03 and S5-03 (49f6080), walk 52883402165, all five parts, 14 of 14 checks. coach needed three tries: no Mac, then the simulator did not start the app.
+- 10:45 PM, `build/cand-8`: S0-12, S0-13, S0-17, S2-03, S2-04, S2-07, S3-02 and S6-01, on their way to `build/r1` with one full walk.

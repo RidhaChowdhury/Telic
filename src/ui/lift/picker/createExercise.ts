@@ -1,6 +1,5 @@
-import { LIBRARY } from '@/data/exercises/library';
-import { muscleGroup } from '@/data/exercises/search';
 import { normalName, type Exercise, type LiftType } from '@/domain/lifting';
+import { LIBRARY, muscleGroup } from '@/state/exercises';
 
 export const EQUIPMENT = [
   { id: 'barbell', label: 'Barbell' },

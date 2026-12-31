@@ -17,6 +17,19 @@ binding = "DB"
 database_name = "telic"
 database_id = "fbc632a7-dbfd-4730-b965-1e98111b1c95"
 
+# Our copy of Open Food Facts is a database of its own, bound as OFF_DB, with the tables of migrations-off. It does not
+# exist yet, and a binding to a database that does not exist stops the deploy (docs/build/BLOCKED.md). Without it,
+# barcodes are answered from the packaged list alone.
+
+# What is typed into food search is in the address of the request, and so is a scanned code. Cloudflare's own log of a
+# request holds that address, so there is none: the log holds only the lines the server writes.
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[observability]
+redact_query_string = true
+
 # Requests a minute, one binding for each number in src/contracts/api/endpoints.ts (server/src/index.ts). A test compares
 # the two. Cloudflare counts per location and roughly. Live server only: server-deploy.yml refuses a [env.staging] with a
 # `name` that the live server has, and the walks' simulators share addresses, so the test server counts nothing.

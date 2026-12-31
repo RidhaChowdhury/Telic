@@ -3,10 +3,10 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { PICTURE_CREDIT } from '@/data/exercises/library';
 import { DEFAULT_LIFTING, formatRest, type LiftingSettings, type LiftType } from '@/domain/lifting';
-import { useLifting } from '@/state/useLifting';
-import { useLog } from '@/state/LogContext';
+import { PICTURE_CREDIT } from '@/state/exercises';
+import { useLog, useLogActions } from '@/state/LogContext';
+import { activeProgram } from '@/state/training';
 
 import { Button, Card, Column, Hairline, Label, ListRow, Section, Stepper, Text, ToggleRow } from '../kit';
 import { Setting, StepperSlot } from './rows';
@@ -26,8 +26,10 @@ const plateOptions = (have: readonly number[], unit: 'lb' | 'kg') =>
 
 /** WK-8. */
 export function LiftingSection() {
-  const { updateLifting } = useLog();
-  const { settings, program, unit } = useLifting();
+  const { updateLifting } = useLogActions();
+  const settings = useLog((s) => s.log.lifting);
+  const unit = useLog((s) => s.log.profile.weightUnit);
+  const program = useLog((s) => activeProgram(s.log));
   const [confirmReset, setConfirmReset] = useState(false);
   const plates = settings.plates[unit];
   const set = (patch: Partial<LiftingSettings>) => updateLifting(patch);

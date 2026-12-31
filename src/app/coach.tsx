@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { sendCoachMessage } from '@/data/api';
-import { useLog } from '@/state/LogContext';
+import { sendCoachMessage } from '@/state/coach';
+import { useLog, useLogActions } from '@/state/LogContext';
 import { Screen } from '@/ui/components';
 import { TextField } from '@/ui/fields';
 import { Button, Card, Column, Text } from '@/ui/kit';
@@ -13,12 +13,13 @@ import { Button, Card, Column, Text } from '@/ui/kit';
  * which answers "not switched on" until the server's /v1/coach/chat exists.
  */
 export default function Coach() {
-  const { state } = useLog();
+  const entitlement = useLog((s) => s.log.entitlement);
+  const { current } = useLogActions();
   const [text, setText] = useState('');
   const [thread, setThread] = useState<{ from: 'you' | 'coach'; text: string }[]>([]);
   const [busy, setBusy] = useState(false);
 
-  if (state.entitlement === 'free') {
+  if (entitlement === 'free') {
     return (
       <Screen>
         <Card>
@@ -49,7 +50,9 @@ export default function Coach() {
     setThread((x) => [...x, { from: 'you', text: t }]);
     setText('');
     setBusy(true);
-    const res = await sendCoachMessage(t, state.consents.coach?.granted === true).catch(() => ({ unavailable: true as const }));
+    const res = await sendCoachMessage(t, current().consents.coach?.granted === true).catch(() => ({
+      unavailable: true as const,
+    }));
     setThread((x) => [
       ...x,
       {

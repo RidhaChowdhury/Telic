@@ -126,9 +126,9 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S0-11** done | The walk signs its simulator in on the test server, as somebody made up. _with the owner_ | S0-05, S0-07 |  | opus |
 | **S0-12** passed | Play the Maestro flows in a browser with Playwright, with made-up data. _with the owner_ | S0-08, S0-05 |  | opus |
 | **S0-13** passed | A lean walk for what only an iPhone can show, on one or two Macs. _with the owner_ | S0-05, S0-11 |  | opus |
-| **S0-15** passed | Cut the process: start behind passed work, deploy the test server, widen a task, review by risk. _with the owner_ | S0-05 |  | opus |
+| **S0-15** done | Cut the process: start behind passed work, deploy the test server, widen a task, review by risk. _with the owner_ | S0-05 |  | opus |
 | **S0-14** doing | Land on the browser flows, and walk only what changed on the iPhone side. _with the owner_ | S0-12, S0-13, S0-15 |  | opus |
-| **S0-16** passed | Progress opens at once: one date formatter for all bars | S0-08 |  | opus |
+| **S0-16** done | Progress opens at once: one date formatter for all bars | S0-08 |  | opus |
 | **S0-17** passed | The walk's set-up scripts write and count in the new tables. _with the owner_ | S2-03 |  | opus |
 
 ### Step 1. Walking skeleton, alone
@@ -144,8 +144,8 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S2-01** done | Safety rules in one place: floors, loss limits, age, pregnancy, red flags and banned words. Remove the injury claim | S1-01 | 10 | opus |
 | **S2-02** done | Server base: migrations, routes from contracts, owner of each row, versions, stale writes refused, consent checked, safety limits | S1-01 | 3 | opus |
 | **S2-03** passed | Phone base: migration 2, each set its own record, a changed mark on each record in place of the outbox, upgrade from version 1 | S2-01, S2-02 | 2 | opus |
-| **S2-04** doing | One store with selectors. Fix every file on the boundary list and empty it | S2-01, S2-03, S0-16 |  | opus |
-| **S2-05**  | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04 | 4 | fable |
+| **S2-04** passed | One store with selectors. Fix every file on the boundary list and empty it | S2-01, S2-03, S0-16 |  | opus |
+| **S2-05** doing | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04, S0-12, S0-13 | 4 | fable |
 | **S2-06**  | Your data on the phone: nothing leaves before a yes, a switch for each kind, delete, export, restore | S2-05 | 6 | opus |
 | **S2-07** passed | Delete an account on the server, and end Sign in with Apple. _needs the Sign in with Apple key_ | S2-02 | 1 | opus |
 | **S2-08**  | Crash and error reports that hold no health data | S2-05, S3-02, S7-01 | 2 | sonnet |
@@ -154,8 +154,8 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S3-01** passed | Food rules: amounts, totals, targets, rounding, days | S2-01 | 6 | sonnet |
-| **S3-02** doing | Food search and barcode on the server, with sources kept apart | S2-02, S2-07 | 4 | sonnet |
+| **S3-01** done | Food rules: amounts, totals, targets, rounding, days | S2-01 | 6 | sonnet |
+| **S3-02** passed | Food search and barcode on the server, with sources kept apart | S2-02, S2-07 | 4 | sonnet |
 | **S3-07** doing | Fill the food lists from USDA: plain foods into the app, packaged ones as load files for the server | S3-01, S2-02 |  | opus |
 | **S3-03**  | Foods on the phone: own, recent, offline, and food from Apple Health | S3-01, S3-02, S3-07, S2-06 | 2 | sonnet |
 | **S3-04**  | Food day, search, amount panel, by hand, groups | S3-03, S2-05 | 17 | sonnet |
@@ -166,9 +166,9 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S4-01** passed | Recovery rules: score, partial, first nights, bands | S2-01 | 6 | sonnet |
-| **S4-02**  | Apple Health: read what was allowed, show the rest as missing, write what is logged | S2-04 | 4 | opus |
-| **S4-03** passed | Today rules: which session, the lighter offer, which card, load for every sport | S4-01 | 14 | opus |
+| **S4-01** done | Recovery rules: score, partial, first nights, bands | S2-01 | 6 | sonnet |
+| **S4-02** doing | Apple Health: read what was allowed, show the rest as missing, write what is logged | S2-04 | 4 | opus |
+| **S4-03** done | Today rules: which session, the lighter offer, which card, load for every sport | S4-01 | 14 | opus |
 | **S4-04**  | Today screen | S4-03, S4-02, S2-05, S3-01, S3-03 | 13 | sonnet |
 | **S4-05**  | Recovery screen | S4-02, S4-01, S2-05, S4-04 | 6 | sonnet |
 | **S4-06**  | Water, weight and creatine | S2-05, S5-01 | 8 | sonnet |
@@ -187,7 +187,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 |---|---|---|---|---|
 | **S5-01**  | Settings rules: every key once, defaults, search, what changed, later edit wins | S2-04, S2-02, S2-06 | 5 | fable |
 | **S5-02**  | Settings hub and pages | S5-01, S2-06, S5-04, S4-05, S4-08 | 12 | fable |
-| **S5-03** passed | Goal rules: energy, pace, floors, holds | S2-01 | 7 | opus |
+| **S5-03** done | Goal rules: energy, pace, floors, holds | S2-01 | 7 | opus |
 | **S5-04**  | Goal setup | S5-03, S2-05 | 9 | fable |
 | **S5-05**  | First run: adults only, Health, what was found, sports | S2-06, S4-02, S5-04, S4-01, S4-12, S5-01 | 23 | opus |
 | **S5-06**  | You tab: goal, sports, sign-in, settings | S5-02, S5-05 | 1 | sonnet |
@@ -196,8 +196,8 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S6-01** doing | Coach rules without AI: something hurts, sick, back, travelling, short on time | S4-03, S2-01 | 4 | opus |
-| **S6-02**  | The 100 fixed coach questions, the rubric and npm run eval:coach, before the coach exists | S2-02, S2-01, S0-12 | 2 | opus |
+| **S6-01** passed | Coach rules without AI: something hurts, sick, back, travelling, short on time | S4-03, S2-01 | 4 | opus |
+| **S6-02** doing | The 100 fixed coach questions, the rubric and npm run eval:coach, before the coach exists | S2-02, S2-01, S0-12 | 2 | opus |
 | **S6-03**  | Coach on the server: answers from your numbers, proposals, refusals, router, lighter model after heavy use, a daily guard against abuse. _needs an Anthropic key in Cloudflare_ | S6-02, S6-01, S7-01 | 17 | opus |
 | **S6-04**  | Coach tab: chat, quick changes, proposals you accept, help that works offline | S6-03, S2-05 | 12 | fable |
 | **S6-05**  | Monday check-in, first one free. _cut 3_ | S6-01, S5-03, S7-02 | 12 | opus |

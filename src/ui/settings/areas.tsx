@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { Profile } from '@/domain/log';
 import { useHealth } from '@/state/HealthContext';
-import { useLog } from '@/state/LogContext';
+import { useLog, useLogActions } from '@/state/LogContext';
 
 import {
   AboutIcon,
@@ -57,8 +57,9 @@ function Group({ label, children }: { label?: string; children: ReactNode }) {
 /** The settings screen body for one area. */
 export function AreaBody({ id }: { id: AreaId }) {
   const { extras } = useHealth();
-  const { state, updateProfile } = useLog();
-  const props = { profile: state.profile as Profile, onChange: updateProfile };
+  const profile = useLog((s) => s.log.profile);
+  const { updateProfile } = useLogActions();
+  const props = { profile: profile as Profile, onChange: updateProfile };
   const healthWeightKg = extras.latestWeight?.kg ?? null;
 
   switch (id) {
