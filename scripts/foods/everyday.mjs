@@ -3,7 +3,8 @@
  * is typed, and publishes no such count with these files, so what is usual is our own judgement and stands here in the
  * open. Every other food gets a rough number from how plain its name is (plain.mjs).
  *
- * One line for a food: how usual it is from 0 to 1 | USDA's own words, SR Legacy's after "legacy:" | the name we show |
+ * One line for a food: how usual it is from 0 to 1 | USDA's own words, SR Legacy's after "legacy:" and Foundation
+ * Foods' after "foundation:" | the name we show |
  * the usual serving, as USDA's words begin or with its grams | how many of them | other words that find it.
  * An empty field leaves the choice to plain.mjs. A line that finds nothing in USDA's files stops the build.
  */
@@ -11,9 +12,11 @@ const LINES = `
 1 | legacy: Egg, whole, raw, fresh | Egg, large | egg=50 | 2 | eggs, whole egg, raw egg
 .93 | Egg, whole, boiled or poached | Hard-boiled egg | egg=50 | 2 | boiled egg, poached egg, soft boiled egg, eggs
 .85 | Egg, whole, fried, NS as to fat type | Fried egg | egg=46 | 2 | eggs, sunny side up, over easy
-.9 | Egg omelet or scrambled egg, NS as to fat | Scrambled eggs | egg=55 | 2 | omelet, omelette, egg
+.9 | Egg omelet or scrambled egg, no added fat | Scrambled eggs | egg=55 | 2 | omelet, omelette, egg
 .8 | legacy: Egg, white, raw, fresh | Egg white | egg white=33 | 3 | egg whites, liquid egg whites
 .5 | legacy: Egg, yolk, raw, fresh | Egg yolk | egg yolk=17 | 1 | yolks
+.3 | legacy: Milk, dry, nonfat, regular, with added vitamin A and vitamin D | Milk, dry, nonfat | | | milk powder, powdered milk, skim
+.25 | legacy: Milk, dry, whole, with added vitamin D | Milk, dry, whole | | | milk powder, powdered milk
 .95 | Milk, whole | Milk, whole | cup=244 | 1 | whole milk, full fat milk
 .95 | Milk, reduced fat (2%) | Milk, 2% | cup=244 | 1 | reduced fat milk, two percent milk
 .8 | Milk, low fat (1%) | Milk, 1% | cup=244 | 1 | low fat milk, lowfat milk
@@ -59,7 +62,7 @@ const LINES = `
 .7 | Chicken, NS as to part, rotisserie, skin not eaten | Rotisserie chicken, without skin | cup=135 | 1 | roast chicken
 .6 | Chicken, ground | Ground chicken, cooked | patty | 1 |
 .75 | Chicken nuggets, NFS | Chicken nuggets | nugget | 6 |
-.65 | Chicken tenders or strips, breaded, from restaurant | Chicken tenders | strip | 3 | chicken strips, chicken fingers
+.65 | Chicken tenders or strips, breaded, from frozen | Chicken tenders | strip | 3 | chicken strips, chicken fingers
 .6 | Chicken or turkey salad, made with mayonnaise | Chicken salad | cup | 0.5 |
 .8 | Turkey, light meat, roasted, skin not eaten | Turkey breast, roasted | oz=28 | 3 | roast turkey, cooked, turkey light meat
 .8 | Turkey, ground | Ground turkey, cooked | patty=85 | 1 |
@@ -73,6 +76,7 @@ const LINES = `
 .7 | legacy: Beef, ground, 80% lean meat / 20% fat, raw | Ground beef, 80% lean, raw | oz=28 | 4 | mince, uncooked
 .75 | Beef, steak, sirloin, NS as to fat eaten | Sirloin steak, cooked | oz=28 | 6 | beef steak
 .75 | Beef, steak, ribeye, NS as to fat eaten | Ribeye steak, cooked | oz=28 | 8 | rib eye, beef steak
+.5 | foundation: Beef, top sirloin steak, raw | Top sirloin steak, raw | oz=28.3 | 4 | uncooked, beef
 .6 | Beef, steak, strip, NS as to fat eaten | Strip steak, cooked | oz=28 | 8 | new york strip, beef steak
 .8 | Beef, steak, NFS | Steak, cooked | oz=28 | 6 | beef steak
 .6 | Beef, roast | Roast beef | oz=28 | 3 | beef roast, cooked
@@ -89,7 +93,7 @@ const LINES = `
 .5 | Salami, NFS | Salami | slice | 3 |
 .8 | legacy: Fish, salmon, Atlantic, farmed, cooked, dry heat | Salmon, cooked | oz=28 | 5 | baked, grilled, roasted, fillet
 .7 | legacy: Fish, salmon, Atlantic, farmed, raw | Salmon, raw | oz=28 | 6 | uncooked, fillet
-.7 | legacy: Fish, tuna, light, canned in water, without salt, drained solids | Tuna, canned in water | can=165 | 0.5 | canned tuna, tuna fish, tinned
+.7 | legacy: Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program) | Tuna, canned in water | can=165 | 0.5 | canned tuna, tuna fish, tinned
 .55 | legacy: Fish, tuna, light, canned in oil, drained solids | Tuna, canned in oil | can=171 | 0.5 | canned tuna, tuna fish, tinned
 .6 | Tuna salad, made with mayonnaise | Tuna salad | cup | 0.5 |
 .6 | legacy: Fish, tilapia, cooked, dry heat | Tilapia, cooked | fillet=87 | 1 | baked, grilled
@@ -107,11 +111,12 @@ const LINES = `
 .6 | Rice, fried, NFS | Fried rice | cup | 1 |
 .7 | Quinoa, no added fat | Quinoa, cooked | cup | 1 |
 .45 | Couscous, plain, cooked | Couscous, cooked | cup | 1 |
+.35 | legacy: Quinoa, uncooked | Quinoa, uncooked | cup | 0.25 | dry quinoa, raw
 .85 | Pasta, cooked | Pasta, cooked | cup=140 | 1 | spaghetti, noodles, penne, macaroni
 .65 | legacy: Pasta, dry, unenriched | Pasta, dry | oz=28 | 2 | spaghetti, uncooked pasta, penne, macaroni
 .55 | Pasta, whole grain, cooked | Whole wheat pasta, cooked | cup=140 | 1 | spaghetti, whole grain
-.6 | Pasta with tomato-based sauce, restaurant | Pasta with tomato sauce | cup=250 | 1 | spaghetti marinara
-.65 | Pasta with tomato-based sauce and meat, restaurant | Spaghetti with meat sauce | cup=250 | 1 | bolognese, pasta
+.6 | Pasta with tomato-based sauce, home recipe | Pasta with tomato sauce | cup=250 | 1 | spaghetti marinara
+.65 | Pasta with tomato-based sauce and meat, home recipe | Spaghetti with meat sauce | cup=250 | 1 | bolognese, pasta
 .75 | Macaroni or noodles with cheese | Mac and cheese | cup | 1 | macaroni and cheese
 .55 | Lasagna with meat | Lasagna with meat | piece | 1 |
 .88 | Oatmeal, regular or quick, made with water, no added fat | Oatmeal, cooked | cup=240 | 1 | porridge, oats, made with water
@@ -138,7 +143,7 @@ const LINES = `
 .55 | Croissant | Croissant | croissant | 1 |
 .5 | Roll, white, hamburger bun | Hamburger bun | bun | 1 | burger bun, roll
 .65 | Pancakes, plain | Pancakes | medium pancake | 2 | hotcakes, flapjacks
-.55 | Waffle, plain | Waffle | waffle | 1 |
+.55 | Waffle, plain, frozen | Waffle | waffle | 1 |
 .55 | French toast, plain | French toast | slice | 2 |
 .45 | Biscuit, NFS | Biscuit | biscuit | 1 |
 .45 | Cornbread, prepared from mix | Cornbread | piece | 1 |
@@ -164,7 +169,8 @@ const LINES = `
 .5 | Lemon, raw | Lemon | lemon=65 | 1 |
 .45 | Lime, raw | Lime | lime=65 | 1 |
 .6 | Raisins | Raisins | box=43 | 1 |
-.55 | Date | Dates | date | 2 | medjool
+.55 | Date | Dates | date | 2 |
+.5 | legacy: Dates, medjool | Dates, medjool | date=24 | 2 |
 .4 | Pomegranate, raw | Pomegranate | cup | 0.5 | seeds
 .5 | Applesauce, unsweetened | Applesauce, unsweetened | cup | 0.5 |
 .9 | Avocado, raw | Avocado | avocado=150 | 0.5 | avocados
@@ -200,7 +206,8 @@ const LINES = `
 .7 | Potato, boiled, from fresh, peel not eaten, no added fat | Potato, boiled | cup | 1 | boiled potatoes
 .75 | Potato, mashed, NFS | Mashed potatoes | cup | 1 |
 .82 | Potato, french fries, fast food | French fries, fast food | medium=145 | 1 | fries, chips
-.7 | Potato, french fries, NFS | French fries | cup | 2 | fries, chips, from the freezer
+.7 | Potato, french fries, from frozen, baked | French fries | cup=60 | 2 | fries, chips, from the freezer, oven
+.5 | Potato tots, frozen, baked | Potato tots | cup | 0.5 | tater tots, oven
 .75 | Sweet potato, baked, no added fat | Sweet potato, baked | | |
 .5 | Potato, hash brown, NFS | Hash browns | | |
 .6 | Potato salad with egg, made with mayonnaise | Potato salad | cup | 0.5 |
@@ -335,10 +342,10 @@ export const EVERYDAY = LINES.trim()
   .split('\n')
   .map((line) => {
     const [popularity, from, name, serving, usual, aka] = parts(line);
-    const [, legacy, text] = /^(legacy: )?(.*)$/.exec(from);
+    const [, other, text] = /^(?:(legacy|foundation): )?(.*)$/.exec(from);
     return {
       popularity: Number(popularity),
-      source: legacy ? 'legacy' : 'survey',
+      source: other ?? 'survey',
       text,
       name: name || null,
       serving: serving || null,

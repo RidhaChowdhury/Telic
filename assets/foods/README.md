@@ -29,7 +29,9 @@ The sizes and sha256 of the files are in `scripts/foods/sources.mjs`. Restaurant
 
 - **Energy** is USDA's own kcal. It is worked out from kJ only when there is no kcal. A food without either is left out.
 - **The same food from two parts** stays once: the survey wins from SR Legacy, and SR Legacy from Foundation Foods.
-- **The same cut of meat** is in SR Legacy up to ten times, with other fat left on. The one trimmed of its fat, of all grades of cattle, is in the list. Prime and untrimmed have up to twice the calories.
+- **The same cut of meat** is in SR Legacy up to ten times, with other fat left on. The one trimmed of its fat, of all grades of cattle, is in the list. Prime and untrimmed have up to twice the calories, and prime rows are left out.
 - **Words that change the calories stay in the name:** boiled, fresh or dry for beans, and restaurant, fast food or homemade when that makes a difference of more than 7%.
+- **A bare name is the plain food.** A name that does not say how the food was made stands only on a row within 7% of the same food raw or plainly cooked (baked, boiled, roasted or steamed, without coating or added fat). USDA's fish "not further specified" is the fried one: the bare name goes to the baked row, and the fried one says so. A restaurant or fast food row that differs says so too, whether the name was worked out or chosen by hand. The build stops when either is broken. `scripts/foods/plain-compared.json`, written by the build, holds what each was compared with, so the test can walk the list without USDA's files.
+- **The serving shown first** is never over 1,000 kcal, and never a whole recipe or pie crust.
 - **What is usual** is our own judgement, since USDA publishes no counts. About 300 foods were put in order by hand (`everyday.mjs`). For the others a short, plain name goes before a long one.
 - **Left out:** baby food, brands, school meals, rows that only differ in how a cut was trimmed or a can was packed, and names nobody would type.

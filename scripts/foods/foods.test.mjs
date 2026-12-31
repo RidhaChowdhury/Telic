@@ -14,7 +14,7 @@ import { EVERYDAY } from './everyday.mjs';
 import { plainName } from './names.mjs';
 import { addsUp, barcodeOf, energyOf, householdServing, isPossible, pick, readLabels, servingOf } from './labels.mjs';
 import { LONGEST_STATEMENT, nameOf, packagedList, sqlOf, titleCase } from './packaged.mjs';
-import { plainFile, plainList, readPlain } from './plain.mjs';
+import { edible, plainFile, plainList, readPlain, SAYS_HOW, SAYS_WHERE, wrongName } from './plain.mjs';
 import { calledBy } from './products.mjs';
 import { eachRow, FILES, readCsv, source, wrongWith } from './sources.mjs';
 
@@ -247,6 +247,7 @@ test('the three kinds of file become one list, the same bytes each time', async 
       ),
       'food_attribute.csv': csv(['fdc_id', 'name', 'value', 'food_attribute_type_id'], []),
       'measure_unit.csv': csv(['id', 'name'], [['9999', 'undetermined']]),
+      'input_food.csv': csv(['id', 'fdc_id', 'sr_description'], [['1', id, 'Plums, raw']]),
       'survey_fndds_food.csv': csv(['fdc_id', 'food_code', 'wweia_category_number'], [[id, '1', '9']]),
     });
   };
@@ -300,6 +301,93 @@ test('the list that ships is small, has each food once, and holds no number that
   for (const { name } of EVERYDAY) assert.ok(name === null || names.has(name), name);
 });
 
+test('a bare name never stands on a fried row, or on a restaurant row that differs', () => {
+  const fish = (more) =>
+    plainList(
+      [
+        row(1, 'survey', 'Fish, pike, NFS', 217),
+        row(2, 'survey', 'Fish, pike, fried', 217),
+        row(3, 'survey', 'Fish, pike, baked or broiled', 126),
+        row(4, 'survey', 'Fish, pike, steamed', 87),
+        ...more,
+      ],
+      [],
+    )
+      .map(({ name, kcal }) => `${name} ${kcal}`)
+      .sort();
+  assert.deepEqual(fish([]), ['Pike 126', 'Pike, fried 217', 'Pike, steamed 87']);
+  // A row that is no mix says what it is, from what the survey made it of, and the cooked row gets the name.
+  assert.deepEqual(
+    plainList(
+      [
+        row(5, 'survey', 'Fish, shad', 216, { madeOf: ['Breading or batter as ingredient in food'] }),
+        row(6, 'legacy', 'Fish, shad, cooked, dry heat', 130),
+      ],
+      [],
+    )
+      .map(({ name, kcal }) => `${name} ${kcal}`)
+      .sort(),
+    ['Shad 130', 'Shad, breaded 216'],
+  );
+  // What a shop or a kitchen makes has the name. The restaurant's says that it is one.
+  assert.deepEqual(
+    plainList([row(7, 'survey', 'Pierogi, from restaurant', 300), row(8, 'survey', 'Pierogi, from frozen', 200)], [])
+      .map(({ name, kcal }) => `${name} ${kcal}`)
+      .sort(),
+    ['Pierogi, from frozen 200', 'Pierogi, restaurant 300'],
+  );
+  const mine = { popularity: 0.5, source: 'survey', name: 'Pike', serving: null, usual: null, aka: [] };
+  const rows = [row(1, 'survey', 'Fish, pike, NFS', 217), row(3, 'survey', 'Fish, pike, baked or broiled', 126)];
+  assert.throws(() => plainList(rows, [{ ...mine, text: 'Fish, pike, NFS' }]), /Pike has 217 kcal/);
+});
+
+test('every bare or restaurant name in the list that ships holds against what it was compared with', () => {
+  const { foods } = JSON.parse(readFileSync(join(root, 'assets/foods/plain.json'), 'utf8'));
+  const compared = JSON.parse(readFileSync(join(root, 'scripts/foods/plain-compared.json'), 'utf8'));
+  const byId = new Map(foods.map((food) => [food[0], food]));
+  assert.ok(compared.length > 100);
+  for (const [id, plain, home] of compared) {
+    const [, name, kcal] = byId.get(id);
+    assert.equal(wrongName({ name, kcal, plain, home }), null);
+  }
+  // The names that were wrong once, and the calories that their bare name has now.
+  for (const [name, kcal] of [
+    ['Haddock', 126],
+    ['Trout', 216],
+    ['Catfish', 189],
+    ['Fish', 208],
+    ['Cod', 126],
+    ['Perch', 139],
+    ['Whiting', 153],
+    ['Halibut', 111],
+    ['Pasta with tomato sauce', 106],
+    ['Spaghetti with meat sauce', 125],
+    ['Waffle', 309],
+    ['Potato tots', 187],
+    ['French fries', 158],
+    ['Chicken tenders', 240],
+  ])
+    assert.equal(foods.find((food) => food[1] === name)?.[2], kcal, name);
+  assert.ok(SAYS_HOW.test('Pike, fried') && !SAYS_HOW.test('Unsweetened tea') && SAYS_WHERE.test('Waffle, plain, restaurant'));
+});
+
+test('no food starts with more than anybody eats at once, or says one serving twice with other grams', () => {
+  const ring = { servings: [['1 link', 370]], usual: 1 };
+  assert.deepEqual(edible(ring, 333), {
+    servings: [
+      ['100 g', 100],
+      ['1 link', 370],
+    ],
+    usual: 1,
+  });
+  const { foods } = JSON.parse(readFileSync(join(root, 'assets/foods/plain.json'), 'utf8'));
+  for (const [, name, kcal, , , , servings, usual] of foods) {
+    if (servings.length) assert.ok((servings[0][1] * usual * kcal) / 100 <= 1000, name);
+    assert.ok(!/\brecipe\b|pie (crust|shell)/i.test(servings[0]?.[0] ?? ''), name);
+    assert.equal(new Set(servings.map(([label]) => label)).size, servings.length, name);
+  }
+});
+
 /** Numbers read from USDA's own files, not from our list: id, our name, kcal in 100 g, one serving and its grams. */
 const KNOWN = [
   [171287, 'Egg, large', 143, '1 egg', 50],
@@ -311,9 +399,15 @@ const KNOWN = [
   [2705874, 'Pork steak', 264],
   [168371, 'Pork sirloin tip roast, raw', 113],
   [174819, 'Whiskey, 86 proof', 250, '1 jigger', 42],
+  [2709224, 'Banana', 97, '1 banana', 118],
+  [2706255, 'Haddock', 126],
+  [168191, 'Dates, medjool', 277, '1 date', 24],
+  [173709, 'Tuna, canned in water', 86],
+  [2727574, 'Top sirloin steak, raw', 146],
+  [2706716, 'Fish, noodles, and vegetables, cheese sauce', 141],
 ];
 /** The list as it was built. After a build that changes it: look at what changed, then write down the new sum. */
-const BUILT = '76ccb28a9ab171c92fcd95a3e86044218a63c8939823b9d7b9db6eac0309ad05';
+const BUILT = '1a84959f95a17e9ec6adb263765ce9c1ada3811dc49e816fcac91b1ed20bc030';
 
 test('the list that ships is the one that was built, with the numbers USDA has', () => {
   const file = readFileSync(join(root, 'assets/foods/plain.json'), 'utf8');
@@ -454,6 +548,43 @@ test('energy: kcal first, kJ only without it, and 0 only when the label means it
   assert.equal(addsUp({ kcal: 60, protein: 5, carbs: null, fat: 3 }), false);
 });
 
+test('a 0 is believed where the kind of food or its ingredients explain it, and never where a serving can not be 0', () => {
+  const zero = (text, category, size, ingredients, carbs = 0) =>
+    energyOf([0, null, null, null, 0, carbs, 0], { brand: '', text, category, size, ingredients });
+  assert.equal(zero('ENERGY DRINK', 'Energy Drinks', '473', 'CARBONATED WATER, CAFFEINE, SUCRALOSE'), 0);
+  assert.equal(zero('SWEETENER', 'Sugar Substitutes', '1', 'DEXTROSE, MALTODEXTRIN, SUCRALOSE', 100), 0);
+  assert.equal(zero('STEVIA BLEND', 'Sweeteners', '2', 'ERYTHRITOL, STEVIA', 100), 0);
+  assert.equal(zero('COOKING SPRAY', 'Vegetable & Cooking Oils', '0.3', 'CANOLA OIL'), 0);
+  assert.equal(zero('BEEF BOUILLON', 'Herbs & Spices', '4', 'SALT, MONOSODIUM GLUTAMATE'), 0);
+  assert.equal(zero('LEMON JUICE', 'Fruit & Vegetable Juice', '5', 'LEMON JUICE FROM CONCENTRATE'), 0);
+  assert.equal(zero('LEMON JUICE', 'Fruit & Vegetable Juice', '240', 'LEMON JUICE'), null);
+  assert.equal(zero('ENERGY DRINK', 'Energy Drinks', '473', 'CARBONATED WATER, SUGAR, SUCRALOSE'), null);
+  assert.equal(zero('PUNCH', 'Soda', '360', 'WATER, APPLE JUICE, SUCRALOSE'), 0);
+  assert.equal(zero('PUNCH', 'Soda', '360', 'WATER, APPLE JUICE'), null);
+  assert.equal(zero('SHAKE', 'Energy Drinks', '330', 'WATER, MILK PROTEIN, SUCRALOSE'), null);
+  assert.equal(zero('SWEETENER', 'Sugar Substitutes', '10', 'SUGAR, STEVIA', 100), null);
+});
+
+test('energy far below what is in it is a slip, unless fibre or sugar alcohols say otherwise', () => {
+  const chew = { kcal: 41, protein: 0, carbs: 83, fat: 9, size: '29', unit: 'g', household: '6 pieces' };
+  assert.equal(isPossible(chew), false);
+  assert.equal(isPossible({ ...chew, kcal: 250 }), true);
+  assert.equal(isPossible({ ...chew, fat: 0, fibre: 70 }), true);
+  assert.equal(isPossible({ ...chew, fat: 0, alcohols: 80 }), true);
+  assert.equal(isPossible({ ...chew, fat: 0, ingredients: 'ERYTHRITOL' }), true);
+});
+
+test('one odd label beside zeros that nobody meant is not confirmed, and sugar speaks for the older one', () => {
+  const label = (id, kcal, sugary = true) => ({ id, kcal, protein: 0, carbs: kcal / 4, fat: 0, category: 'Soda', sugary });
+  const chosen = (...labels) => pick(labels, undefined, { zeros: true });
+  assert.deepEqual([chosen(label(2, 19), label(1, 40)).id, chosen(label(2, 19), label(1, 40)).doubtful], [1, true]);
+  assert.equal(chosen(label(3, 48), label(2, 92), label(1, 92)).id, 3, 'a drink with sugar can have 48');
+  assert.equal(chosen(label(2, 3, false), label(1, 83)).id, 2, 'sweet without sugar');
+  assert.equal(chosen(label(2, 40), label(1, 41)).doubtful, undefined, 'said twice');
+  assert.equal(chosen(label(2, 24)).doubtful, true);
+  assert.equal(pick([label(2, 19), label(1, 40)]).id, 2, 'without zeros it is a new recipe');
+});
+
 test('the newest label of a barcode is used, unless an older one shows that its numbers are wrong', () => {
   const label = (id, kcal, protein, carbs, fat, more) => ({ id, kcal, protein, carbs, fat, category: 'Ketchup', ...more });
   const usual = () => 100;
@@ -475,7 +606,7 @@ const LABELS = [
   ['11', '00036000291452', '2019-05-01', 'OAT BAR, OAT', [400, 10, 60, 12.5]],
   ['12', '036000291452', '2026-05-01', "O'BRIEN OAT BAR", [450, 10, 60, 18]],
   ['13', '4006381333931', '2026-05-01', 'NO ENERGY BAR', [null, 10, 60, 12]],
-  ['14', '96385074', '2026-05-01', 'ODD BAR', [100, 10, 60, 12]],
+  ['14', '96385074', '2026-05-01', 'ODD BAR', [250, 10, 60, 12]],
   ['15', '', '2026-05-01', 'ORANGE JUICE', [45, 1, 10, 0], { size: '240', unit: 'MLT', household: '1 CUP', kind: 'Juice' }],
   ['16', '5901234123457', '2026-05-01', 'FOREIGN BAR', [400, 10, 60, 12.5], { country: 'New Zealand' }],
   ['17', '012345678905', '2026-05-01', 'OAT BAR', [400, 10, 60, 12.5]],
@@ -488,6 +619,8 @@ const LABELS = [
   ['21', '10037100421647', '2021-05-01', 'PEAS', [50, 5, 9, 0], { size: '62', household: '1/2 cup' }],
   ['22', '073510002512', '2026-05-01', 'IMPOSSIBLE BAR', [5000, 10, 60, 12]],
   ['23', '036800376953', '2026-05-01', 'SWEETENED TEA', [0, 0, 0, 0], { kind: 'Iced & Bottle Tea', ingredients: 'WATER, SUGAR' }],
+  ['24', '', '2026-05-01', 'DISCONTINUED_OAT BAR', [400, 10, 60, 12.5]],
+  ['25', '', '2026-05-01', 'DISCO  MADE UP OAT BAR', [400, 10, 60, 12.5]],
 ];
 const branded = () => {
   const usual = {

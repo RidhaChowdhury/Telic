@@ -340,6 +340,8 @@ const CUTS = {
     [/rib ?eye(?!.*(cap|petite|filet))/, 'Ribeye steak'],
     [/top loin/, 'Strip steak'],
     [/flank/, 'Flank steak'],
+    [/outside skirt/, 'Outside skirt steak'],
+    [/inside skirt/, 'Inside skirt steak'],
     [/skirt/, 'Skirt steak'],
     [/t-bone/i, 'T-bone steak'],
     [/porterhouse/, 'Porterhouse steak'],
@@ -377,6 +379,8 @@ const CUTS = {
     [/variety meats.*chitterlings/, 'Chitterlings'],
   ],
   Lamb: [
+    [/^Lamb, leg, shank half/, 'Leg of lamb shank half'],
+    [/^Lamb, leg, sirloin half/, 'Leg of lamb sirloin half'],
     [/^Lamb, leg/, 'Leg of lamb'],
     [/^Lamb, loin/, 'Lamb loin chop'],
     [/^Lamb, rib/, 'Lamb rib chop'],
@@ -440,7 +444,9 @@ export function plainName(text) {
   parts = parts.filter(
     (part, i) => i === 0 || (isBean && part === 'fresh') || !SAYS_NOTHING.some((nothing) => nothing.test(part)),
   );
-  if (KIND_FIRST.test(first) && parts[1] && !(MAY_STAY.test(first) && NO_FOOD.test(parts[1]))) parts = parts.slice(1);
+  // "Fish, noodles, and vegetables" is a dish with fish in it. Without its first word it has none.
+  const isDish = parts.slice(2).some((part) => /^and /.test(part));
+  if (KIND_FIRST.test(first) && parts[1] && !isDish && !(MAY_STAY.test(first) && NO_FOOD.test(parts[1]))) parts = parts.slice(1);
   if (/^(Beef|Pork|Lamb|Veal)$/.test(parts[0])) parts = cutOfMeat(parts, text);
   if (BIRD.test(parts[0]) && PART_OF_BIRD.test(parts[1])) parts.splice(0, 2, `${parts[0]} ${parts[1].toLowerCase()}`);
   // "Squash, winter, butternut" and "Tea, hot, leaf, black": the word that names it is not always the second.

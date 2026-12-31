@@ -20,7 +20,7 @@ import { parseArgs } from 'node:util';
 
 import { readLabels } from './labels.mjs';
 import { packagedList, sqlForOld, sqlOf } from './packaged.mjs';
-import { plainFile, plainList, readPlain } from './plain.mjs';
+import { comparedFile, plainFile, plainList, readPlain } from './plain.mjs';
 import { RELEASE, source } from './sources.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -69,6 +69,7 @@ async function main() {
     const file = join(root, 'assets/foods/plain.json');
     const text = plainFile(foods, RELEASE);
     writeFileSync(file, text);
+    writeFileSync(join(root, 'scripts/foods/plain-compared.json'), comparedFile(foods));
     console.log(`${foods.length} plain foods, ${Math.round(Buffer.byteLength(text) / 1024)} KB, in ${relative(root, file)}`);
   } else if (what === 'packaged') {
     const most = values.most === undefined ? Infinity : Number(values.most);
