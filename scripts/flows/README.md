@@ -23,11 +23,14 @@ It is the web build, not the app on an iPhone.
 - A tab's "name, tab, 2 of 5" is put together by the runner, as the iPhone does it.
 - A plain box with a `testID` is taken to say the words inside it, for selectors that name it by `id`.
 - "Home" only tells the app it went to the background.
+- A swipe from the left edge presses the header's back button, where the iPhone has the gesture. The gesture itself
+  is not tried.
 
 ## How it plays
 
-- The window is 402 by 778 points: the iPhone's 874 less its safe areas, 62 at the top and 34 at the bottom, which
-  the web build does not leave free itself.
+- The window is 402 by 812 points: the iPhone's screen below its status bar of 62, which the web build would not
+  leave free. The 34 points of the home bar are a safe area, which the app keeps free as on the phone. A point or a
+  swipe in a flow means the phone's screen, so its middle is 375 points down the window.
 - `launchApp` grants no permission unless the flow names it. On a phone, Maestro grants every one it can.
   Only location means anything here.
 - Flows run side by side, the longest chain first.
@@ -46,8 +49,9 @@ It is the web build, not the app on an iPhone.
 What the browser leaves to an iPhone, read by the runner and by `scripts/checks/parts.mjs` (`iphone-only.mjs`).
 
 - `flows`: `{ "flow": "wk1-import", "reason": "..." }`. Not played. The lean walk has to play it.
-- `steps`: `{ "file": "sub/finish.yml", "looksFor": "words", "reason": "..." }`. The one `scrollUntilVisible` of that
-  file that looks for those words is left out. Without `looksFor`, the whole step file. A flow of the lean walk has
+- `steps`: `{ "file": "sub/finish.yml", "looksFor": "words", "reason": "..." }`. The `scrollUntilVisible`, or the
+  optional `extendedWaitUntil`, of that file that looks for exactly those words is left out. A wait that is not
+  optional is never left out. Without `looksFor`, the whole step file. A flow of the lean walk has
   to run it.
 
 Each is named in the output. The reason has to be a thing only an iPhone has. "It fails" is not one. A run in which

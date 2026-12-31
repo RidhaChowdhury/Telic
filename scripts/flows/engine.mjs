@@ -7,12 +7,22 @@ import { snapshot } from './dom.mjs';
 import { badValue, FlowError, isNumber, load } from './load.mjs';
 import { describe, find, onScreen } from './match.mjs';
 
+/** The screen of the iPhone 17 Pro of the walk, in points, with its status bar and its home bar. */
+export const SCREEN = { width: 402, height: 874 };
+export const SAFE = { top: 62, bottom: 34 };
 /**
- * The room an app has on the iPhone 17 Pro of the walk: 874 points less the status bar (62) and the home bar (34).
- * The web build draws from the very top, so the window is that much shorter. A taller one holds more than the phone
- * does, and a flow that scrolls until it sees one thing stops short of the next.
+ * The window of the browser: that screen below the status bar. The web build does not leave the status bar free by
+ * itself, so a taller window would hold more than the phone does. The room for the home bar the app keeps itself.
  */
-export const PHONE = { width: 402, height: 874 - 62 - 34 };
+export const PHONE = { width: SCREEN.width, height: SCREEN.height - SAFE.top };
+/** A flow's points are the phone's screen. The window starts under the status bar. */
+const inWindow = ({ x, y }) => ({ x, y: y - SAFE.top });
+const MIDDLE = inWindow({ x: SCREEN.width / 2, y: SCREEN.height / 2 });
+/**
+ * The screens of src/app/_layout.tsx that a swipe from the left edge does not leave: those with the gesture switched
+ * off, and sheets and modals, which iOS closes downward. A test holds this to that file.
+ */
+export const NO_BACK_GESTURE = /^\/(onboarding|workout|lift\/(workout|summary|rest|picker|create)|scan|add|consent)(\/|$)/;
 const LOOKUP = 17_000;
 const OPTIONAL_LOOKUP = 7_000;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -151,7 +161,7 @@ export function player({ app, appId, env = {}, shots, log = () => {}, patience =
   const need = async (sel, optional) =>
     (await seek(sel, left(optional ? optionalLookup : lookup))) ?? Promise.reject(await missing(sel));
 
-  const place = (text, area = { x: 0, y: 0, w: PHONE.width, h: PHONE.height }) => {
+  const place = (text, area = { x: 0, y: -SAFE.top, w: SCREEN.width, h: SCREEN.height }) => {
     const m = /^\s*([\d.]+)(%?)\s*,\s*([\d.]+)(%?)\s*$/.exec(text);
     if (!m) throw new Error(`Not a point: ${text}`);
     return {
@@ -176,20 +186,35 @@ export function player({ app, appId, env = {}, shots, log = () => {}, patience =
     await touch('touchEnd');
     await cdp.detach();
   };
+  /**
+   * The iPhone's back gesture, which a browser does not have: from the left edge to the right goes where the back
+   * button of the header goes. With no such button, or on a screen that keeps the gesture off, it is a plain swipe.
+   */
+  const goBack = async (from, to) => {
+    if (from.x > 20 || to.x - from.x < SCREEN.width / 3) return false;
+    if (NO_BACK_GESTURE.test(new URL(running().url()).pathname)) return false;
+    const button = find(await look(), { text: 'Go back' })[0];
+    if (!button) return false;
+    await running().mouse.click(button.box.x + button.box.w / 2, button.box.y + button.box.h / 2);
+    return true;
+  };
+
   /** Where Maestro's finger goes for a direction, from the middle of the screen or from an element. */
   const swipeTo = (direction, from) => {
-    const { width: w, height: h } = PHONE;
+    const { width: w, height: h } = SCREEN;
     const start =
       from ??
-      {
-        UP: { x: w / 2, y: h * 0.9 },
-        DOWN: { x: w / 2, y: h * 0.2 },
-        LEFT: { x: w * 0.9, y: h / 2 },
-        RIGHT: { x: w * 0.1, y: h / 2 },
-      }[direction];
+      inWindow(
+        {
+          UP: { x: w / 2, y: h * 0.9 },
+          DOWN: { x: w / 2, y: h * 0.2 },
+          LEFT: { x: w * 0.9, y: h / 2 },
+          RIGHT: { x: w * 0.1, y: h / 2 },
+        }[direction],
+      );
     const end = {
-      UP: { x: start.x, y: h * 0.1 },
-      DOWN: { x: start.x, y: h * 0.9 },
+      UP: { x: start.x, y: inWindow({ x: 0, y: h * 0.1 }).y },
+      DOWN: { x: start.x, y: inWindow({ x: 0, y: h * 0.9 }).y },
       LEFT: { x: w * 0.1, y: start.y },
       RIGHT: { x: w * 0.9, y: start.y },
     }[direction];
@@ -198,9 +223,10 @@ export function player({ app, appId, env = {}, shots, log = () => {}, patience =
   /** One step of a scroll, without the momentum of a finger, so the same step each time. */
   const roll = async (direction, part = 0.4) => {
     const p = running();
-    await p.mouse.move(PHONE.width / 2, PHONE.height / 2);
+    // Where Maestro's finger starts: the middle of the phone's screen, which a panel at the bottom leaves free.
+    await p.mouse.move(MIDDLE.x, MIDDLE.y);
     const [dx, dy] = { DOWN: [0, 1], UP: [0, -1], RIGHT: [1, 0], LEFT: [-1, 0] }[direction];
-    await p.mouse.wheel(dx * PHONE.width * part, dy * PHONE.height * part);
+    await p.mouse.wheel(dx * SCREEN.width * part, dy * SCREEN.height * part);
   };
 
   const COMMANDS = {
@@ -246,9 +272,13 @@ export function player({ app, appId, env = {}, shots, log = () => {}, patience =
       if (!(await gone(arg, left(optionalLookup))))
         throw new Error(`Still on the screen, or no screen to look at: ${describe(arg)}`);
     },
-    async extendedWaitUntil({ arg, optional }) {
+    async extendedWaitUntil({ arg, optional, skip }) {
       const ms = Number(arg.timeout ?? (optional ? optionalLookup : lookup));
       running();
+      if (skip) {
+        skipped.push(`wait for "${arg.visible.text}": ${skip}`);
+        return;
+      }
       if (arg.visible && !(await seek(arg.visible, ms))) throw await missing(arg.visible);
       if (arg.notVisible && !(await gone(arg.notVisible, ms)))
         throw new Error(`Still on the screen after ${ms} ms: ${describe(arg.notVisible)}`);
@@ -269,12 +299,12 @@ export function player({ app, appId, env = {}, shots, log = () => {}, patience =
           if (String(arg.centerElement) === 'true' && found.shown > 0.1 && centring <= 4) {
             const y = found.y + found.h / 2;
             const x = found.x + found.w / 2;
-            const margin = direction === 'UP' || direction === 'DOWN' ? PHONE.height / 5 : PHONE.width / 5;
+            const margin = direction === 'UP' || direction === 'DOWN' ? SCREEN.height / 5 : SCREEN.width / 5;
             const near = {
-              DOWN: y < PHONE.height / 2 + margin,
-              UP: y > PHONE.height / 2 - margin,
-              RIGHT: x < PHONE.width / 2 + margin,
-              LEFT: x > PHONE.width / 2 - margin,
+              DOWN: y < MIDDLE.y + margin,
+              UP: y > MIDDLE.y - margin,
+              RIGHT: x < MIDDLE.x + margin,
+              LEFT: x > MIDDLE.x - margin,
             }[direction];
             if (near) return;
             centring++;
@@ -297,6 +327,7 @@ export function player({ app, appId, env = {}, shots, log = () => {}, patience =
         [from, to] = swipeTo(arg.direction, { x: n.box.x + n.box.w / 2, y: n.box.y + n.box.h / 2 });
       } else if (arg.start) [from, to] = [place(arg.start), place(arg.end)];
       else [from, to] = swipeTo(arg.direction);
+      if (await goBack(from, to)) return acted();
       await drag(from, to, Number(arg.duration ?? 400));
       await acted();
     },

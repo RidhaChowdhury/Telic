@@ -1,7 +1,7 @@
 /** The app under test: one browser context, which is the phone's storage, and the page that is the app running. */
 import { createServer, request } from 'node:http';
 
-import { PHONE } from './engine.mjs';
+import { PHONE, SAFE } from './engine.mjs';
 
 /** How long what an app sent as it was closed gets to arrive, before the phone goes and takes it along. */
 const LAST_WORDS = 2_000;
@@ -64,6 +64,8 @@ export async function phone({ browser, origin, state }) {
 
   const load = async (path) => {
     page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: SAFE.bottom } });
     page.on('pageerror', (e) => faults.push(`The app threw: ${e.message.split('\n')[0]}`));
     await page.goto(origin + path);
     await page.waitForFunction(() => document.body.innerText.trim().length > 2, null, { timeout: 60_000 });

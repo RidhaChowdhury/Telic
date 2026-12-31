@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright';
 
-import { player, PHONE } from '../flows/engine.mjs';
+import { NO_BACK_GESTURE, player, PHONE } from '../flows/engine.mjs';
 import { phone } from '../flows/app.mjs';
 import { readIphoneOnly, stepsOf } from '../flows/iphone-only.mjs';
 import { load } from '../flows/load.mjs';
@@ -126,8 +126,8 @@ const LEAKS = `<!doctype html><body>
 <p>Nothing sent</p></body>`;
 
 /** Plays one flow as the runner does, against that page. */
-async function onPhone(commands) {
-  const server = createServer((req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(LEAKS));
+async function onPhone(commands, html = LEAKS) {
+  const server = createServer((req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(html));
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   const file = flowFile(commands);
   try {
@@ -269,6 +269,12 @@ ${notSee('Left end')}`,
     'after Home, waiting and a picture are nothing',
     `- pressKey: Home\n- waitForAnimationToEnd\n- takeScreenshot: screens/home`,
   );
+  test('a listed wait is left out only when it may run out anyway', async () => {
+    const skip = (f, words) => (words === 'Never' ? 'Apple Health.' : null);
+    const p = await play('- extendedWaitUntil: { visible: Never, timeout: 60000, optional: true }', { skip });
+    assert.deepEqual(p.skipped, ['wait for "Never": Apple Health.']);
+    await assert.rejects(play('- extendedWaitUntil: { visible: Never, timeout: 100 }', { skip }), /Nothing on the screen/);
+  });
   test('one listed step is left out and named', async () => {
     const p = await play('- scrollUntilVisible: { element: Never }', {
       skip: (f, words) => (words === 'Never' ? 'Apple Health.' : null),
@@ -348,19 +354,58 @@ ${notSee('Left end')}`,
   fails('times that is filled in as no number', `- repeat: { times: '\${output.none}', commands: [ scroll ] }`, /times/);
   fails('an index that is filled in as no number', `- assertVisible: { id: count, index: '\${"second"}' }`, /index/);
 
-  test('the window is the room the app has on the phone, with no room left free inside it', async () => {
-    const device = await phone({ browser, origin: 'http://127.0.0.1:1', state: undefined });
+  test('the window is the room the app has on the phone: no status bar, and the home bar as a safe area', async () => {
+    const server = createServer((req, res) =>
+      res.writeHead(200, { 'content-type': 'text/html' }).end(`<meta name="viewport" content="viewport-fit=cover">
+        <div id="t" style="height: env(safe-area-inset-top)"></div><div id="b" style="height: env(safe-area-inset-bottom)"></div>
+        <p>A page</p>`),
+    );
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    const device = await phone({ browser, origin: `http://127.0.0.1:${server.address().port}` });
     try {
-      await assert.rejects(device.open());
+      const page = await device.open();
+      const sizes = await page.evaluate(() => [
+        innerWidth,
+        innerHeight,
+        ...[...document.querySelectorAll('div')].map((d) => d.offsetHeight),
+      ]);
+      assert.deepEqual(sizes, [402, 812, 0, 34]);
     } finally {
       await device.end();
+      server.closeAllConnections();
+      server.close();
     }
-    const context = await browser.newContext({ viewport: PHONE });
-    const page = await context.newPage();
-    await page.setContent('<div style="height: env(safe-area-inset-top)"></div>');
-    assert.deepEqual(await page.evaluate(() => [innerWidth, innerHeight]), [402, 874 - 62 - 34]);
-    await context.close();
-    assert.ok(!/setSafeAreaInsetsOverride/.test(readFileSync(join(root, 'scripts/flows/app.mjs'), 'utf8')));
+  });
+  // A list with a panel under it that reaches to the middle of the window, as a workout's set panel does.
+  test('a flow’s points are the phone’s screen: its middle is above a panel that covers the window’s middle', async () => {
+    const r = await onPhone(
+      `- tapOn: { point: '50%,50%' }
+- assertVisible: Middle tapped
+- scrollUntilVisible: { element: Far down, timeout: 3000 }`,
+      `<body style="margin:0"><div style="height:390px; overflow:auto">
+<div style="height:353px"></div><button style="width:100%; height:44px" onclick="this.textContent = 'Middle tapped'">Middle</button>
+<div style="height:500px"></div><span>Far down</span></div>
+<div style="position:fixed; top:390px; bottom:0; left:0; right:0; background:#eee">Panel</div></body>`,
+    );
+    assert.equal(r.ok, true, r.failure?.reason);
+  });
+
+  test('a swipe from the left edge goes back, only where the iPhone has that gesture', async () => {
+    const html = `<button aria-label="Go back" onclick="document.querySelector('p').textContent = 'Went back'">b</button><p>Still here</p>`;
+    const swipe = (start) => `- swipe: { start: '${start}, 50%', end: '80%, 50%' }`;
+    const run = async (commands) => (await onPhone(commands, html)).failure?.reason ?? 'passed';
+    assert.equal(await run(`${swipe('2%')}\n- assertVisible: Went back`), 'passed');
+    assert.equal(await run(`${swipe('40%')}\n- assertVisible: Still here`), 'passed');
+    assert.equal(await run(`- openLink: telic://lift/workout\n${swipe('2%')}\n- assertVisible: Still here`), 'passed');
+  });
+  test('the screens with no back gesture are those of the app', () => {
+    const layout = readFileSync(join(root, 'src/app/_layout.tsx'), 'utf8');
+    const screens = [...layout.matchAll(/<Stack\.Screen\s+name="([^"]+)"\s+options=\{\{([\s\S]*?)\}\}\s*\/>/g)];
+    assert.ok(screens.length > 15);
+    for (const [, name, options] of screens) {
+      const path = `/${name.replace(/\[\w+\]/g, 'x').replace(/(\/?index|\(tabs\))$/, '')}`;
+      assert.equal(NO_BACK_GESTURE.test(path), /gestureEnabled: false|presentation:/.test(options), name);
+    }
   });
 
   test('a flow that sends nothing away passes on the phone', async () => {
