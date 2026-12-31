@@ -55,6 +55,21 @@ it('counts a phone by its token, and each endpoint on its own', async () => {
   expect((await ask('DELETE', '/v1/devices/current', a)).status).toBe(204);
 });
 
+it('counts a token that nobody has by the address, so inventing a new one each time does not help', async () => {
+  const phone = await newPhone(db);
+  let n = 0;
+  const invented = () => ({ token: String(n++).padStart(64, '0') });
+  const asked = await statuses(40, () => ask('GET', '/v1/me', invented()));
+  expect(asked).toEqual([...Array<number>(30).fill(401), ...Array<number>(10).fill(429)]);
+  expect(await statuses(12, () => ask('DELETE', '/v1/entries?kind=water', invented()))).toEqual([
+    ...Array<number>(10).fill(401),
+    ...Array<number>(2).fill(429),
+  ]);
+  expect((await ask('GET', '/v1/me', { ...invented(), address: '192.0.2.2' })).status).toBe(401);
+  // A real phone behind the same address is not held up by it.
+  expect((await ask('GET', '/v1/me', phone)).status).toBe(200);
+});
+
 it('counts all phones of a person together where the contract says so', async () => {
   const [a, b, other] = [await signedInPhone(db), await signedInPhone(db), await signedInPhone(db, 'sub-b')];
   const deletes = (phone: { token: string }) => () => ask('DELETE', '/v1/entries?kind=water', phone);

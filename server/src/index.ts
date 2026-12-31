@@ -4,7 +4,7 @@ import { ERRORS } from '../../src/contracts/api/errors';
 import { appOf, verifyAppleToken } from './apple';
 import { getMe, putConsents } from './consents';
 import { json, refuse } from './http';
-import { endToken, personWith, register, signIn } from './people';
+import { endToken, phoneWith, register, signIn } from './people';
 import { answer, endpointOf, type Env, type Routes } from './router';
 import { deleteMe } from './routes/account';
 import { deleteEntries, getEntries, postEntries } from './routes/entries';
@@ -54,7 +54,8 @@ type Limits = { readonly [binding: `PER_MINUTE_${number}`]: Limiter | undefined 
 
 /**
  * Null while the request is within the limit of its endpoint, or where the server has no binding for it. A phone counts
- * by its token, which stays the same when somebody signs in. Asked before anything else: a flood must not get further.
+ * by its token, which stays the same when somebody signs in. A token that no phone has counts by the address: anybody can
+ * invent a new one for each request. Asked before anything else, so a flood costs no more than that one look.
  */
 async function overLimit(request: Request, env: Env & Limits): Promise<Response | null> {
   const key = endpointOf(request)?.key;
@@ -63,8 +64,9 @@ async function overLimit(request: Request, env: Env & Limits): Promise<Response 
   const limiter = env[`PER_MINUTE_${limit}`];
   if (!limiter) return null;
   const token = tokenOf(request);
-  const phone = by !== 'address' && token ? await hashOf(token) : null;
-  const who = (by === 'person' && phone && (await personWith(env.DB, phone))) || phone;
+  const hash = by !== 'address' && token ? await hashOf(token) : null;
+  const phone = hash && (await phoneWith(env.DB, hash));
+  const who = phone && ((by === 'person' && phone.person) || hash);
   const { success } = await limiter.limit({ key: `${key} ${who ?? request.headers.get('CF-Connecting-IP') ?? ''}` });
   if (success) return null;
   const said = { error: 'rate_limited', message: `Over ${limit} a minute`, requestId: crypto.randomUUID(), retryAfterSec: 60 };

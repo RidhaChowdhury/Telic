@@ -21,14 +21,15 @@ export async function register(db: D1Database, tokenHash: string, adult: boolean
 export const endToken = (db: D1Database, tokenHash: string) =>
   db.prepare("UPDATE devices SET token_hash = 'ended:' || id WHERE token_hash = ?").bind(tokenHash).run();
 
-/** Whose phone has this token, only to count by: nothing is written, and nobody may be answered on the strength of it. */
-export const personWith = async (db: D1Database, tokenHash: string) =>
-  (
-    await db
-      .prepare('SELECT coalesce(account_id, person_id) AS id FROM devices WHERE token_hash = ?')
-      .bind(tokenHash)
-      .first<{ id: string | null }>()
-  )?.id ?? null;
+/**
+ * Whose phone has this token, null when no phone has it. Only to count by: nothing is written, and nobody may be
+ * answered on the strength of it.
+ */
+export const phoneWith = (db: D1Database, tokenHash: string) =>
+  db
+    .prepare('SELECT coalesce(account_id, person_id) AS person FROM devices WHERE token_hash = ?')
+    .bind(tokenHash)
+    .first<{ person: string | null }>();
 
 /** Who is asking. A phone the old server registered or signed in after migration 0002 gets its person here. */
 export async function callerOf(db: D1Database, tokenHash: string, now: string): Promise<Caller | null> {
@@ -109,7 +110,8 @@ const MOVED = `devices d WHERE d.id = ?1 AND d.token_hash = ?4 AND d.person_id =
   AND EXISTS (SELECT 1 FROM people WHERE id = d.account_id AND apple_sub = ?3)`;
 /**
  * The number of the phone's last move, -1 before the first. Each move gets its own, so no copy ever replaces another.
- * Not a count: deleting an account can take the rows of an early move away and leave those of a later one.
+ * Migration 0006 counts the rows instead. Both give the same number only while no row between is missing, which
+ * LEFT_BY_OTHERS in services/deletion/person.ts sees to.
  */
 const LAST_MOVE = `(SELECT coalesce(max(CAST(substr(x.id, length(?1) + CASE WHEN x.id < ?1 || ':left;' THEN 7 ELSE 9 END) AS INTEGER)), -1)
   FROM devices x WHERE x.id >= ?1 || ':left:' AND x.id < ?1 || ':parked;')`;
