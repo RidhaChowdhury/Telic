@@ -11,7 +11,7 @@ import { checkSays, leanMissing, leanWalkParts, ofTheBranch, PHONE_BUILD, walkPa
 import { iphoneSide, playedOnPhone, REACT_NATIVE } from '../release/iphone-side.mjs';
 import { land, PROOF, startWalk } from '../release/merge.mjs';
 import { countBuilds, mayBuild, mayMerge } from '../release/rule.mjs';
-import { HELP, wrongArgs } from '../verify.mjs';
+import { HELP, tail, wrongArgs } from '../verify.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -635,4 +635,11 @@ test('a phone build comes only after the full walk of its commit', () => {
   // The date and the count are asked again right before the build.
   const steps = smoke.jobs['phone-build'].steps.map((s) => s.run ?? '');
   assert.ok(steps.findIndex((s) => s.includes('scripts/release/build-budget.mjs')) < steps.findIndex((s) => s.includes('eas-cli@latest build')));
+});
+
+test('what failed is shown, also when a hundred lines came after it', () => {
+  const out = ['ok 1 - a', 'not ok 2 - the one', '  error: why', ...Array.from({ length: 100 }, (_, i) => `ok ${i + 3} - b`), '# fail 1'].join('\n');
+  assert.match(tail(out), /^not ok 2 - the one\n  error: why/);
+  assert.match(tail(out), /# fail 1$/);
+  assert.equal(tail('one\ntwo'), 'one\ntwo');
 });

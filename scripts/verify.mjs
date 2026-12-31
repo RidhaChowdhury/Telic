@@ -96,6 +96,13 @@ function runGate(gate, needed) {
   });
 }
 
+/** The end of what a gate said. node --test puts its failures wherever they happened, so those come first, or the end would hide them. */
+export function tail(out) {
+  const lines = out.trim().split('\n');
+  const failed = lines.flatMap((line, i) => (/^\s*not ok /.test(line) ? lines.slice(i, i + 30) : [])).slice(0, 300);
+  return [...failed, ...lines.slice(-40)].join('\n');
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
@@ -136,7 +143,7 @@ async function main() {
     }),
   );
   const bad = results.filter((r) => !r.ok);
-  for (const r of bad) console.log(`\n--- ${r.gate.id}: ${r.gate.run}\n${r.out.trim().split('\n').slice(-40).join('\n')}`);
+  for (const r of bad) console.log(`\n--- ${r.gate.id}: ${r.gate.run}\n${tail(r.out)}`);
   const later = results.filter((r) => r.later);
   if (later.length) console.log(`\nNot checked yet: ${later.map((r) => `${r.gate.id} (${r.gate.task} adds it)`).join(', ')}`);
   console.log(bad.length ? `\nNot good yet: ${bad.map((r) => r.gate.id).join(', ')}` : `\nAll gates that exist passed (${results.length - later.length} of ${results.length}).`);
