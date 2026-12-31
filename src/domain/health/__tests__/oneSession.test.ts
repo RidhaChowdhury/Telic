@@ -39,6 +39,15 @@ describe('the days without what Telic logged itself', () => {
   it('keeps the workout of a session that is still open', () => {
     expect(daysWithoutTelicSessions([day(workout())], [session({ endedAt: null })])[0]!.workouts).toHaveLength(1);
   });
+  it('leaves out its own copy by the id it has in Health, whatever its time says', () => {
+    const copy = workout({ start: new Date(at('05:00')), end: new Date(at('05:10')), activity: 'Other' });
+    const saved = session({ health: { workoutId: 'w', kcal: null } });
+    expect(daysWithoutTelicSessions([day(copy)], [saved])[0]!.workouts).toEqual([]);
+  });
+  it('keeps a strength workout that covers half of a lift and no more', () => {
+    const half = workout({ activity: 'Traditional strength training', start: new Date(at('07:30')) });
+    expect(daysWithoutTelicSessions([day(half)], [session({ kind: 'lift' })])[0]!.workouts).toHaveLength(1);
+  });
   it('finds a lift by most of its time, or by its day when it was brought in from another app', () => {
     const watch = workout({ activity: 'Traditional strength training', start: new Date(at('07:20')) });
     const lift = session({ kind: 'lift' });
