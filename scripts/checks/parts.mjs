@@ -10,9 +10,11 @@
  * The lean walk (scripts/ci/lean-walk.json) is what a browser cannot show. It never counts as the full walk:
  * ios-smoke.yml names its jobs apart, so scripts/release/github.mjs does not see them.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { IPHONE_ONLY, readIphoneOnly, stepsOf } from '../flows/iphone-only.mjs';
 
 /** GitHub gives a free account 5 Macs at once. */
 const MACS = 5;
@@ -60,8 +62,7 @@ export const readLean = (root = '.') => JSON.parse(readFileSync(join(root, 'scri
 /** The lean list in the shape of parts.json, for the same matrix. */
 export const leanParts = (lean) => lean.parts.map((p) => ({ ...p, flows: p.flows.map((f) => f.flow) }));
 
-const bare = (flow) => flow.replace(/^(\.maestro\/)?/, '').replace(/\.yml$/, '');
-const OWN = OWN_STEP.map(bare);
+const OWN = OWN_STEP.map((f) => f.replace(/\.yml$/, ''));
 
 export function leanProblems(lean, files) {
   const out = [];
@@ -91,26 +92,21 @@ export function leanProblems(lean, files) {
   return out;
 }
 
-const IPHONE_ONLY = 'scripts/flows/iphone-only.json';
-
-/** The flows the browser run leaves out, or null when there is no such list yet. */
-export const readIphoneOnly = (root = '.') => (existsSync(join(root, IPHONE_ONLY)) ? JSON.parse(readFileSync(join(root, IPHONE_ONLY), 'utf8')) : null);
-
-/** A flow the browser does not play has to be in the lean walk, or nothing short of a full walk plays it. */
-export function iphoneOnlyProblems(list, lean, files) {
+/**
+ * What the browser does not play has to be in the lean walk, or nothing short of a full walk plays it: a whole flow by
+ * its name, a left-out step through a flow that runs its file. The shape and the names are checked where it is read.
+ */
+export function iphoneOnlyProblems(list, lean, root = '.') {
   if (list === null) return [];
-  if (!Array.isArray(list)) return [`${IPHONE_ONLY} is not a list of { flow, reason }, so it cannot be checked.`];
   const played = [...lean.always, ...lean.parts.flatMap((p) => p.flows)].map((f) => f.flow);
+  const reached = new Set(played.flatMap((f) => [...stepsOf(root, f)]));
   const out = [];
-  for (const entry of list) {
-    if (typeof entry?.flow !== 'string') {
-      out.push(`${IPHONE_ONLY} has an entry without a flow.`);
-      continue;
-    }
-    const f = bare(entry.flow);
-    if (!files.includes(f) && !OWN.includes(f)) out.push(`${IPHONE_ONLY} names ${entry.flow}, which does not exist.`);
-    else if (!played.includes(f)) out.push(`${f} is played by neither run: the browser leaves it out, and scripts/ci/lean-walk.json does not name it.`);
-  }
+  for (const { flow } of list.flows)
+    if (!played.includes(flow))
+      out.push(`${flow} is played by neither run: the browser leaves it out, and scripts/ci/lean-walk.json does not name it.`);
+  for (const { file } of list.steps)
+    if (!reached.has(file))
+      out.push(`${IPHONE_ONLY} leaves out a step of ${file}, and no flow of the lean walk runs that file.`);
   return out;
 }
 
@@ -119,7 +115,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const parts = readParts();
   const files = flowFiles();
   const lean = readLean();
-  const bad = [...problems(parts, files), ...leanProblems(lean, files), ...iphoneOnlyProblems(readIphoneOnly(), lean, files)];
+  const bad = [...problems(parts, files), ...leanProblems(lean, files)];
+  try {
+    // A flow the lean list names and nobody has is said above, and cannot be read here.
+    if (!bad.length) bad.push(...iphoneOnlyProblems(readIphoneOnly(), lean));
+  } catch (error) {
+    bad.push(error.message);
+  }
   if (!['full', 'lean'].includes(which)) bad.push(`A walk is full or lean, not ${which}.`);
   if (bad.length) {
     for (const b of bad) console.error(`::error::${b}`);

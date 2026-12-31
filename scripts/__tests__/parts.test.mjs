@@ -1,13 +1,14 @@
 /** The two walks: what each Mac runs, and that the lean one never passes for the full one. */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
-import { flowFiles, iphoneOnlyProblems, leanParts, leanProblems, matrix, readIphoneOnly, readLean, readParts } from '../checks/parts.mjs';
+import { flowFiles, iphoneOnlyProblems, leanParts, leanProblems, matrix, readLean, readParts } from '../checks/parts.mjs';
+import { readIphoneOnly, stepsOf } from '../flows/iphone-only.mjs';
 import { walkParts, walkPassed } from '../release/github.mjs';
 import { mayMerge, RELEASE_BRANCH } from '../release/rule.mjs';
 
@@ -26,7 +27,7 @@ const job = (name, conclusion, completed_at) => ({ name, conclusion, completed_a
 
 test('the lean list is good, and so is what the browser leaves out', () => {
   assert.deepEqual(leanProblems(lean, files), []);
-  assert.deepEqual(iphoneOnlyProblems(readIphoneOnly(root), lean, files), []);
+  assert.deepEqual(iphoneOnlyProblems(readIphoneOnly(root), lean, root), []);
 });
 
 test('a lean walk never counts as a full one', () => {
@@ -83,24 +84,55 @@ test('a lean list that would not prove what it says is refused', () => {
   assert.match(change((l) => l.parts.push({ part: 'third', flows: [{ flow: 'wk8-settings', why: 'x' }] })), /2 Macs at most/);
 });
 
-test('a flow the browser leaves out has to be in the lean walk, as soon as that list exists', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'iphone-only-'));
+test('what the browser leaves out has to be played by the lean walk, whole flows and steps apart', () => {
+  const problems = (flows, steps = []) => iphoneOnlyProblems({ flows, steps }, lean, root).join('\n');
+  assert.equal(iphoneOnlyProblems(null, lean, root).length, 0);
+  assert.equal(problems([{ flow: 'smoke' }, { flow: 'offline/1-log' }, { flow: 'wk1-import' }]), '');
+  assert.match(problems([{ flow: 'wk8-settings' }]), /wk8-settings is played by neither run/);
+  assert.equal(problems([], [{ file: 'sub/finish.yml' }]), '');
+  // A step file that no flow of the lean walk runs.
+  const played = [...lean.always, ...lean.parts.flatMap((p) => p.flows)];
+  const unused = readdirSync(join(root, '.maestro/sub'))
+    .map((f) => `sub/${f}`)
+    .find((file) => played.every((f) => !stepsOf(root, f.flow).has(file)));
+  assert.match(problems([], [{ file: unused ?? 'sub/no-such.yml' }]), /no flow of the lean walk runs that file/);
+});
+
+/** The step that lists each walk's Macs, run as GitHub would run it. */
+function listMacs({ walk, phone }) {
+  const step = workflow.jobs.js.steps.find((s) => s.id === 'parts');
+  // The two values come from what was chosen, and from nothing else.
+  assert.deepEqual(step.env, { WALK: "${{ inputs.walk || 'full' }}", PHONE: '${{ inputs.phone }}' });
+  const dir = mkdtempSync(join(tmpdir(), 'parts-'));
   try {
-    assert.equal(readIphoneOnly(dir), null);
-    assert.deepEqual(iphoneOnlyProblems(null, lean, files), []);
-    mkdirSync(join(dir, 'scripts/flows'), { recursive: true });
-    const given = [{ flow: 'wk8-settings', reason: 'x' }];
-    writeFileSync(join(dir, 'scripts/flows/iphone-only.json'), JSON.stringify(given));
-    assert.match(iphoneOnlyProblems(readIphoneOnly(dir), lean, files)[0], /wk8-settings is played by neither run/);
+    const out = join(dir, 'out');
+    writeFileSync(out, '');
+    const env = { ...process.env, WALK: walk || 'full', PHONE: String(phone ?? ''), GITHUB_OUTPUT: out };
+    const r = spawnSync('bash', ['-e', '-c', step.run], { cwd: root, env, encoding: 'utf8' });
+    const line = /^matrix=(.*)$/m.exec(readFileSync(out, 'utf8'))?.[1];
+    return { status: r.status, matrix: line && JSON.parse(line) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  const problems = (list) => iphoneOnlyProblems(list, lean, files);
-  // Written with or without the folder and the ending, a flow is the same flow.
-  assert.deepEqual(problems([{ flow: '.maestro/smoke.yml' }, { flow: 'offline/1-log' }, { flow: 'accept/water.yml' }]), []);
-  assert.match(problems([{ flow: 'wk9-gone' }])[0], /does not exist/);
-  assert.match(problems([{}])[0], /without a flow/);
-  assert.match(problems({ flows: [] })[0], /cannot be checked/);
+}
+
+test('the full walk plays the full list, and a lean walk never builds for the phone', () => {
+  const full = matrix(readParts(root));
+  // A push and a pull request choose nothing.
+  for (const chosen of [{}, { walk: 'full' }, { walk: 'full', phone: true }])
+    assert.deepEqual(listMacs(chosen), { status: 0, matrix: full }, JSON.stringify(chosen));
+  assert.deepEqual(listMacs({ walk: 'lean', phone: false }), { status: 0, matrix: matrix(leanParts(lean)) });
+  assert.deepEqual(listMacs({ walk: 'lean', phone: true }), { status: 1, matrix: undefined });
+});
+
+test('the full walk waits for Apple Health as long as it did, and only the lean walk waits less', () => {
+  assert.equal(workflow.jobs.walk.env.HEALTH_WAIT, "${{ inputs.walk == 'lean' && '600' || '900' }}");
+  const waits = workflow.jobs.walk.steps.flatMap((s) => [...(s.run ?? '').matchAll(/health-ready\.sh .*? (\S+)$/gm)]);
+  // The first boot, and the one try after an erased simulator.
+  assert.deepEqual(
+    waits.map((m) => m[1]),
+    ['"$HEALTH_WAIT"', '600'],
+  );
 });
 
 test('the workflow reads as YAML, and every script in it and beside it is bash', () => {

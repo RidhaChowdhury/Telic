@@ -10,6 +10,7 @@
       "health": "required",
       "flows": [
         { "flow": "wk5-summary", "why": "A finished workout is written to Apple Health, and counted once" },
+        { "flow": "accept/water", "why": "A drink is still there after the app was closed and opened again" },
         { "flow": "wk2-lockscreen", "why": "The Lock Screen timer, the Dynamic Island and the rest alert. Last on its Mac: after its lock presses iOS can report no app in front" }
       ]
     },
@@ -18,7 +19,7 @@
       "offline": true,
       "flows": [
         { "flow": "accept/lift-leaving", "why": "A logged set is still there after the app was closed and opened again, which is SQLite on the phone" },
-        { "flow": "accept/water", "why": "A drink is still there after the app was closed and opened again" }
+        { "flow": "wk1-import", "why": "An export is picked in Apple's Files sheet, and becomes history and a routine" }
       ]
     }
   ]
