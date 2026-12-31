@@ -168,3 +168,7 @@ The tests or the code already picked a safe answer. Change it if you disagree.
 - Dec 31, S3-07: USDA has no counts of what people eat most, so the order is our own judgement: about 300 plain foods, 40 products and a list of brands chosen by hand. Look at `everyday.mjs`, `products.mjs` and `brands.json` in `scripts/foods/`.
 - Dec 31, S3-07: USDA has no restaurants. "Big mac", "whopper", "mcdonalds fries" and "chick fil a sandwich" find nothing right until another task adds them.
 - Dec 31, S3-07: loading the packaged foods into a server database is yours to run. The free plan counts the indexes too, about 4 row writes for each food, so `--most 10000` is a safe part for one day. That is worked out, not measured on D1.
+- Dec 31, S3-07: 2,506 labels in USDA's packaged foods were read from web shops (Euromonitor), not sent by the makers. One in five is a quarter or more away from the maker's own. They are left out. 21 barcodes have no other label.
+- Dec 31, S3-07: about 770 barcodes came with 11 digits, and nobody can tell which one is missing. Those foods are found by name, not by scanning.
+- Dec 31, S3-07: where USDA has a single label of a product and it is wrong in a way that still adds up, for example all numbers for a tenth of the weight, no rule can see it. The list of packaged foods now has 430,830 rows.
+- Dec 31, S3-07: USDA's server gives out two packings of the same file of packaged foods, with other times inside the zip and the same contents. `sources.mjs` takes the sum of either. Holds up nothing.
