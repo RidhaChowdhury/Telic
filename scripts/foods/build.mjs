@@ -18,12 +18,16 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { format, resolveConfig } from 'prettier';
+
 import { readLabels } from './labels.mjs';
 import { packagedList, sqlForOld, sqlOf } from './packaged.mjs';
-import { plainFile, plainList, readPlain } from './plain.mjs';
+import { checksOf, plainFile, plainList, readPlain } from './plain.mjs';
 import { RELEASE, source } from './sources.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
+/** As the formatter would leave it, which checks this folder. */
+const tidyJson = async (value) => format(JSON.stringify(value), { ...(await resolveConfig(root + 'x.json')), parser: 'json' });
 const ROWS_IN_A_PART = 25_000;
 const PART = /^foods-\d+(-old)?\.sql$/;
 
@@ -69,6 +73,7 @@ async function main() {
     const file = join(root, 'assets/foods/plain.json');
     const text = plainFile(foods, RELEASE);
     writeFileSync(file, text);
+    writeFileSync(join(root, 'scripts/foods/plain-checks.json'), await tidyJson(checksOf(foods)));
     console.log(`${foods.length} plain foods, ${Math.round(Buffer.byteLength(text) / 1024)} KB, in ${relative(root, file)}`);
   } else if (what === 'packaged') {
     const most = values.most === undefined ? Infinity : Number(values.most);

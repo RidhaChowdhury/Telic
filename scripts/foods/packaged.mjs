@@ -129,6 +129,8 @@ export function brandOf({ brand, owner, text }, brands = new Set()) {
   const [first = ''] = text.split(',');
   if (text.includes(',') && brands.has(first.trim().toUpperCase())) return titleCase(first.trim().toUpperCase());
   const company = plainText(owner)
+    // Some makers send their number with the name: "Company-0049000000016".
+    .replace(/-\d{8,}$/, '')
     .replace(/\(.*$/, '')
     .replace(COMPANY, '')
     .replace(/[\s,.&/]+$/, '')
@@ -196,9 +198,18 @@ export function akaOf(category, name, brand) {
 }
 
 // ---------- rows ----------
-/** One row of the table from one label, or null for one without a name. */
+/** Makers mark what they no longer make in the name itself: "DISCONTINUED_", or "DISCO" before the brand. */
+const isDropped = (text, brand) =>
+  /\bdiscontinued(?![a-z])/i.test(text) ||
+  text
+    .replace(/[\s_]+/g, ' ')
+    .toUpperCase()
+    .startsWith(`DISCO ${brand.toUpperCase()}`);
+
+/** One row of the table from one label, or null for one that is not listed. */
 export function foodOf(label, brands) {
   const brand = brandOf(label, brands);
+  if (isDropped(label.text, brand)) return null;
   const said = nameOf(label.text, brand);
   if (!/\p{L}{2}/u.test(said)) return null;
   const called = calledBy({ brand, name: said, per100: label.kcal });
@@ -226,7 +237,7 @@ export function foodOf(label, brands) {
     ...has,
     famous: called !== null,
     per100: label.kcal,
-    confirmed: serving.fits && addsUp(has) ? 1 : 0,
+    confirmed: serving.fits && !label.doubtful && addsUp(has) ? 1 : 0,
   };
 }
 

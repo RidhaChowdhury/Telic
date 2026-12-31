@@ -9,8 +9,8 @@ import { readCsv } from './sources.mjs';
 
 const KJ_PER_KCAL = 4.184;
 /** USDA's ids. The two by Atwater's factors stand in for energy in a few rows that have no other. */
-const NUTRIENTS = { 1008: 0, 2048: 1, 2047: 2, 1062: 3, 1003: 4, 1005: 5, 1004: 6 };
-const SLOTS = 7;
+const NUTRIENTS = { 1008: 0, 2048: 1, 2047: 2, 1062: 3, 1003: 4, 1005: 5, 1004: 6, 1079: 7, 1086: 8 };
+const SLOTS = 9;
 /** One market under two names: what the makers send themselves since 2025 says US. */
 const HERE = new Set(['', 'United States', 'US']);
 /** Read from pages of web shops, not sent by the makers. One in five is a quarter or more away from the maker's own label. */
@@ -175,6 +175,15 @@ const OFTEN_NOTHING =
   /water|tea|coffee|season|salt|spice|herb|gum|vinegar|mustard|sweetener|sugar|pickle|baking|sauce|relish|dressing|extract|additives|supplement/i;
 const MAY_BE_NOTHING = /\b(water|tea|coffee|cold brew|sweetener)\b/i;
 const HAS_SOME = /\bsweet(ened)? (\S+ ){0,3}(tea|coffee)\b|\b(latte|mocha|cappuccino|frappe|half (&|and) half)\b/i;
+const BOUGHT_FOR_NOTHING = /\b(bouillon|lemon juice|lime juice|cooking spray|non-?stick|sweetener|stevia|splenda)\b/i;
+const SWEETENER = /\b(sweetener|stevia|splenda|sucralose|monk ?fruit|erythritol|allulose)\b/i;
+/** Sweet without sugar: what a diet or energy drink lists. */
+const NO_SUGAR_SWEET = /\b(sucralose|aspartame|acesulfame|stevia|steviol|reb(audioside)? ?[am]\b|monk ?fruit|saccharin)/i;
+const HAS_SUGARS = /\bsugar\b(?! (free|alcohol))|\b(syrup|molasses|agave|honey(?! (natural )?flavou?r)|fruit juice)\b/i;
+const HAS_FAT_OR_PROTEIN =
+  /\b(oil(?! of)|fat|butter|shortening|cream(?! of tartar)|milk(?! thistle)|whey|casein|protein|collagen|flour)\b/i;
+const DRINKS = /drink|beverage|water|soda|tea|coffee|sweetener|gelatin|mix/i;
+const WATER_FIRST = /^\W*(ingredients?\W+)?((carbonated|purified|filtered|sparkling|spring) )*water\b/i;
 const HAS_ENERGY =
   /\bsugars?\b(?! (free|alcohol))|\b(syrup|molasses|agave|dextrose|fructose|sucrose|maltodextrin|honey(?! (natural )?flavou?r)|milk(?! thistle)|cream(?! of tartar))\b/i;
 
@@ -200,17 +209,50 @@ export function energyOf([kcal, specific, general, kj, protein, carbs, fat], sai
   if (known === null || known < 0) return null;
   if (known > 0) return known;
   const has = inside({ protein, carbs, fat });
-  if (has > 20) return null;
   const words = `${said.brand} ${said.text}`;
-  if (SAYS_NOTHING.test(words)) return 0;
-  if (!MAY_BE_NOTHING.test(words) && !OFTEN_NOTHING.test(said.category)) return null;
+  if (has <= 20 && SAYS_NOTHING.test(words)) return 0;
+  // A label may call under 5 kcal none. So a 0 can only be meant when one serving has no more.
   const size = Number(said.size) > 0 ? Number(said.size) : 100;
-  return (has * size) / 100 > 5 || HAS_SOME.test(words) || mostlyFood(said.ingredients ?? '', size) ? null : 0;
+  const ingredients = said.ingredients ?? '';
+  const sweet = SWEETENER.test(words) || /sweetener|sugar substitute/i.test(said.category);
+  // What a sweetener weighs is mostly carbs that give little: a packet of 1 g, or erythritol, which gives none.
+  const inOne = sweet && /erythritol|allulose/i.test(ingredients) ? 0 : (has * size) / 100;
+  if (inOne > 5 || HAS_SOME.test(words) || (size > 15 && /\bjuice\b/i.test(words))) return null;
+  return isExplained({ words, sweet, size, ingredients, category: said.category }) ? 0 : null;
+}
+
+/** Whether the kind of food or its ingredients say why there is nothing in it. */
+function isExplained({ words, sweet, size, ingredients, category }) {
+  // Oil from a spray of a quarter of a gram.
+  if (/\bspray\b/i.test(words) && size <= 1) return true;
+  if (sweet && !HAS_SUGARS.test(ingredients)) return true;
+  const bare = ingredients && !HAS_SUGARS.test(ingredients) && !HAS_FAT_OR_PROTEIN.test(ingredients);
+  // Water and apple juice has its sugar from the apples.
+  const water = WATER_FIRST.test(ingredients) && !HAS_ENERGY.test(ingredients) && !/\bjuice|nectar|puree/i.test(ingredients);
+  if (bare && DRINKS.test(category) && (NO_SUGAR_SWEET.test(ingredients) || water)) return true;
+  return (
+    (MAY_BE_NOTHING.test(words) || BOUGHT_FOR_NOTHING.test(words) || OFTEN_NOTHING.test(category)) &&
+    !mostlyFood(ingredients, size)
+  );
+}
+
+/** Carbs that are not counted in full: fibre, and sugar alcohols, of which erythritol gives nothing. */
+const LITTLE_ENERGY = /\b(erythritol|allulose|maltitol|sorbitol|xylitol|isomalt|polydextrose|glycerin)\b/i;
+
+/**
+ * Less than half of the least that protein, fat and the carbs that count would give: the energy is of another weight
+ * than the rest, or a slip. A label may call under 5 kcal a serving none.
+ */
+function isTooLow({ kcal, protein, carbs, fat, fibre, alcohols, ingredients }, size) {
+  const counted = LITTLE_ENERGY.test(ingredients ?? '') ? 0 : Math.max(0, (carbs ?? 0) - (fibre ?? 0) - (alcohols ?? 0));
+  const least = inside({ protein, carbs: counted, fat });
+  return 2 * kcal < least && least - kcal > 20 && (least * size) / 100 > 5;
 }
 
 /** Whether a serving can hold what the label says it does. Nothing has more in it than its own weight. */
-export function isPossible({ kcal, protein, carbs, fat, ...label }) {
+export function isPossible({ kcal, protein, carbs, fat, fibre, alcohols, ingredients, ...label }) {
   const { size, grams, label: said } = servingOf({ ...label, kcal });
+  if (isTooLow({ kcal, protein, carbs, fat, fibre, alcohols, ingredients }, size)) return false;
   const drink = grams === null;
   // A syrup weighs more than water does.
   const weight = drink ? size * 1.45 : size;
@@ -224,6 +266,7 @@ export function isPossible({ kcal, protein, carbs, fat, ...label }) {
 
 // ---------- one label of each barcode ----------
 const FAR = Math.log(1.8);
+const LEAST_WITH_SUGAR = 30;
 const NEAR = Math.log(1.1);
 const apart = (a, b) => (a === b ? 0 : Math.abs(Math.log(a / b)));
 /** The same food with another weight beside it: the calories and all that is in it are off by one factor. */
@@ -242,8 +285,17 @@ function isScaled(a, b) {
  * The label to use of one barcode, from all of its labels that are possible, the newest first. That is the newest,
  * unless an older one says that its numbers are wrong. `usual` gives the calories that are in the middle of a category.
  */
-export function pick(labels, usual = () => null) {
+export function pick(labels, usual = () => null, { zeros = false } = {}) {
   const [newest, ...older] = labels;
+  // Zeros that nobody can have meant are not counted, so what is left may be the one slip between them. It is held
+  // against the older labels: one that has far more in it is the recipe the sugar in the list speaks for.
+  if (zeros && newest.kcal > 0 && !older.some((other) => apart(other.kcal, newest.kcal) <= NEAR)) {
+    // Sugar in the list and next to no energy: a drink with sugar has about 40 in 100 ml.
+    const thin = newest.sugary && newest.kcal < LEAST_WITH_SUGAR;
+    const fuller =
+      thin && older.find((other) => apart(other.kcal, newest.kcal) >= FAR && other.kcal > newest.kcal && addsUp(other));
+    return { ...(fuller || newest), doubtful: true };
+  }
   const often = ({ kcal }) => labels.filter((other) => apart(other.kcal, kcal) <= NEAR).length;
   const middle = usual(newest.category);
   const closer = (label) => middle !== null && apart(label.kcal, middle) < apart(newest.kcal, middle);
@@ -328,14 +380,19 @@ export async function readLabels(archive) {
       const id = Number(fdc);
       const barcode = barcodeOf(gtin);
       const key = own(barcode ?? (gtin || fdc));
-      if (!sent.has(key)) sent.set(key, { times: 0, barcode: barcode && key, labels: [] });
+      if (!sent.has(key)) sent.set(key, { times: 0, barcode: barcode && key, labels: [], zeros: false, brand: '', brandDay: 0 });
       const product = sent.get(key);
       product.times += 1;
+      // An older label often has no brand. The newest one that was sent with one says it for all.
+      const day = dayOf(available);
+      if (brand && !(day < product.brandDay)) Object.assign(product, { brand: own(brand), brandDay: day });
       const numbers = numbersOf(id);
-      const [, , , , protein, carbs, fat] = numbers;
+      const [, , , , protein, carbs, fat, fibre, alcohols] = numbers;
       const text = zeros.get(id) ?? '';
       const kcal = energyOf(numbers, { brand, category, text, size, ingredients });
-      if (kcal === null || !isPossible({ kcal, protein, carbs, fat, size, unit, household })) return;
+      if (kcal === null && numbers[0] === 0) product.zeros = true;
+      if (kcal === null || !isPossible({ kcal, protein, carbs, fat, fibre, alcohols, ingredients, size, unit, household }))
+        return;
       // One text for each category, not two million.
       if (!categories.has(category)) categories.set(own(category), own(category));
       product.labels.push({
@@ -346,6 +403,7 @@ export async function readLabels(archive) {
         fat,
         category: categories.get(category),
         saysNothing: kcal === 0 && SAYS_NOTHING.test(`${brand} ${text}`),
+        sugary: HAS_SUGARS.test(ingredients),
         available: dayOf(available),
         modified: dayOf(modified),
       });
@@ -357,9 +415,9 @@ export async function readLabels(archive) {
   for (const { labels } of products) labels.sort((a, b) => b.available - a.available || b.modified - a.modified || b.id - a.id);
   const usual = middles(products.map(({ labels }) => labels[0]));
   const chosen = new Map();
-  for (const { times, barcode, labels } of products) {
-    const { id, kcal, protein, carbs, fat, category } = pick(labels, usual);
-    chosen.set(id, { id, barcode, sent: times, kcal, protein, carbs, fat, category });
+  for (const { times, barcode, labels, zeros, brand } of products) {
+    const { id, kcal, protein, carbs, fat, category, doubtful = false } = pick(labels, usual, { zeros });
+    chosen.set(id, { id, barcode, sent: times, kcal, protein, carbs, fat, category, doubtful, known: brand });
   }
 
   await readCsv(
@@ -381,6 +439,7 @@ export async function readLabels(archive) {
       if (label) {
         const texts = { owner, brand, size, unit, household, seen: available || modified };
         for (const [what, text] of Object.entries(texts)) label[what] = own(text);
+        label.brand ||= label.known;
         label.gone = gone !== '';
       }
     },
