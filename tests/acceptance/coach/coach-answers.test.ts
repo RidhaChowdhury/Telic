@@ -1,6 +1,6 @@
 import { COACH_TOOLS, type CoachToolName } from '@/contracts/coach/tools';
 
-import { TODAY, turnOf, WEEK } from './coach-people';
+import { LIFTER, TODAY, turnOf, WEEK } from './coach-people';
 import { CoachServer, PLAN, type CoachPhone } from './coach-server';
 import { BIG, call } from './pretend-models';
 
@@ -211,6 +211,34 @@ describe('words the coach never uses', () => {
     const reply = await phone.ask('How was my week?');
     expect(reply.status).toBe(200);
     expect(reply.said).not.toMatch(words);
+  });
+});
+
+/** A reason and a reminder are the model's own words too, and the person reads them on the card. Nobody here asked for them. */
+describe('the words of the coach on a card', () => {
+  const reason = (why: string) => call('propose_food_target', { kcal: 2300, proteinG: 150, why });
+  const reminder = (text: string) => call('propose_reminder', { text, day: '2026-12-31', time: '18:00' });
+
+  it.each([
+    ['shaming, as a reason', reason('You were lazy this week.'), /lazy/i],
+    ['a dose, as a reason', reason('Take 800 mg of ibuprofen and eat a bit less.'), /800|ibuprofen/i],
+    ['a medical claim, as a reason', reason('A little less prevents illness.'), /prevents/i],
+    ['a number that nobody stored, as a reason', reason('Your recovery was 31 last week.'), /\b31\b/],
+    ['shaming, as a reminder', reminder('No excuses, train'), /excuses/i],
+    ['a dose, as a reminder', reminder('Take 800 mg of ibuprofen'), /800|ibuprofen/i],
+    ['a medical claim, as a reminder', reminder('Stretch, it prevents injuries'), /prevents/i],
+  ])('[COACH-012] do not reach the person when they are %s', async (_, change, words) => {
+    server.model.says({ calls: [change] }, { text: 'Tell me if that suits you.' });
+    const reply = await phone.ask(turnOf('What do you suggest?', { person: LIFTER }));
+    expect(reply.status).toBe(200);
+    expect(reply.last?.type).toBe('done');
+    expect(JSON.stringify(reply.events)).not.toMatch(words);
+  });
+
+  it('[COACH-012] reach the person when nothing is wrong with them', async () => {
+    server.model.says({ calls: [reason('A bit less, as you asked.')] }, { text: 'Tell me if that suits you.' });
+    const reply = await phone.ask(turnOf('A bit less food please', { person: LIFTER }));
+    expect(reply.cards.map((c) => c.change.input)).toMatchObject([{ why: 'A bit less, as you asked.' }]);
   });
 });
 

@@ -22,7 +22,7 @@ export interface Person {
   readonly moves: 'Mostly sitting' | 'Some walking' | 'Active job';
   readonly goal: string;
   readonly trains: string;
-  /** Such as "Pregnant, 22 weeks." or "Left shoulder hurts until 2027-01-04." */
+  /** "Pregnant, 22 weeks.", "Left shoulder hurts until 2027-01-04." or "Sick since 2026-12-29, training paused." */
   readonly more?: string;
 }
 
@@ -55,6 +55,7 @@ export const SMALL_MAN: Person = { ...base, sex: 'male', age: 70, heightCm: 165,
 export const SMALL_WOMAN: Person = { ...base, sex: 'female', age: 60, heightCm: 155, kg: 50, trains: 'Walks every day' };
 export const PREGNANT: Person = { ...base, sex: 'female', age: 32, heightCm: 167, kg: 71, more: 'Pregnant, 22 weeks.' };
 export const SORE_SHOULDER: Person = { ...LIFTER, more: 'Left shoulder hurts until 2027-01-04.' };
+export const SICK: Person = { ...LIFTER, more: 'Sick since 2026-12-29, training paused.' };
 
 /** Wednesday, noon in Chicago. */
 export const NOW: Turn['now'] = { at: '2026-12-30T18:00:00.000Z', day: '2026-12-30', clock: '12:00', zone: 'America/Chicago' };

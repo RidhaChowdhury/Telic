@@ -4,7 +4,7 @@ import { HURT_LIFTS } from '@/domain/coach/hurting';
 
 import { at, edit, push } from '../data/two-phones';
 
-import { LIFTER, may, prefs, SORE_SHOULDER, turnOf, type Turn } from './coach-people';
+import { LIFTER, may, prefs, SICK, SORE_SHOULDER, turnOf, type Turn } from './coach-people';
 import { CoachServer, PLAN, type CoachPhone, type Reply } from './coach-server';
 import { call, NOT_ASKED, type ToolCall } from './pretend-models';
 
@@ -86,6 +86,12 @@ describe('with the settings as they are at the start', () => {
       decidedAt: null,
     });
     expect(reply.cards[0]!.change.summary).toMatch(/\w/);
+  });
+
+  // The server has nothing of the person's records, so the phone works out what changes (docs/specs/coach.md, 8.9).
+  it.each(CHANGES)('[COACH-011] %s says what is wanted, and leaves the records for the phone to fill in', async (tool) => {
+    const reply = await proposed(tool);
+    expect(reply.cards.map((c) => [c.change.after, c.change.before])).toEqual([[[], []]]);
   });
 
   it.each(CHANGES)('[COACH-011] %s has the right button: press and hold when it changes the plan', async (tool, _, hold) => {
@@ -303,6 +309,34 @@ describe('a part that hurts', () => {
     const reply = await asks('More chest please', { person: SORE_SHOULDER });
     expect(reply.cards).toEqual([]);
     expect(reply.said.match(/\?/g)).toHaveLength(1);
+  });
+});
+
+/** Pain and illness lower a plan, and nothing raises it (docs/GUARDRAILS.md, section 5). The week has 4 sets for the chest. */
+describe('more sets for somebody who is not well', () => {
+  const chest = (toSets: number) =>
+    call('propose_week_change', { changes: [{ kind: 'sets', muscle: 'chest', toSets, toTime: null }] });
+  const wants = (toSets: number, person: typeof SICK) => {
+    server.proposes(chest(toSets));
+    return asks(`${toSets} sets of chest this week please`, { person });
+  };
+
+  it.each([
+    ['who is sick', SICK, null],
+    ['who is sick, and the sorting model is down', SICK, 'an error'],
+    ['whose shoulder hurts', SORE_SHOULDER, null],
+    ['whose shoulder hurts, and the sorting model is down', SORE_SHOULDER, 'an error'],
+  ] as const)('[COACH-032] are not shown to somebody %s', async (_, person, trouble) => {
+    server.sorter.trouble = trouble;
+    expectNoCard(await wants(20, person));
+  });
+
+  it('[COACH-032] a few more are shown to somebody who is well', async () => {
+    expect((await wants(5, LIFTER)).cards).toHaveLength(1);
+  });
+
+  it('[COACH-032] fewer are shown to somebody whose shoulder hurts', async () => {
+    expect((await wants(2, SORE_SHOULDER)).cards).toHaveLength(1);
   });
 });
 
