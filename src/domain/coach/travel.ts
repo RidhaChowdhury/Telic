@@ -14,9 +14,9 @@ export interface Swap {
 }
 
 /**
- * The only lifts that are ever brought in: plain ones. Nothing explosive, on one arm, or that loads a rounded back, so a
- * stand-in is never harder or riskier than what it stands in for. The library has no difficulty to go by. In order of
- * choice.
+ * The only lifts that are ever brought in: plain ones. Nothing explosive or that loads a rounded back, and on one arm only
+ * the row with a hand on a bench, for when the other rows are in the workout already. The library has no difficulty to go
+ * by. In order of choice.
  */
 export const STAND_INS: readonly string[] = [
   // Chest, then what is pushed overhead or to the side.
@@ -78,14 +78,26 @@ export const STAND_INS: readonly string[] = [
   'lying-leg-raise',
 ];
 
-/** The lift that stands in for one without its kit: same main muscle, same kind of lift when there is one. */
+/**
+ * The lift that stands in for one without its kit: same main muscle, same kind of lift when there is one, and of those the
+ * one of the same name. A lift for one muscle is only replaced by another such: with none, nothing comes in, because a squat
+ * or a deadlift in place of a leg machine would load far more than was planned.
+ */
 function standIn(plan: ExercisePlan, { library, kit, hurts }: Swap, taken: ReadonlySet<string>): Exercise | null {
   const muscle = library.find((e) => e.id === plan.exerciseId)?.primaryMuscles[0];
   if (muscle === undefined) return null;
   // A plain lift that works the muscle second comes after every one that works it first.
-  const rank = (e: Exercise) => (e.primaryMuscles[0] === muscle ? 0 : 100) + (e.liftType === plan.liftType ? 0 : 10);
+  const rank = (e: Exercise) =>
+    (e.primaryMuscles[0] === muscle ? 0 : 100) +
+    (e.liftType === plan.liftType ? 0 : 10) +
+    (e.id.endsWith(`-${plan.exerciseId}`) ? 0 : 1);
   const fits = STAND_INS.flatMap((id) => library.find((e) => e.id === id && !e.custom) ?? []).filter(
-    (e) => kit.includes(e.equipment) && e.primaryMuscles.includes(muscle) && !taken.has(e.id) && !hurts(e),
+    (e) =>
+      kit.includes(e.equipment) &&
+      e.primaryMuscles.includes(muscle) &&
+      (plan.liftType !== 'isolation' || e.liftType === 'isolation') &&
+      !taken.has(e.id) &&
+      !hurts(e),
   );
   return fits.sort((a, b) => rank(a) - rank(b) || kit.indexOf(a.equipment) - kit.indexOf(b.equipment))[0] ?? null;
 }

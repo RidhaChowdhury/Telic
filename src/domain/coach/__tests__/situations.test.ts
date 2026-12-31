@@ -21,7 +21,7 @@ const LIBRARY = [
   lift('tricep-pushdown', 'cable', 'isolation', 'triceps_brachii'),
   lift('push-up', 'bodyweight', 'two-muscle', 'pectoralis_major'),
   lift('bent-over-db-row', 'dumbbell', 'two-muscle', 'latissimus_dorsi'),
-  lift('db-curl', 'dumbbell', 'isolation', 'biceps_brachii'),
+  lift('bicep-curl', 'dumbbell', 'isolation', 'biceps_brachii'),
 ];
 const routine = (...ids: string[]): Routine => ({
   id: 'day',
@@ -72,10 +72,10 @@ describe('what a change leaves behind', () => {
   });
 
   it('[COACH-004] a lift that lost its partner is no superset', () => {
-    const [now] = fit({ routines: [routine('bench-press', 'weighted-pull-up', 'db-curl')], situations: [shoulder] });
+    const [now] = fit({ routines: [routine('bench-press', 'weighted-pull-up', 'bicep-curl')], situations: [shoulder] });
     expect(now!.lifts.map((l) => l.superset)).toEqual(['a', 'a']);
     const [alone] = fit({
-      routines: [routine('bench-press', 'db-curl')],
+      routines: [routine('bench-press', 'bicep-curl')],
       situations: [travelling({ ...trip, equipment: 'none' })],
     });
     expect(alone!.lifts.map((l) => [l.exerciseId, l.superset])).toEqual([['push-up', null]]);
@@ -218,6 +218,28 @@ describe('the starter plan of the real library', () => {
     expect(STAND_INS.filter((id) => !REAL.some((e) => e.id === id))).toEqual([]);
   });
 
+  it('[COACH-008] brings in no heavier free lift for a machine that works one muscle', () => {
+    const lifts = liftsOf(['leg-curl', 'leg-extension', 'tricep-pushdown', 'hip-thrust']);
+    const day = { id: 'm', name: 'Machines', order: 0, exercises: lifts };
+    const away = travelling({ ...trip, equipment: 'hotel' });
+    const [now] = fit({ planned: [session({ routineId: 'm' })], routines: [day], situations: [away], library: REAL });
+    expect(now!.lifts.map((l) => l.exerciseId)).toEqual(['overhead-tricep-extension', 'dumbbell-hip-thrust']);
+    expect(
+      fit({
+        planned: [session({ routineId: 'm' })],
+        routines: [{ ...day, exercises: liftsOf(['leg-curl']) }],
+        situations: [away],
+      }),
+    ).toEqual([]);
+  });
+
+  it('[COACH-008] brings in no push-up of any kind for a sore elbow', () => {
+    for (const name of routines.map((r) => r.name)) {
+      const got = ids(name, hurts('elbow'), travelling({ ...trip, equipment: 'none' }));
+      expect(got.filter((id) => id.includes('push-up'))).toEqual([]);
+    }
+  });
+
   it('[COACH-008] still has something in place of the bench', () => {
     expect(ids('Upper', travelling({ ...trip, equipment: 'hotel' }))).toContain('db-bench-press');
     expect(ids('Upper', travelling({ ...trip, equipment: 'none' }))).toContain('push-up');
@@ -277,6 +299,36 @@ describe('the first week back, for another sport', () => {
       situations: [time],
     });
     expect(now).toMatchObject({ minutes: 15, distanceKm: null });
+  });
+});
+
+describe('a short day and a session with no minutes', () => {
+  const planned = (over: Partial<Plan['planned'][number]>) =>
+    session({ sportId: 'run', routineId: null, offer: null, minutes: null, ...over });
+  const time = (minutes: number) => shortOnTime({ id: 'x', day: DAY, minutes });
+  const back = imBack([{ id: 's', kind: 'sick', from: '2026-12-01', until: null, detail: [], minutes: null }], DAY);
+  const pain = somethingHurts({ id: 'h', part: 'knee', day: DAY }).situation;
+
+  it.each<[string, number, number, Plan['situations']]>([
+    ['run', 3, 60, []],
+    ['run', 5, 60, back],
+    ['bike', 10, 90, back],
+    ['bike', 10, 90, [pain]],
+    ['swim', 2, 30, []],
+  ])('[COACH-009] is never made longer: %s of %i km in %i minutes', (sportId, distanceKm, minutes, others) => {
+    const usual = fit({ planned: [planned({ sportId, distanceKm })], situations: others });
+    expect(fit({ planned: [planned({ sportId, distanceKm })], situations: [...others, time(minutes)] })).toEqual(usual);
+  });
+
+  it('[COACH-009] with neither minutes nor a distance stays as it was', () => {
+    expect(fit({ planned: [planned({})], situations: [time(60)] })).toEqual(fit({ planned: [planned({})] }));
+  });
+
+  it('[COACH-009] a distance that nobody covers in the time gives way to the minutes', () => {
+    expect(fit({ planned: [planned({ distanceKm: 30 })], situations: [time(60)] })[0]).toMatchObject({
+      minutes: 60,
+      distanceKm: null,
+    });
   });
 });
 
