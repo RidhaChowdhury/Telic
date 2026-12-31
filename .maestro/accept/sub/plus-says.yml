@@ -1,0 +1,16 @@
+# What VoiceOver says on the + of one tab, with a picture of the bar. Needs TAB, SAYS and SHOT.
+appId: com.telic.ios
+---
+- tapOn: '${TAB}, tab.*'
+- extendedWaitUntil:
+    visible:
+      text: '${TAB}, tab.*'
+      selected: true
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'log-button'
+      text: ${SAYS}
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: screens/${SHOT}-${TAB}

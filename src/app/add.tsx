@@ -8,10 +8,12 @@ import { useLog, useLogActions } from '@/state/LogContext';
 import { openSession } from '@/state/training';
 import { useWater } from '@/state/useWater';
 import {
+  CloseIcon,
   Column,
   FoodIcon,
   Hairline,
   Icon,
+  IconButton,
   LiftIcon,
   MobilityIcon,
   Row,
@@ -23,6 +25,9 @@ import {
   type IconComponent,
 } from '@/ui/kit';
 import { size, space } from '@/ui/theme';
+
+/** The icon of what is running: its own sport, so a run does not show a dumbbell. */
+const RUNNING_ICON: Record<WorkoutKind, IconComponent> = { lift: LiftIcon, run: RunIcon, mobility: MobilityIcon };
 
 /** One logger: a full-width row under a hairline, with a muted line when there is something to say. */
 function Choice({
@@ -72,7 +77,10 @@ function Choice({
   );
 }
 
-/** TD-3: the center + sheet. Every logger is one tap. Water opens its own sheet over this one, and its last drink can be undone here. */
+/**
+ * TD-3: the + sheet. Every logger is one tap. Water opens its own sheet over this one, and its last drink can be undone
+ * here. While a workout or a session is running, Resume stands first: nothing else can start until that one ends.
+ */
 export default function AddSheet() {
   const insets = useSafeAreaInsets();
   const sessions = useLog((s) => s.log.sessions);
@@ -85,12 +93,9 @@ export default function AddSheet() {
     router.push(path);
   };
   const train = (kind: WorkoutKind, title: string) => {
-    if (!open) startSession(kind, title);
+    startSession(kind, title);
     go('/workout');
   };
-
-  const resume = (k: WorkoutKind) => open?.kind === k;
-  const resumeDetail = (k: WorkoutKind) => (resume(k) ? open?.title : undefined);
 
   return (
     <Column
@@ -101,29 +106,37 @@ export default function AddSheet() {
       backgroundColor="sheet"
       testID="log-sheet"
     >
+      {/* The button is larger than its icon. This lines the icon up with the rows below. */}
+      <Row alignItems="center" justifyContent="space-between" marginRight={(size.icon - size.tap) / 2}>
+        <Text variant="title" role="heading">
+          Log
+        </Text>
+        <IconButton icon={CloseIcon} label="Close" onPress={() => router.back()} testID="sheet-close" />
+      </Row>
       <Column>
+        {open ? (
+          <Choice
+            icon={RUNNING_ICON[open.kind]}
+            label="Resume"
+            detail={open.title}
+            testID="log-resume"
+            onPress={() => go(open.kind === 'lift' ? '/lift/workout' : '/workout')}
+          />
+        ) : null}
         <Choice icon={FoodIcon} label="Food" testID="log-food" onPress={() => go('/food')} />
         <Choice
           icon={LiftIcon}
-          label={resume('lift') ? 'Resume' : 'Lift'}
-          detail={resumeDetail('lift')}
+          label="Lift"
           testID="log-lift"
-          onPress={() => go(resume('lift') ? '/lift/workout' : '/lift')}
+          onPress={() => go(open?.kind === 'lift' ? '/lift/workout' : '/lift')}
         />
-        <Choice
-          icon={RunIcon}
-          label={resume('run') ? 'Resume' : 'Run'}
-          detail={resumeDetail('run')}
-          testID="log-run"
-          onPress={() => train('run', 'Run')}
-        />
-        <Choice
-          icon={MobilityIcon}
-          label={resume('mobility') ? 'Resume' : 'Mobility'}
-          detail={resumeDetail('mobility')}
-          testID="log-mobility"
-          onPress={() => train('mobility', 'Mobility')}
-        />
+        {/* A run or a routine cannot start beside what is running. Resume, above, is the way back to it. */}
+        {open ? null : (
+          <>
+            <Choice icon={RunIcon} label="Run" testID="log-run" onPress={() => train('run', 'Run')} />
+            <Choice icon={MobilityIcon} label="Mobility" testID="log-mobility" onPress={() => train('mobility', 'Mobility')} />
+          </>
+        )}
       </Column>
       <Text variant="label">Quick</Text>
       <Column>

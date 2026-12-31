@@ -1,0 +1,19 @@
+# The + on one tab: the tab is there and picked, the + opens the sheet, and closing it leaves you on that tab. Needs TAB.
+appId: com.telic.ios
+---
+- tapOn: '${TAB}, tab.*'
+- extendedWaitUntil:
+    visible:
+      text: '${TAB}, tab.*'
+      selected: true
+    timeout: 10000
+- tapOn:
+    id: 'log-button'
+- extendedWaitUntil:
+    visible:
+      id: 'log-sheet'
+    timeout: 10000
+- runFlow: close-log-sheet.yml
+- assertVisible:
+    text: '${TAB}, tab.*'
+    selected: true

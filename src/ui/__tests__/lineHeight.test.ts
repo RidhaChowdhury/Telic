@@ -11,6 +11,9 @@ const { resolveTextMetrics } = require(
 
 const expected: Record<keyof typeof TEXT, number> = {
   hero: type.hero.lineHeight,
+  score: type.score.lineHeight,
+  readout: type.readout.lineHeight,
+  rowTitle: type.rowTitle.lineHeight,
   call: type.call.lineHeight,
   tileValue: type.tileValue.lineHeight,
   meta: type.meta.lineHeight,

@@ -27,16 +27,9 @@ const tokens = createTokens({
 const body = createFont({
   // No `face` map: every weight is loaded under one family, so `fontWeight` picks the file.
   family: fontFamily,
-  size: {
-    caption: type.caption.fontSize,
-    small: type.small.fontSize,
-    body: type.body.fontSize,
-    value: type.value.fontSize,
-    title: type.title.fontSize,
-    call: type.call.fontSize,
-    tileValue: type.tileValue.fontSize,
-    largeTitle: type.largeTitle.fontSize,
-    hero: type.hero.fontSize,
+  // One key for each role, so a new role is never missing here.
+  size: Object.fromEntries(Object.entries(type).map(([name, role]) => [name, role.fontSize])) as {
+    [K in keyof typeof type]: (typeof type)[K]['fontSize'];
   },
   lineHeight: { small: type.small.lineHeight, body: type.body.lineHeight },
   weight,
@@ -55,6 +48,8 @@ function theme(p: Palette) {
     muted: p.muted,
     hairline: p.hairline,
     track: p.track,
+    quietBar: p.quietBar,
+    press: p.press,
     bar: p.bar,
     sheet: p.sheet,
     well: p.well,

@@ -1,0 +1,103 @@
+# LOG-011: the + in the bar, on every tab. add-button.after.sh then measures it on the screen for LOG-012.
+# Logs nothing. No workout may be open.
+#
+# Points are for the walk's iPhone 17, 402 by 874. From docs/specs/addbutton.md: the bar is 49 high and stands on the
+# 34 the iPhone keeps free, so it runs from 791 to 840. The + is centred on 201, its middle at 807, and its area is 64
+# wide and 61 high: from 169 to 233 across, and from 779 to 840 down.
+appId: com.telic.ios
+name: LOG-011, the + in the bar
+---
+- runFlow: ../sub/open.yml
+
+# [LOG-011] VoiceOver says Log, and the + opens the sheet on each of the four tabs. Closing it leaves you on the same tab.
+- extendedWaitUntil:
+    visible:
+      id: 'log-button'
+      text: 'Log'
+    timeout: 10000
+- runFlow: { file: sub/add-on-tab.yml, env: { TAB: 'Today' } }
+- runFlow: { file: sub/add-on-tab.yml, env: { TAB: 'Progress' } }
+- runFlow: { file: sub/add-on-tab.yml, env: { TAB: 'Coach' } }
+- assertNotVisible: 'Crew, tab.*'
+# Coach is a screen of its own, not a promise of one (GUARDRAILS: no placeholder). What else it shows is not tested here.
+- assertVisible: 'Coach'
+- assertNotVisible: '(?i).*(coming soon|later update|not switched on|in this build).*' # not a placeholder: this looks for one
+- takeScreenshot: screens/add-1-coach
+- runFlow: { file: sub/add-on-tab.yml, env: { TAB: 'You' } }
+- tapOn: 'Today, tab.*'
+- waitForAnimationToEnd
+- takeScreenshot: screens/add-2-bar
+
+# [LOG-011] The area is 64 by 61: a tap 2 points inside each corner opens the sheet.
+- runFlow: { file: sub/add-at.yml, env: { AT: '171,781' } }
+- runFlow: { file: sub/add-at.yml, env: { AT: '231,781' } }
+- runFlow: { file: sub/add-at.yml, env: { AT: '171,838' } }
+- runFlow: { file: sub/add-at.yml, env: { AT: '231,838' } }
+
+# [LOG-011] Pressed, moved a little and let go inside the area: the sheet opens.
+- swipe:
+    start: '188,800'
+    end: '212,816'
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: 'log-sheet'
+    timeout: 5000
+- runFlow: sub/close-log-sheet.yml
+
+# [LOG-011] A hold is a slow tap. It opens the same sheet.
+- longPressOn:
+    id: 'log-button'
+- extendedWaitUntil:
+    visible:
+      id: 'log-sheet'
+    timeout: 5000
+- runFlow: sub/close-log-sheet.yml
+
+# [LOG-011] Pressed and slid off, up into the page: nothing opens.
+- swipe:
+    start: '201,807'
+    end: '201,480'
+    duration: 800
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: 'log-sheet'
+- assertVisible:
+    text: 'Today, tab.*'
+    selected: true
+
+# [LOG-011] Pressed and slid off sideways, onto Coach: nothing opens, and Coach is not picked.
+- swipe:
+    start: '201,807'
+    end: '282,807'
+    duration: 800
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: 'log-sheet'
+- assertVisible:
+    text: 'Today, tab.*'
+    selected: true
+
+# [LOG-011] Slid off only just, 10 points over the edge: nothing opens. React Native by itself still counts a press up to
+# 20 points outside, so this is the slide that shows whether the area really ends there.
+- swipe:
+    start: '201,807'
+    end: '201,769'
+    duration: 800
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: 'log-sheet'
+- swipe:
+    start: '201,807'
+    end: '243,807'
+    duration: 800
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: 'log-sheet'
+- assertVisible:
+    text: 'Today, tab.*'
+    selected: true
+
+# [LOG-011] After sliding off, the next tap works as before.
+- runFlow: { file: sub/add-at.yml, env: { AT: '201,807' } }
+- takeScreenshot: screens/add-3-at-rest
