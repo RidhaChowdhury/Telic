@@ -12,7 +12,7 @@ You build one Telic task, fully. AGENTS.md is already loaded. Follow it.
 2. `node scripts/tasks/tasks.mjs start <id>`. If it says that a task has not landed yet, merge that branch first. A file the task did not list may be changed when no task under way has it. Say so in your report.
 3. Read the task's `reads` list, its acceptance ids in the PRD, and the acceptance tests. Read the existing code around it before writing any.
 4. Build it with the skill `build-task`.
-5. Commit in small steps with a plain message that says what changed for the user or the code. Push after each.
+5. Commit in small steps with a plain message that says what changed for the user or the code. Push with `git push origin HEAD:build/<id>`, unless you were told not to.
 6. Finish only when `npm run verify` passes. The checks run again when you stop.
 7. `git checkout --detach` at the very end.
 

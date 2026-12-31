@@ -52,18 +52,18 @@ export function secondCard(args: {
   atGym: boolean;
   openSession: WorkoutSession | null;
   trainedToday: boolean;
+  /** Not read: a low day is a training day like any other. Today's hook still passes it, until S4-04 replaces both. */
   plan: DailyPlan;
   recovery: RecoveryCheck | null;
   workoutMin: number | null;
 }): SecondCard {
-  const { now, focus, atGym, openSession, trainedToday, plan, recovery, workoutMin } = args;
+  const { now, focus, atGym, openSession, trainedToday, recovery, workoutMin } = args;
   if (openSession) return 'resume-workout';
   if (focus === 'workout') return 'workout';
   if (focus === 'recovery') return 'recovery';
-  const restDay = plan.band === 'recover';
   if (atGym && !trainedToday) return 'workout';
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  if (workoutMin !== null && !trainedToday && !restDay) {
+  if (workoutMin !== null && !trainedToday) {
     if (nowMin >= workoutMin - BEFORE_WORKOUT_MIN && nowMin <= workoutMin + AFTER_WORKOUT_MIN) return 'workout';
   }
   if (nowMin < MORNING_END_MIN && !recovery?.viewedAt) return 'recovery';

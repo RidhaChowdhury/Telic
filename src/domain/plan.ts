@@ -1,6 +1,7 @@
 import { addDays } from './dates';
 import type { CoachPrefs, Profile, WorkoutKind, WorkoutSession } from './log';
 import { bodyOn, foodTarget, noFoodTargetReason, safeKcal, type FoodTarget, type NoFoodTarget } from './nutrition';
+import type { TodayInput } from './today';
 import type { Band, DayKey, DayMetrics, RecoveryResult, Workout } from './types';
 
 /**
@@ -64,21 +65,10 @@ function hybridNext(log: readonly Trained[]): 'lift' | 'run' {
   return last?.kind === 'lift' ? 'run' : 'lift';
 }
 
+/** A low day gets the session it would have had. The lighter version is an offer, never the plan. */
 function sessionFor(band: Band | null, profile: Profile, log: readonly Trained[]): PlannedSession {
-  const effective: Band = band ?? 'maintain';
-  if (effective === 'recover') {
-    const lastKind = log[log.length - 1]?.kind;
-    const routineId = lastKind === 'run' ? 'runner' : 'post-lift';
-    return {
-      kind: 'mobility',
-      title: 'Mobility, 20 minutes',
-      detail: 'No hard training today. Stretch, then an easy walk if you feel like it.',
-      minutes: 20,
-      routineId,
-    };
-  }
   const focus = profile.focus === 'hybrid' ? hybridNext(log) : profile.focus;
-  const push = effective === 'push';
+  const push = band === 'push';
   switch (focus) {
     case 'lifting':
     case 'lift':
@@ -92,7 +82,7 @@ function sessionFor(band: Band | null, profile: Profile, log: readonly Trained[]
           }
         : {
             kind: 'lift',
-            title: 'Moderate lift',
+            title: 'Steady lift',
             detail: 'Repeat last session’s weights. Stop each set with two reps left.',
             minutes: 45,
             routineId: null,
@@ -161,17 +151,24 @@ function reasonsFor(r: RecoveryResult | undefined, today: DayMetrics | undefined
   return out;
 }
 
-/** Did the plan call for training yesterday, with nothing logged? */
+/**
+ * Did the plan call for training yesterday, with nothing logged? The planned sessions say so, and one that was skipped on
+ * purpose does not count. Without them the daily call does, on every day that had one. On a low day that call is "Rest day."
+ * (`coach.ts`), and nobody is asked why they rested then.
+ */
 export function skippedYesterday(
   today: DayKey,
   results: readonly RecoveryResult[],
   history: readonly DayMetrics[],
   sessions: readonly WorkoutSession[],
+  plan: Pick<TodayInput, 'planned' | 'choices'> | null = null,
 ): boolean {
   const y = addDays(today, -1);
-  const r = results.find((x) => x.day === y);
-  if (!r || r.band === null || r.band === 'recover') return false;
-  return !trainingLog(history, sessions).some((t) => t.day === y);
+  if (trainingLog(history, sessions).some((t) => t.day === y)) return false;
+  const band = results.find((x) => x.day === y)?.band ?? null;
+  if (!plan) return band !== null && band !== 'recover';
+  const skipped = (id: string) => plan.choices.filter((c) => c.day === y && c.plannedId === id).at(-1)?.skipped ?? false;
+  return plan.planned.some((p) => p.day === y && p.status === 'planned' && !skipped(p.id));
 }
 
 export function dailyPlan(args: {
@@ -193,7 +190,7 @@ export function dailyPlan(args: {
   let session = sessionFor(r?.band ?? null, profile, log);
   let note: string | null = null;
 
-  if (skippedYesterday(today, results, history, sessions) && session.kind !== 'mobility') {
+  if (skippedYesterday(today, results, history, sessions)) {
     if (prefs.onSkippedWorkout === 'push') note = 'Yesterday’s session moves to today.';
     if (prefs.onSkippedWorkout === 'adjust') {
       note = 'Yesterday was skipped, so today stays moderate and the week picks up from here.';
@@ -201,10 +198,9 @@ export function dailyPlan(args: {
     }
   }
 
-  const trainingMin = session.kind === 'mobility' ? 0 : session.minutes;
-  let food = foodTarget(profile, trainingMin, now);
+  let food = foodTarget(profile, session.minutes, now);
   const over = args.overYesterdayKcal ?? 0;
-  const body = bodyOn(profile, trainingMin, now);
+  const body = bodyOn(profile, session.minutes, now);
   if (food && body && prefs.onMissedFood === 'tighten' && over >= 300) {
     // Trim at most 200 kcal, and never past a safety limit.
     const kcal = safeKcal(body, food.kcal - Math.min(200, over / 2))?.kcal ?? food.kcal;

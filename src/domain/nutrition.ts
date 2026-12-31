@@ -1,4 +1,4 @@
-import type { Intensity, Profile } from './log';
+import type { ActivityLevel, Intensity, Profile } from './log';
 import { KCAL_PER_KG, limitFoodTarget, noLossReason, type SafetyPerson } from './safety';
 
 /** Daily food targets. What a target may never be is decided in ./safety, and every number here goes through it. */
@@ -7,9 +7,10 @@ export { MAX_LOSS_RATE } from './safety';
 /** Fraction of body weight per week. */
 export const LOSS_RATE: Readonly<Record<Intensity, number>> = { gentle: 0.0025, steady: 0.005, push: 0.0075 };
 export const GAIN_RATE: Readonly<Record<Intensity, number>> = { gentle: 0.001, steady: 0.0025, push: 0.004 };
-const ACTIVITY_FACTOR = { low: 1.3, moderate: 1.45, high: 1.6 } as const;
-/** g protein per kg body weight. */
-const PROTEIN_PER_KG = { lose: 1.8, maintain: 1.6, gain: 1.8 } as const;
+/** What a day burns next to resting energy, before any training: mostly sitting, some walking, an active job. The only copy. */
+export const ACTIVITY_FACTOR: Readonly<Record<ActivityLevel, number>> = { low: 1.3, moderate: 1.45, high: 1.6 };
+/** g protein per kg of today's body weight, whatever the goal is. */
+const PROTEIN_PER_KG = 1.8;
 /** Extra energy on a training day, per training minute, capped. */
 const KCAL_PER_TRAINING_MIN = 5;
 const MAX_TRAINING_BONUS = 400;
@@ -31,6 +32,9 @@ export interface FoodTarget {
 export function restingEnergy(sex: 'male' | 'female', weightKg: number, heightCm: number, age: number): number {
   return 10 * weightKg + 6.25 * heightCm - 5 * age + (sex === 'male' ? 5 : -161);
 }
+
+/** Grams of protein a day, to the nearest 5. */
+export const proteinTarget = (weightKg: number) => Math.round((PROTEIN_PER_KG * weightKg) / 5) * 5;
 
 export function profileComplete(p: Profile): p is Profile & {
   sex: 'male' | 'female';
@@ -74,7 +78,7 @@ export function safeKcal(body: SafetyPerson, kcal: number): { kcal: number; rais
  * @param trainingMin minutes of training planned or done today (adds energy on training days)
  * @param now for age
  */
-export function foodTarget(profile: Profile, trainingMin: number, now: Date = new Date()): FoodTarget | null {
+export function foodTarget(profile: Profile, trainingMin: number, now: Date): FoodTarget | null {
   const body = bodyOn(profile, trainingMin, now);
   if (!body) return null;
   const { weightKg, burnKcal } = body;
@@ -94,8 +98,6 @@ export function foodTarget(profile: Profile, trainingMin: number, now: Date = ne
   const { kcal, raised } = safe;
   // A raised target means the real deficit is smaller than planned: report the real pace.
   const realWeekly = ((kcal - burnKcal) * 7) / KCAL_PER_KG;
-  const proteinBase = goal === 'lose' && target ? Math.max(target, weightKg * 0.85) : weightKg;
-  const proteinG = Math.round((PROTEIN_PER_KG[goal] * proteinBase) / 5) * 5;
 
   let reason: string;
   if (reachedLoss || reachedGain) reason = 'At your target weight, so this holds you there';
@@ -107,7 +109,7 @@ export function foodTarget(profile: Profile, trainingMin: number, now: Date = ne
 
   return {
     kcal,
-    proteinG,
+    proteinG: proteinTarget(weightKg),
     restingKcal: Math.round(body.restingKcal),
     weeklyChangeKg: Math.round(realWeekly * 100) / 100,
     floored: raised,

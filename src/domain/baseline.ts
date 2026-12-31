@@ -35,10 +35,15 @@ export function robustBaseline(values: readonly number[], minSpread: number): Ba
   return { center, spread: Math.max(1.4826 * mad, minSpread), n: values.length };
 }
 
+/** A carried resting heart rate is the day before's reading again, so it is not another night. */
+export function measuredRestingHr(day: DayMetrics): number | null {
+  return day.restingHrCarried ? null : day.restingHr;
+}
+
 /** Earlier days that count towards the baseline: HRV or resting heart rate, whichever has more. */
 export function nightsIn(days: readonly DayMetrics[], today: DayKey): number {
   const prior = days.filter((d) => d.day < today).slice(-BASELINE_WINDOW_DAYS);
-  return Math.max(prior.filter((d) => d.hrv !== null).length, prior.filter((d) => d.restingHr !== null).length);
+  return Math.max(prior.filter((d) => d.hrv !== null).length, prior.filter((d) => measuredRestingHr(d) !== null).length);
 }
 
 /**
