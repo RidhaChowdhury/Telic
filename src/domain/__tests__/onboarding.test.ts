@@ -72,7 +72,9 @@ describe('weight-loss guardrails', () => {
   });
 
   it('shows no loss to somebody who gets no target that loses', () => {
-    expect(paceLabel({ ...base, birthYear: now.getFullYear() - 18 }, now)).toBe('Hold steady');
+    expect(paceLabel({ ...base, birthYear: now.getFullYear() - 18 }, now)).toBe('No target yet');
+    expect(paceLabel({ ...base, goal: 'gain', birthYear: now.getFullYear() - 14 }, now)).toBe('No target yet');
+    expect(paceLabel({ ...base, birthYear: null }, now)).toBe('No target yet');
     expect(paceLabel({ ...base, birthYear: now.getFullYear() - 19 }, now)).toBe('0.8 lb a week');
     expect(paceLabel({ ...base, weightKg: 50 }, now)).toBe('Hold steady');
     expect(noFoodTargetReason({ ...base, birthYear: now.getFullYear() - 18 })).toBe('under_18');

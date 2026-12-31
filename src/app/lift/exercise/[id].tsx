@@ -2,11 +2,9 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, useWindowDimensions, View } from 'react-native';
 
-import { findExercise, libraryExercise, PICTURE_CREDIT } from '@/data/exercises/library';
-import { matchLibrary } from '@/data/exercises/match';
-import { mainMuscles } from '@/data/exercises/search';
-import { startOfDay } from '@/domain/dates';
+import { shortDay } from '@/domain/dates';
 import { exerciseHistory, formatSet, formatSets, formatWeight, inUnit } from '@/domain/lifting';
+import { findExercise, libraryExercise, mainMuscles, matchLibrary, PICTURE_CREDIT } from '@/state/exercises';
 import { useLog } from '@/state/LogContext';
 import { Screen } from '@/ui/components';
 import { Card, ChevronDown, ChevronRight, Column, Hairline, Icon, Label, ListRow, Row, Text } from '@/ui/kit';
@@ -16,9 +14,6 @@ import { LineChart } from '@/ui/lift/history/LineChart';
 import { MetricTabs } from '@/ui/lift/history/MetricTabs';
 import { PrBadge } from '@/ui/lift/history/PrBadge';
 import { size, space } from '@/ui/tokens';
-
-const dateLabel = (day: string) =>
-  startOfDay(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
@@ -70,20 +65,21 @@ function HowTo({ steps }: { steps: readonly string[] }) {
 
 export default function ExerciseHistory() {
   const { id, name: nameParam } = useLocalSearchParams<{ id: string; name?: string }>();
-  const { state } = useLog();
-  const unit = state.profile.weightUnit;
+  const unit = useLog((s) => s.log.profile.weightUnit);
+  const sessions = useLog((s) => s.log.sessions);
+  const customExercises = useLog((s) => s.log.customExercises);
   const { width } = useWindowDimensions();
   const [metric, setMetric] = useState<Metric>('e1rm');
 
   // An old lift has no id yet: its history is found by name, and the library may still know its picture.
   const byName = id === 'by-name';
-  const exercise = byName ? null : findExercise(id, state.customExercises);
+  const exercise = byName ? null : findExercise(id, customExercises);
   const library = exercise ? libraryExercise(exercise.id) : byName && nameParam ? matchLibrary(nameParam) : null;
   const name = exercise?.name ?? (byName ? nameParam : undefined) ?? '';
   const pictureId = exercise?.id ?? library?.id;
 
   // The React Compiler memoizes these.
-  const rows = name ? exerciseHistory(state.sessions, byName ? { name } : { exerciseId: id, name }) : [];
+  const rows = name ? exerciseHistory(sessions, byName ? { name } : { exerciseId: id, name }) : [];
   const series = seriesFor(rows, metric, unit);
 
   if (!name) {
@@ -145,7 +141,7 @@ export default function ExerciseHistory() {
               {rows.map((r, i) => (
                 <View key={r.sessionId} testID={`history-row-${i}`}>
                   <ListRow
-                    label={dateLabel(r.day)}
+                    label={shortDay(r.day)}
                     detail={formatSets(r.sets, unit)}
                     trailing={r.prs.length ? <PrBadge /> : undefined}
                     last={i === rows.length - 1}

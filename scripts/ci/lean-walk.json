@@ -1,0 +1,26 @@
+{
+  "always": [
+    { "flow": "smoke", "why": "The app installs and starts on iOS, onboarding reads Apple Health, and a drink is logged. It comes first on both Macs: every other flow starts after it" },
+    { "flow": "offline/1-log", "why": "A whole workout logs on the phone with the server unreachable, and Account says it was not backed up" },
+    { "flow": "offline/2-backup", "why": "Once the server answers again that workout backs up to the test server" }
+  ],
+  "parts": [
+    {
+      "part": "health",
+      "health": "required",
+      "flows": [
+        { "flow": "wk5-summary", "why": "A finished workout is written to Apple Health, and counted once" },
+        { "flow": "accept/water", "why": "A drink is still there after the app was closed and opened again" },
+        { "flow": "wk2-lockscreen", "why": "The Lock Screen timer, the Dynamic Island and the rest alert. Last on its Mac: after its lock presses iOS can report no app in front" }
+      ]
+    },
+    {
+      "part": "phone",
+      "offline": true,
+      "flows": [
+        { "flow": "accept/lift-leaving", "why": "A logged set is still there after the app was closed and opened again, which is SQLite on the phone" },
+        { "flow": "wk1-import", "why": "An export is picked in Apple's Files sheet, and becomes history and a routine" }
+      ]
+    }
+  ]
+}

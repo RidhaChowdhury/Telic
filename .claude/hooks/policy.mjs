@@ -5,7 +5,8 @@
  *   deny  never allowed, or there is one proper way and this is not it
  *   ask   needs the owner's yes. With nobody there (TELIC_UNATTENDED=1) this becomes a deny
  *
- * ctx: { branch, now, env, agent, task, shipped(path), ahead?(), rel?(path), at?(folder) }
+ * ctx: { branch, now, env, agent, task, others?, shipped(path), ahead?(), rel?(path), at?(folder) }
+ *   others are the tasks under way beside this one.
  *   ahead lists the files changed since the release branch on GitHub.
  *   rel turns a path in a command into one from the repository root, or null when it is outside.
  *   at gives the ctx of another folder, for "cd lane && ..." and "git -C lane ...".
@@ -33,6 +34,12 @@ export const RULE_FILES = [
   '.claude/**', 'CLAUDE.md', 'AGENTS.md', 'docs/GUARDRAILS.md', '.github/workflows/**', '.eas/**', 'eas.json', 'app.config.ts',
   'eslint.config.js', 'jest.config.js', 'tsconfig.json', 'server/tsconfig.json', 'scripts/ci/**', 'scripts/lint/**', 'scripts/release/**', 'scripts/checks/**', 'scripts/tasks/**', 'scripts/verify.mjs', '.gitignore', '.npmrc',
 ];
+/** The scripts that only bring the simulated phone into a state. The lead changes these alone, a builder only when its task lists them. Every other script of the walk decides whether it passes, so it is a rule file. */
+const TEST_SETUP = ['scripts/ci/say-yes.sh', 'scripts/ci/empty-app.sh'];
+export const isRuleFile = (path) => any(RULE_FILES, path) && !any(TEST_SETUP, path);
+/** A builder may add a file its task did not foresee, but never one of these. */
+export const LISTED_ONLY = [...TEST_SETUP, 'package.json', 'package-lock.json'];
+export const LEAD_ONLY = ['docs/tasks.json', 'docs/acceptance.json', 'docs/PRD.md'];
 export const ACCEPTANCE_FILES = ['tests/acceptance/**', '.maestro/accept/**', '.maestro/parts.json'];
 const NEVER_FILES = [
   [['ios/**', 'android/**'], 'It is generated. Change app.config.ts or a config plugin.'],
@@ -62,12 +69,15 @@ export function checkFile(path, ctx, next) {
     if (before !== null && frozenChanged(path, before, next === undefined ? null : next)) return deny(`${path}: a shipped migration never changes. Add a new one after it.`);
   }
   // His yes for the rules counts only on a set-up task, so the same night cannot loosen a rule while building a feature.
-  if (any(RULE_FILES, path) && !(ctx.task?.owner && ownerYes('rules', ctx.now, ctx.env))) return ask(`${path} is one of the rules. It changes only with the owner present (docs/GUARDRAILS.md, section 4).`);
-  if (['docs/tasks.json', 'docs/acceptance.json', 'docs/PRD.md'].includes(path) && ctx.agent) return deny(`Only the lead session changes ${path}. Put the change in your report.`);
+  if (isRuleFile(path) && !(ctx.task?.owner && ownerYes('rules', ctx.now, ctx.env))) return ask(`${path} is one of the rules. It changes only with the owner present (docs/GUARDRAILS.md, section 4).`);
+  if (LEAD_ONLY.includes(path) && ctx.agent) return deny(`Only the lead session changes ${path}. Put the change in your report.`);
 
   if (any(ALWAYS_OPEN, path)) return null;
   if (ctx.agent === 'implementer' && !ctx.task) return deny('Say which task this is first: node scripts/tasks/tasks.mjs start <id>');
-  if (ctx.task && !any(ctx.task.files, path)) return deny(`${path} is not in the files of ${ctx.task.id}. Stop and report it, so the lead can widen the task or add one.`);
+  if (ctx.task && any(ctx.task.files, path)) return null;
+  const busy = ctx.task && ctx.others?.find((t) => any(t.files, path));
+  if (busy) return deny(`${path} belongs to ${busy.id}, which is under way. Do the rest of your task and report what you need from it.`);
+  if (ctx.agent && any(LISTED_ONLY, path)) return deny(`${path} is not in the files of ${ctx.task?.id ?? 'a task you are on'}. Report it, so the lead can add it.`);
   return null;
 }
 
@@ -110,6 +120,12 @@ function checkOne(c, ctx) {
     const r = path && checkFile(path, { ...ctx, shell: true });
     if (r) return r;
   }
+  if (ctx.agent) {
+    // This keeps honest work on its rails. It is no wall: an agent runs code of its own. What lands is judged by the checks, a review and the lead.
+    const harmless = (k) => /^(GIT_PAGER|GIT_EDITOR|PAGER|EDITOR|VISUAL)$/.test(k) ? /^(true|:|cat)$/.test(c.env[k] ?? '') : k === 'GIT_TERMINAL_PROMPT';
+    if (Object.keys(all).some((k) => /^(GIT_\w+|PAGER|EDITOR|VISUAL|HOME|XDG_CONFIG_HOME)$/.test(k) && !harmless(k))) return deny('Git runs with the settings it has.');
+    if (c.more && !/^(wc|cat|grep|rg|ls|head|tail|stat|du|file|basename|dirname|echo)$/.test(name ?? '')) return deny('With xargs nobody can see what would run. Name the files.');
+  }
   if (name === 'git') return checkGit(args, ctx);
   if (name === 'gh') return checkGh(args);
   if (name === 'eas' || name === 'eas-cli') return checkEas(args);
@@ -117,6 +133,11 @@ function checkOne(c, ctx) {
   if (name === 'expo' && args[0] === 'install') return checkPackages(args.slice(1));
   if (name === 'fastlane' || name === 'altool') return deny(OWNER_ONLY);
   if (['npm', 'pnpm', 'yarn', 'bun'].includes(name)) return checkNpm(args);
+  if (name === 'node' && ctx.agent && args.some((a) => a.endsWith('tasks.mjs')) && args.includes('start')) {
+    const id = args[args.indexOf('start') + 1]?.toUpperCase();
+    const mine = /^build\/([su]\d-\d{2})$/.exec(ctx.branch)?.[1]?.toUpperCase() ?? ctx.task?.id;
+    if (mine && id !== mine) return deny(`This copy is on ${mine}. The lead gives out the tasks.`);
+  }
   if (name === 'node' && ctx.agent && args.some((a) => a.endsWith('tasks.mjs')) && /\b(set|render)\b/.test(args.join(' '))) return deny('Only the lead session changes the state of a task. Put it in your report.');
   return null;
 }
@@ -136,9 +157,30 @@ function writtenPaths(argv, writes) {
   return out.map((p) => p.replace(/\\/g, '/').replace(/^\.\//, '')).filter((p) => p && !p.startsWith('/dev/') && !p.startsWith('$'));
 }
 
+const GIT_READS = new Set([
+  'status', 'diff', 'log', 'show', 'blame', 'grep', 'ls-files', 'ls-tree', 'ls-remote', 'rev-parse', 'rev-list', 'merge-base', 'cat-file', 'for-each-ref', 'show-ref', 'describe', 'shortlog', 'reflog',
+  'diff-tree', 'name-rev', 'check-ignore', 'range-diff', 'cherry', '--version', 'version', 'help',
+]);
+const GIT_WORK = new Set(['add', 'commit', 'restore', 'checkout', 'switch', 'branch', 'stash', 'rm', 'mv', 'apply', 'merge', 'cherry-pick', 'revert', 'rebase', 'pull', 'fetch', 'worktree', 'push', 'reset', 'clean']);
+/** What an agent the lead started may do with git: a list of what is allowed, because a setting or an alias can turn any other command into a push elsewhere. */
+function checkAgentGit(args, ctx) {
+  const [sub, ...rest] = args[0] === '--no-pager' ? args.slice(1) : args;
+  if (sub === undefined) return null;
+  if (sub === 'config' && /^(--get|--get-all|--get-regexp|--list|-l|get|list)$/.test(rest[0] ?? '')) return null;
+  if (sub === 'remote' && (!rest.length || /^(-v|show|get-url)$/.test(rest[0]))) return null;
+  // Git takes any clear start of a long option, so --exe is --exec.
+  const starts = (o) => /^--\w{2,}/.test(o) && ['--exec', '--upload-pack', '--receive-pack', '--ext-diff', '--open-files-in-pager'].some((x) => x.startsWith(o.split('=')[0]));
+  if (rest.some(starts) || (sub === 'rebase' && rest.some((o) => /^-[a-z]*x/.test(o))) || (sub === 'grep' && rest.some((o) => /^-[a-zA-Z]*O/.test(o)))) return deny('Git does not start other programs here.');
+  if (GIT_READS.has(sub)) return null;
+  if (!GIT_WORK.has(sub)) return deny(`git ${sub}: not something ${ctx.agent} does. Report it, and the lead will.`);
+  return null;
+}
+
 function checkGit(raw, ctx) {
   let args = raw;
   if (args[0] === '-C' && args[1] && ctx.at) return checkGit(args.slice(2), ctx.at(args[1]) ?? ctx);
+  const agent = ctx.agent && checkAgentGit(args, ctx);
+  if (agent) return agent;
   while (args[0]?.startsWith('-')) args = args.slice(/^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(args[0]) ? 2 : 1);
   const [sub, ...rest] = args;
   const has = (...f) => rest.some((a) => f.includes(a) || f.some((x) => x.startsWith('--') && a.startsWith(`${x}=`)));
@@ -165,8 +207,10 @@ function checkGit(raw, ctx) {
     if (sub === 'pull' && (words.length === 0 || words.every((w) => w === ctx.branch))) return null;
     if (ctx.branch === RELEASE_BRANCH) return deny(ONE_WAY_MERGE);
     if (!/^(build|claude)\//.test(ctx.branch)) return ask(`Merging into ${ctx.branch || 'this branch'} needs the owner.`);
-    // Bringing the release branch into a lane is an update, not a merge of finished work.
-    if (fromRelease || sub === 'rebase' || sub === 'cherry-pick') return null;
+    // Bringing the release branch into a lane is an update, not a merge of finished work. So is one task's
+    // branch coming into another's, which builds on it before it has landed. Putting a candidate together follows the dates.
+    const lanes = /^build\/s\d-\d{2}\b/.test(ctx.branch) && words.length > 0 && words.every((w) => /^(origin\/)?build\/s\d-\d{2}\b[\w.-]*$/.test(w));
+    if (fromRelease || (sub === 'merge' && lanes) || sub === 'rebase' || sub === 'cherry-pick') return null;
     const rule = mayMerge(ctx.now, ctx.env);
     return rule.ok ? null : ask(rule.reason);
   }
@@ -181,6 +225,12 @@ function checkPush(rest, ctx, has) {
   const valued = new Set(['-o', '--push-option', '--receive-pack', '--exec', '--repo']);
   const plain = rest.filter((a, i) => !a.startsWith('-') && !valued.has(rest[i - 1]));
   const refs = plain.slice(1);
+  if (ctx.agent) {
+    // Named in full and tied to the task, so neither a switch of branch in the same command nor a git setting can turn it elsewhere.
+    const mine = /^build\/[su]\d-\d{2}$/.test(ctx.branch) && (!ctx.task || ctx.branch === `build/${ctx.task.id.toLowerCase()}`) ? ctx.branch : null;
+    const ok = mine && plain[0] === 'origin' && refs.length === 1 && [mine, `HEAD:${mine}`, `${mine}:${mine}`].includes(refs[0]) && !has('--repo');
+    return ok ? null : deny(`${ctx.agent} pushes only its own task: git push origin HEAD:${mine ?? 'build/<task>'}. The lead does the rest.`);
+  }
   for (const ref of refs.length ? refs : [ctx.branch]) {
     if (ref.startsWith('+')) return deny('Never force-push.');
     if (ref.startsWith(':')) return deny('Never delete a remote branch.');
@@ -199,6 +249,15 @@ function checkPush(rest, ctx, has) {
   return null;
 }
 
+/** The deploy workflow on a build/* branch reaches the test server only, as a push of that branch does. Nothing else may be sent along: `reset` empties the database. */
+function deploysTestServer(args) {
+  const [, ...rest] = args;
+  const path = rest.filter((a) => /^\/?repos\//.test(a));
+  const fields = rest.filter((a, i) => /^(-f|--raw-field)$/.test(rest[i - 1] ?? ''));
+  const known = rest.every((a, i) => path.includes(a) || /^(-X|--method|-f|--raw-field)$/.test(a) || (/^(-X|--method)$/.test(rest[i - 1] ?? '') && a === 'POST') || fields.includes(a));
+  return known && path.length === 1 && /^\/?repos\/RidhaChowdhury\/Telic\/actions\/workflows\/server-deploy\.yml\/dispatches$/.test(path[0]) && fields.length === 1 && /^ref=build\/[\w.-]+$/.test(fields[0]);
+}
+
 function checkGh(args) {
   const text = args.join(' ');
   const [area, verb] = args;
@@ -213,6 +272,7 @@ function checkGh(args) {
     if (method === 'GET') return null;
     if (/\/merge(s)?\b|\/git\/refs/.test(text)) return deny(ONE_WAY_MERGE);
     if (/ios-smoke\.yml\/dispatches|\/runs\/\d+\/(rerun|rerun-failed-jobs|cancel)\b/.test(text)) return /phone|--input/.test(text) && !/phone\]?=false/.test(text) ? deny(ONE_WAY_BUILD) : null;
+    if (deploysTestServer(args)) return null;
     return ask('This changes something on GitHub.');
   }
   if (['secret', 'variable', 'release', 'ruleset', 'repo', 'pr', 'issue', 'gist', 'environment'].includes(area) && !['list', 'view', 'status', 'diff', 'checks', 'clone', 'checkout'].includes(verb))

@@ -2,9 +2,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
-import { LIBRARY } from '@/data/exercises/library';
-import { mainMuscles, recentLifts, searchExercises } from '@/data/exercises/search';
 import { formatSet, type Exercise } from '@/domain/lifting';
+import { LIBRARY, mainMuscles, recentLifts, searchExercises } from '@/state/exercises';
 import { useLifting } from '@/state/useLifting';
 import { useLog } from '@/state/LogContext';
 import { AddIcon, Button, Field, Icon, Label, Text } from '@/ui/kit';
@@ -56,7 +55,8 @@ export default function ExercisePicker() {
   const { for: target, id: routineId, replace, created } = params;
   const swapping = replace !== undefined && replace !== '';
   const p = usePalette();
-  const { state } = useLog();
+  const sessions = useLog((s) => s.log.sessions);
+  const customExercises = useLog((s) => s.log.customExercises);
   const { unit, addToWorkout, addToRoutine } = useLifting();
 
   const [query, setQuery] = useState('');
@@ -68,7 +68,7 @@ export default function ExercisePicker() {
   // A lift just made on the create screen comes back selected, and findable by its name.
   if (created && created !== seenCreated) {
     setSeenCreated(created);
-    setQuery(state.customExercises.find((e) => e.id === created)?.name ?? '');
+    setQuery(customExercises.find((e) => e.id === created)?.name ?? '');
     if (!swapping) setPicked((list) => (list.includes(created) ? list : [...list, created]));
   }
 
@@ -98,8 +98,8 @@ export default function ExercisePicker() {
     [swapping, commit],
   );
 
-  const all = useMemo<readonly Exercise[]>(() => [...LIBRARY, ...state.customExercises], [state.customExercises]);
-  const recents = useMemo(() => recentLifts(state.sessions), [state.sessions]);
+  const all = useMemo<readonly Exercise[]>(() => [...LIBRARY, ...customExercises], [customExercises]);
+  const recents = useMemo(() => recentLifts(sessions), [sessions]);
   const results = useMemo(
     () => searchExercises(deferred, all, { group: chip, recentIds: recents.map((r) => r.exerciseId) }),
     [deferred, all, chip, recents],

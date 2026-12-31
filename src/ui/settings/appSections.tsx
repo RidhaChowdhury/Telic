@@ -4,7 +4,7 @@ import { Linking, Platform, Pressable } from 'react-native';
 import { formatDuration } from '@/domain/dates';
 import { BANDS, WEIGHTS } from '@/domain/score';
 import { useHealth } from '@/state/HealthContext';
-import { useLog } from '@/state/LogContext';
+import { useLog, useLogActions } from '@/state/LogContext';
 import { useBackup } from '@/state/useBackup';
 
 import { BACKUP_TEXT } from '../consent/backupText';
@@ -102,13 +102,14 @@ export function DataSourcesSection() {
 }
 
 export function PlanSection() {
-  const { state, setEntitlement } = useLog();
+  const entitlement = useLog((s) => s.log.entitlement);
+  const { setEntitlement } = useLogActions();
   return (
     <Column>
       <Setting label="Plan preview">
         <Choice
           label="Plan preview"
-          value={state.entitlement}
+          value={entitlement}
           options={[
             { label: 'Free', value: 'free' },
             { label: 'Preview Pro', value: 'pro' },

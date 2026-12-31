@@ -11,8 +11,8 @@ import { answer, snooze } from '@/domain/questions';
 import { usualScore } from '@/domain/score';
 import { formatSeconds, ROUTINES, sessionMinutes } from '@/domain/workout';
 import { useHealth } from '@/state/HealthContext';
-import { useLog } from '@/state/LogContext';
-import { foodOn } from '@/state/logStore';
+import { useLog, useLogActions } from '@/state/LogContext';
+import { foodOn } from '@/state/food';
 import { useToday, type TodayView } from '@/state/useToday';
 import { useWater } from '@/state/useWater';
 import { Meter, ScoreBlock, Screen } from '@/ui/components';
@@ -35,13 +35,13 @@ const pressed = ({ pressed }: { pressed: boolean }) => ({ opacity: pressed ? 0.6
 
 function Recovery({ view, reading }: { view: TodayView; reading: boolean }) {
   const { days, results, directive } = useHealth();
-  const { state } = useLog();
+  const onSkipped = useLog((s) => s.log.prefs.onSkippedWorkout);
   const { plan, result } = view;
   const nights = nightsIn(days, view.today);
   const learning = nights < MIN_BASELINE_DAYS;
   if (!learning && result && result.score !== null) {
     // A skipped day can hold a Push day at moderate, so don't say to go hard over it.
-    const heldBack = plan.band === 'push' && plan.note !== null && state.prefs.onSkippedWorkout === 'adjust';
+    const heldBack = plan.band === 'push' && plan.note !== null && onSkipped === 'adjust';
     const usual = usualScore(results, view.today);
     return <ScoreBlock result={result} usual={usual} sentence={heldBack ? undefined : directive?.call} readings />;
   }
@@ -91,10 +91,6 @@ function EatTile({ food, noFood }: Pick<TodayView['plan'], 'food' | 'noFood'>) {
             kcal · {food.proteinG} g protein
           </Text>
         </>
-      ) : noFood === 'under_18' ? (
-        <Text variant="caption" tone="muted" marginTop="s">
-          Calorie targets start the year after you turn 18
-        </Text>
       ) : (
         <Pressable
           onPress={() => router.push({ pathname: '/settings/[area]', params: { area: 'profile' } })}
@@ -112,7 +108,9 @@ function EatTile({ food, noFood }: Pick<TodayView['plan'], 'food' | 'noFood'>) {
             borderRadius="m"
           >
             <Text variant="label" textAlign="center">
-              Add weight and height to get a target
+              {noFood === 'under_18'
+                ? 'Calorie targets start the year after you turn 18'
+                : 'Add weight and height to get a target'}
             </Text>
           </Column>
         </Pressable>
@@ -182,7 +180,7 @@ function startPlanned(view: TodayView, start: (k: WorkoutKind, title: string, ro
 }
 
 function SecondCard({ view, now }: { view: TodayView; now: Date }) {
-  const { startSession, putCheck } = useLog();
+  const { startSession, putCheck } = useLogActions();
 
   if (view.card === 'resume-workout' && view.open) {
     const elapsed = Math.max(0, Math.round((now.getTime() - new Date(view.open.startedAt).getTime()) / 1000));
@@ -274,7 +272,8 @@ function SecondCard({ view, now }: { view: TodayView; now: Date }) {
 const clock = (min: number) => formatClock(new Date(2000, 0, 1, Math.floor(min / 60), min % 60));
 
 function QuestionCard({ view }: { view: TodayView }) {
-  const { state, setPrefs } = useLog();
+  const prefs = useLog((s) => s.log.prefs);
+  const { setPrefs } = useLogActions();
   const q = view.question;
   if (!q) return null;
   return (
@@ -282,9 +281,9 @@ function QuestionCard({ view }: { view: TodayView }) {
       <Text variant="label">Quick question</Text>
       <Text>{q.text}</Text>
       {q.options.map((o) => (
-        <Button key={o.value} title={o.label} kind="quiet" onPress={() => setPrefs(answer(state.prefs, q.id, o.value))} />
+        <Button key={o.value} title={o.label} kind="quiet" onPress={() => setPrefs(answer(prefs, q.id, o.value))} />
       ))}
-      <Pressable onPress={() => setPrefs(snooze(state.prefs, q.id, view.today))} accessibilityRole="button" style={pressed}>
+      <Pressable onPress={() => setPrefs(snooze(prefs, q.id, view.today))} accessibilityRole="button" style={pressed}>
         <Column minHeight={size.tap} alignItems="center" justifyContent="center">
           <Text variant="meta">Ask me later</Text>
         </Column>
@@ -313,16 +312,17 @@ function Water() {
 }
 
 function Timeline({ view }: { view: TodayView }) {
-  const { state } = useLog();
+  const food = useLog((s) => s.log.food);
+  const sessions = useLog((s) => s.log.sessions);
   const items = [
-    ...foodOn(state, view.today).map((f) => ({
+    ...foodOn({ food }, view.today).map((f) => ({
       at: f.at,
       text: `${f.item.name}${f.quantity !== 1 ? ` × ${f.quantity}` : ''}`,
       value: `${kcal(entryNutrients(f).kcal)} kcal`,
     })),
-    ...state.sessions
+    ...sessions
       .filter((s) => s.day === view.today && s.endedAt)
-      .map((s) => ({ at: s.startedAt, text: s.title, value: `${Math.round(sessionMinutes(s))} min` })),
+      .map((s) => ({ at: s.startedAt, text: s.title, value: `${Math.round(sessionMinutes(s, new Date(s.endedAt!)))} min` })),
     ...(view.metrics?.workouts ?? []).map((w) => ({
       at: w.start.toISOString(),
       text: `${w.activity} (Apple Health)`,
