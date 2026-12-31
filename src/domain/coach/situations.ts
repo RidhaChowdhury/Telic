@@ -133,12 +133,23 @@ function changed(s: Fitted, lifts: readonly ExercisePlan[], minutes: number | nu
   };
 }
 
-/** So many minutes in place of the planned ones, and the distance with them. Never longer. */
+/**
+ * Minutes a kilometre that nobody beats, to tell a distance that cannot fit a day from one that may. A sport that is not
+ * here is taken to be as fast as a bike.
+ */
+const FASTEST_MIN_PER_KM: Readonly<Record<string, number>> = { run: 2.5, walk: 5, hike: 5, swim: 9, row: 2.5, bike: 1 };
+
+/** So many minutes in place of the planned ones, and the distance with them. Never longer, farther or harder. */
 function shortened(s: Fitted, minutes: number): Fitted {
-  if (s.minutes !== null && s.minutes <= minutes) return s;
-  // With no planned minutes there is no telling how far fits, and a distance beside them would say something else.
-  const distance = s.distanceKm ? { distanceKm: s.minutes ? (s.distanceKm * minutes) / s.minutes : null } : {};
-  return { ...s, ...distance, minutes, offer: null };
+  if (s.minutes !== null) {
+    if (s.minutes <= minutes) return s;
+    const distance = s.distanceKm ? { distanceKm: (s.distanceKm * minutes) / s.minutes } : {};
+    return { ...s, ...distance, minutes, offer: null };
+  }
+  // With no planned minutes, giving it the minutes of the day could make it longer. Only a distance that nobody covers in
+  // them is surely longer than the day, and then the minutes alone are shorter than what was planned.
+  const tooFar = (s.distanceKm ?? 0) * (FASTEST_MIN_PER_KM[s.sportId] ?? 1) > minutes;
+  return tooFar ? { ...s, distanceKm: null, minutes, offer: null } : s;
 }
 
 const shorterOf = (a: number | null, b: number) => (a === null ? null : Math.min(a, b));
