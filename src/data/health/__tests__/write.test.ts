@@ -26,10 +26,25 @@ it('writes what is known, at the time it was eaten, and nothing for what is not'
   expect(phone.kept[0]!.metadata).toMatchObject({ HKFoodType: 'Oats', HKWasUserEntered: true });
 });
 
+it('says in which unit every number is', async () => {
+  const at = AT;
+  await put(200, { protein: 10, carbs: 30, fat: 5 });
+  await putInHealth('water:d', AMOUNTS.water, { at, amounts: { water: 250 } });
+  await putInHealth('measure:m', AMOUNTS.measure, { at, amounts: { weight: 80.5 } });
+  expect(phone.kept.map((s) => [s.type, s.quantity, s.unit])).toEqual([
+    [quantity('DietaryEnergyConsumed'), 200, 'kcal'],
+    [quantity('DietaryProtein'), 10, 'g'],
+    [quantity('DietaryCarbohydrates'), 30, 'g'],
+    [quantity('DietaryFatTotal'), 5, 'g'],
+    [quantity('DietaryWater'), 250, 'mL'],
+    [quantity('BodyMass'), 80.5, 'kg'],
+  ]);
+});
+
 it('done twice, it is there once', async () => {
-  await put(200);
-  await put(200);
-  expect(phone.writes).toBe(1);
+  await put(200, { protein: 10 });
+  await put(200, { protein: 10 });
+  expect(phone.writes).toBe(2);
 });
 
 it('changes and takes out what it wrote', async () => {
@@ -43,7 +58,14 @@ it('changes and takes out what it wrote', async () => {
 it("leaves another app's food alone, also with the same id", async () => {
   const now = new Date(AT);
   keep(
-    { type: quantity('DietaryEnergyConsumed'), quantity: 500, start: now, end: now, metadata: { HKExternalUUID: ID } },
+    {
+      type: quantity('DietaryEnergyConsumed'),
+      quantity: 500,
+      unit: 'kcal',
+      start: now,
+      end: now,
+      metadata: { HKExternalUUID: ID },
+    },
     'Another app',
   );
   await put(null);
@@ -66,6 +88,18 @@ it('waits to take out what is there, when saving was turned off since', async ()
   phone.answers = {};
   expect(await put(null)).toBe(true);
   expect(phone.kept).toEqual([]);
+});
+
+it('does not take "nothing there" for an answer while saving is off, since Health says that of what may not be read too', async () => {
+  await put(200);
+  Object.assign(phone, { otherwise: 'refused', readingOff: true });
+  expect(await isInHealth(ID, AMOUNTS.food)).toBeNull();
+  expect(await put(null)).toBe(false);
+  phone.otherwise = 'allowed';
+  expect(await isInHealth(ID, AMOUNTS.food)).toBe(true);
+  expect(await put(null)).toBe(true);
+  expect(phone.kept).toEqual([]);
+  expect(await isInHealth(ID, AMOUNTS.food)).toBe(false);
 });
 
 it('does not ask Health about a kind that was never on the sheet', async () => {

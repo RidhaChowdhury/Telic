@@ -1,4 +1,4 @@
-import { removeWorkoutFromHealth, saveWorkoutToHealth } from '@/native/healthWorkout.ios';
+import { isWorkoutInHealth, removeWorkoutFromHealth, saveWorkoutToHealth } from '@/native/healthWorkout.ios';
 
 import { emptyPhone, keep, phone, WORKOUT } from './writable';
 
@@ -48,6 +48,18 @@ it('uses the one a Watch recorded, and leaves its id in Health', async () => {
   expect(phone.writes).toBe(0);
 });
 
+it("does not take Telic's own workout of another session for a Watch's", async () => {
+  // Finished by mistake after 40 seconds, and started again.
+  await saveWorkoutToHealth({ ...lift, id: 'mistake', end: new Date('2026-12-16T07:00:40Z') });
+  const again = { ...lift, start: new Date('2026-12-16T07:01:20Z') };
+  expect(await saveWorkoutToHealth(again)).toMatchObject({ status: 'saved', workoutId: phone.kept[1]!.uuid });
+  expect(phone.kept.map((w) => w.metadata.HKExternalUUID)).toEqual(['mistake', 's']);
+  // A Watch beside the two is still found.
+  phone.kept = phone.kept.slice(0, 1);
+  watch('2026-12-16T07:01:00Z', LIFTING);
+  expect(await saveWorkoutToHealth(again)).toMatchObject({ status: 'linked' });
+});
+
 it('a climb on the Watch is not the run', async () => {
   watch('2026-12-16T07:00:30Z', 9);
   expect(await saveWorkoutToHealth({ ...lift, sportId: 'run' })).toMatchObject({ status: 'saved' });
@@ -62,6 +74,15 @@ it('takes out only its own, and says when it has to be tried again', async () =>
   phone.otherwise = 'allowed';
   expect(await removeWorkoutFromHealth('s')).toBe(true);
   expect(phone.kept.map((w) => w.by)).toEqual(['Another app']);
+});
+
+it('does not know whether it is there while neither reading nor saving is allowed, and takes it out later', async () => {
+  await saveWorkoutToHealth(lift);
+  Object.assign(phone, { otherwise: 'refused', readingOff: true });
+  expect([await isWorkoutInHealth('s'), await removeWorkoutFromHealth('s')]).toEqual([null, false]);
+  phone.otherwise = 'allowed';
+  expect([await isWorkoutInHealth('s'), await removeWorkoutFromHealth('s')]).toEqual([true, true]);
+  expect(phone.kept).toEqual([]);
 });
 
 it('when Health cannot be read it failed, with no word of why in the log', async () => {

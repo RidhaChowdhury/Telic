@@ -7,6 +7,8 @@ export interface Kept {
   readonly type: string;
   readonly by: 'Telic' | 'Another app';
   readonly quantity: number;
+  /** The one it was saved in. A workout has none: the library takes its totals in kcal and metres. */
+  readonly unit?: string;
   readonly start: Date;
   readonly end: Date;
   readonly metadata: Readonly<Record<string, unknown>>;
@@ -22,6 +24,9 @@ interface Filter {
 export const WORKOUT = 'HKWorkoutTypeIdentifier';
 export const quantity = (name: string) => `HKQuantityTypeIdentifier${name}`;
 
+const TELIC = { name: 'Telic', bundleIdentifier: 'app.telic' };
+const sourceOf = (s: Kept) => (s.by === 'Telic' ? TELIC : { name: s.by, bundleIdentifier: 'com.another.app' });
+
 function writable() {
   let next = 0;
   const phone = {
@@ -30,12 +35,16 @@ function writable() {
     /** What a type says that is not in `answers`. */
     otherwise: 'allowed' as Answer,
     locked: false,
+    /** Reading was turned off too. What an app may save, it always sees of its own. */
+    readingOff: false,
     /** The app is closed at this call, so what follows never happens. */
     closesAt: null as 'save' | 'delete' | null,
     writes: 0,
     sheets: 0,
   };
   const answer = (type: string) => phone.answers[type] ?? phone.otherwise;
+  /** Whoever may neither read nor save a kind is told that there is nothing, and gets no error. */
+  const visible = (type: string) => !(phone.readingOff && answer(type) === 'refused');
   const open = (type: string) => {
     if (phone.locked) throw new Error('Protected health data is inaccessible, 187.5');
     if (answer(type) === 'never asked') throw new Error('Authorization not determined');
@@ -44,6 +53,8 @@ function writable() {
     phone.kept.filter(
       (s) =>
         s.type === type &&
+        visible(type) &&
+        !(phone.readingOff && s.by !== 'Telic') &&
         (!f.metadata || s.metadata[f.metadata.withMetadataKey] === f.metadata.value) &&
         (!f.date || (s.end >= f.date.startDate && s.start <= f.date.endDate)),
     );
@@ -82,6 +93,7 @@ function writable() {
     CategoryValueSleepAnalysis: {},
     BiologicalSex: {},
     isHealthDataAvailable: () => true,
+    currentAppSource: () => TELIC,
     authorizationStatusFor: (type: string) => ({ 'never asked': 0, refused: 1, allowed: 2 })[answer(type)],
     getRequestStatusForAuthorization: async ({ toShare }: { toShare: readonly string[] }) =>
       toShare.some((t) => answer(t) === 'never asked') ? 1 : 2,
@@ -90,13 +102,19 @@ function writable() {
       for (const t of toShare) if (answer(t) === 'never asked') phone.answers[t] = 'allowed';
       return true;
     },
-    queryQuantitySamples: async (type: string, { filter }: { filter?: Filter }) => {
+    queryQuantitySamples: async (type: string, { filter, unit }: { filter?: Filter; unit?: string }) => {
       open(type);
-      return matching(type, filter).map((s) => ({ uuid: s.uuid, quantity: s.quantity, startDate: s.start, endDate: s.end }));
+      return matching(type, filter).map((s) => ({
+        uuid: s.uuid,
+        // In any other unit it is another number.
+        quantity: unit === s.unit ? s.quantity : NaN,
+        startDate: s.start,
+        endDate: s.end,
+      }));
     },
     saveQuantitySample: async (
       type: string,
-      _unit: string,
+      unit: string,
       amount: number,
       start: Date,
       end: Date,
@@ -104,7 +122,7 @@ function writable() {
     ) => {
       mayWrite(type);
       closes('save');
-      return { uuid: keep({ type, quantity: amount, start, end, metadata }).uuid };
+      return { uuid: keep({ type, quantity: amount, unit, start, end, metadata }).uuid };
     },
     deleteObjects: async (type: string, filter: Filter) => {
       mayWrite(type);
@@ -119,6 +137,7 @@ function writable() {
         uuid: s.uuid,
         startDate: s.start,
         endDate: s.end,
+        sourceRevision: { source: sourceOf(s) },
         workoutActivityType: s.activity,
         totalDistance: s.totals?.distance === undefined ? undefined : { unit: 'meters', quantity: s.totals.distance },
       }));

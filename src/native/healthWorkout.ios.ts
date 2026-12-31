@@ -3,6 +3,7 @@ import {
   AuthorizationStatus,
   authorizationStatusFor,
   ComparisonPredicateOperator,
+  currentAppSource,
   deleteObjects,
   getRequestStatusForAuthorization,
   isHealthDataAvailable,
@@ -60,12 +61,16 @@ async function write(w: WorkoutToSave): Promise<HealthLink> {
   } else {
     const early = new Date(start.getTime() - SAME_START_MS);
     const nearby = await queryWorkoutSamples({ limit: 0, filter: { date: { startDate: early, endDate: end } } });
-    const others = nearby.map((o) => ({
-      id: o.uuid,
-      start: o.startDate,
-      end: o.endDate,
-      activity: TYPES[o.workoutActivityType] ?? 'other',
-    }));
+    // Telic's own nearby is another session, such as one finished by mistake. No Watch recorded that.
+    const telic = currentAppSource().bundleIdentifier;
+    const others = nearby
+      .filter((o) => o.sourceRevision?.source?.bundleIdentifier !== telic)
+      .map((o) => ({
+        id: o.uuid,
+        start: o.startDate,
+        end: o.endDate,
+        activity: TYPES[o.workoutActivityType] ?? 'other',
+      }));
     // Without its id: a session is backed up, and nothing read from Health goes with it. The rule finds it again.
     if (alreadyRecorded({ sportId, start, end }, others)) return { status: 'linked', workoutId: null, kcal };
   }
@@ -78,17 +83,18 @@ async function write(w: WorkoutToSave): Promise<HealthLink> {
   return { status: 'saved', workoutId: saved.uuid, kcal };
 }
 
-async function isThere(id: string): Promise<boolean> {
+async function isThere(id: string): Promise<boolean | null> {
   // Never asked, so nothing was ever written, and HealthKit would refuse even to look.
   if (!isHealthDataAvailable() || authorizationStatusFor(WORKOUT) === AuthorizationStatus.notDetermined) return false;
+  // With reading off too, Health says "nothing" about what is there. So nobody knows until saving is allowed again.
+  if (authorizationStatusFor(WORKOUT) !== AuthorizationStatus.sharingAuthorized) return null;
   return (await queryWorkoutSamples({ limit: 1, filter: wroteAs(id) })).length > 0;
 }
 
 async function remove(id: string): Promise<boolean> {
-  if (!(await isThere(id))) return true;
-  if (authorizationStatusFor(WORKOUT) !== AuthorizationStatus.sharingAuthorized) return false;
-  await deleteObjects(WORKOUT, wroteAs(id));
-  return true;
+  const there = await isThere(id);
+  if (there) await deleteObjects(WORKOUT, wroteAs(id));
+  return there !== null;
 }
 
 /** One at a time for each session. Two at once would both look before either has written. */

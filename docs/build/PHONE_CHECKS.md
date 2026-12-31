@@ -24,23 +24,6 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.
-## Apple Health
-Wear your Watch for a night first.
-- [ONB-004] On a fresh install, turn on only Sleep and Resting Heart Rate in Apple's sheet and tap Allow. Recovery shows both with your own numbers. HRV says it is missing, and steps, weight and workouts are nowhere shown as 0. Then turn on Heart Rate Variability for Telic in the Health app and open Telic again: HRV is there too.
-- [REC-011] The morning after, open Recovery. In the Health app open Heart Rate Variability, Show All Data, and look at the readings from 8 PM to 10 AM. With one reading, Telic shows the same number of ms. With more, multiply them and take the root of how many there are: that is Telic's number, to the nearest whole ms. Resting heart rate in Telic is the same whole number as in the Health app for that day, or for the day before while today's is not there yet.
-- [S4-02] Needs `patches/S4-02.patch`, and so do the next two. In Apple's sheet, allow Telic to save everything except Water. Log a food and a drink: the Health app shows the food's energy, protein, carbs and fat with its name, and no water. Take the food out in Telic: it is gone from the Health app. Close Telic, open it again: nothing came back or is there twice.
-- [S4-02] Finish a mobility routine in Telic: the Health app holds one workout with its time. Remove it in Telic: it is gone there too, and workouts of other apps are untouched.
-- [S4-02] On a new iPhone with the same Apple ID, restore your log. In the Health app a food, a drink and a workout from before are each there once.
-The tests prove the next two on a made-up Apple Health. This is the part they cannot do.
-- [SPORT-010] Do a walk and one other workout with the Watch, then open Telic. Each is there once, with the type, time, active energy, average heart rate and distance that the Fitness app shows. A workout without a distance shows none, not 0.
-- [SPORT-014] Start a session in Telic, start the same sport on the Watch within 2 minutes, and finish both. One session shows, with the name, minutes and effort from Telic, and the heart rate and energy from the Watch.
-## The bar and the +
-The flows in `.maestro/accept/` tap the + and measure it. This is the part they cannot do.
-- [LOG-011] Press the + and keep your thumb on it: you feel one light tap at once, the disc gets a little smaller and changes shade, and nothing opens yet. Let go: the sheet comes up, with no second tap felt. Do it again and slide off before you let go: nothing opens, and the disc is back as it was. Then turn on Reduce Motion in Settings, Accessibility, Motion: the disc changes shade and keeps its size.
-- [LOG-013] The listening part. Turn on VoiceOver and go to the +: it says Log, button. Start a workout, go back to Today and go to the + again: it says Log, Workout running, button. Finish the workout: it says Log again.
-- [LOG-011] The + sheet and the water sheet are drawn by the app now, not by iOS. Open the +: the sheet comes up from the bottom, as wide as the screen, with no gap at its sides and nothing empty under its last row but the home bar. Drag its grabber down: it closes. Drag it a little and let go: it comes back. Open Water from it and go back: the + sheet is there again, and the screen behind was dimmed once, not twice. With VoiceOver, the two-finger scrub closes it.
-- [LOG-012] On an iPhone with a home bar, the bar's paper goes down to the edge of the screen, and cards scroll away under the + without showing through its paper ring. Turn on Increase Contrast, then the first accessibility text size, while the app is open: the bar changes at once, without a restart.
-- [LOG-011] With a keyboard connected, Tab to the +: a ring shows round it, and Return opens the sheet.
 - [DATA-010] With backup on, turn on airplane mode in the morning and log a normal day: food, water, a workout, and remove one drink again. Close the app once. In the evening turn airplane mode off and open Telic. Account says "Backed up", and a second iPhone with the same Apple ID shows each entry once, without the removed drink.
 - [QUAL-008] Before you install this build, write down the number of workouts, the last workout with its sets, and today's food and water. Install it over the old one, without deleting the app. Everything you wrote down is the same, and backup is on or off as you left it.
 - [QUAL-008] The start. Close Telic fully and open it: the splash gives way to your screen, with no white flash and no page that stays empty. Do it again by tapping a running workout on the Lock Screen: it opens on that workout.
@@ -57,3 +40,29 @@ The flows in `.maestro/accept/` tap the + and measure it. This is the part they 
 ## Screens read from the store
 
 - [QUAL-002] In a workout with a long history, tick sets quickly, then type a weight and tap Finish while the keyboard is up: each tap shows at once, and Finish opens the summary, not Lift. In a mobility routine, let two holds run out by themselves: each next hold waits for Start.
+
+## The bar and the +
+
+The flows in `.maestro/accept/` tap the + and measure it. This is the part they cannot do.
+- [LOG-011] Press the + and keep your thumb on it: you feel one light tap at once, the disc gets a little smaller and changes shade, and nothing opens yet. Let go: the sheet comes up, with no second tap felt. Do it again and slide off before you let go: nothing opens, and the disc is back as it was. Then turn on Reduce Motion in Settings, Accessibility, Motion: the disc changes shade and keeps its size.
+- [LOG-013] The listening part. Turn on VoiceOver and go to the +: it says Log, button. Start a workout, go back to Today and go to the + again: it says Log, Workout running, button. Finish the workout: it says Log again.
+- [LOG-011] The + sheet and the water sheet are drawn by the app now, not by iOS. Open the +: the sheet comes up from the bottom, as wide as the screen, with no gap at its sides and nothing empty under its last row but the home bar. Drag its grabber down: it closes. Drag it a little and let go: it comes back. Open Water from it and go back: the + sheet is there again, and the screen behind was dimmed once, not twice. With VoiceOver, the two-finger scrub closes it.
+- [LOG-012] On an iPhone with a home bar, the bar's paper goes down to the edge of the screen, and cards scroll away under the + without showing through its paper ring. Turn on Increase Contrast, then the first accessibility text size, while the app is open: the bar changes at once, without a restart.
+- [LOG-011] With a keyboard connected, Tab to the +: a ring shows round it, and Return opens the sheet.
+
+## Apple Health
+
+Wear your Watch for a night first.
+
+- [ONB-004] On a fresh install, turn on only Sleep and Resting Heart Rate in Apple's sheet and tap Allow. Recovery shows both with your own numbers. HRV says it is missing, and steps, weight and workouts are nowhere shown as 0. Then turn on Heart Rate Variability for Telic in the Health app and open Telic again: HRV is there too.
+- [REC-011] The morning after, open Recovery. In the Health app open Heart Rate Variability, Show All Data, and look at the readings from 8 PM to 10 AM. With one reading, Telic shows the same number of ms. With more, multiply them and take the root of how many there are: that is Telic's number, to the nearest whole ms. Resting heart rate in Telic is the same whole number as in the Health app for that day, or for the day before while today's is not there yet.
+- [S4-02] Start a lift, tick one set and finish it. Start another within a minute, do a few sets and finish that one too. Both summaries say "Saved to Apple Health", and the Health app holds both workouts.
+- [S4-02] Needs `patches/S4-02.patch`, and so do all that follow. In Apple's sheet, allow Telic to save everything except Water. Log a food and a drink: the Health app shows the food's energy, protein, carbs and fat with its name, and no water. Take the food out in Telic: it is gone from the Health app. Close Telic, open it again: nothing came back or is there twice.
+- [S4-02] Finish a mobility routine in Telic: the Health app holds one workout with its time. Remove it in Telic: it is gone there too, and workouts of other apps are untouched.
+- [S4-02] On a new iPhone with the same Apple ID, restore your log. In the Health app a food, a drink and a workout from before are each there once.
+- [S4-02] Log a drink. In the Health app turn off everything for Telic, reading and saving, and take the drink out in Telic. Turn all of it on again and open Telic: the drink is gone from the Health app too.
+
+The tests prove the next two on a made-up Apple Health. No screen shows energy, heart rate and distance yet: that part waits for S4-04 (Today so far).
+
+- [SPORT-010] Do a walk and one other workout with the Watch, then open Telic. Under Today so far each is there once, with its type, start and minutes as in the Fitness app. After S4-04, also with its active energy, average heart rate and distance; a workout without a distance shows none, not 0.
+- [SPORT-014] Start a session in Telic, start the same sport on the Watch within 2 minutes, and finish both. Under Today so far there is one line, with the name and minutes from Telic. After S4-04, also with the heart rate and energy from the Watch.

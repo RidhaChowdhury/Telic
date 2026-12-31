@@ -30,7 +30,7 @@ const mockSample = (quantity: number) => ({
   value: 1,
   startDate: new Date('2026-12-16T07:00:30Z'),
   endDate: new Date('2026-12-16T08:00:00Z'),
-  sourceRevision: { source: { name: mockSecret.source } },
+  sourceRevision: { source: { name: mockSecret.source, bundleIdentifier: 'com.apple.health' } },
 });
 jest.mock('@kingstinct/react-native-healthkit', () => {
   const orFail = async <T>(value: T) => {
@@ -46,7 +46,7 @@ jest.mock('@kingstinct/react-native-healthkit', () => {
     AuthorizationRequestStatus: { unnecessary: 2 },
     ComparisonPredicateOperator: { equalTo: 4 },
     isHealthDataAvailable: () => true,
-    currentAppSource: () => ({ name: 'Telic' }),
+    currentAppSource: () => ({ name: 'Telic', bundleIdentifier: 'app.telic' }),
     authorizationStatusFor: () => 2,
     getRequestStatusForAuthorization: () => orFail(2),
     requestAuthorization: () => orFail(true),

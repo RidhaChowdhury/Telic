@@ -4,6 +4,7 @@ import type { FoodEntry, WorkoutSession } from '@/domain/log';
 import { healthWrites } from '@/state/health';
 import { EMPTY_LOG, logReducer, pendingChanges, type LogAction, type LogState, type Page } from '@/state/logStore';
 
+import { loadWaiting } from '../waiting';
 import { emptyPhone, keep, phone, quantity, WORKOUT } from './writable';
 
 jest.mock('@kingstinct/react-native-healthkit', () => jest.requireActual('./writable').library);
@@ -261,6 +262,55 @@ it('keeps trying while the phone is locked, and does it when it opens', async ()
   phone.locked = false;
   await app.writes.run();
   expect(phone.kept).toEqual([]);
+});
+
+describe('with reading and saving both turned off', () => {
+  const allow = (yes: boolean) => Object.assign(phone, { otherwise: yes ? 'allowed' : 'refused', readingOff: !yes });
+  const ran: LogAction = put(session());
+  it('what is taken out goes from Health once saving is allowed again', async () => {
+    const app = await fresh();
+    await app.do(drink('d'), eat('a'), ran);
+    allow(false);
+    await app.do({ type: 'water/remove', id: 'd' }, { type: 'food/remove', id: 'a' }, { type: 'session/remove', id: 'r' });
+    // The app is closed when the person turns it on again in Settings.
+    const later = await fresh(app.log());
+    expect(phone.kept).toHaveLength(3);
+    allow(true);
+    await later.writes.run();
+    expect(phone.kept).toEqual([]);
+  });
+  it('what is changed is changed there later too', async () => {
+    const app = await fresh();
+    await app.do(eat('a'), ran);
+    allow(false);
+    const saved = app.log().sessions[0]!;
+    await app.do({ type: 'food/remove', id: 'a' }, eat('a', 2), put({ ...saved, startedAt: '2026-12-16T06:30:00.000Z' }));
+    allow(true);
+    await app.writes.run();
+    expect(inHealth('DietaryEnergyConsumed')).toEqual([400]);
+    expect(workouts().map((w) => w.start.toISOString())).toEqual(['2026-12-16T06:30:00.000Z']);
+  });
+  it('what never got there is not added later, and then nothing waits', async () => {
+    allow(false);
+    const app = await fresh();
+    await app.do(eat('a'), eat('b'), ran);
+    await app.do({ type: 'food/remove', id: 'a' }, eat('a', 2), { type: 'food/remove', id: 'b' });
+    allow(true);
+    await app.writes.run();
+    expect(phone.kept).toEqual([]);
+    expect(await loadWaiting()).toEqual({});
+  });
+});
+
+it('a run that ends while the phone is locked is written when it opens', async () => {
+  const app = await fresh();
+  phone.locked = true;
+  await app.do(put(session()));
+  expect(workouts()).toEqual([]);
+  phone.locked = false;
+  await app.writes.run();
+  expect(workouts()).toHaveLength(1);
+  expect(app.log().sessions[0]!.health?.status).toBe('saved');
 });
 
 it('leaves Apple Health as it is when everything in Telic is deleted', async () => {
