@@ -113,7 +113,7 @@ export function LiftUnit({
               ))}
             </Row>
             <Text
-              variant="tabLabel"
+              variant="liftTab"
               tone={strong ? 'ink' : 'muted'}
               numberOfLines={1}
               maxFontSizeMultiplier={MAX_TAB_SCALE}

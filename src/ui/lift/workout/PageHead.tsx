@@ -77,37 +77,34 @@ export function PageHead({
   return (
     <Column>
       <Row alignItems="flex-start" gap="m">
-        <Pressable
-          onPress={() => onAction('name')}
-          testID={`exercise-name-${index}`}
-          accessibilityRole="button"
-          accessibilityLabel={`${exercise.name}. Open its history`}
-          style={({ pressed }) => ({
-            flex: 1,
-            minHeight: size.tap,
-            gap: space.hair,
-            alignItems: 'flex-start',
-            opacity: pressed ? 0.6 : 1,
-          })}
-        >
+        {/* Only the name opens the history. What is around it is read by itself, and the note above all: it is there to be heard. */}
+        <Column flex={1} gap="hair">
           {partners.length ? (
             <Row alignItems="center" gap="xs">
               <Icon icon={SupersetIcon} color="muted" small />
-              <Text variant="label" tone="muted">
+              <Text variant="label" tone="muted" flexShrink={1}>
                 {`Superset with ${partners.join(' and ')}`}
               </Text>
             </Row>
           ) : null}
-          <Text variant="liftName" textAlign="left">
-            {exercise.name}
-          </Text>
+          <Pressable
+            onPress={() => onAction('name')}
+            testID={`exercise-name-${index}`}
+            accessibilityRole="button"
+            accessibilityLabel={`${exercise.name}. Open its history`}
+            style={({ pressed }) => ({ minHeight: size.tap, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+          >
+            <Text variant="liftName" textAlign="left">
+              {exercise.name}
+            </Text>
+          </Pressable>
           {facts ? <Text variant="meta">{facts}</Text> : null}
           {note ? (
-            <Text variant="meta" textAlign="left" numberOfLines={2} testID="lift-note-text">
+            <Text variant="meta" textAlign="left" testID="lift-note-text">
               {`${note.today ? 'Note' : 'Last note'}: ${note.text}`}
             </Text>
           ) : null}
-        </Pressable>
+        </Column>
         <Pressable
           onPress={() => onAction('how')}
           testID="lift-how"
@@ -126,7 +123,7 @@ export function PageHead({
           })}
         >
           <Icon icon={LiftIcon} color="muted" />
-          <Text variant="tabLabel" tone="muted">
+          <Text variant="liftTab" tone="muted">
             How to
           </Text>
         </Pressable>

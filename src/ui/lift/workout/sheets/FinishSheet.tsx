@@ -1,4 +1,4 @@
-import { liftKey, liftsLeft, setsDone, setsKept } from '@/domain/lifting';
+import { liftKey, liftsLeft, setsKept } from '@/domain/lifting';
 import type { WorkoutSession } from '@/domain/log';
 import { Button, ChevronRight, Sheet, SheetRow } from '@/ui/kit';
 
@@ -18,13 +18,12 @@ export function FinishSheet({
   onFinish: () => void;
   onDiscard: () => void;
 }) {
-  const { done, total } = setsDone(session);
   const kept = setsKept(session);
   const left = liftsLeft(session);
   return (
     <Sheet
       title={kept === 0 ? 'Nothing logged yet' : 'Finish early?'}
-      detail={left.length ? `${setsLeft(total - done)}. Tap a lift to go back to it.` : undefined}
+      detail={left.length ? `${setsLeft(left.reduce((n, x) => n + x.left, 0))}. Tap a lift to go back to it.` : undefined}
       onClose={onClose}
       testID="sheet-finish"
       footer={

@@ -21,7 +21,7 @@ const expected: Record<keyof typeof TEXT, number> = {
   largeTitle: type.largeTitle.lineHeight,
   title: type.title.lineHeight,
   liftName: type.liftName.lineHeight,
-  tabLabel: type.liftTab.lineHeight,
+  liftTab: type.liftTab.lineHeight,
   tabName: type.tabLabel.lineHeight,
   label: type.h2.lineHeight,
   body: type.body.lineHeight,

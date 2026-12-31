@@ -23,7 +23,7 @@ export function WorkoutHeader({
   const { done, total } = setsDone(session);
   return (
     <Column backgroundColor="page" paddingTop={insets.top + space.xs}>
-      <Row alignItems="center" gap="xs" paddingHorizontal="s" paddingBottom="s">
+      <Row alignItems="center" gap="xs" paddingLeft="s" paddingRight="m" paddingBottom="s">
         <IconButton icon={ChevronDown} label="Leave the workout open and go back" onPress={onLeave} testID="workout-leave" />
         <Text variant="title" numberOfLines={1}>
           {elapsed}

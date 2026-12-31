@@ -422,7 +422,7 @@ function AllOrTrash({
     >
       <Animated.View style={[face, { opacity: can.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}>
         <Icon icon={AllLiftsIcon} />
-        <Text variant="tabLabel" maxFontSizeMultiplier={MAX_TAB_SCALE} numberOfLines={1}>
+        <Text variant="liftTab" maxFontSizeMultiplier={MAX_TAB_SCALE} numberOfLines={1}>
           All
         </Text>
       </Animated.View>
@@ -442,7 +442,7 @@ function AllOrTrash({
       >
         <TrashCan open={over} color={over ? 'onInk' : 'ink'} />
         {over ? (
-          <Text variant="tabLabel" tone="onInk" maxFontSizeMultiplier={1} numberOfLines={1}>
+          <Text variant="liftTab" tone="onInk" maxFontSizeMultiplier={1} numberOfLines={1}>
             Remove
           </Text>
         ) : null}

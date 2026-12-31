@@ -9,6 +9,7 @@ import { useLog, useLogActions } from '@/state/LogContext';
 import { activeProgram } from '@/state/training';
 
 import { Button, Card, Column, Hairline, Label, ListRow, Section, Stepper, Text, ToggleRow } from '../kit';
+import { EffortScalePick } from './EffortScalePick';
 import { Setting, StepperSlot } from './rows';
 
 const REST_STEP = 15;
@@ -45,6 +46,7 @@ export function LiftingSection() {
     const d = DEFAULT_LIFTING;
     set({
       askEffort: d.askEffort,
+      effortScale: 'rpe',
       restSec: d.restSec,
       warmupRestSec: d.warmupRestSec,
       sound: d.sound,
@@ -76,6 +78,7 @@ export function LiftingSection() {
             onChange={(askEffort) => set({ askEffort })}
             testID="lifting-effort"
           />
+          <EffortScalePick value={settings.effortScale ?? 'rpe'} onChange={(effortScale) => set({ effortScale })} />
         </Setting>
       </Column>
 

@@ -59,7 +59,7 @@ name: WK-2, active workout
     id: 'effort-2'
 - tapOn:
     id: 'effort-2'
-- assertVisible: 'Effort, 2 to spare.*'
+- assertVisible: 'Effort, RPE 8.*'
 - takeScreenshot: screens/wk2-3-effort-and-rest
 
 # Undo takes a Done tapped by mistake back: no rest, the same set again. Then log it for real.

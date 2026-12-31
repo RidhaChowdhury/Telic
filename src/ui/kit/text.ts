@@ -37,9 +37,8 @@ export const TEXT = {
   small: role(type.small),
   meta: role(type.meta),
   caption: role(type.caption),
-  // The workout screen asks for `tabLabel` for its bar of lifts, and has to stay at 12. Its files belong to other
-  // tasks, so the name stays theirs here, and the tab bar has `tabName`.
-  tabLabel: role(type.liftTab),
+  /** The short words under an icon in a workout: the bar of lifts and How to. */
+  liftTab: role(type.liftTab),
   /** The tab bar only: the one text under 12. */
   tabName: role(type.tabLabel),
 };

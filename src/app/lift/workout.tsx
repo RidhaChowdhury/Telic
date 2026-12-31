@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { AppState, KeyboardAvoidingView, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import {
@@ -11,6 +11,7 @@ import {
   formatSet,
   lastNote,
   liftKey,
+  liftsLeft,
   linkedWith,
   panelFor,
   pastFor,
@@ -54,9 +55,10 @@ import { MoreSheet } from '@/ui/lift/workout/sheets/MoreSheet';
 import { NoteSheet } from '@/ui/lift/workout/sheets/NoteSheet';
 import { TakenSheet } from '@/ui/lift/workout/sheets/TakenSheet';
 import { UndoBar } from '@/ui/lift/workout/UndoBar';
+import { saveOpen, settle } from '@/ui/lift/workout/settle';
 import { useKeepScreenOn } from '@/ui/lift/workout/useKeepScreenOn';
+import { useKeyboardUp } from '@/ui/lift/workout/useKeyboardUp';
 import { useRest } from '@/ui/lift/workout/useRest';
-import { settle, useKeyboardUp } from '@/ui/lift/workout/useSettled';
 import { useTodayBand } from '@/ui/lift/workout/useTodayBand';
 import { usePalette } from '@/ui/theme';
 
@@ -78,6 +80,9 @@ interface Gone {
 
 /** A tap this soon after the panel changed was meant for what was there before. */
 const SETTLE_MS = 400;
+
+/** How many workouts back a lift is looked up: for what it was last time, and what was said about its weight. */
+const LOOK_BACK = 5;
 
 /** The time of a tap. Only for event handlers. */
 const clockMs = () => Date.now();
@@ -171,13 +176,27 @@ function Workout({
     router.push('/lift/picker?for=workout');
   }, [startedEmpty, newest.id]);
 
-  // The last time each lift was done, found again only when the lifts or the history change.
+  // iOS can end the app while it is at the back, so a number that is still being typed is saved on the way there.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') saveOpen();
+    });
+    return () => sub.remove();
+  }, []);
+
+  // The last times each lift was done, found again only when the lifts or the history change.
   const lifts = exercises.map((e) => e.exerciseId ?? e.name).join('|');
-  const past = useMemo(
-    () => exercises.map((e) => workSets(pastFor(sessions, e, { excludeId: session.id })[0]?.exercise.sets ?? [])),
+  const history = useMemo(
+    () =>
+      exercises.map((e) =>
+        pastFor(sessions, e, { excludeId: session.id })
+          .slice(0, LOOK_BACK)
+          .map((x) => x.exercise),
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sessions, session.id, lifts],
   );
+  const past = workSets(history[shown]?.[0]?.sets ?? []);
   const oldNotes = useMemo(
     () => exercises.map((e) => lastNote(sessions, e, session.id)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -255,8 +274,8 @@ function Workout({
   };
   const requestFinish = () =>
     settle(() => {
-      const { done, total } = setsDone(session);
-      if (done > 0 && done === total) finishNow();
+      // A set that was opened again counts as done, and is still something to do: then it asks first.
+      if (setsDone(session).done > 0 && liftsLeft(session).length === 0) finishNow();
       else setSheet({ kind: 'finish' });
     });
   const discard = () => {
@@ -269,14 +288,21 @@ function Workout({
   // ----- the panel
 
   const isDrop = (s: WorkoutSession, e: number, j: number) => !!s.exercises[e]?.sets[j]?.dropping;
+  /** A number can be saved a moment after its lift was removed or moved. It never lands on another one. */
+  const onSameLift = (s: WorkoutSession, i: number) =>
+    !!s.exercises[i] && !!exercises[i] && liftKey(s.exercises[i]) === liftKey(exercises[i]);
   const actions: SetPanelActions = {
     weight: (to, kg) =>
-      update((s) =>
-        isDrop(s, to.exercise, to.set) ? changeDrop(s, to, { weightKg: kg }) : changeWeight(s, to, kg, settings, unit),
-      ),
+      update((s) => {
+        if (!onSameLift(s, to.exercise)) return s;
+        return isDrop(s, to.exercise, to.set) ? changeDrop(s, to, { weightKg: kg }) : changeWeight(s, to, kg, settings, unit);
+      }),
     reps: (to, reps) => {
-      if (reps !== null) setAsking(null);
-      update((s) => (isDrop(s, to.exercise, to.set) ? changeDrop(s, to, { reps }) : changeReps(s, to, reps, settings, unit)));
+      setAsking(null);
+      update((s) => {
+        if (!onSameLift(s, to.exercise)) return s;
+        return isDrop(s, to.exercise, to.set) ? changeDrop(s, to, { reps }) : changeReps(s, to, reps, settings, unit);
+      });
     },
     done: () => {
       if (panel.kind !== 'set' || tooSoon()) return;
@@ -340,7 +366,7 @@ function Workout({
     }),
   );
   const number = todo && lift ? numbering(lift)[todo.set] : undefined;
-  const last = number?.kind === 'work' ? lastTime(past[shown] ?? [], number.n - 1, unit) : null;
+  const last = number?.kind === 'work' ? lastTime(past, number.n - 1, unit) : null;
   const openHistory = (i: number) => router.push(historyHref(exercises[i]!.exerciseId, exercises[i]!.name));
 
   const onHead = (action: HeadAction) => {
@@ -373,9 +399,10 @@ function Workout({
               id={liftKey(lift)}
               exercise={lift}
               now={todo}
-              past={past[shown] ?? []}
+              past={past}
               unit={unit}
               askEffort={settings.askEffort}
+              effortScale={settings.effortScale ?? 'rpe'}
               typing={typing}
               restSec={lift.plan ? (lift.plan.restSec ?? settings.restSec[lift.plan.liftType]) : null}
               partners={linkedWith(exercises, shown)
@@ -406,6 +433,8 @@ function Workout({
             unit={unit}
             settings={settings}
             last={last}
+            history={history[shown] ?? []}
+            typing={typing}
             clock={clock}
             needReps={asking !== null && asking === panelId}
             actions={actions}

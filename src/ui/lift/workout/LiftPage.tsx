@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
-import type { SetRef } from '@/domain/lifting';
+import type { EffortScale, SetRef } from '@/domain/lifting';
 import type { LiftExercise, LiftSet, WeightUnit } from '@/domain/log';
 import { Column } from '@/ui/kit';
 import { size, space } from '@/ui/theme';
@@ -31,6 +31,7 @@ export function LiftPage({
   past,
   unit,
   askEffort,
+  effortScale,
   typing,
   restSec,
   partners,
@@ -51,6 +52,7 @@ export function LiftPage({
   past: readonly LiftSet[];
   unit: WeightUnit;
   askEffort: boolean;
+  effortScale: EffortScale;
   /** The keyboard is up: the panel needs the room. */
   typing: boolean;
   restSec: number | null;
@@ -140,6 +142,7 @@ export function LiftPage({
           last={kind === 'work' ? lastTime(past, n - 1, unit) : null}
           unit={unit}
           showEffort={effort}
+          scale={effortScale}
           onReopen={() => onReopen(j)}
           onEffort={() => setOpen((o) => ({ ...o, effort: o.effort === j ? null : j }))}
         />
@@ -147,6 +150,7 @@ export function LiftPage({
           <Column paddingBottom="s">
             <EffortPicker
               prefix="row-effort"
+              scale={effortScale}
               value={set.rir ?? null}
               onPick={(rir) => {
                 onEffort(j, rir);

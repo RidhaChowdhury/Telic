@@ -1,23 +1,20 @@
 import { Pressable } from 'react-native';
 
+import { effortNumber, effortQuestion, EFFORTS, type EffortScale } from '@/domain/lifting';
 import { Column, Row, Text } from '@/ui/kit';
 import { radius, size, usePalette } from '@/ui/theme';
 
-const EFFORTS = [0, 1, 2, 3, 4] as const;
-const effortWord = (rir: number) => (rir >= 4 ? '4+' : String(rir));
-
-/** "2 to spare", "4+ to spare". Null when effort was not logged. */
-export const effortText = (rir: number | null | undefined): string | null =>
-  rir === null || rir === undefined ? null : `${effortWord(rir)} to spare`;
-
-/** "How many more could you have done?" with 0, 1, 2, 3, 4+. `prefix` keeps the test ids of several apart. */
+/** How hard a set was, as RPE or RIR. The answer is always reps left. `prefix` keeps the test ids of several apart. */
 export function EffortPicker({
-  title,
+  lift,
+  scale,
   value,
   onPick,
   prefix = 'effort',
 }: {
-  title?: string;
+  /** Names the lift, when more than one is asked about. */
+  lift?: string;
+  scale: EffortScale;
   value: number | null;
   onPick: (rir: number) => void;
   prefix?: string;
@@ -25,9 +22,9 @@ export function EffortPicker({
   const p = usePalette();
   return (
     <Column gap="xs">
-      <Text variant="meta">{title ?? 'How many more could you have done?'}</Text>
+      <Text variant="meta">{lift ? `${lift}: ${scale.toUpperCase()}` : effortQuestion(scale)}</Text>
       <Row gap="xs">
-        {EFFORTS.map((n) => {
+        {(scale === 'rpe' ? [...EFFORTS].reverse() : EFFORTS).map((n) => {
           const on = value === n;
           return (
             <Pressable
@@ -36,7 +33,8 @@ export function EffortPicker({
               testID={`${prefix}-${n}`}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`${title ? `${title}: ` : ''}${n === 4 ? '4 or more reps left' : `${n} ${n === 1 ? 'rep' : 'reps'} left`}`}
+              // What the number means, on either scale.
+              accessibilityLabel={`${lift ? `${lift}: ` : ''}${n === 4 ? '4 or more reps left' : `${n} ${n === 1 ? 'rep' : 'reps'} left`}`}
               style={({ pressed }) => ({
                 flex: 1,
                 minHeight: size.tap,
@@ -50,7 +48,7 @@ export function EffortPicker({
               })}
             >
               <Text variant="strong" tone={on ? 'onInk' : 'ink'}>
-                {effortWord(n)}
+                {effortNumber(n, scale)}
               </Text>
             </Pressable>
           );

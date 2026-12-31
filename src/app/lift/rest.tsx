@@ -11,6 +11,8 @@ import { REST_STEP, RestButton, RestProgress } from '@/ui/lift/workout/RestContr
 import { useRest } from '@/ui/lift/workout/useRest';
 import { Screen } from '@/ui/components';
 
+/** In place of the timer, not on top of it: Back then goes to the lift, and a rest that ends meanwhile closes nothing. */
+const openSettings = () => router.replace('/settings/lifting?at=rest');
 const close = () => (router.canGoBack() ? router.back() : router.replace('/lift/workout'));
 
 /** The rest timer, full screen. The time comes from the clock, so it is right after locking or switching apps. */
@@ -83,6 +85,7 @@ export default function RestScreen() {
         </Card>
       ) : null}
       <Button title="Back to workout" kind="secondary" onPress={close} testID="rest-full-back" />
+      <Button title="Rest times and sound" kind="quiet" onPress={openSettings} testID="rest-settings" />
     </Screen>
   );
 }

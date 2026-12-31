@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, type TextInputInstance } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView } from 'react-native';
 
 import {
   formatGoal,
@@ -8,26 +8,34 @@ import {
   formatSet,
   inUnit,
   isBarbell,
+  keysFor,
+  loads,
+  nearestInstead,
   setLabel,
-  stepperStep,
   type LiftingSettings,
   type PanelState,
   type SetRef,
 } from '@/domain/lifting';
-import { toKg, type LiftSet, type WeightUnit, type WorkoutSession } from '@/domain/log';
+import { toKg, type LiftExercise, type LiftSet, type WeightUnit, type WorkoutSession } from '@/domain/log';
 import type { Band } from '@/domain/types';
-import { BandBlock, BandPill, Button, Card, Column, Icon, RestIcon, Row, Stepper, Text } from '@/ui/kit';
+import { BandBlock, BandPill, Button, Card, Column, Icon, RestIcon, Row, Text } from '@/ui/kit';
 import { BAND_LABEL, size, space, type } from '@/ui/theme';
 
 import { EffortPicker } from './EffortPicker';
 import { loggedLine, setName } from './lines';
 import { LoggedLine } from './LoggedLine';
+import { NumberField, type NumberFieldRef } from './NumberField';
 import { REST_STEP, RestButton, RestProgress } from './RestControls';
+import { StepButton } from './StepButton';
 import type { RestClock } from './useRest';
+import { WeightDial } from './WeightDial';
+
+/** The line itself is short, so its target reaches into the space around it. */
+const NEAREST_SLOP = { top: 13, bottom: 13, left: space.s, right: space.s };
 
 export interface SetPanelActions {
-  readonly weight: (at: SetRef, kg: number | null) => void;
-  readonly reps: (at: SetRef, reps: number | null) => void;
+  readonly weight: (at: SetRef, kg: number) => void;
+  readonly reps: (at: SetRef, reps: number) => void;
   /** Logs the set. The screen first saves a number still being typed, and asks for missing reps. */
   readonly done: () => void;
   /** Takes the last Done on this set back. */
@@ -44,12 +52,9 @@ export interface SetPanelActions {
 }
 
 /**
- * TEMPORARY: the bottom panel of a lift's page, with the controls the app had.
- * The whole panel (doing a set, logging it, effort, rest, what is next) is being
- * redesigned; a new one takes these same inputs and actions. It decides
- * nothing: `state` says what it is for. No other part of the screen knows its
- * height or where Done is. It names the band whenever there is one, because the
- * bar below colours the set to do with it.
+ * The bottom panel of a lift's page: doing a set, logging it, effort, rest, what is next. It decides nothing: `state`
+ * says what it is for. No other part of the screen knows its height or where Done is. It names the band whenever there
+ * is one, because the bar below colours the set to do with it.
  */
 export function SetPanel({
   state,
@@ -59,6 +64,8 @@ export function SetPanel({
   unit,
   settings,
   last,
+  history,
+  typing,
   clock,
   needReps,
   actions,
@@ -73,6 +80,10 @@ export function SetPanel({
   settings: LiftingSettings;
   /** The same set last time: "225 × 7". */
   last: string | null;
+  /** The lift on screen in earlier workouts, newest first. */
+  history: readonly LiftExercise[];
+  /** The keyboard is up, so there is less room. */
+  typing: boolean;
   /** The running rest. Null when there is none. */
   clock: RestClock | null;
   /** Done was tapped without reps: ask for them. */
@@ -102,6 +113,8 @@ export function SetPanel({
           unit={unit}
           settings={settings}
           last={last}
+          history={history}
+          typing={typing}
           needReps={needReps}
           actions={actions}
         />
@@ -170,7 +183,7 @@ export function SetPanel({
             {pill}
           </Row>
           {clock ? <RestProgress clock={clock} /> : null}
-          <Efforts logged={state.logged} session={session} ask={settings.askEffort} onPick={actions.effort} />
+          <Efforts logged={state.logged} session={session} settings={settings} onPick={actions.effort} />
         </Frame>
       );
     }
@@ -215,7 +228,7 @@ export function SetPanel({
         >
           <Head title={state.next ? `${name(shown)} is done` : 'Every set is done'} pill={pill} />
           <Text variant="meta">Tap a set above to fix it.</Text>
-          <Efforts logged={state.logged} session={session} ask={settings.askEffort} onPick={actions.effort} />
+          <Efforts logged={state.logged} session={session} settings={settings} onPick={actions.effort} />
         </Frame>
       );
   }
@@ -248,7 +261,7 @@ function Frame({ band, children, foot }: { band: Band | null; children: ReactNod
     </>
   );
   return (
-    <Column testID="set-panel" flexShrink={1} marginHorizontal="s" marginTop="s">
+    <Column testID="set-panel" flexShrink={1} marginHorizontal="m" marginTop="s">
       {band ? (
         <BandBlock band={band} flexShrink={1}>
           {inside}
@@ -264,25 +277,30 @@ function Frame({ band, children, foot }: { band: Band | null; children: ReactNod
 function Efforts({
   logged,
   session,
-  ask,
+  settings,
   onPick,
 }: {
   logged: readonly SetRef[];
   session: WorkoutSession;
-  ask: boolean;
+  settings: LiftingSettings;
   onPick: (at: SetRef, rir: number) => void;
 }) {
-  if (!ask) return null;
+  if (!settings.askEffort) return null;
   return logged.map((at) => (
     <EffortPicker
       key={`${at.exercise}-${at.set}`}
-      title={logged.length > 1 ? `${session.exercises[at.exercise]!.name}: how many more?` : undefined}
+      lift={logged.length > 1 ? session.exercises[at.exercise]!.name : undefined}
+      scale={settings.effortScale ?? 'rpe'}
       prefix={logged.length > 1 ? `effort-${at.exercise}` : 'effort'}
       value={session.exercises[at.exercise]!.sets[at.set]!.rir ?? null}
       onPick={(rir) => onPick(at, rir)}
     />
   ));
 }
+
+/** The most the app takes for one set. */
+const MAX_WEIGHT: Readonly<Record<WeightUnit, number>> = { lb: 1500, kg: 680 };
+const MAX_REPS = 1000;
 
 /** Weight, reps and Done, for a set or for the second part of a drop set. */
 function DoSet({
@@ -293,6 +311,8 @@ function DoSet({
   unit,
   settings,
   last,
+  history,
+  typing,
   needReps,
   actions,
 }: {
@@ -303,20 +323,47 @@ function DoSet({
   unit: WeightUnit;
   settings: LiftingSettings;
   last: string | null;
+  history: readonly LiftExercise[];
+  typing: boolean;
   needReps: boolean;
   actions: SetPanelActions;
 }) {
   const exercise = session.exercises[at.exercise]!;
   const set: LiftSet = exercise.sets[at.set]!;
   const now = set.dropping && set.drop ? set.drop : set;
-  // At big text sizes the large number would not fit between the buttons.
-  const roomy = useWindowDimensions().fontScale < 1.3;
-  const reps = useRef<TextInputInstance>(null);
+  const weight = useRef<NumberFieldRef>(null);
+  const reps = useRef<NumberFieldRef>(null);
   useEffect(() => {
     if (needReps) reps.current?.focus();
   }, [needReps]);
+
+  const saved = now.weightKg === null ? null : inUnit(now.weightKg, unit);
+  /** What goes by while the dial turns. */
+  const [passing, setPassing] = useState<number | null>(null);
+  const load = passing ?? saved;
+  const can = loads(exercise.plan?.equipment ?? '', settings, unit);
+  const keysAt = (w: number) => keysFor(exercise, at.set, w, history, { lighter: !!session.program?.lighter, settings, unit });
+  // Without a weight there is only one way to go: to the lightest that can be loaded.
+  const keys = load === null ? { ...keysAt(0), down: null, forward: null, up: { by: can[0]!, to: can[0]! } } : keysAt(load);
+  const setWeight = (w: number) => {
+    weight.current?.show(w);
+    if (w !== saved) actions.weight(at, toKg(w, unit));
+  };
+  // A key goes on from the number in the field, also from one that is still being typed.
+  const step = (way: 'down' | 'up') => {
+    const from = weight.current?.read() ?? saved;
+    const to = (from === null ? keys : keysAt(from))[way]?.to;
+    if (to !== undefined) setWeight(to);
+  };
+  const stepReps = (by: number) => {
+    const to = Math.min(MAX_REPS, Math.max(0, (reps.current?.read() ?? now.reps ?? 0) + by));
+    reps.current?.show(to);
+    if (to !== now.reps) actions.reps(at, to);
+  };
+
+  const instead = load === null ? null : nearestInstead(load, exercise, history, settings, unit);
   const barbell = isBarbell(exercise.plan ?? { equipment: '' });
-  const plates = formatPlates(exercise, now.weightKg, settings, unit);
+  const plates = barbell ? formatPlates(exercise, load === null ? null : toKg(load, unit), settings, unit) : null;
   const note = set.dropping
     ? 'Drop: go on without rest'
     : set.style === 'failure'
@@ -327,7 +374,7 @@ function DoSet({
   const firstPart = formatSet(set, unit);
   const spoken = `${setName(exercise, at.set).toLowerCase()} of ${exercise.name}`;
   return (
-    <Frame band={band} foot={<Button title="Done" onPress={actions.done} testID="set-done" />}>
+    <Frame band={band} foot={<Button title="Done" big onPress={actions.done} testID="set-done" />}>
       {/* Above the rest, so Done stays where it was. */}
       {set.dropping ? (
         <LoggedLine
@@ -347,31 +394,84 @@ function DoSet({
         />
       ) : null}
       <Head title={[setLabel(exercise, at.set), note].filter(Boolean).join(' · ')} pill={pill} />
-      <Text variant="label">Weight, {unit}</Text>
-      <Stepper
-        large={roomy}
-        label="Weight"
-        value={now.weightKg === null ? null : inUnit(now.weightKg, unit)}
-        step={stepperStep(unit)}
-        onChange={(v) => actions.weight(at, v === null ? null : toKg(v, unit))}
-        testID="set-weight"
-      />
-      <Text variant="label">Reps</Text>
-      <Stepper
-        large={roomy}
-        label="Reps"
-        value={now.reps}
-        step={1}
-        onChange={(v) => actions.reps(at, v)}
-        inputRef={reps}
-        testID="set-reps"
-      />
-      {/* One line is always held for the plates and last time, so Done does not move while the weight changes. */}
+      <Row justifyContent="space-between" columnGap="m" flexWrap="wrap">
+        <Text variant="label">Weight, {unit}</Text>
+        {keys.words ? (
+          <Text variant="label" testID="set-suggestion">
+            {keys.words}
+          </Text>
+        ) : null}
+      </Row>
+      <Row alignItems="center" gap="s">
+        <StepButton
+          way="down"
+          what="weight"
+          step={keys.down}
+          ring={keys.forward === 'down'}
+          onPress={() => step('down')}
+          testID="set-weight-minus"
+        />
+        <NumberField
+          ref={weight}
+          label="Weight"
+          value={saved}
+          passing={passing}
+          max={MAX_WEIGHT[unit]}
+          onChange={(w) => actions.weight(at, toKg(w, unit))}
+          testID="set-weight"
+        />
+        <StepButton
+          way="up"
+          what="weight"
+          step={keys.up}
+          ring={keys.forward === 'up'}
+          onPress={() => step('up')}
+          testID="set-weight-plus"
+        />
+      </Row>
+      {typing ? null : (
+        <WeightDial loads={can} value={saved} unit={unit} onPass={setPassing} onChange={setWeight} onStep={step} />
+      )}
+      {/* One line is always held for the plates and last time, so nothing jumps while the weight changes. */}
       <Row minHeight={type.h2.lineHeight} justifyContent="space-between" columnGap="m" flexWrap="wrap">
-        <Text variant="label">
-          {barbell ? (plates ?? (now.weightKg === null ? 'Set a weight to see the plates' : 'Lighter than the bar')) : ''}
-        </Text>
+        {instead !== null ? (
+          <Pressable
+            onPress={() => setWeight(instead)}
+            hitSlop={NEAREST_SLOP}
+            testID="weight-nearest"
+            accessibilityRole="button"
+            accessibilityLabel={`Nearest you can load: ${instead}. Use it`}
+            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+          >
+            <Text variant="label" textDecorationLine="underline">
+              Nearest you can load: {instead}
+            </Text>
+          </Pressable>
+        ) : (
+          <Text variant="label" flexShrink={1}>
+            {plates ?? (barbell && load === null ? 'Set a weight to see the plates' : '')}
+          </Text>
+        )}
         {last && !set.dropping ? <Text variant="label">Last {last}</Text> : null}
+      </Row>
+      <Row alignItems="center" gap="s">
+        <StepButton
+          way="down"
+          what="reps"
+          step={now.reps === null || now.reps > 0 ? { by: 1 } : null}
+          onPress={() => stepReps(-1)}
+          testID="set-reps-minus"
+        />
+        <NumberField
+          ref={reps}
+          label="Reps"
+          value={now.reps}
+          max={MAX_REPS}
+          whole
+          onChange={(n) => actions.reps(at, n)}
+          testID="set-reps"
+        />
+        <StepButton way="up" what="reps" step={{ by: 1 }} onPress={() => stepReps(1)} testID="set-reps-plus" />
       </Row>
       {needReps ? (
         <Text variant="small" role="alert">

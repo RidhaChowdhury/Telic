@@ -216,6 +216,8 @@ export const LiftingSettings = z
     activeProgramId: Key.nullable(),
     seeded: z.boolean(),
     askEffort: z.boolean(),
+    /** What effort is called on screen. Missing is RPE. A set stores reps left either way. */
+    effortScale: z.enum(['rpe', 'rir']).optional(),
     restSec: z.object({ compound: Count.max(1800), 'two-muscle': Count.max(1800), isolation: Count.max(1800) }).readonly(),
     warmupRestSec: Count.max(1800),
     sound: z.boolean(),

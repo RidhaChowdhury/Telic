@@ -123,6 +123,7 @@ snoozed           map
 activeProgramId  text up to 120, or null
 seeded           yes or no
 askEffort        yes or no
+effortScale?     rpe / rir
 restSec          { compound, two-muscle, isolation }
 warmupRestSec    whole 0 to 1800
 sound            yes or no

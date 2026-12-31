@@ -1,12 +1,10 @@
 import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
 
-import { formatGoal } from '@/domain/lifting';
+import { effortSpoken, effortText, formatGoal, type EffortScale } from '@/domain/lifting';
 import type { LiftSet, WeightUnit } from '@/domain/log';
 import { ChevronDown, ChevronUp, Column, DoneIcon, Icon, Row, Text } from '@/ui/kit';
 import { size, space, usePalette } from '@/ui/theme';
-
-import { effortText } from './EffortPicker';
 
 /** "W1" for warm-ups, "3" for work sets. */
 export const rowNumber = (kind: 'work' | 'warmup', n: number) => (kind === 'warmup' ? `W${n}` : String(n));
@@ -54,6 +52,7 @@ export function SetRow({
   last,
   unit,
   showEffort,
+  scale,
   onReopen,
   onEffort,
 }: {
@@ -66,6 +65,7 @@ export function SetRow({
   unit: WeightUnit;
   /** False for warm-ups, and when effort is turned off. */
   showEffort: boolean;
+  scale: EffortScale;
   onReopen: () => void;
   onEffort: () => void;
 }) {
@@ -101,13 +101,16 @@ export function SetRow({
       </Column>
     );
   }
-  const effort = effortText(set.rir);
+  const effort = effortText(set.rir, scale);
+  const effortSaid = effortSpoken(set.rir, scale);
   return (
     <Row testID={testID} alignItems="center" gap="xs" borderTopWidth={1} borderTopColor="hairline">
       <Pressable
         onPress={onReopen}
         accessibilityRole="button"
-        accessibilityLabel={[`Set ${number}, ${load}, done`, kind, effort].filter(Boolean).join(', ') + '. Tap to open it again'}
+        accessibilityLabel={
+          [`Set ${number}, ${load}, done`, kind, effortSaid].filter(Boolean).join(', ') + '. Tap to open it again'
+        }
         style={({ pressed }) => ({ ...row, flex: 1, opacity: pressed ? 0.6 : 1 })}
       >
         <Line number={number} load={load} side={last ? `Last ${last}` : null} tone={warm ? 'muted' : 'ink'} strong={!warm} />
@@ -116,7 +119,7 @@ export function SetRow({
         <Pressable
           onPress={onEffort}
           accessibilityRole="button"
-          accessibilityLabel={effort ? `Effort, ${effort}. Change it` : 'Add effort'}
+          accessibilityLabel={effortSaid ? `Effort, ${effortSaid}` : 'Add effort'}
           style={({ pressed }) => ({
             minHeight: size.tap,
             minWidth: size.tap,
