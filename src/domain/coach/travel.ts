@@ -61,7 +61,6 @@ export const STAND_INS: readonly string[] = [
   'lunge',
   'glute-bridge',
   'bodyweight-good-morning',
-  'back-extension',
   'bird-dog',
   'superman',
   'side-lying-hip-abduction',
@@ -77,6 +76,21 @@ export const STAND_INS: readonly string[] = [
   'side-plank',
   'lying-leg-raise',
 ];
+
+/** Filed in the library as body weight, and done only on gym apparatus. */
+const APPARATUS: readonly string[] = [
+  'back-extension',
+  'hyperextension-hold-bench',
+  'captains-chair-knee-raise',
+  'captains-chair-leg-raise',
+  'decline-crunch',
+  'dragon-flag',
+];
+/** These are done on a bench. A hotel gym has one, and a trip without a gym may not. */
+const ON_A_BENCH: readonly string[] = ['bench-dips', 'bench-leg-pull-in', 'triceps-dip-hold-bench', 'bench-decline-plank-hold'];
+
+const canDo = ({ exerciseId, equipment }: ExercisePlan, kit: readonly string[]) =>
+  kit.includes(equipment) && !APPARATUS.includes(exerciseId) && (kit.includes('dumbbell') || !ON_A_BENCH.includes(exerciseId));
 
 /**
  * The lift that stands in for one without its kit: same main muscle, same kind of lift when there is one, and of those the
@@ -106,7 +120,7 @@ function standIn(plan: ExercisePlan, { library, kit, hurts }: Swap, taken: Reado
 export function forTrip(lifts: readonly ExercisePlan[], swap: Swap): ExercisePlan[] {
   const taken = new Set(lifts.map((l) => l.exerciseId));
   return lifts.flatMap((l) => {
-    if (swap.kit.includes(l.equipment)) return [l];
+    if (canDo(l, swap.kit)) return [l];
     const other = standIn(l, swap, taken);
     if (!other) return [];
     taken.add(other.id);

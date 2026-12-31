@@ -240,6 +240,32 @@ describe('the starter plan of the real library', () => {
     }
   });
 
+  const APPARATUS = [
+    'back-extension',
+    'hyperextension-hold-bench',
+    'captains-chair-knee-raise',
+    'captains-chair-leg-raise',
+    'decline-crunch',
+    'dragon-flag',
+  ];
+  const BENCHED = ['bench-dips', 'bench-leg-pull-in', 'triceps-dip-hold-bench', 'bench-decline-plank-hold'];
+  const onTrip = (equipment: 'hotel' | 'none', lifts: readonly string[]) => {
+    const r = { id: 'f', name: 'Furniture', order: 0, exercises: liftsOf(lifts) };
+    const situations = [travelling({ ...trip, equipment })];
+    const [now] = fit({ planned: [session({ routineId: 'f' })], routines: [r], situations, library: REAL });
+    return now?.lifts.map((l) => l.exerciseId) ?? [];
+  };
+
+  it.each(['hotel', 'none'] as const)('[COACH-008] keeps and brings in no lift that needs gym apparatus: %s', (equipment) => {
+    const planned = [...APPARATUS, 'machine-back-extension'];
+    for (const id of planned) expect(onTrip(equipment, [id, 'crunches']).filter((x) => APPARATUS.includes(x))).toEqual([]);
+  });
+
+  it('[COACH-008] keeps a lift on a bench only where there is a gym', () => {
+    expect(onTrip('hotel', BENCHED)).toEqual(BENCHED);
+    expect(onTrip('none', [...BENCHED, 'crunches']).filter((x) => BENCHED.includes(x))).toEqual([]);
+  });
+
   it('[COACH-008] still has something in place of the bench', () => {
     expect(ids('Upper', travelling({ ...trip, equipment: 'hotel' }))).toContain('db-bench-press');
     expect(ids('Upper', travelling({ ...trip, equipment: 'none' }))).toContain('push-up');
