@@ -1,0 +1,18 @@
+# The question is gone from Today, now and after a new start.
+appId: com.telic.ios
+---
+- extendedWaitUntil:
+    notVisible:
+      id: 'today-hurting'
+    timeout: 10000
+# The log is saved a moment after a change: wait before the app is closed.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: ../../../sub/open.yml
+- assertNotVisible:
+    id: 'today-hurting'
+- scroll
+- assertNotVisible:
+    id: 'today-hurting'

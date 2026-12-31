@@ -1,0 +1,13 @@
+# Not now, on the page that asks before the coach reads anything.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element:
+      id: 'coach-not-now'
+    direction: DOWN
+- tapOn:
+    id: 'coach-not-now'
+- extendedWaitUntil:
+    notVisible:
+      id: 'coach-first'
+    timeout: 10000

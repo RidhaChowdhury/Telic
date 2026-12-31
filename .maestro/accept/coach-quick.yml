@@ -1,0 +1,84 @@
+# The quick changes of the Coach tab, for somebody who never paid, said Not now to the coach and has no server to reach.
+# coach-card-set is the button of a card that is not set, coach-card-done its check, coach-card-cant-hold is Can't hold.
+appId: com.telic.ios
+name: COACH-003, 010 and 025, quick changes without a plan, a model or a signal
+---
+- runFlow: ../sub/open.yml
+- runFlow: sub/chat/tab.yml
+
+# [COACH-003] Something hurts and Sick are there, big enough to hit, with no price and no plan beside them.
+- runFlow: { file: sub/control.yml, env: { ID: 'coach-quick-hurting', SAYS: 'Something hurts.*' } }
+- runFlow: { file: sub/chat/chip.yml, env: { ID: 'coach-quick-sick' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'coach-quick-sick', SAYS: '.*sick.*' } }
+- assertNotVisible:
+    id: 'coach-quick-(hurting|sick)'
+    text: '(?i).*(telic pro|\$|subscribe).*'
+
+# [COACH-025] A tap on the card changes nothing and says to hold.
+- runFlow: sub/chat/hurts.yml
+- assertVisible: '.*see a doctor or physio.*'
+- tapOn:
+    id: 'coach-card-set'
+- extendedWaitUntil:
+    visible: '.*Press and hold.*'
+    timeout: 5000
+- assertVisible:
+    id: 'coach-card-set'
+- assertNotVisible:
+    id: 'coach-card-done'
+- takeScreenshot: screens/coach-quick-1-tapped
+
+# [COACH-025] Held, it is set.
+- runFlow: sub/chat/hold.yml
+- takeScreenshot: screens/coach-quick-2-set
+
+# [COACH-010] A tap on the check puts it back, and the card can be used again.
+- tapOn:
+    id: 'coach-card-done'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-card-set'
+    timeout: 10000
+- assertNotVisible:
+    id: 'coach-card-done'
+- runFlow: sub/chat/hold.yml
+- tapOn:
+    id: 'coach-card-done'
+- extendedWaitUntil:
+    notVisible:
+      id: 'coach-card-done'
+    timeout: 10000
+
+# [COACH-025] Somebody who cannot hold sets it with one tap on Can't hold.
+- runFlow: { file: sub/control.yml, env: { ID: 'coach-card-cant-hold', SAYS: '.*' } }
+- tapOn:
+    id: 'coach-card-cant-hold'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-card-done'
+    timeout: 10000
+- assertNotVisible:
+    id: 'coach-card-set'
+
+# [COACH-003] Sick works in full, and then I'm back is there in its place and works too.
+- runFlow: { file: sub/chat/chip.yml, env: { ID: 'coach-quick-sick' } }
+- tapOn:
+    id: 'coach-quick-sick'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-card-set'
+    timeout: 10000
+- runFlow: sub/chat/hold.yml
+- runFlow: { file: sub/chat/chip.yml, env: { ID: 'coach-quick-back' } }
+- assertVisible:
+    id: 'coach-quick-back'
+    text: 'I.m back.*'
+- tapOn:
+    id: 'coach-quick-back'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-card-set'
+    timeout: 10000
+- runFlow: sub/chat/hold.yml
+- runFlow: { file: sub/chat/chip.yml, env: { ID: 'coach-quick-sick' } }
+- takeScreenshot: screens/coach-quick-3-back

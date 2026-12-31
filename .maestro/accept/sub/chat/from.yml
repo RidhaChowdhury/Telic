@@ -1,0 +1,27 @@
+# From another screen: its coach button opens the one chat at its end, where a card waits, and Close goes back there.
+# Needs BACK, words that are on that screen, and SHOT.
+appId: com.telic.ios
+---
+- extendedWaitUntil:
+    visible:
+      id: 'coach-open'
+    timeout: 15000
+- runFlow: { file: ../control.yml, env: { ID: 'coach-open', SAYS: '.*' } }
+- tapOn:
+    id: 'coach-open'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-chat'
+    timeout: 10000
+- assertVisible:
+    id: 'coach-card-set'
+- takeScreenshot: screens/coach-one-chat-${SHOT}
+- tapOn:
+    id: 'coach-close'
+- extendedWaitUntil:
+    notVisible:
+      id: 'coach-chat'
+    timeout: 10000
+- assertVisible:
+    id: 'coach-open'
+- assertVisible: ${BACK}

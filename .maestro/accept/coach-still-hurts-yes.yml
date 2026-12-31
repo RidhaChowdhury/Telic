@@ -1,0 +1,13 @@
+# COACH-005: 7 days after a shoulder hurt, Today asks once, and the answer is yes.
+# coach-still-hurts-yes.before.sh writes the shoulder into the log, because nobody waits 7 days here.
+# coach-still-hurts-yes.after.sh looks in the log for what the answer did. Needs the Today of S4-04.
+appId: com.telic.ios
+name: COACH-005, does it still hurt, it goes on
+---
+# [COACH-005] Today asks if it still hurts.
+- runFlow: { file: sub/chat/asks.yml, env: { SHOT: 'yes' } }
+
+# [COACH-005] Yes keeps them out 7 more days, so it is not asked again before that.
+- tapOn:
+    id: 'today-hurting-yes'
+- runFlow: sub/chat/asks-no-more.yml

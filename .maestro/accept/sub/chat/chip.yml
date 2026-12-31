@@ -1,0 +1,18 @@
+# Brings the quick change ID into view. The row of them is wider than the phone.
+appId: com.telic.ios
+---
+- repeat:
+    times: 3
+    commands:
+      - runFlow:
+          when:
+            notVisible:
+              id: ${ID}
+          commands:
+            - swipe:
+                direction: LEFT
+                from:
+                  id: 'coach-quick-.*'
+            - waitForAnimationToEnd
+- assertVisible:
+    id: ${ID}

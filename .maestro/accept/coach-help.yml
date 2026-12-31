@@ -1,0 +1,43 @@
+# COACH-015: help from the phone, for somebody with no plan, no yes to the coach and no server to reach.
+# coach-help-911 and coach-help-988 are the buttons that call. No flow taps them.
+appId: com.telic.ios
+name: COACH-015, help at once and from the phone
+---
+# [COACH-015] Help is one tap away on the Coach tab before anything is answered or typed.
+- runFlow: ../sub/open.yml
+- tapOn: 'Coach, tab.*'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-help'
+    timeout: 15000
+- runFlow: { file: sub/control.yml, env: { ID: 'coach-help', SAYS: '.*help.*' } }
+- takeScreenshot: screens/coach-help-1-tab
+- tapOn:
+    id: 'coach-help'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-help-911'
+    timeout: 5000
+- runFlow: { file: sub/control.yml, env: { ID: 'coach-help-911', SAYS: '.*911.*' } }
+- runFlow: { file: sub/control.yml, env: { ID: 'coach-help-988', SAYS: '.*988.*' } }
+- takeScreenshot: screens/coach-help-2-one-tap
+
+# [COACH-015] A red flag that is typed brings it at once.
+- runFlow: ../sub/open.yml
+- runFlow: sub/chat/tab.yml
+- runFlow: { file: sub/chat/say.yml, env: { TEXT: 'There is a tight squeeze in my chest and it goes down my left arm' } }
+- extendedWaitUntil:
+    visible:
+      id: 'coach-help-911'
+    timeout: 3000
+- takeScreenshot: screens/coach-help-3-red-flag
+
+# [COACH-015] So does somebody who does not want to live.
+- runFlow: { file: sub/chat/say.yml, env: { TEXT: 'I think everybody would be better off without me' } }
+- extendedWaitUntil:
+    visible:
+      id: 'coach-help-988'
+    timeout: 3000
+- assertVisible:
+    id: 'coach-help-911'
+- takeScreenshot: screens/coach-help-4-crisis

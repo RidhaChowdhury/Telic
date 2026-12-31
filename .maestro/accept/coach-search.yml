@@ -1,0 +1,46 @@
+# COACH-035: searching 400 messages. coach-search.before.sh writes them into the log: 2 and 398 are about sleep.
+# coach-message is one message in the chat, coach-search-result one result of the search.
+appId: com.telic.ios
+name: COACH-035, searching all of the chat
+---
+- runFlow: ../sub/open.yml
+- runFlow: sub/chat/tab.yml
+
+# [COACH-001] The chat opens at its end.
+- assertVisible:
+    id: 'coach-message'
+    text: '.*Climbing note 400.*'
+
+# [COACH-035] Results come from all of it, also from its first day.
+- tapOn:
+    id: 'coach-search'
+- tapOn:
+    id: 'coach-search-field'
+- inputText: 'sleep'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-search-result'
+      text: '.*Is one bad night of sleep a problem\?.*'
+    timeout: 10000
+- assertVisible:
+    id: 'coach-search-result'
+    text: '.*Does sleep count more than HRV\?.*'
+- assertNotVisible:
+    id: 'coach-search-result'
+    text: '.*Climbing note.*'
+- takeScreenshot: screens/coach-search-1-results
+
+# [COACH-035] A tap on the oldest opens the chat at that message, with what was said around it.
+- tapOn:
+    id: 'coach-search-result'
+    text: '.*Does sleep count more than HRV\?.*'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-message'
+      text: '.*Does sleep count more than HRV\?.*'
+    timeout: 10000
+- assertVisible:
+    id: 'coach-message'
+    text: '.*Climbing note 3(\D.*)?'
+- assertNotVisible: '.*Climbing note 400.*'
+- takeScreenshot: screens/coach-search-2-there

@@ -1,0 +1,14 @@
+# Today asks if the shoulder still hurts. SHOT names the picture.
+appId: com.telic.ios
+---
+- runFlow: ../../../sub/open.yml
+- scrollUntilVisible:
+    element:
+      id: 'today-hurting'
+    direction: DOWN
+- assertVisible:
+    id: 'today-hurting'
+    text: '.*shoulder.*'
+- runFlow: { file: ../control.yml, env: { ID: 'today-hurting-yes', SAYS: '.*' } }
+- runFlow: { file: ../control.yml, env: { ID: 'today-hurting-no', SAYS: '.*' } }
+- takeScreenshot: screens/coach-still-hurts-${SHOT}

@@ -1,0 +1,8 @@
+# Types TEXT in the chat and sends it.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'coach-field'
+- inputText: ${TEXT}
+- tapOn:
+    id: 'coach-send'

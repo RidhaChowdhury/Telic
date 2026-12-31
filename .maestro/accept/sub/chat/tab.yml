@@ -1,0 +1,17 @@
+# The Coach tab, for somebody who has not agreed to anything: the question is answered with Not now, and the chat is there.
+appId: com.telic.ios
+---
+- tapOn: 'Coach, tab.*'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-first|coach-chat'
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: 'coach-first'
+    file: not-now.yml
+- extendedWaitUntil:
+    visible:
+      id: 'coach-chat'
+    timeout: 10000

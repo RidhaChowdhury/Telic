@@ -1,0 +1,13 @@
+# Holds the button of the one card that is not set, and waits for its check.
+appId: com.telic.ios
+---
+- longPressOn:
+    id: 'coach-card-set'
+- extendedWaitUntil:
+    notVisible:
+      id: 'coach-card-set'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'coach-card-done'
+    timeout: 10000

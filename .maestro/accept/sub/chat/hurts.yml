@@ -1,0 +1,16 @@
+# Something hurts, with Shoulder picked: its card is at the end of the chat and nothing is set yet.
+appId: com.telic.ios
+---
+- runFlow: { file: chip.yml, env: { ID: 'coach-quick-hurting' } }
+- tapOn:
+    id: 'coach-quick-hurting'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-part-shoulder'
+    timeout: 10000
+- tapOn:
+    id: 'coach-part-shoulder'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-card-set'
+    timeout: 10000

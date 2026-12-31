@@ -1,0 +1,55 @@
+# COACH-001: one chat, from every tab and from the coach button on Food, Recovery and a workout.
+# A card of Something hurts that nobody sets stands for the end of the chat, so this needs no server and no yes.
+# The testIDs: coach-chat is the chat, coach-open the coach button of another screen, coach-close closes the chat over it.
+# Leaves no workout open and changes no plan.
+appId: com.telic.ios
+name: COACH-001, one chat from everywhere
+---
+# Given a chat with a card at its end.
+- runFlow: ../sub/clean-lift.yml
+- runFlow: ../sub/open.yml
+- runFlow: sub/chat/tab.yml
+- runFlow: sub/chat/hurts.yml
+- takeScreenshot: screens/coach-one-chat-1
+
+# [COACH-001] From any tab, the Coach tab opens it at its end.
+- tapOn: 'Today, tab.*'
+- extendedWaitUntil:
+    notVisible:
+      id: 'coach-chat'
+    timeout: 10000
+- tapOn: 'Coach, tab.*'
+- assertVisible:
+    id: 'coach-card-set'
+- tapOn: 'Progress, tab.*'
+- extendedWaitUntil:
+    notVisible:
+      id: 'coach-chat'
+    timeout: 10000
+- tapOn: 'Coach, tab.*'
+- assertVisible:
+    id: 'coach-card-set'
+- tapOn: 'You, tab.*'
+- extendedWaitUntil:
+    notVisible:
+      id: 'coach-chat'
+    timeout: 10000
+- tapOn: 'Coach, tab.*'
+- assertVisible:
+    id: 'coach-card-set'
+
+# [COACH-001] From Food, and Close goes back to Food.
+- openLink: telic://food
+- runFlow: sub/say-open.yml
+- runFlow: { file: sub/chat/from.yml, env: { BACK: 'Search', SHOT: 'food' } }
+
+# [COACH-001] From Recovery, and Close goes back to Recovery.
+- openLink: telic://recovery
+- runFlow: sub/say-open.yml
+- runFlow: { file: sub/chat/from.yml, env: { BACK: 'Recovery', SHOT: 'recovery' } }
+
+# [COACH-001] From a workout, and Close goes back to the same workout, which is still going.
+- runFlow: ../sub/clean-lift.yml
+- runFlow: sub/two-curls.yml
+- runFlow: { file: sub/chat/from.yml, env: { BACK: 'Cable Curl\. Open its history', SHOT: 'workout' } }
+- runFlow: ../sub/discard.yml

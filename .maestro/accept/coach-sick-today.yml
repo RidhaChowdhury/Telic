@@ -1,0 +1,63 @@
+# What a change on the Coach tab does to Today. It needs the Today of S4-04: today-title, today-row-lift and today-back.
+appId: com.telic.ios
+name: COACH-006 and 025, sick, and Today knows
+---
+- runFlow: ../sub/open.yml
+- runFlow: sub/chat/tab.yml
+- runFlow: { file: sub/chat/chip.yml, env: { ID: 'coach-quick-sick' } }
+- tapOn:
+    id: 'coach-quick-sick'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-card-set'
+    timeout: 10000
+
+# [COACH-025] The card is there and nobody has held it, so Today is as it was.
+- tapOn: 'Today, tab.*'
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+    timeout: 10000
+- assertNotVisible:
+    id: 'today-title'
+    text: 'Paused(\W.*)?'
+
+# [COACH-006] Can't hold sets it, and training is paused on Today, with no session to start.
+- tapOn: 'Coach, tab.*'
+- tapOn:
+    id: 'coach-card-cant-hold'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-card-done'
+    timeout: 10000
+- tapOn: 'Today, tab.*'
+- extendedWaitUntil:
+    visible:
+      id: 'today-title'
+      text: 'Paused(\W.*)?'
+    timeout: 10000
+- assertNotVisible: 'Start .*'
+- scrollUntilVisible:
+    element:
+      id: 'today-row-lift'
+    direction: DOWN
+- assertVisible:
+    id: 'today-row-lift'
+    text: '.*Paused.*'
+- takeScreenshot: screens/coach-sick-1-today
+
+# [COACH-010] The check puts it back, and Today is as it was.
+- tapOn: 'Coach, tab.*'
+- tapOn:
+    id: 'coach-card-done'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-card-set'
+    timeout: 10000
+- tapOn: 'Today, tab.*'
+- extendedWaitUntil:
+    notVisible:
+      id: 'today-title'
+      text: 'Paused(\W.*)?'
+    timeout: 10000
+- takeScreenshot: screens/coach-sick-2-put-back

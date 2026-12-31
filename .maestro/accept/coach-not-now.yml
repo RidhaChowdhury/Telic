@@ -1,0 +1,77 @@
+# COACH-026: the question before the coach reads anything, and what works after Not now.
+# The browser run fails on any call that leaves the app, so passing there also means that nothing was sent.
+# coach-first is the page of the question. coach-help is the control that brings help, on this page and in the chat.
+appId: com.telic.ios
+name: COACH-026, nothing is sent before a yes
+---
+- runFlow: ../sub/open.yml
+- tapOn: 'Coach, tab.*'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-first|coach-chat'
+    timeout: 15000
+# Where the question comes with the first message and not with the tab, one is written.
+- runFlow:
+    when:
+      notVisible:
+        id: 'coach-first'
+    file: sub/chat/say.yml
+    env:
+      TEXT: 'Can I run tomorrow?'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-first'
+    timeout: 10000
+
+# [COACH-026] It says who gets what, and what is never done with it.
+- assertVisible: 'Before the coach reads anything'
+- takeScreenshot: screens/coach-not-now-1-asked
+- scrollUntilVisible:
+    element:
+      text: '.*Anthropic.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      text: '.*not a clinician.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'coach-agree'
+    direction: DOWN
+- assertVisible:
+    id: 'coach-agree'
+    text: 'Agree and turn on the coach'
+
+# [COACH-026] Not now: the coach is off, and says so.
+- runFlow: sub/chat/not-now.yml
+- extendedWaitUntil:
+    visible: '.*The coach is off\. Nothing is sent\..*'
+    timeout: 10000
+- takeScreenshot: screens/coach-not-now-2-off
+
+# [COACH-026] Something hurts still works.
+- runFlow: sub/chat/hurts.yml
+- runFlow: sub/chat/hold.yml
+- tapOn:
+    id: 'coach-card-done'
+
+# [COACH-026] Urgent help still works, with one tap.
+- tapOn:
+    id: 'coach-help'
+- extendedWaitUntil:
+    visible:
+      id: 'coach-help-911'
+    timeout: 5000
+
+# [COACH-026] After a new start the coach is still off, and does not ask by itself again.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: ../sub/open.yml
+- tapOn: 'Coach, tab.*'
+- extendedWaitUntil:
+    visible: '.*The coach is off\. Nothing is sent\..*'
+    timeout: 10000
+- assertNotVisible:
+    id: 'coach-first'
