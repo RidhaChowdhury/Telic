@@ -3,9 +3,16 @@ import type { DayKey } from '../types';
 import { workSets } from './progression';
 import { pastFor, sameExercise } from './session';
 
-/** Epley estimated one-rep max. One rep is its own max. */
-export function e1rmKg(weightKg: number, reps: number): number {
-  return reps <= 1 ? weightKg * Math.max(0, reps) : weightKg * (1 + reps / 30);
+/** How a best estimate is worked out: the setting `lift.log.formula`. */
+export type Formula = 'epley' | 'brzycki';
+
+/** Brzycki divides by 37 less the reps. From 37 reps on that has no answer, so more reps count as this many. */
+const BRZYCKI_MOST = 36;
+
+/** The estimated one-rep max. One rep is its own max. */
+export function e1rmKg(weightKg: number, reps: number, formula: Formula = 'epley'): number {
+  if (reps <= 1) return weightKg * Math.max(0, reps);
+  return formula === 'brzycki' ? (weightKg * 36) / (37 - Math.min(reps, BRZYCKI_MOST)) : weightKg * (1 + reps / 30);
 }
 
 const scored = (sets: readonly LiftSet[]) =>
@@ -19,13 +26,13 @@ export interface SetStats {
   readonly best: { readonly weightKg: number; readonly reps: number } | null;
 }
 
-export function setStats(sets: readonly LiftSet[]): SetStats {
+export function setStats(sets: readonly LiftSet[], formula: Formula = 'epley'): SetStats {
   let best: SetStats['best'] = null;
   let e1rm = 0;
   let heaviest = 0;
   let volume = 0;
   for (const s of scored(sets)) {
-    const e = e1rmKg(s.weightKg, s.reps);
+    const e = e1rmKg(s.weightKg, s.reps, formula);
     if (e > e1rm) {
       e1rm = e;
       best = { weightKg: s.weightKg, reps: s.reps };
@@ -51,12 +58,16 @@ export interface HistoryRow extends SetStats {
 const EPS = 1e-6;
 
 /** Every finished session of a lift, newest first, with the records it set at the time. Warm-ups never count. */
-export function exerciseHistory(sessions: readonly WorkoutSession[], ref: { exerciseId?: string; name: string }): HistoryRow[] {
+export function exerciseHistory(
+  sessions: readonly WorkoutSession[],
+  ref: { exerciseId?: string; name: string },
+  formula: Formula = 'epley',
+): HistoryRow[] {
   const rows: HistoryRow[] = [];
   let e1rm = 0;
   let heaviest = 0;
   for (const { session, exercise } of pastFor(sessions, ref, { includeDeloads: true }).reverse()) {
-    const st = setStats(exercise.sets);
+    const st = setStats(exercise.sets, formula);
     const prs: PrKind[] = [];
     if (e1rm > 0 && st.e1rmKg > e1rm + EPS) prs.push('e1rm');
     if (heaviest > 0 && st.heaviestKg > heaviest + EPS) prs.push('heaviest');
@@ -82,10 +93,14 @@ export interface SessionPr {
 }
 
 /** Records set in one session, one row per lift. */
-export function sessionPrs(sessions: readonly WorkoutSession[], session: WorkoutSession): SessionPr[] {
+export function sessionPrs(
+  sessions: readonly WorkoutSession[],
+  session: WorkoutSession,
+  formula: Formula = 'epley',
+): SessionPr[] {
   return session.exercises.flatMap((e, i) => {
     if (session.exercises.findIndex((x) => sameExercise(x, e)) !== i) return [];
-    const row = exerciseHistory(sessions, e).find((r) => r.sessionId === session.id);
+    const row = exerciseHistory(sessions, e, formula).find((r) => r.sessionId === session.id);
     return row && row.prs.length && row.best ? [{ name: e.name, exerciseId: e.exerciseId, kinds: row.prs, best: row.best }] : [];
   });
 }
