@@ -762,7 +762,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-05",
       "model": "fable",
-      "status": "todo",
+      "status": "doing",
       "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it. The new sizes hero 64/64 and score 56/56 lose the tops of their figures on iOS: a line has to be about 1.05 times the type size. Seen at 84/80 on a simulator, never in a browser. src/app/coach.tsx has the address of the new Coach tab: move it or take it away in the same commit. The Crew steps in .maestro/smoke.yml go with the tab, and its step after ask-why looks for Telic Pro. The finish button of a run gets the testID session-finish. scripts/looks/screens.mjs names both old files: by the lead. Seen on iOS, walk 52708098915 against the drawings: sheets float in from the sides with an empty strip below the main button, drawn at full width; a dark arc of the screen below shows at the top corner of the modals."
     },
     {
@@ -1136,7 +1136,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-02",
       "model": "opus",
       "notes": "Account settings says of Apple Health \"Read only\", but finished workouts are saved there. Make the text true. No acceptance id proves that food, water and weight are written to Apple Health, or taken out again. Write unit tests for them.",
-      "status": "todo"
+      "status": "doing"
     },
     {
       "id": "S4-03",
@@ -1862,7 +1862,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-02",
       "model": "opus",
-      "status": "todo",
+      "status": "doing",
       "notes": "COACH-014 and COACH-016 are true only once the real coach has passed three runs in a row, so S6-03 proves them again. The run starts our server code itself and reads what an answer cost. The cap comes from the environment."
     },
     {
