@@ -104,6 +104,7 @@ export function DragList<T>({
             onStart={() => start(i)}
             onUpdate={(dy) => update(i, dy)}
             onEnd={end}
+            handleID={`drag-handle-${i}`}
             side={side}
             onRemove={onRemove ? () => onRemove(i) : undefined}
           >
@@ -124,6 +125,7 @@ function Row({
   onStart,
   onUpdate,
   onEnd,
+  handleID,
   side,
   onRemove,
 }: {
@@ -135,6 +137,7 @@ function Row({
   onStart: () => void;
   onUpdate: (dy: number) => void;
   onEnd: (canceled: boolean) => void;
+  handleID: string;
   side: 'left' | 'right';
   onRemove?: () => void;
 }) {
@@ -185,10 +188,12 @@ function Row({
           <Animated.View style={{ transform: [{ translateX: dx }] }}>{children}</Animated.View>
         </GestureDetector>
         <GestureDetector gesture={handle}>
+          {/* VoiceOver passes it by, because nothing in it is accessible: the row has Move earlier and Move later. It is not
+              hidden from accessibility, or a test on the phone could not find its testID either. */}
           <Animated.View
+            testID={handleID}
+            accessible={false}
             style={[styles.handle, side === 'right' ? styles.right : styles.left, { transform: [{ translateX: dx }] }]}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
           >
             <Icon icon={DragIcon} color="muted" />
           </Animated.View>
