@@ -62,6 +62,14 @@ const SAYS_NOTHING = [
 
 /** The words of a part, said shorter. */
 const SHORTER = [
+  // With barbecue sauce, which the survey's own name does not say.
+  [/^Beef, shortribs$/, 'Beef short ribs, with barbecue sauce'],
+  [/^Pork, ribs$/, 'Pork ribs, with barbecue sauce'],
+  [/^Ribs, NFS$/, 'Ribs, with barbecue sauce'],
+  [/^Fish, cake or patty/, 'Fish cake'],
+  // The head of a name is what a search weighs most: "chips" are not the rice ones first.
+  [/^Chips, rice$/, 'Rice chips'],
+  [/^Pork, pickled pork hocks/, 'Pickled pork hocks'],
   // Names of 1980 for foods that are sold by another one now.
   [/^Peppers, (?:sweet|bell), (\w+)/, (_, colour) => `${capital(colour)} bell pepper`],
   [/^Beans, snap, green/, 'Green beans'],
@@ -173,7 +181,7 @@ const KIND_FIRST =
 /** After these the next part can be only a way to make it. Then the kind has to stay: "Fish, raw", "Cereal, multigrain". */
 const MAY_STAY = /^(Fish|Candy|Cereal|Soft drink)$/;
 const NO_FOOD =
-  /^(raw|canned|dried|fried|steamed|smoked|pickled|grilled|roasted|cooked|stick|diet|flavored|other|crunch|multigrain|K's|O's|fruit(?! snacks)|with|coated|mint|non chocolate|baked|hard|chocolate flavored|cream|pepper type|frosted|sugar free|liquid)\b/i;
+  /^(raw|canned|dried|fried|steamed|smoked|pickled|grilled|roasted|cooked|stick|diet|flavored|other|crunch|multigrain|reduced|plain|puffs|K's|O's|fruit(?! snacks)|with|coated|mint|non chocolate|baked|hard|chocolate flavored|cream|pepper type|frosted|sugar free|liquid)\b/i;
 /** A part of a bird is said with the bird: "Chicken breast". */
 const BIRD = /^(Chicken|Turkey|Duck|Goose)$/;
 const PART_OF_BIRD = /^(breast|thigh|drumstick|leg|wing|wings|liver|heart|gizzard|skin|dark meat|light meat|back)$/i;

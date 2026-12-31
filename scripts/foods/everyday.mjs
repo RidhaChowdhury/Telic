@@ -28,7 +28,7 @@ const LINES = `
 .65 | Chocolate milk, NFS | Chocolate milk | cup | 1 |
 .7 | Cream, half and half | Half and half | tbsp=15 | 2 | coffee creamer
 .7 | legacy: Cream, fluid, heavy whipping | Heavy cream | tbsp=15 | 1 | heavy whipping cream
-.6 | Coffee creamer, liquid, flavored | Coffee creamer, flavored | tbsp=15 | 1 |
+.6 | Coffee creamer, liquid, flavored | Coffee creamer, flavored | tbsp=15 | 1 | coffee mate
 .9 | Yogurt, Greek, nonfat milk, plain | Greek yogurt, plain, nonfat | container=170 | 1 | fat free greek yoghurt
 .85 | Yogurt, Greek, whole milk, plain | Greek yogurt, plain, whole milk | container=170 | 1 | full fat greek yoghurt
 .8 | Yogurt, Greek, low fat milk, plain | Greek yogurt, plain, low fat | container=170 | 1 | 2% greek yoghurt
@@ -52,7 +52,7 @@ const LINES = `
 .6 | Ice cream, vanilla | Ice cream, vanilla | cup=133 | 1 |
 .55 | Ice cream, chocolate | Ice cream, chocolate | cup=133 | 1 |
 .98 | Chicken breast, baked, broiled, or roasted, skin not eaten, from raw | Chicken breast, roasted | breast=140 | 1 | baked chicken breast, cooked, skinless
-.95 | Chicken breast, grilled without sauce, skin not eaten | Chicken breast, grilled | breast=140 | 1 | cooked, skinless, grilled chicken
+.95 | legacy: Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled | Grilled chicken breast | breast=140 | 1 | cooked, skinless, grilled chicken
 .85 | legacy: Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw | Chicken breast, raw | breast=174 | 1 | uncooked, skinless
 .7 | legacy: Chicken, broilers or fryers, dark meat, thigh, meat only, raw | Chicken thigh, raw | thigh=149 | 1 | uncooked, skinless
 .5 | legacy: Chicken, broilers or fryers, thigh, meat and skin, raw | Chicken thigh, raw, with skin | thigh=193 | 1 | uncooked
@@ -64,7 +64,7 @@ const LINES = `
 .75 | Chicken nuggets, NFS | Chicken nuggets | nugget | 6 |
 .65 | Chicken tenders or strips, breaded, from frozen | Chicken tenders | strip | 3 | chicken strips, chicken fingers
 .6 | Chicken or turkey salad, made with mayonnaise | Chicken salad | cup | 0.5 |
-.8 | Turkey, light meat, roasted, skin not eaten | Turkey breast, roasted | oz=28 | 3 | roast turkey, cooked, turkey light meat
+.9 | Turkey, light meat, roasted, skin not eaten | Turkey breast, roasted | oz=28 | 3 | roast turkey, cooked, turkey light meat
 .8 | Turkey, ground | Ground turkey, cooked | patty=85 | 1 |
 .75 | legacy: Turkey, Ground, raw | Ground turkey, raw | oz=28 | 4 | uncooked
 .75 | Turkey, prepackaged or deli, luncheon meat | Turkey, deli sliced | slice | 3 | lunch meat, turkey breast slices, cold cuts
@@ -196,10 +196,10 @@ const LINES = `
 .65 | Asparagus, fresh, cooked, no added fat | Asparagus, cooked | spear | 6 |
 .55 | Brussels sprouts, fresh, cooked, no added fat | Brussels sprouts, cooked | cup | 1 |
 .55 | Summer squash, yellow or green, fresh, cooked, no added fat | Zucchini, cooked | cup | 1 | courgette, summer squash
-.6 | Green peas, frozen, cooked, no added fat | Green peas, cooked | cup | 0.5 | peas
+.6 | Green peas, frozen, cooked, no added fat | Peas, green, cooked | cup | 0.5 |
 .65 | Corn, fresh, cooked, no added fat | Corn, cooked | cup | 0.5 | sweetcorn
 .45 | Garlic, raw | Garlic | clove | 1 | garlic clove
-.6 | Lettuce, salad with assorted vegetables including tomatoes and/or carrots, no dressing | Garden salad, no dressing | cup | 2 | side salad, green salad
+.6 | Lettuce, salad with assorted vegetables including tomatoes and/or carrots, no dressing | Garden salad, no dressing | cup | 2 | side salad, green salad, salad
 .6 | Caesar salad, with romaine, no dressing | | cup | 2 |
 .45 | Coleslaw | Coleslaw | cup | 0.5 |
 .82 | Potato, baked, peel eaten | Potato, baked, with skin | potato=173 | 1 | jacket potato
@@ -211,7 +211,7 @@ const LINES = `
 .75 | Sweet potato, baked, no added fat | Sweet potato, baked | | |
 .5 | Potato, hash brown, NFS | Hash browns | | |
 .6 | Potato salad with egg, made with mayonnaise | Potato salad | cup | 0.5 |
-.7 | Potato chips, plain | Potato chips | chip=2 | 15 | crisps
+.7 | Potato chips, plain | Potato chips | chip=2 | 15 | crisps, chips
 .7 | Black beans, from canned, no added fat | Black beans, cooked | cup | 0.5 | canned
 .65 | Chickpeas, from canned, no added fat | Chickpeas, cooked | cup | 0.5 | garbanzo beans, canned
 .6 | Lentils, from dried, no added fat | Lentils, cooked | cup | 0.5 |
@@ -223,7 +223,7 @@ const LINES = `
 .6 | legacy: Nuts, cashew nuts, raw | Cashews | oz=28 | 1 | cashew nuts
 .6 | Walnuts, excluding honey roasted | Walnuts | oz=28 | 1 |
 .5 | Pecans, unroasted | Pecans | oz=28 | 1 |
-.6 | Pistachio nuts, salted | Pistachios | oz=28 | 1 | shelled
+.6 | legacy: Nuts, pistachio nuts, dry roasted, with salt added | Pistachios | oz=28 | 1 | shelled
 .65 | Peanuts, roasted, salted | Peanuts, roasted | oz=28 | 1 |
 .55 | Mixed nuts, NFS | Mixed nuts | oz=28 | 1 |
 .92 | Peanut butter | Peanut butter | tbsp | 2 | pb
@@ -269,7 +269,7 @@ const LINES = `
 .6 | Chili with meat and beans | Chili with beans | cup | 1 | chili con carne, chilli
 .55 | Sushi, NFS | Sushi | piece | 6 | sushi roll, maki
 .5 | Soup, chicken noodle | Chicken noodle soup | cup | 1 |
-.45 | Soup, tomato | Tomato soup | cup | 1 |
+.45 | Soup, tomato, canned | Tomato soup | cup | 1 |
 .5 | Soup, ramen noodles, water added | Ramen noodles | | |
 .45 | Egg roll, with chicken or turkey | | | |
 .4 | Pad Thai with chicken | Pad thai with chicken | cup | 1 |
@@ -293,8 +293,8 @@ const LINES = `
 .5 | Lemonade, fruit juice drink | Lemonade | cup=248 | 1 |
 .7 | Beer | Beer | can | 1 | lager
 .55 | Beer, light | Light beer | can | 1 | lite beer
-.65 | Wine, red | Red wine | glass=147 | 1 |
-.65 | Wine, white | White wine | glass=147 | 1 |
+.65 | Wine, red | Wine, red | glass=147 | 1 |
+.64 | Wine, white | Wine, white | glass=147 | 1 |
 .4 | Vodka | Vodka | shot=42 | 1 |
 .4 | Whiskey | Whiskey | shot=42 | 1 | whisky, bourbon, scotch
 .35 | Margarita | Margarita | | |
@@ -311,7 +311,7 @@ const LINES = `
 .65 | Cookie, chocolate chip | Chocolate chip cookie | medium cookie=30 | 1 | biscuit
 .45 | Cookie, oatmeal | Oatmeal cookie | medium cookie=30 | 1 |
 .45 | Cookie, brownie, NS as to icing | Brownie | | |
-.45 | Doughnut, yeast type | | | | donut, glazed
+.45 | Doughnut, yeast type | Doughnut | | | donut, glazed
 .45 | Muffin, fruit | | | | blueberry muffin
 .5 | Popcorn, air-popped, no butter added | Popcorn, air-popped | cup=8 | 3 |
 .45 | Popcorn, microwave, butter flavored | | cup | 3 |
@@ -330,10 +330,23 @@ const LINES = `
 .45 | legacy: Wheat flour, white, all-purpose, unenriched | Flour, all-purpose | cup=125 | 0.25 | white flour, plain flour, wheat
 .35 | Pickles, dill | Dill pickle | | | pickles
 .35 | Olives, black | Black olives | olive | 5 |
-.45 | Sauerkraut | Sauerkraut | cup | 0.5 |
+.45 | legacy: Sauerkraut, canned, solids and liquids | Sauerkraut | cup | 0.5 |
 .4 | Kimchi | Kimchi | cup | 0.5 |
 .4 | Soup, miso or tofu | Miso soup | cup | 1 |
 .45 | Wonton, dumpling or pot sticker, steamed | Dumplings, steamed | | | potstickers, gyoza, wonton
+.55 | legacy: Falafel, home-prepared | Falafel | patty=17 | 4 |
+.45 | legacy: Mollusks, octopus, common, cooked, moist heat | Octopus | oz=28 | 3 |
+.45 | legacy: Chicken, liver, all classes, cooked, simmered | Chicken liver | oz=28 | 3 |
+.45 | legacy: Cowpeas, common (blackeyes, crowder, southern), mature seeds, cooked, boiled, without salt | Blackeyed peas | cup | 0.5 | cowpeas, black-eyed peas
+.45 | Fish, catfish, steamed | Catfish | | |
+.5 | Water, carbonated, plain | Sparkling water | can=360 | 1 | seltzer, club soda, carbonated water
+.5 | Cake or cupcake, NFS | Cake | | |
+.45 | Cranberries, raw | Cranberries | cup | 0.5 |
+.3 | Chicken, NS as to part, grilled without sauce, skin not eaten | Chicken, grilled with fat | piece | 1 |
+.45 | Fish, NS as to type, steamed | Fish | | |
+.4 | legacy: Mollusks, oyster, eastern, wild, cooked, moist heat | Oysters | | |
+.4 | legacy: Barley, pearled, cooked | Barley, cooked | cup | 1 | pearl barley
+.4 | legacy: Pumpkin, cooked, boiled, drained, without salt | Pumpkin, cooked | cup | 0.5 |
 `;
 
 const parts = (line) => line.split('|').map((part) => part.trim());

@@ -2,7 +2,9 @@
  * The plain foods that ship inside the app: USDA's survey foods, SR Legacy and Foundation Foods as one list, with one
  * entry for each food somebody would type. assets/foods/README.md says how the file is read.
  */
+import { G_PER_OZ } from '../../src/domain/food/amount.ts';
 import { words } from '../../src/domain/food/words.ts';
+import { BY_HAND } from './by-hand.mjs';
 import { EVERYDAY } from './everyday.mjs';
 import { cutName, otherNames, plainName } from './names.mjs';
 import { readCsv, readJson } from './sources.mjs';
@@ -218,6 +220,8 @@ function servingsOf(food) {
       !/^[1-9]/.test(label) ||
       label.includes('=') ||
       !/[a-z]{2}/i.test(label) ||
+      // USDA has ounces that weigh a third more than an ounce does.
+      (/^\d+ oz\b/.test(label) && Math.abs(grams / Number.parseInt(label, 10) - G_PER_OZ) > 4) ||
       label.length > 40 ||
       grams > 1000 ||
       grams < 0.05 ||
@@ -275,51 +279,191 @@ export function edible({ servings, usual }, kcal) {
   return { servings: [first, ...servings.filter((s) => s !== first && s[0] !== first[0])].slice(0, MOST_SERVINGS), usual: 1 };
 }
 
+/** Nobody eats a cup of walnuts or a whole bar of baking chocolate as one helping. */
+const HELPING = 400;
+
+/**
+ * The same servings, with a handful or a few spoons in front of a cup or a bar of something dense: an ounce of what is
+ * a quarter fat or more (nuts, seeds, cheese, chocolate), a quarter cup of what is half starch or sugar (dry grains
+ * and beans, flour, syrups).
+ */
+export function handful({ servings, usual }, { kcal, carbs, fat }) {
+  const [first] = servings;
+  if (!first || kcal < 300 || !/^1 (cup|bar)\b/.test(first[0]) || (first[1] * usual * kcal) / 100 <= HELPING)
+    return { servings, usual };
+  if (fat >= 25) {
+    const ounce = ['1 oz', Math.round(G_PER_OZ * 10) / 10];
+    return { servings: [ounce, ...servings.filter(([label]) => label !== ounce[0])].slice(0, MOST_SERVINGS), usual: 1 };
+  }
+  return carbs >= 50 && first[0].startsWith('1 cup') ? { servings, usual: 0.25 } : { servings, usual };
+}
+
+// ---------- what was added ----------
+/**
+ * What the survey made a food of says what its name keeps quiet: "Fish, haddock, baked or broiled" is made with "Oil or
+ * table fat". Butter oil is not counted: with it the survey sets how much fat a dairy food has.
+ */
+const ADDED = {
+  fat: /^(oil\b|oil or table fat|table fat|vegetable oil|olive oil|industrial oil|animal fat|fat,|butter,|margarine|shortening|lard)/i,
+  sugar: /^(sugars?,|syrups?\b|honey\b)/i,
+  coating: /breading|batter|^bread, crumbs/i,
+};
+const SEASONING = /^(salt|water|beverages, water|leavening|spices)\b|seasoning/i;
+/** Flour on meat or fish is what it was fried in. In anything else it is what the food is made of. */
+const IS_MEAT = /fish|seafood|shellfish|poultry|chicken|turkey|beef|pork|lamb|liver|meat/i;
+/** The survey's groups of dishes: their fat and sugar are part of them, even when one other ingredient is left. */
+const MADE_DISH = /doughnut|pastr|cakes|pies|cookies|bread|rolls|sandwich|pizza|dips|sauces|dressing|burrito|quesadilla/i;
+/** Words of a name that already say what was added. */
+const SAYS = {
+  fat: /fried|fries|sauteed|with (added )?(butter|oil|margarine|fat)|butter|in (oil|fat)|creamed|\btots\b|\bchips\b|\bpuffs\b|drippings|breaded|coated/i,
+  sugar: /\bsweetened|in syrup|honey|sugar|glazed|candied|frosted|kettle|nectar/i,
+  coating: /breaded|coated|batter|nuggets|tenders|tempura/i,
+};
+const isAdded = (one) => Object.values(ADDED).some((what) => what.test(one));
+
+/**
+ * Whether the row is one food with something added, and not a dish that has fat or sugar because it is that dish: its
+ * name is what its other ingredients are, or the survey has the same food with "no added fat".
+ */
+function isOneFood(row, plainSibling) {
+  // What a baker or a sauce maker puts in belongs to what they make.
+  if (MADE_DISH.test(row.group)) return false;
+  if (plainSibling) return true;
+  const mains = row.madeOf.filter((one) => !isAdded(one) && !SEASONING.test(one) && !/^flour\b/i.test(one));
+  const name = words(plainName(row.text).split(',')[0]);
+  const isIt = (main) =>
+    name.every((word) => words(main).some((other) => other.includes(word) || (other.length > 3 && word.startsWith(other))));
+  return mains.length > 0 && mains.every(isIt);
+}
+
+/**
+ * What was added to one food, as a set of fat, sugar and coating. A row made of other rows of the survey, such as
+ * "Fish, haddock, NFS" from the fried one, has what they have. `byText` are the survey's rows by their own words.
+ */
+function additions(row, byText, hasPlain, known = new Map()) {
+  const before = known.get(row);
+  if (before) return before;
+  const found = new Set();
+  known.set(row, found);
+  const of = (row.madeOf ?? []).filter((one) => !SEASONING.test(one));
+  const kind = (text) => text.split(',')[0];
+  if (of.length && of.every((one) => byText.has(one) && byText.get(one) !== row && kind(one).startsWith(kind(row.text)))) {
+    for (const one of of) for (const what of additions(byText.get(one), byText, hasPlain, known)) found.add(what);
+    return found;
+  }
+  const added = new Set();
+  for (const one of row.madeOf ?? []) {
+    for (const [what, is] of Object.entries(ADDED)) if (is.test(one)) added.add(what);
+    if (/^flour\b/i.test(one) && IS_MEAT.test(`${row.group} ${row.text}`)) added.add('coating');
+  }
+  if (added.size && isOneFood(row, hasPlain(row))) for (const what of added) found.add(what);
+  return found;
+}
+
+/** The name, with the words for what was added that it does not have yet. */
+function saying(name, added, row) {
+  const missing = ['coating', 'fat', 'sugar'].filter((what) => added.has(what) && !SAYS[what].test(name));
+  if (!missing.length) return name;
+  const fried = row.madeOf.some((one) => /^vegetable oil/i.test(one));
+  const said = missing.includes('coating')
+    ? added.has('fat') && !/fried/i.test(name)
+      ? fried
+        ? 'breaded and fried'
+        : 'breaded with fat'
+      : 'breaded'
+    : missing.map((what) => (what === 'fat' ? 'with fat' : 'sweetened')).join(', ');
+  const [, before, where = ''] = /^(.*?)(, (?:restaurant|fast food))?$/.exec(name);
+  const joined = /^with /.test(said) && /\b(baked|boiled|broiled|cooked|grilled|roasted|steamed)$/.test(before) ? ' ' : ', ';
+  return `${before}${joined}${said}${where}`;
+}
+
 // ---------- what a bare name may stand on ----------
 /** A name with one of these says how the food is. Without one it is bare. */
 export const SAYS_HOW =
-  /\b(raw|uncooked|cooked|baked|broiled|roasted|boiled|steamed|grilled|fried|braised|stewed|simmered|poached|sauteed|microwaved|breaded|coated|sweetened|with butter or oil|dry|dried|canned|smoked|toasted|frozen|rotisserie|restaurant|fast food|homemade)\b/i;
+  /\b(raw|uncooked|cooked|baked|broiled|roasted|boiled|steamed|grilled|fried|braised|stewed|simmered|poached|sauteed|microwaved|breaded|coated|sweetened|with butter or oil|with fat|dry|dried|canned|smoked|toasted|frozen|rotisserie|restaurant|fast food|homemade)\b/i;
 export const SAYS_WHERE = /\b(restaurant|fast food)\b/i;
-/** Parts of USDA's names that say how a food was made, or nothing. Without them the rows of one food have one name. */
+/** Parts of USDA's names that say how a food was made, where it is from, or nothing. Without them one food has one name. */
 const MADE =
-  /^(NFS|NS as to .*|raw|cooked|boiled|baked|broiled|roasted|steamed|grilled|fried|braised|stewed|simmered|poached|sauteed|microwaved|pan-[\w-]+|or (roasted|broiled|fried)|(baked|boiled|steamed|fried) or (broiled|baked|fried|steamed|boiled)|(dry|moist) heat|coated|breaded|no added fat|fat added|with(out)? salt( added)?|from (raw|fresh|frozen|canned|dried|pre-cooked)|frozen|canned|fresh|rotisserie|Atlantic and Pacific|mixed species)$/i;
+  /^(NFS|NS as to .*|raw|cooked|boiled|baked|broiled|roasted|steamed|grilled|fried|braised|stewed|simmered|poached|sauteed|microwaved|pan-[\w-]+|or (roasted|broiled|fried)|(baked|boiled|steamed|fried) or (broiled|baked|fried|steamed|boiled)|(dry|moist) heat|coated|breaded|no added fat|fat added|made with .*|with(out)? salt( added)?|from (raw|fresh|frozen|canned|dried|pre-cooked)|frozen|canned|fresh|rotisserie|home-prepared|home recipe|homemade|Atlantic|Pacific|Atlantic and Pacific|mixed species|wild|farmed|channel|rainbow|all (types|varieties|commercial varieties|areas|grades|classes)|commercial varieties|year round average)$/i;
 /** The same, for where it was made. */
 const PLACE_MADE =
   /^(NFS|NS as to .*|no added fat|fat added|(from )?(restaurant|fast food)( (or|\/) (restaurant|fast food))?|(from )?home recipe|prepared from recipe|homemade|(from )?frozen|ready-to-heat|from (school lunch|other sources)|school)$/i;
-const PLAIN = /\b(raw|cooked|boiled|baked|broiled|roasted|steamed|grilled|poached|dry heat|no added fat)\b/i;
-/** Baked potato chips are another product than potato chips, and not their plain kind. */
+/** A row with one of these, or made with something added, is no measure of the plain food. A mix or a guess is none either. */
 const NOT_PLAIN =
-  /coated|breaded|batter|fried|(?<!no added )\bfat added|restaurant|fast food|school|with (a )?sauce|grilled with sauce|smoked|made with|frozen meal|chips, baked/i;
+  /coated|breaded|batter|fried|(?<!no added )\bfat added|with (butter|oil|margarine|fat)|made with|\bsweetened|in syrup|syrup pack|in oil|candied|glazed|honey|\bNFS\b|NS as to (fat|type of fat)|restaurant|fast food|school|with (a )?sauce|grilled with sauce|smoked|pickled|condensed|frozen meal|chips, baked/i;
+/** Said of the same food made with something that a plain one is not. Only then is there a plain kind of it to be. */
+const OTHERWISE = /fried|breaded|coated|(?<!no added )\bfat added|with (butter|oil)|made with (oil|butter|margarine)/i;
+/** As it comes, and not yet cooked. */
+const UNCOOKED = /\braw\b|uncooked|\bdry\b(?! heat)|\bdried\b/i;
+const WAYS = [
+  /\b(baked|broiled|roasted|grilled|dry heat)\b/i,
+  /\b(boiled|steamed|poached|simmered|stewed|braised|moist heat)\b/i,
+];
+const wayOf = (text) => WAYS.findIndex((way) => way.test(text));
 // In the order the words stand: "Rice, cooked, with milk" is not rice milk.
 const sameFoodBy = (text, drop) =>
   words(
     text
+      .replace(/flatfish \([^)]*\)/i, 'flounder')
       .split(/, ?/)
-      .filter((part) => !drop.test(part))
+      .filter((part) => !drop.test(part.trim()))
       .join(' '),
   ).join(' ');
 const near = (kcal, other) => Math.abs(kcal - other) <= Math.max(3, 0.07 * other);
+const middle = (values) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2;
+};
 
 /**
- * Gives each food what a bare name of it is measured against: `plain`, the rows of the same food that are raw or plainly
- * cooked, and `home`, the rows of it that are not from a restaurant. Each as { kcal, id, source, text }.
+ * The rows a bare name of this one is measured against, never itself: plain rows of the same food that are cooked the
+ * same way, else plain ones cooked in any way. A raw or dry row is measured against raw or dry ones only.
  */
-function compared(foods, rows) {
-  const listed = rows.filter((row) => row.kcal !== null);
-  const made = Map.groupBy(listed, ({ text }) => sameFoodBy(text, MADE));
-  const placed = Map.groupBy(listed, ({ text }) => sameFoodBy(text, PLACE_MADE));
+function reference(food, family) {
+  const others = family.filter((row) => row.id !== food.id && !row.added.size && !NOT_PLAIN.test(row.text));
+  const uncooked = UNCOOKED.test(food.text);
+  const alike = others.filter((row) => UNCOOKED.test(row.text) === uncooked);
+  const way = wayOf(food.text);
+  const same = way === -1 ? [] : alike.filter((row) => wayOf(row.text) === way);
+  return same.length ? same : alike;
+}
+
+/** Raw, "dry heat" or "no added fat" in USDA's own words, with nothing added: the plain food, whatever else there is. */
+const isStatedPlain = (row) =>
+  !row.added.size && /\braw\b|no added fat|cooked, dry heat/i.test(row.text) && !/NS as to|\bNFS\b/.test(row.text);
+
+/**
+ * Gives each food what a bare name of it is measured against: `plain`, see `reference`, `open`, whether USDA also has it
+ * made another way, and `home`, the rows of it that are not from a restaurant. A row that is stated to be plain needs
+ * neither.
+ */
+function compared(foods, made, rows) {
+  const placed = Map.groupBy(rows, ({ text }) => sameFoodBy(text, PLACE_MADE));
   for (const food of foods) {
-    food.plain = (made.get(sameFoodBy(food.text, MADE)) ?? []).filter(({ text }) => PLAIN.test(text) && !NOT_PLAIN.test(text));
+    const family = made.get(sameFoodBy(food.text, MADE)) ?? [];
+    const stated = isStatedPlain(food);
+    // Measured: what is in everyday.mjs, and what USDA also has made another way. Only the second asks for a decision when
+    // it has no plain row: USDA's pancakes have oil and sugar in them because they are pancakes.
+    const varies =
+      saying(food.name, food.added, food) !== food.name ||
+      family.some((row) => row.id !== food.id && (row.added.size || OTHERWISE.test(row.text)));
+    food.open = !stated && varies;
+    food.plain = stated || !(varies || food.everyday) ? [] : reference(food, family);
     food.home = SAYS_WHERE.test(food.text)
       ? (placed.get(sameFoodBy(food.text, PLACE_MADE)) ?? []).filter(({ text }) => !/restaurant|fast food|school/i.test(text))
       : [];
   }
 }
 
-/** Why a food may not have the name it has, or null. `plain` and `home` are kcal in 100 g of the rows to compare with. */
-export function wrongName({ name, kcal, plain, home }) {
-  if (!SAYS_HOW.test(name) && plain.length && !plain.some((other) => near(kcal, other)))
-    return `${name} has ${kcal} kcal, and plainly cooked or raw it has ${plain.join(' or ')}`;
+/**
+ * Why a food may not have the name it has, or null. `plain` and `home` are kcal in 100 g of the rows to compare with:
+ * a bare name is measured against the middle of the plain ones. `alone` says that the food has other rows and none of
+ * them can measure it, so that somebody has to decide.
+ */
+export function wrongName({ name, kcal, plain, home, alone = false }) {
+  if (!SAYS_HOW.test(name) && plain.length && !near(kcal, middle(plain)))
+    return `${name} has ${kcal} kcal, and plainly it has ${middle(plain)} (${plain.join(', ')})`;
+  if (!SAYS_HOW.test(name) && !plain.length && alone) return `${name} has ${kcal} kcal, and no plain row to compare with`;
   if (!SAYS_WHERE.test(name) && !home.every((other) => near(kcal, other)))
     return `${name} is from a restaurant with ${kcal} kcal, and elsewhere it has ${home.join(' or ')}`;
   return null;
@@ -327,18 +471,12 @@ export function wrongName({ name, kcal, plain, home }) {
 const against = (food) => ({
   name: food.name,
   kcal: round(food.kcal, 0),
-  plain: food.plain.map((row) => round(row.kcal, 0)),
+  // What was decided by hand is not measured, or walked by the test.
+  plain: food.byHand ? [] : food.plain.map((row) => round(row.kcal, 0)),
   home: food.home.map((row) => round(row.kcal, 0)),
+  alone: food.open && !food.byHand,
 });
 
-/** The word for what was done to a food whose bare name was another one, from what the survey made it of. */
-function whatItIs({ madeOf = [] }) {
-  const has = (what) => madeOf.some((one) => what.test(one));
-  if (has(/breading|batter/i)) return 'breaded';
-  if (has(/^sugars?,/i)) return 'sweetened';
-  if (has(/\b(oil|butter|margarine|table fat)\b/i)) return 'with butter or oil';
-  return 'cooked';
-}
 /** Which plainly cooked row gets the bare name. */
 const PLAINEST = [
   /\b(baked|broiled|roasted)\b/i,
@@ -353,27 +491,38 @@ const plainness = ({ text }) => {
 };
 
 /**
- * A bare name stands only on a row that has about the calories of the food raw or plainly cooked. USDA's row for a fish
- * "not further specified" is the fried one. Such a row loses the name: a mix of others is left out, any other one says
- * what it is, and the name goes to the plainly cooked row.
+ * A bare name stands only on a row that has about the calories of the plain food. A row that has not loses the name: a
+ * mix of others is left out, any other one says what it is, and the name goes to a plainly cooked row that fits.
  */
 function withBareNames(foods) {
   const byId = new Map(foods.map((food) => [food.id, food]));
   const out = new Set();
+  const fits = (food, name) => !wrongName({ ...against(food), name, home: [], alone: false });
   for (const food of foods) {
-    if (food.everyday || SAYS_HOW.test(food.name) || !wrongName({ ...against(food), home: [] })) continue;
     const bare = food.name;
-    if (/\bNFS\b|NS as to/.test(food.text)) out.add(food);
-    else food.name = `${bare}, ${whatItIs(food)}`;
-    food.key = keyOf(food.name);
+    const said = food.saidAlready ? bare : saying(bare, food.added, food);
+    if (said !== bare) {
+      // A mix of the others, such as "Potato, NFS": they are in the list by their own names.
+      if (food.mix && !food.everyday) out.add(food);
+      food.name = said;
+      food.key = keyOf(food.name);
+      if (SAYS_HOW.test(bare)) continue;
+    } else {
+      // What has no plain row at all stays as it is, and the build asks for a decision.
+      if (food.everyday || food.byHand || SAYS_HOW.test(bare) || !food.plain.length || fits(food, bare)) continue;
+      if (/\bNFS\b|NS as to/.test(food.text)) out.add(food);
+      else food.name = `${bare}, ${/fried/i.test(food.madeOf.join()) ? 'fried' : 'cooked'}`;
+      food.key = keyOf(food.name);
+    }
     const cooked = food.plain.filter(({ id, text }) => byId.has(id) && !/\braw\b/i.test(text)).map(({ id }) => byId.get(id));
-    if (cooked.some((other) => other.everyday)) continue;
-    const [next] = cooked.sort((a, b) => plainness(a) - plainness(b) || isBetter(a, b));
+    if (cooked.some((other) => other.everyday || other.name === bare)) continue;
+    const [next] = cooked.filter((other) => fits(other, bare)).sort((a, b) => plainness(a) - plainness(b) || isBetter(a, b));
     if (!next) continue;
     next.before = next.name;
     next.name = bare;
     // It is now the food that is typed, so it is as usual as the row that had the name.
     next.usualAs = food.source;
+    next.saidAlready = true;
     next.key = keyOf(bare);
   }
   return foods.filter((food) => !out.has(food));
@@ -425,6 +574,8 @@ function otherWords(name, said) {
     if (
       !other ||
       other.length > 60 ||
+      // A shop's name is no other word for a food: "donut" found coffee creamer.
+      /dunkin/i.test(other) ||
       /\bNS as\b|\bNFS\b|"|\bNS\b|includes|recipe|\ball\b|\bany\b|added|type|with or with|container|commercially/i.test(other)
     )
       continue;
@@ -436,10 +587,14 @@ function otherWords(name, said) {
   return list.slice(0, MOST_AKA);
 }
 
-/** How usual a food is that nobody put in everyday.mjs. A food without a further word is asked for more. */
-function rough({ source, usualAs = source, name }) {
+/**
+ * How usual a food is that nobody put in everyday.mjs. A food without a further word is asked for more, and one with
+ * something added comes after the plain one.
+ */
+function rough({ source, usualAs = source, name, added }) {
   const parts = name.split(',').length;
-  return round(Math.max(0.05, (usualAs === 'survey' ? 0.32 : 0.2) - 0.04 * (parts - 1) - (name.length > 45 ? 0.1 : 0)), 2);
+  const usual = (usualAs === 'survey' ? 0.32 : 0.2) - 0.04 * (parts - 1) - (name.length > 45 ? 0.1 : 0);
+  return round(Math.max(0.05, Math.min(usual, added.size ? 0.12 : 1)), 2);
 }
 
 /**
@@ -469,13 +624,29 @@ const NOT_SAID = /NS as to (fat( type)?|fried or baked)$/;
 const isMix = (text, texts) =>
   NOT_SAID.test(text) && ['no added fat', 'fried'].some((one) => texts.has(text.replace(NOT_SAID, one)));
 
-/** The list from rows of the three sources. Pure, so it can be tested on a handful of them. */
-export function plainList(rows, everyday = EVERYDAY) {
+/**
+ * The list from rows of the three sources. Pure, so it can be tested on a handful of them. `byHand` holds the bare
+ * names that were decided on by hand, by the source and words of their row.
+ */
+export function plainList(rows, everyday = EVERYDAY, byHand = everyday === EVERYDAY ? BY_HAND : {}) {
   const known = new Map(everyday.map((one) => [`${one.source}: ${one.text}`, one]));
   const used = new Set();
   let foods = [];
   const listed = [];
   const texts = new Set(rows.map(({ text }) => text));
+  const byText = new Map(rows.filter(({ source }) => source === 'survey').map((row) => [row.text, row]));
+  const all = rows.flatMap((row) => {
+    const kcal = kcalOf(row.per100.kcal ?? null, row.per100.kj);
+    return kcal === null ? [] : [{ ...row, kcal }];
+  });
+  const made = Map.groupBy(all, ({ text }) => sameFoodBy(text, MADE));
+  const hasPlain = (row) =>
+    made
+      .get(sameFoodBy(row.text, MADE))
+      ?.some((other) => !(other.madeOf ?? []).some(isAdded) && /no added fat/i.test(other.text));
+  const seen = new Map();
+  for (const row of all) row.added = additions(row, byText, hasPlain, seen);
+  const addedTo = new Map(all.map((row) => [`${row.source}: ${row.text}`, row]));
   for (const row of rows) {
     const mine = known.get(`${row.source}: ${row.text}`);
     if (mine) used.add(mine);
@@ -483,15 +654,25 @@ export function plainList(rows, everyday = EVERYDAY) {
     if (kcal === null || (!mine && !isHere(row))) continue;
     listed.push({ ...row, kcal });
     if (!mine && isMix(row.text, texts)) continue;
-    const name = mine?.name ?? plainName(row.text);
+    let name = mine?.name ?? plainName(row.text);
     if (!name || (!mine && isTooFine(row, name))) continue;
-    foods.push({ ...row, kcal, name, everyday: mine, vague: vagueness(row.text), key: keyOf(name) });
+    const full = addedTo.get(`${row.source}: ${row.text}`);
+    // What was added goes into the name further down, where the name it loses finds another row.
+    foods.push({
+      ...full,
+      name,
+      mix: /\bNFS\b|NS as to fat/.test(row.text) && !!hasPlain(full),
+      everyday: mine,
+      byHand: byHand[`${row.source}: ${row.text}`],
+      vague: vagueness(row.text),
+      key: keyOf(name),
+    });
   }
   const lost = everyday.filter((one) => !used.has(one));
   if (lost.length)
     throw new Error(`USDA has no such food any more: ${lost.map((one) => `${one.source}: ${one.text}`).join('; ')}`);
 
-  compared(foods, listed);
+  compared(foods, made, listed);
   for (const food of withoutPlace(foods)) {
     food.name = food.name.replace(PLACE, '');
     food.key = keyOf(food.name);
@@ -510,19 +691,29 @@ export function plainList(rows, everyday = EVERYDAY) {
     if (food.source !== 'survey' && MEAT.test(food.group) && /, raw\b/.test(food.name)) return true;
     const base = food.name.replace(NO_MATTER, '');
     if (base !== food.name && isSame(food, best.get(keyOf(base)))) return false;
+    // Nuts roasted in oil have what dry roasted ones have.
+    const dry = base.replace(/(,| with) fat\b|, with fat\b/, '');
+    if (dry !== base && food.group.startsWith('Nuts') && isSame(food, best.get(keyOf(dry)))) return false;
     const faster = food.name.replace(', restaurant', ', fast food');
     if (faster !== food.name && isSame(food, best.get(keyOf(faster)))) return false;
     // The two older ways of naming go on for longer. Without its last words it can be a food that is here already.
     const parts = food.name.split(', ');
     return food.source === 'survey' || !parts.some((_, i) => i > 0 && isSame(food, best.get(keyOf(parts.slice(0, i).join(' ')))));
   });
+  const decided = new Set(foods.map((food) => food.byHand && `${food.source}: ${food.text}`));
+  const stale = Object.keys(byHand).filter((one) => !decided.has(one));
+  if (stale.length) throw new Error(`Decided by hand, but not in the list: ${stale.join('; ')}`);
   const wrong = kept.flatMap((food) => wrongName(against(food)) ?? []);
   if (wrong.length) throw new Error(`A name says less than it has to: ${wrong.join('; ')}`);
   return kept
     .map((food) => {
       const { everyday: mine, per100 } = food;
       const measured = edible(
-        mine?.serving ? chosen(mine, servingsOf(food)) : usualOf(servingsOf(food), food.usualGrams),
+        handful(mine?.serving ? chosen(mine, servingsOf(food)) : usualOf(servingsOf(food), food.usualGrams), {
+          kcal: food.kcal,
+          carbs: per100.carbs,
+          fat: per100.fat,
+        }),
         food.kcal,
       );
       return {
@@ -564,7 +755,7 @@ export function comparedFile(foods) {
   const rows = foods
     .filter(({ name, plain, home }) => (!SAYS_HOW.test(name) && plain.length) || (!SAYS_WHERE.test(name) && home.length))
     .sort((a, b) => a.id - b.id)
-    .map(({ id, plain, home }) => JSON.stringify([id, [...new Set(plain)], [...new Set(home)]]).replaceAll(',', ', '));
+    .map(({ id, plain, home }) => JSON.stringify([id, plain, [...new Set(home)]]).replaceAll(',', ', '));
   return `[\n  ${rows.join(',\n  ')}\n]\n`;
 }
 
