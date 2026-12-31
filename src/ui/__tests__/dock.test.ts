@@ -9,6 +9,7 @@ import {
   tabLabel,
   type AddTouchEvent,
 } from '../kit/dock';
+import { TEXT } from '../kit/text';
 import { size, type } from '../tokens';
 
 /** docs/specs/addbutton.md, "Exact values" and "States". Points from the top edge of the bar's line. */
@@ -78,6 +79,13 @@ describe('the tab bar', () => {
     expect([type.tabLabel.fontSize, type.tabLabel.lineHeight]).toEqual([10, 13]);
     expect(size.tabLabelTop).toBeGreaterThanOrEqual(size.tabIconMiddle + size.iconTab / 2);
     expect(size.tabLabelTop + type.tabLabel.lineHeight).toBeLessThanOrEqual(size.tabBar);
+  });
+
+  // The workout screen's bar of lifts asks for the text style `tabLabel`. It went to 10 with the tab bar once.
+  it('is the only place with text under 12', () => {
+    const small = Object.entries(TEXT).filter(([, style]) => style.fontSize < 12).map(([name]) => name);
+    expect(small).toEqual(['tabName']);
+    expect([TEXT.tabLabel.fontSize, TEXT.tabLabel.lineHeight]).toEqual([12, '14px']);
   });
 
   it('names a tab the way VoiceOver reads a system tab bar', () => {

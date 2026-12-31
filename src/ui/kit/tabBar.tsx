@@ -82,7 +82,7 @@ export function TabBar({
         </View>
         <TText
           fontFamily={FAMILY}
-          {...TEXT.tabLabel}
+          {...TEXT.tabName}
           allowFontScaling={false}
           numberOfLines={1}
           color={on || moreContrast ? 'ink' : 'muted'}
