@@ -1074,6 +1074,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+        "502":
+          description: "`upstream`: Claude, Cloudflare AI, the food source, Apple or RevenueCat did not answer well"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /v1/counts:
     post:
       operationId: postCounts
@@ -5146,7 +5152,6 @@ components:
           required:
             - id
             - type
-            - app_user_id
             - event_timestamp_ms
           additionalProperties: {}
       required:

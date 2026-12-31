@@ -7,6 +7,7 @@ import { clampEdit } from '../../src/contracts/sync';
 
 import { LATER_ANSWER, PHONES, type Caller, type D1Database, type D1PreparedStatement } from './d1';
 import { json } from './http';
+import { capOf, planOf, type PlanEnv } from './services/entitlement';
 
 /** {"water":"food","session":"training",...}, from the contract, for SQL. */
 const YES_FOR = JSON.stringify(Object.fromEntries(KINDS.map((k) => [k, RECORDS[k].consent])));
@@ -47,11 +48,12 @@ export const hasYes = async (db: D1Database, person: string, kind: ConsentKind) 
     .first()) !== null;
 
 export async function putConsents(
-  db: D1Database,
+  env: PlanEnv,
   { consents }: z.infer<typeof ConsentPut>,
   who: Caller,
   now: string,
 ): Promise<Response> {
+  const db = env.DB;
   await db.batch([
     ...consents.map((c) =>
       db
@@ -61,29 +63,31 @@ export async function putConsents(
     ),
     ...forgetRefused(db, who.person),
   ]);
-  return getMe(db, who);
+  return getMe(env, who, now);
 }
 
-export async function getMe(db: D1Database, who: Caller): Promise<Response> {
-  const { results } = await db
-    .prepare('SELECT kind, granted, at, wording FROM consents WHERE person_id = ? ORDER BY kind')
+export async function getMe(env: PlanEnv, who: Caller, now: string): Promise<Response> {
+  // Before the rest is read: this may ask RevenueCat.
+  const plan = await planOf(env, who.person, now);
+  const pro = plan?.plan === 'pro';
+  const { results } = await env.DB.prepare('SELECT kind, granted, at, wording FROM consents WHERE person_id = ? ORDER BY kind')
     .bind(who.person)
     .all<{ kind: string; granted: number; at: string; wording: string }>();
-  const none = { limit: 0, used: 0, resetsAt: null };
-  // Nobody can pay and there is no coach yet (S6-03, S7-01), so this is the true answer for everyone.
+  const state = plan?.state ?? 'none';
   const me: z.infer<typeof Me> = {
-    plan: 'free',
-    state: 'none',
-    productId: null,
-    founder: false,
-    nextProductId: null,
-    renewsAt: null,
-    endsAt: null,
-    graceEndsAt: null,
-    checkedAt: null,
+    plan: plan?.plan ?? 'free',
+    state,
+    productId: plan?.product ?? null,
+    founder: plan?.founder ?? false,
+    nextProductId: plan?.nextProduct ?? null,
+    renewsAt: state === 'active' ? (plan?.endsAt ?? null) : null,
+    endsAt: state === 'cancelled' || state === 'expired' ? (plan?.endsAt ?? null) : null,
+    graceEndsAt: state === 'billing_retry' ? (plan?.graceEndsAt ?? null) : null,
+    checkedAt: plan?.checkedAt ?? null,
     signedIn: who.signedIn,
-    coach: { enabled: false, cap: none },
-    photos: none,
+    coach: { enabled: env.COACH_ON === '1', cap: await capOf(env, who.person, 'coach', now, pro) },
+    photos: await capOf(env, who.person, 'photo', now, pro),
+    // The lighter model comes with the coach (S6-03).
     ai: { tier: 'full', lighterUntil: null },
     consents: results.flatMap((r) => {
       const kind = ConsentKind.safeParse(r.kind);
