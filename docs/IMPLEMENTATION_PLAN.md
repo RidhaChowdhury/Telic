@@ -127,7 +127,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S0-12** passed | Play the Maestro flows in a browser with Playwright, with made-up data. _with the owner_ | S0-08, S0-05 |  | opus |
 | **S0-13** passed | A lean walk for what only an iPhone can show, on one or two Macs. _with the owner_ | S0-05, S0-11 |  | opus |
 | **S0-15** done | Cut the process: start behind passed work, deploy the test server, widen a task, review by risk. _with the owner_ | S0-05 |  | opus |
-| **S0-14** doing | Land on the browser flows, and walk only what changed on the iPhone side. _with the owner_ | S0-12, S0-13, S0-15 |  | opus |
+| **S0-14** passed | Land on the browser flows, and walk only what changed on the iPhone side. _with the owner_ | S0-12, S0-13, S0-15 |  | opus |
 | **S0-16** done | Progress opens at once: one date formatter for all bars | S0-08 |  | opus |
 | **S0-17** passed | The walk's set-up scripts write and count in the new tables. _with the owner_ | S2-03 |  | opus |
 

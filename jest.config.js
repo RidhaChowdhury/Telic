@@ -5,7 +5,9 @@ const base = {
   preset: 'ts-jest',
   testEnvironment: 'node',
   moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
-  transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: { strict: true, esModuleInterop: true, types: ['jest', 'node'], module: 'commonjs', target: 'es2022' } }] },
+  // Only turned into JavaScript here. The checks `types` and `server-types` read the types of every test file, and
+  // scripts/__tests__/typed.test.mjs holds them to it. A second type check in each file took a gigabyte and most of the time.
+  transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: { isolatedModules: true, rootDir: __dirname, strict: true, esModuleInterop: true, types: ['jest', 'node'], module: 'commonjs', target: 'es2022' } }] },
 };
 
 /** No React Native runtime here: rules, storage and server only. Screens are proven by `npm run looks` and the walk. */
