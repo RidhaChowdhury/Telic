@@ -1,6 +1,7 @@
 import type { LogAction } from '@/state/logStore';
 
 import {
+  BACKUP,
   drink,
   heldBy,
   meal,
@@ -51,7 +52,12 @@ class Clocked {
   }
   does = (make: LogAction | ((p: Phone) => LogAction)) => this.turn((p) => p.does(typeof make === 'function' ? make(p) : make));
   sync = () => this.turn((p) => p.sync());
-  answer = (granted: boolean) => this.turn((p) => p.answer(granted));
+  /** As in LogContext.tsx: an answer never looks older than the one before it. */
+  answer = (granted: boolean) =>
+    this.turn((p) => {
+      const at = new Date(Math.max(Date.now(), Date.parse(p.log.consents.food?.at ?? '') + 1 || 0)).toISOString();
+      return p.does({ type: 'consent', kinds: BACKUP, granted, at, wording: '2026-12-30' });
+    });
 }
 
 async function pair(wrongBy: number) {
@@ -165,7 +171,7 @@ it.each(Array.from({ length: RUNS }, (_, i) => i + 1))(
       const it = phones[pick(2)]!;
       const { log } = it.phone;
       const w = log.sessions.find((s) => s.id === 'w');
-      const turn = pick(10);
+      const turn = pick(11);
       if (turn <= 2) await it.sync();
       else if (turn === 3) await it.does(routine(`name ${i}`));
       else if (turn === 4) await it.does({ type: 'routine/remove', id: 'r' });
@@ -175,8 +181,17 @@ it.each(Array.from({ length: RUNS }, (_, i) => i + 1))(
       else if (turn === 7 && w) await it.does(pick(2) ? withNewSet(log, 'w', 'Press', 50 + i) : withoutSet(log, 'w', 'Press', 0));
       else if (turn === 8)
         await it.does(w && pick(2) ? { type: 'session/remove', id: 'w' } : { type: 'profile', patch: { heightCm: 150 + i } });
-      else if (w) await it.does({ type: 'session/put', session: { ...w, notes: `note ${i}` } });
+      else if (turn === 9 && w) await it.does({ type: 'session/put', session: { ...w, notes: `note ${i}` } });
+      // The screen offers only the answer that was not given.
+      else if (turn === 10) await it.answer(!log.consents.food?.granted);
     }
+    // Backup is on again on both, whatever was answered in between.
+    for (let i = 0; i < 2; i++)
+      for (const it of phones) {
+        await it.sync();
+        if (!it.phone.log.consents.food?.granted) await it.answer(true);
+        await it.sync();
+      }
     await rest(a, b);
     expectTheSame(a.phone, b.phone);
     await expectBackedUp(a.phone);
