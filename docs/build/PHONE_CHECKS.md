@@ -40,3 +40,13 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Screens read from the store
 
 - [QUAL-002] In a workout with a long history, tick sets quickly, then type a weight and tap Finish while the keyboard is up: each tap shows at once, and Finish opens the summary, not Lift. In a mobility routine, let two holds run out by themselves: each next hold waits for Start.
+
+## The Monday check-in
+
+The flows `check-in-*` prove the taps. This is the part they cannot do.
+
+- [WEEK-006] The hold. Open a check-in with changes and take one tick off. Hold the button and let go early: nothing is set, also after you close Telic and open it again. Then hold it until it is done: only the changes that kept their tick are there, from today. The calories on Food day are the new ones, and the plan of last week is as it was.
+- [WEEK-006] The VoiceOver part. With VoiceOver on, swipe through the check-in: each change says what it is now and what it would be, and its tick says whether it is on. Can't hold? Tap here sets the week with a double tap.
+- [WEEK-008] With your own data: open the food change. The calories a day are those of your last 7 days on Food day, and the weight goes the way the line on Progress goes.
+- [WEEK-005] The bedtime part. With a watch that tracks sleep and a week of short nights, the bedtime offered is your usual wake time, less your sleep target, less 15 minutes, to the nearest quarter of an hour.
+- [WEEK-010] Without a plan, open the check-in in your second week. The sheet comes up with your free week still there. Close it: the calories on Food day are the same as before.
