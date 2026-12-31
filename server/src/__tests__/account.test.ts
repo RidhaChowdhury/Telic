@@ -214,6 +214,8 @@ describe('when something outside does not answer after Apple has taken the code'
     const hanging = tables().filter(
       (t) =>
         t !== 'entitlements' &&
+        // Ids at RevenueCat, which a second try still needs.
+        t !== 'purchase_ids' &&
         db.rows(`SELECT 1 FROM pragma_foreign_key_list('${t}') WHERE "table" = 'people' AND on_delete = 'CASCADE'`)[0],
     );
     expect(hanging.length).toBeGreaterThan(5);
