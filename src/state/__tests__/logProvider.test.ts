@@ -2,7 +2,7 @@ import { createElement } from 'react';
 
 import { LogProblem } from '@/data/db/problem';
 
-import { LogProvider, useLog } from '../LogContext';
+import { LogProvider, useLog, useLogActions, type LogActions, type LogSnapshot } from '../LogContext';
 import { EMPTY_LOG, type LogState } from '../logStore';
 
 /** The provider itself, on a log that does not load. It draws nothing, so React needs no real page to put it in. */
@@ -41,11 +41,11 @@ const page = () => {
   };
 };
 
-let log!: ReturnType<typeof useLog>;
+let log!: LogSnapshot & LogActions;
 let root: Root;
 const start = async () => {
   const Reader = () => {
-    log = useLog();
+    log = { ...useLog((s) => s), ...useLogActions() };
     return null;
   };
   root = createRoot(page());
@@ -89,7 +89,7 @@ it('takes nothing into a log that did not load, and saves nothing over it', asyn
   wake.forEach((f) => f('background'));
   await settled();
   // Shown now, it would be gone at the next start.
-  expect(log.state).toEqual(EMPTY_LOG);
+  expect(log.log).toEqual(EMPTY_LOG);
   expect(disk.save).not.toHaveBeenCalled();
 });
 
@@ -102,11 +102,11 @@ it.each([
   disk.load = () => Promise.resolve({ ...EMPTY_LOG, profile: { ...EMPTY_LOG.profile, heightCm: 180 } });
   again();
   await settled();
-  expect([log.ready, log.problem, log.state.profile.heightCm]).toEqual([true, null, 180]);
+  expect([log.ready, log.problem, log.log.profile.heightCm]).toEqual([true, null, 180]);
   log.addWater(300);
   await settled();
-  expect(log.state.water).toHaveLength(1);
-  expect(disk.save).toHaveBeenLastCalledWith(log.state);
+  expect(log.log.water).toHaveLength(1);
+  expect(disk.save).toHaveBeenLastCalledWith(log.log);
 });
 
 it.each([
@@ -120,13 +120,13 @@ it.each([
     log.addWater(300);
     await settled();
     expect(log.unsaved).toBe(`Your latest changes are not saved yet. ${words}`);
-    expect(log.state.water).toHaveLength(1);
+    expect(log.log.water).toHaveLength(1);
 
     disk.save.mockImplementation(() => Promise.resolve());
     // No further change and no leaving the app: only time passes.
     await new Promise((r) => setTimeout(r, 5200));
     expect(log.unsaved).toBeNull();
-    expect(disk.save).toHaveBeenLastCalledWith(log.state);
+    expect(disk.save).toHaveBeenLastCalledWith(log.log);
   },
   15_000,
 );

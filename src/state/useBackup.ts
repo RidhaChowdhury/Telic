@@ -4,7 +4,7 @@ import { loadAccount, signInWithApple } from '@/data/account';
 import { backendConfigured } from '@/data/api';
 
 import { askForYes, backupAgreed, backupLine } from './backup';
-import { useLog } from './LogContext';
+import { useLog, useLogActions } from './LogContext';
 
 export { BACKUP_WORDING, backupLine } from './backup';
 
@@ -26,7 +26,11 @@ export function useBackup(): {
   agree: () => Promise<boolean>;
   stop: () => void;
 } {
-  const { state, syncError, answerBackup, tellAnswers, restoreFromServer } = useLog();
+  const { answerBackup, tellAnswers, restoreFromServer } = useLogActions();
+  // Each of these is a line or a yes, so a screen that shows them is drawn again only when what it says changes.
+  const line = useLog((s) => backupLine(s.log, s.syncError !== null, time));
+  const agreed = useLog((s) => backupAgreed(s.log));
+  const copy = useLog((s) => !backupAgreed(s.log) && s.log.lastSyncAt !== null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,7 +66,5 @@ export function useBackup(): {
     answerBackup(false);
   }, [answerBackup]);
 
-  const agreed = backupAgreed(state);
-  const copy = !agreed && state.lastSyncAt !== null;
-  return { line: backupLine(state, syncError !== null, time), agreed, copy, busy, error, agree, stop };
+  return { line, agreed, copy, busy, error, agree, stop };
 }

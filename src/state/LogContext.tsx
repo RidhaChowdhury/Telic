@@ -1,26 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
+import { createStore, useStore, type StoreApi } from 'zustand';
 
 import { backendConfigured, getConsents, pullEntries, pushChanges, putConsents } from '@/data/api';
 import { saysFull } from '@/data/db/problem';
 import { createLogPersistence, LogProblem } from '@/data/logPersistence';
-import { dayKey } from '@/domain/dates';
-import {
-  mealFor,
-  type CoachPrefs,
-  type FoodItem,
-  type FoodSource,
-  type Meal,
-  type Profile,
-  type RecoveryCheck,
-  type WorkoutKind,
-  type WorkoutSession,
-} from '@/domain/log';
-
-import type { Exercise, LiftingSettings, Program, Routine } from '@/domain/lifting';
 
 import { answersTold, BACKUP_WORDING } from './backup';
-import { BACKUP_KINDS, drinkAt, EMPTY_LOG, logReducer, newId, type Entitlement, type LogAction, type LogState } from './logStore';
+import { logEdits, type LogEdits } from './logActions';
+import { BACKUP_KINDS, EMPTY_LOG, logReducer, type LogAction, type LogState } from './logStore';
 import { runRestore, runSync } from './syncRun';
 
 const SAVE_DELAY_MS = 400;
@@ -40,70 +28,59 @@ const inWords = (e: unknown) => {
 const notSaved = (e: unknown) =>
   `Your latest changes are not saved yet. ${saysFull(e) ? 'This iPhone is full. Free up some space and keep Telic open.' : 'Keep Telic open while it tries again.'}`;
 
-interface LogApi {
+/** What the store holds. A screen reads the part it shows with `useLog`, and is drawn again only when that changes. */
+export interface LogSnapshot {
   /** True once the log was read. Until then nothing can be logged. */
   ready: boolean;
   /** Why the log on this phone cannot be used, in words for the person. Then `ready` stays false. */
   problem: string | null;
-  /** Tries to read the log again. */
-  openAgain: () => void;
   /** Words for the person while the last save did not work, or null. */
   unsaved: string | null;
+  syncError: string | null;
+  log: LogState;
+}
+
+/** What can be done. These never change while the app runs, so asking for them draws nothing again. */
+export interface LogActions extends LogEdits {
+  /** The log as it is now, for a tap that needs more of it than the screen shows. Never for drawing. */
+  current: () => LogState;
+  /** Tries to read the log again. */
+  openAgain: () => void;
   /** Tries to save again now. */
   saveNow: () => void;
-  state: LogState;
-  updateProfile: (patch: Partial<Profile>) => void;
-  setPrefs: (prefs: CoachPrefs) => void;
-  logFood: (item: FoodItem, quantity: number, source: FoodSource, meal?: Meal) => void;
-  removeFood: (id: string) => void;
-  addWater: (ml: number) => void;
-  removeWater: (id: string) => void;
-  startSession: (kind: WorkoutKind, title: string, routineId?: string | null) => WorkoutSession;
-  putSession: (s: WorkoutSession) => void;
-  putRoutine: (r: Routine) => void;
-  removeRoutine: (id: string) => void;
-  putProgram: (p: Program) => void;
-  removeProgram: (id: string) => void;
-  putExercise: (e: Exercise) => void;
-  updateLifting: (patch: Partial<LiftingSettings>) => void;
-  /** Several records in one step: the starter split, or an import. */
-  addBulk: (add: Extract<LogAction, { type: 'bulk' }>['add'], lifting?: Partial<LiftingSettings>) => void;
-  removeSession: (id: string) => void;
-  /** Water is not part of it: that is `addWater`. */
-  putCheck: (patch: Partial<Omit<RecoveryCheck, 'day' | 'waterMl'>>, day?: string) => void;
   /** Yes or no to "Back up to Telic". A no stops sending at once and takes nothing off this phone. */
   answerBackup: (granted: boolean) => void;
   /** Sends the answers that wait. False when the server did not get them. */
   tellAnswers: () => Promise<boolean>;
-  setEntitlement: (e: Entitlement) => void;
   sync: () => Promise<void>;
   /** After sign-in: bring back what this person backed up. Added to this phone's log, never in place of it. */
   restoreFromServer: () => Promise<'restored' | 'nothing' | 'failed'>;
-  syncError: string | null;
 }
 
 const SAVE_RETRY_MS = 5000;
 const SYNC_DELAY_MS = 8000;
 const SYNC_RETRY_MS = 60_000;
 
-const Ctx = createContext<LogApi | null>(null);
+const Ctx = createContext<{ store: StoreApi<LogSnapshot>; actions: LogActions } | null>(null);
+
+const emptyStore = () =>
+  createStore<LogSnapshot>(() => ({ ready: false, problem: null, unsaved: null, syncError: null, log: EMPTY_LOG }));
 
 export function LogProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState(EMPTY_LOG);
-  const [ready, setReady] = useState(false);
-  const [syncError, setSyncError] = useState<string | null>(null);
-  const latest = useRef(state);
-  // `latest` moves with the action, not with the next render: a sync reads it between two calls, and a no counts at once.
+  const [snapshot] = useState(emptyStore);
+  const current = useCallback(() => snapshot.getState().log, [snapshot]);
+  // The store moves with the action, not with the next draw: a sync reads it between two calls, and a no counts at once.
   const loaded = useRef(false);
-  const dispatch = useCallback((a: LogAction) => {
-    // A log that was not read is not an empty one. An edit to it would be shown and then lost.
-    if (!loaded.current) return;
-    latest.current = logReducer(latest.current, a);
-    setState(latest.current);
-  }, []);
+  const dispatch = useCallback(
+    (a: LogAction) => {
+      // A log that was not read is not an empty one. An edit to it would be shown and then lost.
+      if (!loaded.current) return;
+      snapshot.setState((s) => ({ log: logReducer(s.log, a) }));
+    },
+    [snapshot],
+  );
 
   const [store] = useState(createLogPersistence);
-  const [problem, setProblem] = useState<string | null>(null);
   const loading = useRef<Promise<void> | null>(null);
   const load = useCallback(() => {
     if (loaded.current) return;
@@ -112,16 +89,15 @@ export function LogProvider({ children }: { children: ReactNode }) {
       .then(
         (log) => {
           loaded.current = true;
-          dispatch({ type: 'load', state: log });
-          setProblem(null);
-          setReady(true);
+          // In one step, so that nobody sees a log that is ready and still empty.
+          snapshot.setState({ log: logReducer(current(), { type: 'load', state: log }), problem: null, ready: true });
         },
-        (e: unknown) => setProblem(inWords(e)),
+        (e: unknown) => snapshot.setState({ problem: inWords(e) }),
       )
       .finally(() => {
         loading.current = null;
       });
-  }, [store, dispatch]);
+  }, [store, snapshot, current]);
 
   // Asked again when the person comes back, who may have made some space.
   useEffect(() => {
@@ -132,23 +108,29 @@ export function LogProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [load]);
 
-  const [unsaved, setUnsaved] = useState<string | null>(null);
   const saveNow = useCallback(() => {
-    store.save(latest.current).then(
-      () => setUnsaved(null),
-      (e: unknown) => setUnsaved(notSaved(e)),
+    store.save(current()).then(
+      () => snapshot.setState({ unsaved: null }),
+      (e: unknown) => snapshot.setState({ unsaved: notSaved(e) }),
     );
-  }, [store]);
+  }, [store, snapshot, current]);
 
-  // Persist after changes settle. Never before the first load, or an empty
-  // state would overwrite what is on disk.
+  // Persist after changes settle. Never before the first load, or an empty state would overwrite what is on disk.
   useEffect(() => {
-    if (!ready) return;
-    const t = setTimeout(saveNow, SAVE_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [state, ready, saveNow]);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const stop = snapshot.subscribe((s, before) => {
+      if (!s.ready || (s.log === before.log && before.ready)) return;
+      clearTimeout(t);
+      t = setTimeout(saveNow, SAVE_DELAY_MS);
+    });
+    return () => {
+      stop();
+      clearTimeout(t);
+    };
+  }, [snapshot, saveNow]);
 
   // A save that did not work is tried again without waiting for the next change.
+  const unsaved = useStore(snapshot, (s) => s.unsaved);
   useEffect(() => {
     if (!unsaved) return;
     const t = setInterval(saveNow, SAVE_RETRY_MS);
@@ -158,52 +140,65 @@ export function LogProvider({ children }: { children: ReactNode }) {
   // Leaving the app saves at once, so a set ticked just before it is swiped away is kept. Coming back saves too: the
   // person may have made room.
   useEffect(() => {
-    if (!ready) return;
-    const sub = AppState.addEventListener('change', saveNow);
+    const sub = AppState.addEventListener('change', () => {
+      if (loaded.current) saveNow();
+    });
     return () => sub.remove();
-  }, [ready, saveNow]);
+  }, [saveNow]);
 
   const syncing = useRef<Promise<void> | null>(null);
-  const [retries, setRetries] = useState(0);
+  const retries = useRef(0);
+  const backUpLater = useRef<() => void>(() => undefined);
   /** One at a time. Asked for while one runs, it is that one. */
   const sync = useCallback((): Promise<void> => {
     if (!backendConfigured() || !loaded.current) return Promise.resolve();
-    syncing.current ??= runSync(() => latest.current, dispatch, { putConsents, getConsents, pullEntries, pushChanges })
+    syncing.current ??= runSync(current, dispatch, { putConsents, getConsents, pullEntries, pushChanges })
       .then(
-        () => setSyncError(null),
+        () => snapshot.setState({ syncError: null }),
         (e: unknown) => {
-          setSyncError(e instanceof Error ? e.message : String(e));
-          setRetries((n) => n + 1);
+          snapshot.setState({ syncError: e instanceof Error ? e.message : String(e) });
+          retries.current += 1;
+          backUpLater.current();
         },
       )
       .finally(() => {
         syncing.current = null;
       });
     return syncing.current;
-  }, [dispatch]);
+  }, [snapshot, current, dispatch]);
 
   // Back up a moment after the last change, and keep trying while there is no connection.
   useEffect(() => {
-    if (!ready) return;
-    const t = setTimeout(() => void sync(), retries > 0 && syncError ? SYNC_RETRY_MS : SYNC_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [ready, state.rev, retries, syncError, sync]);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const later = () => {
+      clearTimeout(t);
+      t = setTimeout(() => void sync(), retries.current > 0 && snapshot.getState().syncError ? SYNC_RETRY_MS : SYNC_DELAY_MS);
+    };
+    backUpLater.current = later;
+    const stop = snapshot.subscribe((s, before) => {
+      if (s.ready && (!before.ready || s.log.rev !== before.log.rev || s.syncError !== before.syncError)) later();
+    });
+    return () => {
+      stop();
+      clearTimeout(t);
+    };
+  }, [snapshot, sync]);
 
   const restoreFromServer = useCallback(async () => {
     return backendConfigured() ? runRestore(pullEntries, dispatch) : 'nothing';
   }, [dispatch]);
 
-  const tellAnswers = useCallback(() => answersTold(() => Object.keys(latest.current.consentOutbox).length > 0, sync), [sync]);
+  const tellAnswers = useCallback(() => answersTold(() => Object.keys(current().consentOutbox).length > 0, sync), [current, sync]);
 
   const answerBackup = useCallback(
     (granted: boolean) => {
       // The later answer counts on the server, so an answer must never look older than the one before it.
-      const before = BACKUP_KINDS.map((k) => Date.parse(latest.current.consents[k]?.at ?? '') || 0);
+      const before = BACKUP_KINDS.map((k) => Date.parse(current().consents[k]?.at ?? '') || 0);
       const at = new Date(Math.max(Date.now(), ...before.map((t) => t + 1))).toISOString();
       dispatch({ type: 'consent', kinds: BACKUP_KINDS, granted, at, wording: BACKUP_WORDING });
       void sync();
     },
-    [dispatch, sync],
+    [current, dispatch, sync],
   );
 
   // Sync when the app comes back to the foreground.
@@ -214,75 +209,41 @@ export function LogProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [sync]);
 
-  const api = useMemo<LogApi>(
+  // Everything here reads the store when it is called, so this is made once and asking for it draws nothing.
+  const value = useMemo(
     () => ({
-      ready,
-      problem,
-      openAgain: load,
-      unsaved,
-      saveNow,
-      state,
-      syncError,
-      sync,
-      restoreFromServer,
-      tellAnswers,
-      answerBackup,
-      updateProfile: (patch) => dispatch({ type: 'profile', patch }),
-      setPrefs: (prefs) => dispatch({ type: 'prefs', prefs }),
-      logFood: (item, quantity, source, meal) => {
-        const now = new Date();
-        dispatch({
-          type: 'food/add',
-          entry: { id: newId(), day: dayKey(now), at: now.toISOString(), meal: meal ?? mealFor(now), item, quantity, source },
-        });
-      },
-      removeFood: (id) => dispatch({ type: 'food/remove', id }),
-      addWater: (ml) => dispatch({ type: 'water/add', entry: drinkAt(new Date(), ml, newId()) }),
-      removeWater: (id) => dispatch({ type: 'water/remove', id }),
-      startSession: (kind, title, routineId = null) => {
-        const now = new Date();
-        const session: WorkoutSession = {
-          id: newId(),
-          kind,
-          title,
-          day: dayKey(now),
-          startedAt: now.toISOString(),
-          endedAt: null,
-          exercises: [],
-          run: kind === 'run' ? { distanceKm: null, durationSec: null } : null,
-          mobility: kind === 'mobility' && routineId ? { routineId, done: [] } : null,
-          notes: '',
-        };
-        dispatch({ type: 'session/put', session });
-        return session;
-      },
-      putSession: (session) => dispatch({ type: 'session/put', session }),
-      putRoutine: (routine) => dispatch({ type: 'routine/put', routine }),
-      removeRoutine: (id) => dispatch({ type: 'routine/remove', id }),
-      putProgram: (program) => dispatch({ type: 'program/put', program }),
-      removeProgram: (id) => dispatch({ type: 'program/remove', id }),
-      putExercise: (exercise) => dispatch({ type: 'exercise/put', exercise }),
-      updateLifting: (patch) => dispatch({ type: 'lifting', patch }),
-      addBulk: (add, lifting) => dispatch({ type: 'bulk', add, lifting }),
-      removeSession: (id) => dispatch({ type: 'session/remove', id }),
-      putCheck: (patch, day) => {
-        const d = day ?? dayKey(new Date());
-        const prev = latest.current.checks.find((c) => c.day === d);
-        dispatch({
-          type: 'check/put',
-          check: { day: d, viewedAt: prev?.viewedAt ?? null, feel: prev?.feel ?? null, ...patch, waterMl: 0 },
-        });
-      },
-      setEntitlement: (value) => dispatch({ type: 'entitlement', value }),
+      store: snapshot,
+      actions: {
+        ...logEdits(dispatch, current),
+        current,
+        openAgain: load,
+        saveNow,
+        answerBackup,
+        tellAnswers,
+        sync,
+        restoreFromServer,
+      } satisfies LogActions,
     }),
-    [ready, problem, load, unsaved, saveNow, state, syncError, sync, restoreFromServer, tellAnswers, answerBackup, dispatch],
+    [snapshot, dispatch, current, load, saveNow, answerBackup, tellAnswers, sync, restoreFromServer],
   );
 
-  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-export function useLog(): LogApi {
+function useLogContext(hook: string) {
   const v = useContext(Ctx);
-  if (!v) throw new Error('useLog must be used inside LogProvider');
+  if (!v) throw new Error(`${hook} must be used inside LogProvider`);
   return v;
+}
+
+/**
+ * Reads one thing from the store. Return something the store already holds, or a number or a line made from it: a new
+ * list or object made here would never be equal to the last one.
+ */
+export function useLog<T>(select: (s: LogSnapshot) => T): T {
+  return useStore(useLogContext('useLog').store, select);
+}
+
+export function useLogActions(): LogActions {
+  return useLogContext('useLogActions').actions;
 }

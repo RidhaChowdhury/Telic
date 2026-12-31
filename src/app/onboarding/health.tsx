@@ -6,7 +6,7 @@ import { dayKey } from '@/domain/dates';
 import { fromKg, toKg, type Profile, type Sex } from '@/domain/log';
 import { missingFields, NO_CHARACTERISTICS, summarizeHealth, type HealthSummary } from '@/domain/onboarding';
 import { useHealth } from '@/state/HealthContext';
-import { useLog } from '@/state/LogContext';
+import { useLog, useLogActions } from '@/state/LogContext';
 import { NumberField } from '@/ui/fields';
 import { Button, Card, Column, Hairline, HealthIcon, Icon, ListRow, PageTitle, Row, Segmented, Text } from '@/ui/kit';
 import { OnboardingPage } from '@/ui/settings/onboarding';
@@ -29,8 +29,8 @@ const ftIn = (cm: number) => {
 export default function HealthStep() {
   const p = usePalette();
   const { connectHealth, status, updateSettings } = useHealth();
-  const { state, updateProfile } = useLog();
-  const unit = state.profile.weightUnit;
+  const unit = useLog((s) => s.log.profile.weightUnit);
+  const { updateProfile } = useLogActions();
   // Pounds means feet and inches too; height is typed in inches, stored in cm.
   const imperial = unit === 'lb';
   const [summary, setSummary] = useState<HealthSummary | null>(null);

@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 
 import type { WorkoutSession } from '@/domain/log';
 import { expandRoutine, formatSeconds, KM_PER_MI, pacePerKm, ROUTINES, routineSeconds } from '@/domain/workout';
-import { useLog } from '@/state/LogContext';
-import { openSession } from '@/state/logStore';
+import { useLog, useLogActions } from '@/state/LogContext';
+import { openSession } from '@/state/training';
 import { useToday } from '@/state/useToday';
 import { Screen } from '@/ui/components';
 import { NumberField } from '@/ui/fields';
@@ -23,7 +23,7 @@ function useTick(ms = 1000): number {
 const elapsedSec = (s: WorkoutSession, now: number) => Math.max(0, (now - new Date(s.startedAt).getTime()) / 1000);
 
 function Chooser() {
-  const { startSession } = useLog();
+  const { startSession } = useLogActions();
   const [now] = useState(() => new Date());
   const view = useToday('workout', now);
   const planned = view.plan.session;
@@ -63,9 +63,9 @@ function Chooser() {
 }
 
 function Run({ session }: { session: WorkoutSession }) {
-  const { state, putSession } = useLog();
+  const { putSession } = useLogActions();
   const now = useTick();
-  const miles = state.profile.weightUnit === 'lb';
+  const miles = useLog((s) => s.log.profile.weightUnit) === 'lb';
   const run = session.run ?? { distanceKm: null, durationSec: null };
   const elapsed = elapsedSec(session, now);
   const pace = pacePerKm(run.distanceKm, run.durationSec ?? elapsed);
@@ -100,7 +100,7 @@ function Run({ session }: { session: WorkoutSession }) {
 }
 
 function Mobility({ session }: { session: WorkoutSession }) {
-  const { putSession } = useLog();
+  const { putSession } = useLogActions();
   const now = useTick(250);
   const routine = ROUTINES.find((r) => r.id === session.mobility?.routineId) ?? ROUTINES[0]!;
   const holds = expandRoutine(routine);
@@ -160,8 +160,8 @@ function Mobility({ session }: { session: WorkoutSession }) {
 }
 
 export default function Workout() {
-  const { state, putSession, removeSession } = useLog();
-  const session = openSession(state);
+  const session = useLog((s) => openSession(s.log));
+  const { putSession, removeSession } = useLogActions();
   const now = useTick();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 

@@ -61,7 +61,7 @@ const settled = () => new Promise((r) => setTimeout(r, 100));
 /** The height in the log, at every draw of the app behind the gate. */
 let appSaw: (number | null)[];
 const App = () => {
-  appSaw.push(useLog().state.profile.heightCm);
+  appSaw.push(useLog((s) => s.log.profile.heightCm));
   return null;
 };
 

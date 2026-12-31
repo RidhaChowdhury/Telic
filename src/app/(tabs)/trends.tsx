@@ -35,9 +35,10 @@ function range(values: number[], floorPad: number): { min: number; max: number }
 
 export default function Trends() {
   const { days, results, settings, refresh, status, extras } = useHealth();
-  const { state } = useLog();
+  const sessions = useLog((s) => s.log.sessions);
+  const foodLog = useLog((s) => s.log.food);
   // A Telic workout and its Apple Health copy count once, as on Today.
-  const history = daysWithoutOwnWorkouts(days, state.sessions);
+  const history = daysWithoutOwnWorkouts(days, sessions);
   const d = history.slice(-WINDOW);
   const r = results.slice(-WINDOW);
 
@@ -53,14 +54,14 @@ export default function Trends() {
   const rhrVals = d.flatMap((x) => (x.restingHr ? [x.restingHr] : []));
   const scored = r.flatMap((x) => (x.score !== null ? [x.score] : []));
   const allFood = history.map((x) => {
-    const e = eatenOn(state, extras, x.day);
+    const e = eatenOn({ food: foodLog }, extras, x.day);
     return { day: x.day, value: e.source === 'none' ? null : e.kcal };
   });
   const food = allFood.slice(-WINDOW);
   const foodVals = food.flatMap((x) => (x.value !== null ? [x.value] : []));
   const allTraining = history.map((x) => ({
     day: x.day,
-    value: x.workoutMin + state.sessions.filter((s) => s.day === x.day && s.endedAt).reduce((a, s) => a + sessionMinutes(s), 0),
+    value: x.workoutMin + sessions.filter((s) => s.day === x.day && s.endedAt).reduce((a, s) => a + sessionMinutes(s, new Date()), 0),
   }));
   const training = allTraining.slice(-WINDOW);
   const trained = training.some((x) => x.value > 0);

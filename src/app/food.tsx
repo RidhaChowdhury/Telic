@@ -2,11 +2,11 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable } from 'react-native';
 
-import { quickItem, searchFoods } from '@/data/foods';
 import { dayKey } from '@/domain/dates';
 import { entryNutrients, mealFor, sumFood, type FoodItem, type FoodSource } from '@/domain/log';
-import { useLog } from '@/state/LogContext';
-import { foodOn, recentFoods } from '@/state/logStore';
+import { quickItem, searchFoods } from '@/state/foodSearch';
+import { foodOn, recentFoods } from '@/state/food';
+import { useLog, useLogActions } from '@/state/LogContext';
 import { Screen } from '@/ui/components';
 import { NumberField, TextField } from '@/ui/fields';
 import { FoodRow, PortionPicker } from '@/ui/food';
@@ -20,7 +20,8 @@ import { size, usePalette } from '@/ui/theme';
  */
 export default function Food() {
   const p = usePalette();
-  const { state, logFood, removeFood } = useLog();
+  const food = useLog((s) => s.log.food);
+  const { logFood, removeFood } = useLogActions();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<FoodItem[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,9 +31,9 @@ export default function Food() {
   const abort = useRef<AbortController | null>(null);
 
   const today = dayKey(new Date());
-  const entries = foodOn(state, today);
+  const entries = foodOn({ food }, today);
   const totals = sumFood(entries);
-  const recents = recentFoods(state);
+  const recents = recentFoods({ food });
 
   const search = async () => {
     abort.current?.abort();

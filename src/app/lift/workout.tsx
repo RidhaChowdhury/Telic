@@ -3,8 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { LIBRARY, libraryExercise } from '@/data/exercises/library';
-import { recentLifts, similarLifts } from '@/data/exercises/search';
 import {
   bringBack,
   currentSet,
@@ -35,6 +33,7 @@ import {
 } from '@/domain/lifting';
 import { changeDrop, changeReps, changeWeight, moveLift, moveUnit, setEffort, setNote, units } from '@/domain/lifting/edit';
 import type { WorkoutSession } from '@/domain/log';
+import { LIBRARY, libraryExercise, recentLifts, similarLifts } from '@/state/exercises';
 import { useLog } from '@/state/LogContext';
 import type { Lifting } from '@/state/useLifting';
 import { useLifting } from '@/state/useLifting';
@@ -85,7 +84,8 @@ const clockMs = () => Date.now();
 
 export default function LiftWorkout() {
   const lifting = useLifting();
-  const { ready, state } = useLog();
+  const ready = useLog((s) => s.ready);
+  const sessions = useLog((s) => s.log.sessions);
   const [leaving, setLeaving] = useState(false);
   // While the open workout loads from storage there is no session yet. Don't send the user away.
   if (!ready || leaving) return null;
@@ -95,7 +95,7 @@ export default function LiftWorkout() {
       key={lifting.session.id}
       lifting={lifting}
       newest={lifting.session}
-      sessions={state.sessions}
+      sessions={sessions}
       onLeaving={() => setLeaving(true)}
     />
   );
@@ -119,7 +119,7 @@ function Workout({
 }) {
   useKeepScreenOn();
   const { unit, settings, update } = lifting;
-  const { state } = useLog();
+  const customExercises = useLog((s) => s.log.customExercises);
   const notice = useTimerNotice();
   const band = useTodayBand();
   const clock = useRest(lifting);
@@ -470,7 +470,7 @@ function Workout({
         const recent = recentLifts(sessions);
         const best = new Map(recent.map((r) => [r.exerciseId, r.best]));
         const similar = exercise
-          ? similarLifts(exercise, [...LIBRARY, ...state.customExercises], {
+          ? similarLifts(exercise, [...LIBRARY, ...customExercises], {
               recentIds: recent.map((r) => r.exerciseId),
               not: exercises.flatMap((x) => x.exerciseId ?? []),
             })

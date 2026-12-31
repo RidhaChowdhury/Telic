@@ -83,7 +83,7 @@ export function pacePerKm(distanceKm: number | null, durationSec: number | null)
   return durationSec / distanceKm;
 }
 
-export function sessionMinutes(s: WorkoutSession, now: Date = new Date()): number {
+export function sessionMinutes(s: WorkoutSession, now: Date): number {
   const end = s.endedAt ? new Date(s.endedAt) : now;
   return Math.max(0, (end.getTime() - new Date(s.startedAt).getTime()) / 60_000);
 }

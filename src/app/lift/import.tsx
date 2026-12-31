@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { matchLibrary } from '@/data/exercises/match';
-import { pickTable } from '@/data/import/pickFile';
 import { workSets } from '@/domain/lifting';
 import { readWorkoutLog, type ImportProblem, type ImportResult } from '@/domain/lifting/importLog';
-import { useLog } from '@/state/LogContext';
+import { matchLibrary } from '@/state/exercises';
+import { pickTable } from '@/state/importFile';
+import { useLogActions } from '@/state/LogContext';
 import { Screen } from '@/ui/components';
 import { Button, Card, Column, Hairline, ImportIcon, Label, ListRow, Section, Text, ToggleRow } from '@/ui/kit';
 
@@ -28,7 +28,7 @@ const dayText = (day: string) =>
 
 /** WK-1: MacroFactor's workout log becomes history and routines. Nothing is saved until the user says so. */
 export default function ImportWorkouts() {
-  const { state, addBulk } = useLog();
+  const { current, addBulk } = useLogActions();
   const [step, setStep] = useState<Step>({ at: 'start', problem: null });
   const [withRoutines, setWithRoutines] = useState(true);
 
@@ -37,7 +37,7 @@ export default function ImportWorkouts() {
     try {
       const file = await pickTable();
       if (!file) return setStep({ at: 'start', problem: null });
-      const result = readWorkoutLog(file.rows, { match: matchLibrary, existing: state });
+      const result = readWorkoutLog(file.rows, { match: matchLibrary, existing: current() });
       setStep(typeof result === 'string' ? { at: 'start', problem: PROBLEM[result] } : { at: 'review', result });
     } catch {
       setStep({ at: 'start', problem: PROBLEM.unreadable });

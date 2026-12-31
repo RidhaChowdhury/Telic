@@ -4,7 +4,7 @@ import { Pressable, ScrollView } from 'react-native';
 
 import { pastFor, topKg, warmupCounts, type ExercisePlan } from '@/domain/lifting';
 import { cleanName, isUntouched, link, move, remove, unlink, canLink } from '@/domain/lifting/routineEdit';
-import { useLog } from '@/state/LogContext';
+import { useLog, useLogActions } from '@/state/LogContext';
 import { newId } from '@/state/logStore';
 import { useLifting } from '@/state/useLifting';
 import { AddIcon, Button, Card, Column, Field, Row, Text } from '@/ui/kit';
@@ -25,7 +25,8 @@ interface Undo {
 /** WK-7. Every change is saved as it is made; Save only goes back. */
 export function RoutineEditor({ id }: { id: string }) {
   const { routines, settings, unit, program } = useLifting();
-  const { state, putRoutine, removeRoutine, putProgram } = useLog();
+  const sessions = useLog((s) => s.log.sessions);
+  const { putRoutine, removeRoutine, putProgram } = useLogActions();
   const routine = routines.find((r) => r.id === id);
   const navigation = useNavigation();
 
@@ -60,9 +61,9 @@ export function RoutineEditor({ id }: { id: string }) {
   const openPlan = routine?.exercises.find((p) => p.key === open) ?? null;
   const lastTopKg = useMemo(() => {
     if (!openPlan) return null;
-    const last = pastFor(state.sessions, openPlan)[0];
+    const last = pastFor(sessions, openPlan)[0];
     return last ? topKg(last.exercise.sets) : null;
-  }, [state.sessions, openPlan]);
+  }, [sessions, openPlan]);
 
   if (!routine) {
     return (

@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { exerciseImages } from '@/data/exercises/images';
+import { exerciseImages } from '@/state/exercises';
 import { Icon, LiftIcon } from '@/ui/kit';
 import { radius, usePalette } from '@/ui/theme';
 import { useReduceMotion } from '@/ui/useReduceMotion';
