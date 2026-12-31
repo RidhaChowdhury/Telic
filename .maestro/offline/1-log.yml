@@ -38,6 +38,10 @@ name: Offline, log a whole workout
     id: 'rest-bar'
 - runFlow: ../sub/finish.yml
 - takeScreenshot: screens/offline-1-summary
+- scrollUntilVisible:
+    element:
+      id: 'summary-done'
+    direction: DOWN
 - tapOn:
     id: 'summary-done'
 # Leaving and returning tries to back up, and says it couldn't.

@@ -1,4 +1,6 @@
 # Finishes the open workout, allows Apple Health the first time, and waits for the summary.
+# The summary can be longer than the screen: it is known by its card at the top, never by Done at its end. Whoever
+# wants Done, Share or what stands above them scrolls to it.
 appId: com.telic.ios
 ---
 - tapOn:
@@ -21,10 +23,11 @@ appId: com.telic.ios
       notVisible: 'Health Access|Saved to Apple Health.*|Not saved to Apple Health.*|Couldn.t save to Apple Health.*'
     commands:
       # Only when the summary is hidden too: these taps must never land on the summary itself.
+      # Any part of it counts. Its card and Edit are on the screen however long it is.
       - runFlow:
           when:
             notVisible:
-              id: 'summary-done'
+              id: 'summary-.*'
           commands:
             - takeScreenshot: screens/health-write-sheet-unreadable
             - tapOn:
@@ -73,7 +76,7 @@ appId: com.telic.ios
       - waitForAnimationToEnd
 - extendedWaitUntil:
     visible:
-      id: 'summary-done'
+      id: 'summary-card'
     timeout: 30000
 # The summary must say what happened with Apple Health; scroll only if a long summary pushed the line down.
 - extendedWaitUntil:

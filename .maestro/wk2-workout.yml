@@ -132,6 +132,9 @@ name: WK-2, active workout
     element:
       id: 'set-row-0-4'
     direction: DOWN
+- assertVisible:
+    id: 'lift-tab-0'
+    text: '.*, 1 of 5 sets'
 - scrollUntilVisible:
     element:
       id: 'exercise-menu-0'
@@ -144,6 +147,10 @@ name: WK-2, active workout
     id: 'sheet-close'
 - assertNotVisible:
     id: 'set-row-0-4'
+# The bar of lifts is always on the screen, wherever the rows are.
+- assertVisible:
+    id: 'lift-tab-0'
+    text: '.*, 1 of 4 sets'
 
 # Warm-ups can be changed during the workout: 2 more, then none again.
 - tapOn:
@@ -323,5 +330,9 @@ name: WK-2, active workout
 - tapOn:
     id: 'workout-keep-going'
 - runFlow: sub/finish.yml
+- scrollUntilVisible:
+    element:
+      id: 'summary-done'
+    direction: DOWN
 - tapOn:
     id: 'summary-done'

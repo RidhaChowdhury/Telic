@@ -51,6 +51,10 @@ name: WK-4, exercise history
       - tapOn:
           id: 'rest-skip'
 - runFlow: sub/finish.yml
+- scrollUntilVisible:
+    element:
+      id: 'summary-done'
+    direction: DOWN
 - tapOn:
     id: 'summary-done'
 
@@ -103,6 +107,10 @@ name: WK-4, exercise history
       - tapOn:
           id: 'rest-skip'
 - runFlow: sub/finish.yml
+- scrollUntilVisible:
+    element:
+      id: 'summary-done'
+    direction: DOWN
 - tapOn:
     id: 'summary-done'
 
@@ -148,7 +156,9 @@ name: WK-4, exercise history
     element:
       id: 'pr-badge'
     direction: DOWN
-- assertVisible: '225 × 5'
+- scrollUntilVisible:
+    element: '225 × 5'
+    direction: DOWN
 - takeScreenshot: screens/wk4-history-sessions
 
 # The chart switches between e1RM, heaviest and volume.
@@ -175,7 +185,9 @@ name: WK-4, exercise history
     direction: DOWN
 - tapOn:
     id: 'history-howto'
-- assertVisible: '1\..*'
+- scrollUntilVisible:
+    element: '1\..*'
+    direction: DOWN
 - scrollUntilVisible:
     element: 'Exercise data by RepDB \(repdb.co\)'
     direction: DOWN

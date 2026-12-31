@@ -69,17 +69,27 @@ name: Slice 1, WK-5 workout summary
     visible:
       id: 'summary-card'
     timeout: 30000
-- assertVisible: 'Work sets, 4'
-- assertVisible: 'Volume, lb, 7,200'
+# finish.yml may have scrolled down to the line about Apple Health.
+- scrollUntilVisible:
+    element: 'Volume, lb, 7,200'
+    direction: UP
+- scrollUntilVisible:
+    element: 'Work sets, 4'
+    direction: DOWN
 - takeScreenshot: screens/wk5-summary
 
 # Next session's target for the main lift: 4 x 8 tops the range, so weight goes up.
-- assertVisible: 'Next barbell bench press'
-- assertVisible: '230 × 6, 6, 6, 6'
+- scrollUntilVisible:
+    element: 'Next barbell bench press'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '230 × 6, 6, 6, 6'
+    direction: DOWN
 
 # One strength workout written to Apple Health, with an estimated energy line when weight is known.
-- extendedWaitUntil:
-    visible: 'Saved to Apple Health'
+- scrollUntilVisible:
+    element: 'Saved to Apple Health'
+    direction: DOWN
     timeout: 30000
 - assertVisible:
     id: 'summary-health'
@@ -88,6 +98,9 @@ name: Slice 1, WK-5 workout summary
 # Edit lists the finished sets and does not save a second workout.
 - tapOn:
     id: 'summary-edit'
+- scrollUntilVisible:
+    element: 'Finished sets' # the first line of the box, which can be taller than the screen
+    direction: DOWN
 - assertVisible:
     id: 'summary-edit-sets'
 - takeScreenshot: screens/wk5-edit
@@ -95,9 +108,15 @@ name: Slice 1, WK-5 workout summary
     id: 'summary-edit'
 - assertNotVisible:
     id: 'summary-edit-sets'
-- assertVisible: 'Saved to Apple Health'
+- scrollUntilVisible:
+    element: 'Saved to Apple Health'
+    direction: UP
 
 # Share opens the iOS share sheet with the picture of the card.
+- scrollUntilVisible:
+    element:
+      id: 'summary-share'
+    direction: DOWN
 - tapOn:
     id: 'summary-share'
 - extendedWaitUntil:
@@ -127,6 +146,7 @@ name: Slice 1, WK-5 workout summary
       - tapOn:
           point: '50%,17%'
       - waitForAnimationToEnd
+# Done stands beside Share, which was scrolled to. Not scrolled here: it has to be uncovered where it is.
 - assertVisible:
     id: 'summary-done'
 
@@ -138,7 +158,7 @@ name: Slice 1, WK-5 workout summary
       id: 'daily-call'
     timeout: 10000
 - assertNotVisible:
-    id: 'summary-done'
+    id: 'summary-.*'
 - assertNotVisible:
     id: 'workout-finish'
 
@@ -158,4 +178,11 @@ name: Slice 1, WK-5 workout summary
     direction: DOWN
 - assertVisible: 'Workout'
 - assertNotVisible: '.*\(Apple Health\).*'
+# The list can go on under the edge of the screen, and this workout is its last. To the end, looking at every step.
+- repeat:
+    times: 3
+    commands:
+      - scroll
+      - assertNotVisible: '.*\(Apple Health\).*'
+- assertVisible: 'Workout'
 - takeScreenshot: screens/wk5-today

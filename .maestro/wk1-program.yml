@@ -162,6 +162,10 @@ name: WK-1, programs and blocks
 - takeScreenshot: screens/wk1-program-workout
 - runFlow: sub/finish.yml
 - takeScreenshot: screens/wk1-program-summary
+- scrollUntilVisible:
+    element:
+      id: 'summary-done'
+    direction: DOWN
 - tapOn:
     id: 'summary-done'
 
