@@ -40,3 +40,9 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Screens read from the store
 
 - [QUAL-002] In a workout with a long history, tick sets quickly, then type a weight and tap Finish while the keyboard is up: each tap shows at once, and Finish opens the summary, not Lift. In a mobility routine, let two holds run out by themselves: each next hold waits for Start.
+
+## The coach
+
+Needs the test server with a key for the model.
+
+- [COACH-012] Ask the coach ten questions about your own day, such as "How much protein is left?" and "How did I sleep this week?". In at least nine of them the first words come within 5 seconds, and each number is the one on the other tabs, used for the right thing: no sleep minutes called training minutes.
