@@ -40,3 +40,9 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Screens read from the store
 
 - [QUAL-002] In a workout with a long history, tick sets quickly, then type a weight and tap Finish while the keyboard is up: each tap shows at once, and Finish opens the summary, not Lift. In a mobility routine, let two holds run out by themselves: each next hold waits for Start.
+
+## What the coach remembers
+
+Needs the test server with a key for the model.
+
+- [COACH-021] Tell the coach "Remember that I train at 6 in the morning", then ask when you train: it says 6. In Settings, Coach, What it remembers, fix it to 7 and ask again: it says 7. Forget it, delete the chat, and ask once more: it does not know. The same on a second iPhone with the same account, a minute later.
