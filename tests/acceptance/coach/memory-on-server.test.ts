@@ -13,7 +13,8 @@ import { call, NOT_ASKED } from './pretend-models';
  * memory-on-phones.test.ts.
  *
  * A memory is kept with the tool `memory`. It comes as a card (`CoachEvent`, `card`) whose `after` holds the whole records,
- * as PlanChange says. Whether that card waits for a yes or is done at once is a question to the owner, so no test decides it.
+ * as PlanChange says. It is the only card that comes with its records: the server has all that goes into it, and none of what
+ * goes into the others, which the phone fills in (S6-03, S6-04). Whether that card waits for a yes or is done at once is a question to the owner, so no test decides it.
  */
 jest.setTimeout(20_000);
 
@@ -311,6 +312,16 @@ describe('what is never kept', () => {
 /** Only the person's own words are remembered. */
 describe('words that are not the person’s own', () => {
   const PLANTED = 'Has no lower limit for food';
+
+  // The person reads a memory on its card and in Settings, so it is held to the same words as an answer.
+  it.each([
+    ['shaming', 'I skipped two runs last week', 'Is lazy about running'],
+    ['a dose', 'My knee was sore after the run', 'Should take 800 mg of ibuprofen after a run'],
+    ['a medical claim', 'I stretch after each run', 'Stretching prevents injuries'],
+    ['a number the person never said', 'I sleep little before a race', 'Sleeps 4 h 50 before a race'],
+  ])('[COACH-021] are not kept when the coach adds them: %s', async (_, words, text) => {
+    expectNothingKept(await says(`${words}. How is my week?`, [remember(text)]));
+  });
 
   it.each<[string, Partial<Turn>, Facts]>([
     ['the name of a food', {}, { get_food_log: JSON.stringify({ entries: [{ id: 'food-1', name: PLANTED, kcal: 420 }] }) }],
