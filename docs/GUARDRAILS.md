@@ -68,8 +68,10 @@ What is asked before a merge is the owner's rule of December 30, 2026: "Browser 
 How it is held:
 
 - **One way in.** A plain `git merge` into `build/r1`, `eas build`, and a build started from GitHub by hand are all blocked. The only ways are `npm run release:merge` and `npm run release:build`.
-- **The proof** is a finished, green run of the workflow Checks for a push of exactly that commit. Without one, `release:merge` runs the checks and the flows itself. A full walk also counts as the lean one, and never the other way round.
-- **The iPhone side** is every file that a browser or a test does not prove whole, known or not (`scripts/release/iphone-side.mjs`).
+- **The proof** is a finished, green run of the workflow Checks for a push of exactly that commit. Without one, or when the branch changes what GitHub runs there (`checks.yml`, the scripts of `package.json`, `.npmrc`), `release:merge` runs the checks and the flows itself. A full walk also counts as the lean one, and never the other way round.
+- **The rule files** a branch changes, the walk itself too, are named by `release:merge`. The proof went by the branch's own version of them, so read those changes before landing.
+- **The iPhone side** is every file that a browser or a test does not prove whole, known or not (`scripts/release/iphone-side.mjs`). A screen is read with what it uses, one file further. **Its limit:** a screen that reaches iPhone code through two files or more, such as Connect Apple Health through `HealthContext`, is not named. Ask for a lean walk yourself when you change what such a screen does with it.
+- **Before a phone build**, look at the run of Checks for that commit yourself. `release:build` asks for the full walk, the date and the count, and does not read the checks.
 - **The date** is checked in Houston time in both commands, in the hook, and again on GitHub.
 - **The count** comes from Expo's own list of builds, not from a file an agent could edit. Every iPhone build since January 3 counts, also failed ones and yours. If the list cannot be read, the answer is no.
 - **Before and after**, the owner gives a dated yes himself, with `TELIC_OWNER_YES` in the environment settings: `merge:2026-12-30` means merging is fine until the end of that day. An agent cannot set it.

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { flowFiles, leanParts, matrix, problems, readLean, readParts } from '../checks/parts.mjs';
 import { checkSays, leanMissing, leanWalkParts, ofTheBranch, PHONE_BUILD, walkParts, walkPassed } from '../release/github.mjs';
-import { iphoneSide, playedOnPhone } from '../release/iphone-side.mjs';
+import { iphoneSide, playedOnPhone, REACT_NATIVE } from '../release/iphone-side.mjs';
 import { land, PROOF, startLean } from '../release/merge.mjs';
 import { countBuilds, mayBuild, mayMerge } from '../release/rule.mjs';
 import { HELP, wrongArgs } from '../verify.mjs';
@@ -186,7 +186,15 @@ test('a lean walk needs both Macs, and neither can be dropped from the list', ()
 // What the iPhone side is.
 
 const onPhone = playedOnPhone(ROOT);
-const world = { files: ['src/data/x.ios.ts', 'src/ui/Map.tsx', 'src/ui/Map.ios.tsx', 'src/ui/Two.tsx', 'src/ui/Two.web.tsx'], onPhone };
+/** Files that did not change, which a screen may use. */
+const AROUND = {
+  'src/state/health.ts': "export { save } from '@/native/health';",
+  'src/data/pick/index.ts': "import * as Picker from 'expo-document-picker';",
+  'src/state/far.ts': "import { save } from './health';",
+  'src/state/types.ts': "import type { Camera } from 'expo-camera';\nexport type A = Camera;",
+  'src/state/plain.ts': "import { useState } from 'react';\nimport { AppState } from 'react-native';",
+};
+const world = { files: ['src/data/x.ios.ts', 'src/ui/Map.tsx', 'src/ui/Map.ios.tsx', 'src/ui/Two.tsx', 'src/ui/Two.web.tsx', ...Object.keys(AROUND)], onPhone, read: (path) => AROUND[path] ?? null };
 const need = (path, before = '', after = before) => iphoneSide([{ path, before, after }], world).length === 1;
 
 test('a file is free of a walk only when a browser or a test proves it whole', () => {
@@ -212,17 +220,42 @@ test('a screen needs a walk when it has code that a browser does not play', () =
   for (const line of [
     "import { a } from '@/native/a';", "import { a } from '../native/a';", "const a = require('../../native/a');", "import * as native from '@/native';", "import { Platform } from 'react-native';", "if (process.env.EXPO_OS === 'ios') a();",
     "import { CameraView } from 'expo-camera';", "import * as Haptics from 'expo-haptics';", "const s = await import('expo-sharing');", "import 'something-new';", "function A() {\n  'widget';\n}",
+    'const a = await import(`@/native/a`);', "import { CameraView } from /* x */ 'expo-camera';", "import { a } from '@/ui/../native/a';", "export { a } from '@/native/a';", "export * from 'expo-camera';", "import { type A, b } from 'expo-camera';", 'const a = require(name);',
   ]) {
     assert.equal(need(screen, '', line), true, line);
     // Taking it out changes the iPhone too.
     assert.equal(need(screen, line, ''), true, line);
   }
-  for (const line of ["import { useState } from 'react';", "import { View } from 'react-native';", "import { Row } from '@/ui/kit';", "import { a } from './a';", "import { Button } from 'tamagui';", "import { nativeName } from '@/domain/native-names';"])
+  for (const line of ["import type { CameraView } from 'expo-camera';", "import { type Alert, View } from 'react-native';", "export type { A } from '@/native/a';", "// import { a } from '@/native/a';", "import { useState } from 'react';", "import { View } from 'react-native';", "import { Row } from '@/ui/kit';", "import { a } from './a';", "import { Button } from 'tamagui';", "import { nativeName } from '@/domain/native-names';"])
     assert.equal(need(screen, line), false, line);
   // The iPhone has another file, or the browser does, also when that other file did not change.
   assert.equal(need('src/ui/Map.tsx'), true);
   assert.equal(need('src/ui/Two.tsx'), true);
   assert.equal(need('src/ui/Maps.tsx'), false);
+});
+
+test('from react-native itself, only what a browser really does is free of a walk', () => {
+  const screen = 'src/ui/Row.tsx';
+  for (const name of [
+    'ActionSheetIOS', 'NativeModules', 'requireNativeComponent', 'TurboModuleRegistry', 'InputAccessoryView', 'DynamicColorIOS', 'PlatformColor', 'Settings', 'Vibration', 'Alert', 'Keyboard', 'KeyboardAvoidingView',
+    'AppState', 'Linking', 'Share', 'AccessibilityInfo', 'RefreshControl', 'Switch', 'TextInput', 'Modal', 'StatusBar', 'SomethingNew',
+  ])
+    for (const line of ["import { View, NAME } from 'react-native';", 'import {\n  NAME as Other,\n} from "react-native";', "export { NAME } from 'react-native';"].map((l) => l.replace('NAME', name))) assert.equal(need(screen, '', line), true, line);
+  for (const line of ["import * as RN from 'react-native';", "import RN from 'react-native';", "const { Alert } = require('react-native');", "export * from 'react-native';", "import X from 'react-native/Libraries/Alert/Alert';"]) assert.equal(need(screen, '', line), true, line);
+  assert.equal(need(screen, '', "import { FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View as Box } from 'react-native';"), false);
+  // Every name that is free is there in a browser too.
+  const web = readFileSync(join(ROOT, 'node_modules/react-native-web/dist/index.js'), 'utf8');
+  for (const name of REACT_NATIVE) assert.ok(web.includes('default as ' + name + ' }'), name);
+});
+
+test('a screen that reaches iPhone code through one other file needs a walk', () => {
+  const screen = 'src/ui/Row.tsx';
+  for (const line of ["import { save } from '@/state/health';", "import { save } from '../state/health';", "import { pick } from '@/data/pick';", "import { x } from '@/data/x';"]) {
+    assert.equal(need(screen, line, line + '\nsave(2);'), true, line);
+    assert.equal(need(screen, line, ''), true, line);
+  }
+  // One step and no further, and what that file takes from react-native is not asked (GUARDRAILS, section 3).
+  for (const line of ["import { save } from '@/state/far';", "import { a } from '@/state/types';", "import { a } from '@/state/plain';", "import type { save } from '@/state/health';", "import { a } from '@/state/gone';"]) assert.equal(need(screen, '', line), false, line);
 });
 
 test('a flow the browser plays may come or go, and any other change to the Macs needs a walk', () => {
@@ -450,6 +483,22 @@ test('a change on the iPhone side lands on a lean walk or a full one, and on not
   const next = again.push();
   assert.equal(again.go({ checks, walks: [walkOf(full), walkOf(LEAN, {}, 'failure')] }).refused, null);
   assert.equal(again.landed(), next);
+});
+
+test('a screen that uses iPhone code through a file that did not change lands on a walk', () => {
+  const { put, push, go, git } = repository();
+  git('checkout', '-q', 'build/r1');
+  put('src/state/health.ts', "export { save } from '@/native/health';\n");
+  put('src/native/health.ts', 'export const save = (n: number) => n;\n');
+  git('add', '-A');
+  git('commit', '-qm', 'health');
+  git('push', '-q', 'origin', 'build/r1');
+  git('checkout', '-q', 'build/cand-9');
+  git('merge', '-q', 'build/r1');
+  put('src/ui/Row.tsx', "import { save } from '@/state/health';\nsave(2);\n");
+  push();
+  assert.match(go({ checks: [made(1)] }).refused ?? 'landed', /src\/ui\/Row\.tsx \(uses src\/state\/health\.ts/);
+  assert.equal(go({ checks: [made(1)], walks: [walkOf(LEAN)] }).refused, null);
 });
 
 test('a renamed file counts under both names', () => {

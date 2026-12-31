@@ -7,8 +7,10 @@
  * Everything else, known here or not, needs one.
  */
 import { execFileSync } from 'node:child_process';
+import { posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import ts from 'typescript';
 import { readLean } from '../checks/parts.mjs';
 import { readIphoneOnly, stepsOf } from '../flows/iphone-only.mjs';
 import { RELEASE_BRANCH } from './rule.mjs';
@@ -25,21 +27,88 @@ const SCRIPT = /^scripts\/((__tests__|checks|contracts|flows|lint|looks|pictures
 const WALK_SCRIPT = /^scripts\/(checks\/parts\.mjs|flows\/iphone-only\.(mjs|json))$/;
 /** Code that a browser plays past, or that Xcode puts into the widget. */
 const INSIDE = [
-  [/['"](@\/|src\/|(\.\.?\/)+(src\/)?)native(\/|['"])/, 'uses src/native'],
   [/\bPlatform\b|\bEXPO_OS\b/, 'does something else on an iPhone than in a browser'],
-  [/['"]widget['"]/, 'is part of the widget'],
+  [/['"`]widget['"`]/, 'is part of the widget'],
 ];
 
 /** Packages that do in a browser what they do on an iPhone. Any other one, such as the camera, needs a walk. */
-const IN_BROWSER = /^(react|react-native|zod|zustand|tamagui|@tamagui\/.+|lucide-react-native|expo-router|expo-image|expo-font|expo-constants|@expo-google-fonts\/.+|react-native-(svg|gesture-handler|reanimated|safe-area-context)|@react-native-async-storage\/async-storage)(\/|$)/;
-const IMPORT = /(?:\bfrom|\bimport|\brequire\(|\bimport\()\s*['"]([^'"\s]+)['"]/g;
+const IN_BROWSER = /^(react|zod|zustand|tamagui|@tamagui\/.+|lucide-react-native|expo-router|expo-image|expo-font|expo-constants|@expo-google-fonts\/.+|react-native-(svg|gesture-handler|reanimated|safe-area-context)|@react-native-async-storage\/async-storage)(\/|$)/;
+/**
+ * The same for react-native, name by name. What is not here needs a walk: some of it does nothing in a browser (Alert,
+ * Keyboard, RefreshControl, Share), some is Apple's own there (Switch, the keyboard of TextInput), some is not there at all.
+ */
+export const REACT_NATIVE = new Set([
+  'ActivityIndicator', 'Animated', 'Dimensions', 'Easing', 'FlatList', 'Image', 'ImageBackground', 'PanResponder', 'PixelRatio', 'Pressable', 'ScrollView', 'SectionList', 'StyleSheet', 'Text',
+  'TouchableHighlight', 'TouchableOpacity', 'TouchableWithoutFeedback', 'View', 'VirtualizedList', 'useColorScheme', 'useWindowDimensions',
+]);
 
-function inside(text) {
+/**
+ * Everything a file takes from other files, as the compiler reads it: { from, names }. `names` is null when it
+ * takes the whole module, and `from` when it is worked out while the app runs. Types are left out: they are gone in the app.
+ */
+function imports(path, text) {
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, path.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const found = [];
+  const named = (list) => list.elements.filter((e) => !e.isTypeOnly).map((e) => (e.propertyName ?? e.name).text);
+  // A list of nothing but types is dropped, as the compiler does.
+  const add = (from, names) => void ((names === null || names.length) && found.push({ from, names }));
+  const look = (node) => {
+    if (ts.isImportDeclaration(node)) {
+      const c = node.importClause;
+      if (!c) add(node.moduleSpecifier.text, null);
+      else if (c.phaseModifier !== ts.SyntaxKind.TypeKeyword) add(node.moduleSpecifier.text, c.name || (c.namedBindings && ts.isNamespaceImport(c.namedBindings)) ? null : named(c.namedBindings));
+    } else if (ts.isExportDeclaration(node) && node.moduleSpecifier) {
+      if (!node.isTypeOnly) add(node.moduleSpecifier.text, node.exportClause && ts.isNamedExports(node.exportClause) ? named(node.exportClause) : null);
+    } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) add(node.moduleReference.expression.text ?? null, null);
+    else if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require'))) {
+      const [name] = node.arguments;
+      add(name && ts.isStringLiteralLike(name) ? name.text : null, null);
+    }
+    ts.forEachChild(node, look);
+  };
+  look(file);
+  return found;
+}
+
+/** A name from the repository root for our own files, or null for a package. */
+const ours = (path, from) => (/^@\/|^src\//.test(from) ? posix.normalize(from.replace(/^@\//, 'src/')) : from.startsWith('.') ? posix.join(posix.dirname(path), from) : null);
+
+const NATIVE = /^(src\/)?native(\/|$)/;
+const unproven = (name) => `uses ${name}, which a browser does not prove`;
+
+/** Why one import cannot be proven by a browser, or null. */
+function unseen(path, { from, names }) {
+  if (from === null) return 'loads something that cannot be told from the code';
+  const own = ours(path, from);
+  if (own) return NATIVE.test(own) ? 'uses src/native' : null;
+  if (from !== 'react-native') return IN_BROWSER.test(from) ? null : unproven(from);
+  if (names === null) return unproven('react-native as a whole');
+  const other = names.find((n) => !REACT_NATIVE.has(n));
+  return other ? unproven(other) : null;
+}
+
+/**
+ * One step on: the file this screen calls takes from src/native or from such a package, or is another file on an iPhone.
+ * Further than that is not followed, because the whole app hangs together by a few files (docs/GUARDRAILS.md, section 3).
+ */
+function behind(path, imported, { forms, files, read }) {
+  for (const { from } of imported) {
+    const own = from && ours(path, from);
+    if (!own) continue;
+    if (forms.has(own) || forms.has(`${own}/index`)) return `uses ${own}, which has a form of its own for the iPhone or the browser`;
+    const file = [own, `${own}.ts`, `${own}.tsx`, `${own}/index.ts`, `${own}/index.tsx`].find((f) => files.has(f) && /\.tsx?$/.test(f));
+    const text = file && read(file);
+    if (text && imports(file, text).some((i) => i.from !== 'react-native' && unseen(file, i))) return `uses ${file}, which holds code that a browser does not prove`;
+  }
+  return null;
+}
+
+function inside(path, text, world) {
   if (text === null) return null;
   const known = INSIDE.find(([re]) => re.test(text));
   if (known) return known[1];
-  const other = [...text.matchAll(IMPORT)].map((m) => m[1]).find((name) => !/^(\.|@\/|src\/)/.test(name) && !IN_BROWSER.test(name));
-  return other ? `uses ${other}, which a browser does not prove` : null;
+  const imported = imports(path, text);
+  return imported.map((i) => unseen(path, i)).find(Boolean) ?? behind(path, imported, world);
 }
 
 const stem = (path) => path.replace(/(\.(ios|native|web))?\.\w+$/, '');
@@ -56,7 +125,7 @@ function onlyBrowserFlows(before, after, onPhone) {
   return [...moved].every((f) => !onPhone.has(`${f}.yml`)) && isDeepStrictEqual(rest(was), rest(is));
 }
 
-function why({ path, before, after }, { forms, onPhone }) {
+function why({ path, before, after }, { forms, onPhone, files, read }) {
   if (TEST.test(path) || DOC.test(path)) return null;
   if (FORM.test(path)) return 'has a form of its own for the iPhone or the browser';
   if (path.startsWith('src/domain/')) return null;
@@ -64,7 +133,7 @@ function why({ path, before, after }, { forms, onPhone }) {
     if (FRAME.test(path)) return 'is the frame around every screen';
     if (forms.has(stem(path))) return 'has a form of its own for the iPhone or the browser';
     // Before as well: taking native code out of a screen changes the iPhone too.
-    return inside(after) ?? inside(before);
+    return inside(path, after, { forms, files, read: (p) => read(p, 'after') }) ?? inside(path, before, { forms, files, read: (p) => read(p, 'before') });
   }
   if (WALK_SCRIPT.test(path)) return 'decides what the walk plays';
   if (SCRIPT.test(path)) return null;
@@ -76,11 +145,15 @@ function why({ path, before, after }, { forms, onPhone }) {
 /**
  * The changed files that need a walk, each with its reason. Empty when none does.
  * @param {{ path: string, before: string|null, after: string|null }[]} changes a renamed file is two: gone under the old name, new under the new one
- * @param {{ files: Iterable<string>, onPhone: Set<string> }} world files: every path before and after. onPhone: what the lean walk plays, as named under .maestro
+ * @param {object} world
+ * @param {Iterable<string>} world.files every path before and after
+ * @param {Set<string>} world.onPhone what the lean walk plays, as named under .maestro
+ * @param {(path: string, when: 'before'|'after') => string|null} world.read any file, also one that did not change
  */
-export function iphoneSide(changes, { files, onPhone }) {
-  const forms = new Set([...files].filter((f) => FORM.test(f)).map(stem));
-  return changes.map((c) => ({ path: c.path, why: why(c, { forms, onPhone }) })).filter((c) => c.why);
+export function iphoneSide(changes, { files, onPhone, read }) {
+  const all = new Set(files);
+  const forms = new Set([...all].filter((f) => FORM.test(f)).map(stem));
+  return changes.map((c) => ({ path: c.path, why: why(c, { forms, onPhone, files: all, read }) })).filter((c) => c.why);
 }
 
 /** Every file under .maestro that the lean walk plays or that is left to an iPhone, step files too. */
@@ -97,11 +170,18 @@ export function changedBetween(base, sha, root = '.') {
   const names = (text) => text.split('\0').filter(Boolean);
   const tree = (commit) => new Set(names(git('ls-tree', '-r', '-z', '--name-only', '--full-tree', commit)));
   const [was, is] = [tree(base), tree(sha)];
-  const read = (commit, files, path) => ((SCREEN.test(path) || path === '.maestro/parts.json') && files.has(path) ? git('show', `${commit}:${path}`) : null);
+  const known = new Map();
+  const show = (commit, files, path) => {
+    const name = `${commit}:${path}`;
+    if (!known.has(name)) known.set(name, files.has(path) ? git('show', name) : null);
+    return known.get(name);
+  };
+  const read = (...a) => (SCREEN.test(a[2]) || a[2] === '.maestro/parts.json' ? show(...a) : null);
   return {
     changes: names(git('diff-tree', '-r', '-z', '--name-only', '--no-renames', base, sha)).map((path) => ({ path, before: read(base, was, path), after: read(sha, is, path) })),
     files: new Set([...was, ...is]),
     onPhone: playedOnPhone(root),
+    read: (path, when) => (when === 'before' ? show(base, was, path) : show(sha, is, path)),
   };
 }
 
