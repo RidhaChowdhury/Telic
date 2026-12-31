@@ -30,6 +30,11 @@ name: Accept, a finished workout against last time
     id: 'set-done'
 - assertVisible: '2 of 6 sets'
 - runFlow: ../sub/finish.yml
+# A long summary puts Done under the edge of the screen, where a tap does nothing.
+- scrollUntilVisible:
+    element:
+      id: 'summary-done'
+    direction: DOWN
 - tapOn:
     id: 'summary-done'
 - extendedWaitUntil:
@@ -83,5 +88,13 @@ name: Accept, a finished workout against last time
 - scrollUntilVisible:
     element: 'Spider Curl\. 20 × 11\. Against last time: \+1 rep\. Next time: 20 × 12, 12, 12'
     direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: 'summary-done'
+    direction: DOWN
 - tapOn:
     id: 'summary-done'
+- extendedWaitUntil:
+    visible:
+      id: 'daily-call'
+    timeout: 15000

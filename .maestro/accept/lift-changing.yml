@@ -238,5 +238,6 @@ name: Accept, changing today's workout
     timeout: 15000
 - assertNotVisible:
     id: 'lift-resume'
+# Any part of a summary: its Done alone can be under the edge of the screen.
 - assertNotVisible:
-    id: 'summary-done'
+    id: 'summary-.*'
