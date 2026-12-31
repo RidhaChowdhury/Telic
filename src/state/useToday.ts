@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { secondCard, usualWorkoutMin, type Focus, type SecondCard } from '@/domain/context';
 import { addDays, dayKey } from '@/domain/dates';
 import { sumFood, type DayFood, type Profile, type RecoveryCheck, type WorkoutSession } from '@/domain/log';
-import { daysWithoutOwnWorkouts } from '@/domain/lifting/summary';
+import { daysWithoutTelicSessions } from '@/domain/health/oneSession';
 import { foodTarget } from '@/domain/nutrition';
 import { dailyPlan, skippedYesterday, type DailyPlan } from '@/domain/plan';
 import { pendingQuestion, type CoachQuestion } from '@/domain/questions';
@@ -72,7 +72,7 @@ export function buildToday(args: {
 }): TodayView {
   const { now, focus, results, extras, log, sleepNeedMin } = args;
   // A Telic workout and its Apple Health copy count once, here and in everything built from `days`.
-  const days = daysWithoutOwnWorkouts(args.days, log.sessions);
+  const days = daysWithoutTelicSessions(args.days, log.sessions);
   const today = dayKey(now);
   const yesterday = addDays(today, -1);
   const profile = effectiveProfile(log.profile, extras);
@@ -98,7 +98,7 @@ export function buildToday(args: {
   const check = checkOn(log, today);
   // Imported workouts have no time of day, so the usual time comes from Health and Telic's own.
   const timed = log.sessions.filter((s) => !s.importKey);
-  const workoutMin = usualWorkoutMin(profile.workoutTime, daysWithoutOwnWorkouts(args.days, timed), timed);
+  const workoutMin = usualWorkoutMin(profile.workoutTime, daysWithoutTelicSessions(args.days, timed), timed);
 
   return {
     today,

@@ -1,6 +1,4 @@
 import type { LiftExercise, LiftSet, SetStyle, WeightUnit, WorkoutSession } from '../log';
-import { dayKey } from '../dates';
-import type { DayMetrics } from '../types';
 import { workSets } from './progression';
 import { buildExercises, pastFor, sameExercise } from './session';
 import { setStats } from './stats';
@@ -260,13 +258,6 @@ export function changesQuestion(changes: readonly RoutineChange[], routineName: 
 
 // ----- Apple Health ---------------------------------------------------------
 
-export interface TimedWorkout {
-  readonly id: string;
-  readonly start: Date;
-  readonly end: Date;
-  readonly strength: boolean;
-}
-
 const span = (a: { start: Date; end: Date }) => Math.max(0, a.end.getTime() - a.start.getTime());
 
 /** How much of `mine` is covered by `other`, from 0 to 1. */
@@ -276,57 +267,6 @@ export function overlapShare(mine: { start: Date; end: Date }, other: { start: D
   const from = Math.max(mine.start.getTime(), other.start.getTime());
   const to = Math.min(mine.end.getTime(), other.end.getTime());
   return Math.max(0, to - from) / length;
-}
-
-/** A strength workout from another app or a Watch that covers more than half of this one. The best match wins. */
-export function findRecorded(mine: { start: Date; end: Date }, others: readonly TimedWorkout[]): TimedWorkout | null {
-  let best: TimedWorkout | null = null;
-  let bestShare = 0.5;
-  for (const o of others) {
-    const share = o.strength ? overlapShare(mine, o) : 0;
-    if (share > bestShare) {
-      best = o;
-      bestShare = share;
-    }
-  }
-  return best;
-}
-
-export const isStrengthName = (activity: string) => /strength|weight|lift/i.test(activity);
-
-interface ImportedWorkout {
-  readonly id?: string;
-  readonly start: Date;
-  readonly end: Date;
-  readonly activity: string;
-}
-
-/**
- * Imported workouts without the ones Telic already counts: the Health copy of a
- * Telic session (same id as `health.workoutId`), and a strength workout that
- * covers more than half of a lifting session, such as the Watch's. A session
- * imported from another app has a day but no time, so there the day decides.
- */
-export function withoutOwnWorkouts<W extends ImportedWorkout>(workouts: readonly W[], sessions: readonly WorkoutSession[]): W[] {
-  const own = sessions.filter((s) => s.kind === 'lift' && s.endedAt !== null);
-  const linked = new Set(own.flatMap((s) => (s.health?.workoutId ? [s.health.workoutId] : [])));
-  const importedDays = new Set<string>(own.filter((s) => s.importKey).map((s) => s.day));
-  return workouts.filter((w) => {
-    if (w.id && linked.has(w.id)) return false;
-    if (!isStrengthName(w.activity)) return true;
-    if (importedDays.has(dayKey(w.start))) return false;
-    return !own.some((s) => overlapShare({ start: new Date(s.startedAt), end: new Date(s.endedAt!) }, w) > 0.5);
-  });
-}
-
-/** The same, applied to the days Today and Progress are built from. */
-export function daysWithoutOwnWorkouts(days: readonly DayMetrics[], sessions: readonly WorkoutSession[]): DayMetrics[] {
-  return days.map((d) => {
-    const workouts = withoutOwnWorkouts(d.workouts, sessions);
-    return workouts.length === d.workouts.length
-      ? d
-      : { ...d, workouts, workoutMin: workouts.reduce((a, w) => a + w.durationMin, 0) };
-  });
 }
 
 /** Only a session finished a moment ago, never saved to Health, is written (and asked about). Older ones are just history. */

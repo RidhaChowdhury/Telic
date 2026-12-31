@@ -1,11 +1,8 @@
 import { toKg, type LiftExercise, type LiftSet, type WorkoutSession } from '../../log';
-import type { DayMetrics, Workout } from '../../types';
 import { DEFAULT_LIFTING, planFor, type Exercise, type Routine } from '..';
 import {
   applyChanges,
   changesQuestion,
-  daysWithoutOwnWorkouts,
-  findRecorded,
   formatTimeRange,
   isFresh,
   liftResults,
@@ -13,7 +10,6 @@ import {
   overlapShare,
   routineChanges,
   sessionTotals,
-  withoutOwnWorkouts,
 } from '../summary';
 
 const lb = (n: number) => toKg(n, 'lb');
@@ -220,77 +216,6 @@ describe('Apple Health overlap', () => {
     expect(overlapShare(mine, { start: at(17, 0), end: at(19, 0) })).toBe(1);
     expect(overlapShare(mine, { start: at(17, 15), end: at(17, 48) })).toBeCloseTo(0.5, 2);
     expect(overlapShare(mine, { start: at(19, 0), end: at(20, 0) })).toBe(0);
-  });
-
-  it('links only to a strength workout covering more than half', () => {
-    const watch = { id: 'w', start: at(17, 14), end: at(18, 20), strength: true };
-    expect(findRecorded(mine, [watch])).toBe(watch);
-    expect(findRecorded(mine, [{ ...watch, strength: false }])).toBeNull();
-    // Exactly half is not more than half.
-    expect(findRecorded(mine, [{ id: 'h', start: at(17, 15), end: at(17, 48), strength: true }])).toBeNull();
-    expect(findRecorded(mine, [{ id: 'x', start: at(17, 15), end: at(17, 40), strength: true }])).toBeNull();
-  });
-
-  it('picks the best match', () => {
-    const a = { id: 'a', start: at(17, 15), end: at(17, 55), strength: true };
-    const b = { id: 'b', start: at(17, 10), end: at(18, 25), strength: true };
-    expect(findRecorded(mine, [a, b])?.id).toBe('b');
-  });
-});
-
-describe('counting a workout once', () => {
-  const at = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 21, h, m));
-  const imported = (over: Partial<Workout> & { id?: string }): Workout & { id?: string } => ({
-    start: at(17, 15),
-    end: at(18, 21),
-    activity: 'Traditional strength training',
-    durationMin: 66,
-    energyKcal: null,
-    sourceName: 'Health',
-    ...over,
-  });
-  const own = lift([benchEx()], { health: { status: 'saved', workoutId: 'hk-1', kcal: 300 } });
-
-  it('drops the Health copy by id, even if the times drifted', () => {
-    const copy = imported({ id: 'hk-1', start: at(16, 0), end: at(16, 10), activity: 'Other' });
-    expect(withoutOwnWorkouts([copy], [own])).toEqual([]);
-  });
-
-  it('drops a Watch strength workout that overlaps by more than half', () => {
-    const watch = imported({ id: 'watch', start: at(17, 10), end: at(18, 25) });
-    expect(withoutOwnWorkouts([watch], [{ ...own, health: null }])).toEqual([]);
-  });
-
-  it('keeps a run at the same time, and a strength workout elsewhere in the day', () => {
-    const run = imported({ activity: 'Running' });
-    const later = imported({ start: at(20, 0), end: at(20, 30), durationMin: 30 });
-    expect(withoutOwnWorkouts([run, later], [own])).toEqual([run, later]);
-  });
-
-  it('drops the Health copy of a workout imported from another app, whatever time it says', () => {
-    const later = imported({ start: at(20, 0), end: at(20, 30), durationMin: 30 });
-    expect(withoutOwnWorkouts([later], [{ ...own, health: null, importKey: 'macrofactor:x' }])).toEqual([]);
-  });
-
-  it('keeps everything when the Telic session is still open', () => {
-    expect(withoutOwnWorkouts([imported({})], [{ ...own, endedAt: null }])).toHaveLength(1);
-  });
-
-  it('recomputes the minutes of a day', () => {
-    const day = (workouts: Workout[]): DayMetrics => ({
-      day: '2026-12-21',
-      hrv: null,
-      restingHr: null,
-      restingHrCarried: false,
-      sleep: null,
-      steps: null,
-      workouts,
-      workoutMin: workouts.reduce((a, w) => a + w.durationMin, 0),
-    });
-    const run = imported({ activity: 'Running', durationMin: 30 });
-    const out = daysWithoutOwnWorkouts([day([imported({ id: 'hk-1' }), run])], [own]);
-    expect(out[0]!.workouts).toEqual([run]);
-    expect(out[0]!.workoutMin).toBe(30);
   });
 });
 

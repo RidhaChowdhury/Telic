@@ -1,4 +1,4 @@
-import { daysWithoutOwnWorkouts } from '@/domain/lifting/summary';
+import { daysWithoutTelicSessions } from '@/domain/health/oneSession';
 import { median } from '@/domain/baseline';
 import { formatDuration } from '@/domain/dates';
 import { BANDS } from '@/domain/score';
@@ -38,7 +38,7 @@ export default function Trends() {
   const sessions = useLog((s) => s.log.sessions);
   const foodLog = useLog((s) => s.log.food);
   // A Telic workout and its Apple Health copy count once, as on Today.
-  const history = daysWithoutOwnWorkouts(days, sessions);
+  const history = daysWithoutTelicSessions(days, sessions);
   const d = history.slice(-WINDOW);
   const r = results.slice(-WINDOW);
 

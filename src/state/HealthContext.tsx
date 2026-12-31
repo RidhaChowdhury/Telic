@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
-import { AppleHealthSource } from '@/data/appleHealth';
+import { AppleHealthSource } from '@/data/health/appleHealth';
 import { DemoSource } from '@/data/demo';
 import { GoogleHealthSource } from '@/data/googleHealth';
 import type { HealthSource } from '@/data/HealthSource';

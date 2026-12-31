@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme, View } from 'react-native';
 
+import { HealthWrites } from '@/state/health';
 import { HealthProvider } from '@/state/HealthContext';
 import { LogProvider } from '@/state/LogContext';
 import { WorkoutEffects } from '@/state/WorkoutEffects';
@@ -92,6 +93,7 @@ export default function RootLayout() {
           <LogGate>
             <RootStack />
             <WorkoutEffects />
+            <HealthWrites />
           </LogGate>
         </LogProvider>
       </HealthProvider>

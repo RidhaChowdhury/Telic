@@ -773,7 +773,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S2-05",
       "model": "fable",
-      "status": "doing",
+      "status": "passed",
       "notes": "The + is Dock (docs/specs/addbutton.md). It goes in the one tab bar, so every tab has it. The new sizes hero 64/64 and score 56/56 lose the tops of their figures on iOS: a line has to be about 1.05 times the type size. Seen at 84/80 on a simulator, never in a browser. src/app/coach.tsx has the address of the new Coach tab: move it or take it away in the same commit. The Crew steps in .maestro/smoke.yml go with the tab, and its step after ask-why looks for Telic Pro. The finish button of a run gets the testID session-finish. scripts/looks/screens.mjs names both old files. Until S6-04 the Coach tab shows only what works today: the call of the day with its reasons, and the way to the recovery check. Nothing is sold there and nothing is promised for later. Seen on iOS, walk 52708098915 against the drawings: sheets float in from the sides with an empty strip below the main button, drawn at full width; a dark arc of the screen below shows at the top corner of the modals."
     },
     {
@@ -1149,7 +1149,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-02",
       "model": "opus",
       "notes": "Account settings says of Apple Health \"Read only\", but finished workouts are saved there. Make the text true. No acceptance id proves that food, water and weight are written to Apple Health, or taken out again. Write unit tests for them.",
-      "status": "doing"
+      "status": "passed"
     },
     {
       "id": "S4-15",
@@ -1170,12 +1170,13 @@
         "src/domain/lifting/__tests__/summary.test.ts",
         "src/data/appleHealth.ts",
         "src/data/appleHealth.ios.ts",
-        "src/data/__tests__/appleHealth.test.ts"
+        "src/data/__tests__/appleHealth.test.ts",
+        "src/ui/settings/areas.tsx"
       ],
       "accept": [],
       "verify": "node scripts/tasks/tasks.mjs prove S4-15",
       "model": "opus",
-      "notes": "S4-02 left the wiring in docs/build/patches/S4-02.patch.",
+      "notes": "The wiring S4-02 left behind: nothing of its own to design. Also takes out the dead Free / Preview Pro switch.",
       "status": "todo",
       "why": "The files that connect Apple Health belonged to other tasks. The ids of S4-02 are seen on a phone only once this is in"
     },
@@ -1231,7 +1232,8 @@
         "S2-05",
         "S3-01",
         "S3-03",
-        "S4-15"
+        "S4-15",
+        "S5-01"
       ],
       "reads": [
         "docs/USER_FLOWS.md",
@@ -1243,7 +1245,8 @@
         "src/state/useToday.ts",
         "src/data/today.ts",
         "src/native/place.ts",
-        "src/native/place.ios.ts"
+        "src/native/place.ios.ts",
+        "src/state/HealthContext.tsx"
       ],
       "accept": [
         "TODAY-001",
@@ -1263,7 +1266,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-04",
       "model": "sonnet",
       "status": "todo",
-      "notes": "Also prove the screen half of FOOD-039: on a training day one saved target gives the same numbers on Today, Food, Settings and to the coach. Seen on iOS, walk 52708098915 against the drawings: cards scroll under the status bar and the clock stands on blurred text, the design system wants no blur; Today shows a start as 08:34 where the summary says 8:41 AM. Stores the phone-only tables opens, pins and place_cards, and proves that none of them leaves. Reads one place only if location is already allowed and a place is saved. It never asks. Today's flows use the new Lift and Food day."
+      "notes": "Also prove the screen half of FOOD-039: on a training day one saved target gives the same numbers on Today, Food, Settings and to the coach. Seen on iOS, walk 52708098915 against the drawings: cards scroll under the status bar and the clock stands on blurred text, the design system wants no blur; Today shows a start as 08:34 where the summary says 8:41 AM. Stores the phone-only tables opens, pins and place_cards, and proves that none of them leaves. Reads one place only if location is already allowed and a place is saved. It never asks. Today's flows use the new Lift and Food day. Under Today so far, show the active energy, average heart rate and distance of a workout from a Watch (SPORT-010, SPORT-014): readHealthWorkouts and mergeWorkouts are there, and src/state/HealthContext.tsx has to pass the heart rate on."
     },
     {
       "id": "S4-05",
@@ -1907,7 +1910,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-02",
       "model": "opus",
-      "status": "doing",
+      "status": "passed",
       "notes": "COACH-014 and COACH-016 are true only once the real coach has passed three runs in a row, so S6-03 proves them again. The run starts our server code itself and reads what an answer cost. The cap comes from the environment."
     },
     {

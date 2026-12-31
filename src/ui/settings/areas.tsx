@@ -17,7 +17,7 @@ import {
   Label,
   type IconComponent,
 } from '../kit';
-import { BackupSection, DataSourcesSection, PlanSection, ScoreExplainer, SleepTargetSection } from './appSections';
+import { BackupSection, DataSourcesSection, ScoreExplainer, SleepTargetSection } from './appSections';
 import { AboutSection, LiftingSection } from './liftingSections';
 import { AboutYouSection, GoalSection, NotificationsSection, TrainingSection, WaterSection } from './profileSections';
 
@@ -100,9 +100,6 @@ export function AreaBody({ id }: { id: AreaId }) {
         <>
           <Group label="Data sources">
             <DataSourcesSection />
-          </Group>
-          <Group label="Plan">
-            <PlanSection />
           </Group>
           <Group label="Backup">
             <BackupSection />

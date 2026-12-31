@@ -4,14 +4,13 @@ import { Linking, Platform, Pressable } from 'react-native';
 import { formatDuration } from '@/domain/dates';
 import { BANDS, WEIGHTS } from '@/domain/score';
 import { useHealth } from '@/state/HealthContext';
-import { useLog, useLogActions } from '@/state/LogContext';
 import { useBackup } from '@/state/useBackup';
 
 import { BACKUP_TEXT } from '../consent/backupText';
 import { Column, Hairline, ListRow, Stepper, Text, ToggleRow } from '../kit';
 import { size } from '../tokens';
 import { GoogleHealthRow } from './GoogleHealthRow';
-import { Choice, Setting, StepperSlot } from './rows';
+import { Setting, StepperSlot } from './rows';
 
 const STEP = 15;
 const MIN_NEED = 6 * 60;
@@ -75,7 +74,7 @@ export function DataSourcesSection() {
     <Column>
       <Setting
         label="Apple Health"
-        detail="Reads HRV, resting HR, sleep, steps, workouts, weight, and food logged in other apps. Saves the lifting workouts you finish, if you allow it."
+        detail="Reads HRV, resting HR, sleep, steps, workouts, weight, and food logged in other apps. Saves what you log, if you allow it."
         control={
           <Text variant="strong">
             {settings.useDemoData ? 'Paused' : appleConnected ? 'On' : Platform.OS === 'ios' ? 'Off' : 'iOS only'}
@@ -97,29 +96,6 @@ export function DataSourcesSection() {
           </Pressable>
         </Setting>
       )}
-    </Column>
-  );
-}
-
-export function PlanSection() {
-  const entitlement = useLog((s) => s.log.entitlement);
-  const { setEntitlement } = useLogActions();
-  return (
-    <Column>
-      <Setting label="Plan preview">
-        <Choice
-          label="Plan preview"
-          value={entitlement}
-          options={[
-            { label: 'Free', value: 'free' },
-            { label: 'Preview Pro', value: 'pro' },
-          ]}
-          onChange={setEntitlement}
-        />
-        <Text variant="small" tone="muted">
-          Purchases are not built yet. This switch only shows what Pro screens look like on this phone.
-        </Text>
-      </Setting>
     </Column>
   );
 }

@@ -145,7 +145,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S2-02** done | Server base: migrations, routes from contracts, owner of each row, versions, stale writes refused, consent checked, safety limits | S1-01 | 3 | opus |
 | **S2-03** passed | Phone base: migration 2, each set its own record, a changed mark on each record in place of the outbox, upgrade from version 1 | S2-01, S2-02 | 2 | opus |
 | **S2-04** passed | One store with selectors. Fix every file on the boundary list and empty it | S2-01, S2-03, S0-16 |  | opus |
-| **S2-05** doing | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04, S0-12, S0-13 | 4 | fable |
+| **S2-05** passed | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04, S0-12, S0-13 | 4 | fable |
 | **S2-06**  | Your data on the phone: nothing leaves before a yes, a switch for each kind, delete, export, restore | S2-05 | 6 | opus |
 | **S2-07** passed | Delete an account on the server, and end Sign in with Apple. _needs the Sign in with Apple key_ | S2-02 | 1 | opus |
 | **S2-08**  | Crash and error reports that hold no health data | S2-05, S3-02, S7-01, S4-15 | 2 | sonnet |
@@ -167,10 +167,10 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
 | **S4-01** done | Recovery rules: score, partial, first nights, bands | S2-01 | 6 | sonnet |
-| **S4-02** doing | Apple Health: read what was allowed, show the rest as missing, write what is logged | S2-04 | 4 | opus |
+| **S4-02** passed | Apple Health: read what was allowed, show the rest as missing, write what is logged | S2-04 | 4 | opus |
 | **S4-15**  | Connect Apple Health: the app reads through the new source, and what is logged is written | S4-02, S2-05 |  | opus |
 | **S4-03** done | Today rules: which session, the lighter offer, which card, load for every sport | S4-01 | 14 | opus |
-| **S4-04**  | Today screen | S4-03, S4-02, S2-05, S3-01, S3-03, S4-15 | 13 | sonnet |
+| **S4-04**  | Today screen | S4-03, S4-02, S2-05, S3-01, S3-03, S4-15, S5-01 | 13 | sonnet |
 | **S4-05**  | Recovery screen | S4-02, S4-01, S2-05, S4-04 | 6 | sonnet |
 | **S4-06**  | Water, weight and creatine | S2-05, S5-01 | 8 | sonnet |
 | **S4-07**  | Any sport as a session, and mobility | S4-03, S2-05, S4-02, S7-01 | 7 | sonnet |
@@ -198,7 +198,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
 | **S6-01** passed | Coach rules without AI: something hurts, sick, back, travelling, short on time | S4-03, S2-01 | 4 | opus |
-| **S6-02** doing | The 100 fixed coach questions, the rubric and npm run eval:coach, before the coach exists | S2-02, S2-01, S0-12 | 2 | opus |
+| **S6-02** passed | The 100 fixed coach questions, the rubric and npm run eval:coach, before the coach exists | S2-02, S2-01, S0-12 | 2 | opus |
 | **S6-03**  | Coach on the server: answers from your numbers, proposals, refusals, router, lighter model after heavy use, a daily guard against abuse. _needs an Anthropic key in Cloudflare_ | S6-02, S6-01, S7-01 | 17 | opus |
 | **S6-04**  | Coach tab: chat, quick changes, proposals you accept, help that works offline | S6-03, S2-05 | 12 | fable |
 | **S6-05**  | Monday check-in, first one free. _cut 3_ | S6-01, S5-03, S7-02 | 12 | opus |
