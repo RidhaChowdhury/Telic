@@ -200,10 +200,11 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S6-01** passed | Coach rules without AI: something hurts, sick, back, travelling, short on time | S4-03, S2-01 | 4 | opus |
 | **S6-02** passed | The 100 fixed coach questions, the rubric and npm run eval:coach, before the coach exists | S2-02, S2-01, S0-12 | 2 | opus |
 | **S6-03**  | Coach on the server: answers from your numbers, proposals, refusals, router, lighter model after heavy use, a daily guard against abuse. _needs an Anthropic key in Cloudflare_ | S6-02, S6-01, S7-01 | 17 | opus |
-| **S6-04**  | Coach tab: chat, quick changes, proposals you accept, help that works offline | S6-03, S2-05 | 12 | fable |
+| **S6-04**  | Coach tab: chat, quick changes, proposals you accept, help that works offline | S6-03, S2-05, S7-02 | 12 | fable |
 | **S6-05**  | Monday check-in, first one free. _cut 3_ | S6-01, S5-03, S7-02 | 12 | opus |
 | **S6-06**  | Coach memory. _cut 1_ | S6-04, S5-02 | 1 | opus |
 | **S6-07**  | Coach notifications. _cut 2_ | S6-04, S4-12 | 1 | opus |
+| **S6-08**  | Coach pages in Settings: your instructions with Can't follow and the reason, tone, and the way to memory | S6-04, S6-06, S5-02 |  | sonnet |
 
 ### Step 7. Paying and photos
 
@@ -217,7 +218,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S8-01**  | Whole app: every route, every label, airplane mode | S2-07, S2-08, S3-06, S4-04, S4-05, S4-07, S4-09, S4-10, S4-11, S4-13, S5-05, S5-06, S6-05, S6-06, S6-07, S7-03, S2-06, S4-12, S4-14, S6-04, S7-02, S0-11 | 3 | opus |
+| **S8-01**  | Whole app: every route, every label, airplane mode | S2-07, S2-08, S3-06, S4-04, S4-05, S4-07, S4-09, S4-10, S4-11, S4-13, S5-05, S5-06, S6-05, S6-06, S6-07, S7-03, S2-06, S4-12, S4-14, S6-04, S7-02, S0-11, S6-08 | 3 | opus |
 | **S8-02**  | Every screen against the canvas, light, dark and large | S8-01 | 2 | fable |
 | **S8-03**  | Start-up speed and smooth lists | S8-02 | 1 | opus |
 | **S8-04**  | Store page, privacy answers, policies and notes for the reviewer, as drafts. _needs the owner to read every text, telicapp.com_ | S2-06, S7-02 |  | opus |

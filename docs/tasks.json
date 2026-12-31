@@ -1931,7 +1931,10 @@
         "server/src/routes/coach.ts",
         "server/src/services/coach/**",
         "server/src/services/ai/**",
-        "server/src/prompts/**"
+        "server/src/prompts/**",
+        "server/evals/coach/**",
+        "src/contracts/decide.ts",
+        "docs/ENV_SETUP.md"
       ],
       "accept": [
         "COACH-002",
@@ -1958,7 +1961,7 @@
         "an Anthropic key in Cloudflare"
       ],
       "status": "todo",
-      "notes": "Red flags and body parts come from src/contracts/safety.ts (S2-01), not a second list. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Proves COACH-014 and COACH-016 with the real coach. Also adds the question sets Truth, Asks first, Help and Voice of TEST_PLAN section 7, which no task named. From the review of S5-03: SET-019 and SAFE-002 are not proven for the coach yet. It has to use the same rules, with a test of its own."
+      "notes": "Red flags and body parts come from src/contracts/safety.ts (S2-01), not a second list. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Proves COACH-014 and COACH-016 with the real coach. Also adds the question sets Truth, Asks first, Help and Voice of TEST_PLAN section 7, which no task named. From the review of S5-03: SET-019 and SAFE-002 are not proven for the coach yet. It has to use the same rules, with a test of its own. decide.ts: each decision names its careful side for a question (matches: false, scope: wider or unrelated, loads_hurt: true), and settle() returns that side by the model from the first day, once the answer is as sure as need. The setting AI_PRICES gives what a model costs; with no price the coach rests. COACH-031 counts all 60 cases of the table in coach.md. takeTry before the model, countAnswer after it, also when the phone has hung up. The page that shows Can't follow is S6-08."
     },
     {
       "id": "S6-04",
@@ -1967,7 +1970,8 @@
       "lane": "coach",
       "deps": [
         "S6-03",
-        "S2-05"
+        "S2-05",
+        "S7-02"
       ],
       "reads": [
         "docs/specs/coach.md",
@@ -1979,7 +1983,9 @@
         "src/ui/coach/**",
         "src/data/api/coachStream.ts",
         "src/state/coach.ts",
-        "src/contracts/safety.ts"
+        "src/contracts/safety.ts",
+        "src/domain/nutrition.ts",
+        "src/domain/plan.ts"
       ],
       "accept": [
         "COACH-001",
@@ -1998,7 +2004,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S6-04",
       "model": "fable",
       "status": "todo",
-      "notes": "No microphone button in Release 1: the keyboard's own dictation does it (ARCHITECTURE C37). urgentHelp in src/contracts/safety.ts is not connected to anything yet. The list alone is not enough: on sentences its author had not seen it caught about 7 of 10 cries for help, so the check on the server has to catch the rest, and help stays one tap away on the coach screen. When a word is added, no part of a sentence may cancel another part: only whole harmless sentences are skipped. Test with new sentences from somebody else each time."
+      "notes": "No microphone button in Release 1: the keyboard's own dictation does it (ARCHITECTURE C37). urgentHelp in src/contracts/safety.ts is not connected to anything yet. The list alone is not enough: on sentences its author had not seen it caught about 7 of 10 cries for help, so the check on the server has to catch the rest, and help stays one tap away on the coach screen. When a word is added, no part of a sentence may cancel another part: only whole harmless sentences are skipped. Test with new sentences from somebody else each time. foodTargetOn in src/domain/nutrition.ts is the one food target of a day with every situation counted in; Today, Food and Settings use it too. The words are checked for a cry for help before anything asks whether a message is locked. crisisAt(log) in src/state/coach.ts says when the help for a crisis last showed. It needs actions in src/state/logStore.ts, which other tasks hold too: add them when no task under way has the file, otherwise the lead joins them."
     },
     {
       "id": "S6-05",
@@ -2048,7 +2054,8 @@
       "files": [
         "server/src/services/memory/**",
         "src/app/settings/memory.tsx",
-        "src/ui/settings/memory/**"
+        "src/ui/settings/memory/**",
+        "src/state/memory.ts"
       ],
       "accept": [
         "COACH-021"
@@ -2056,7 +2063,8 @@
       "verify": "node scripts/tasks/tasks.mjs prove S6-06",
       "model": "opus",
       "cut": 1,
-      "status": "todo"
+      "status": "todo",
+      "notes": "It needs actions in src/state/logStore.ts, which other tasks hold too: add them when no task under way has the file, otherwise the lead joins them."
     },
     {
       "id": "S6-07",
@@ -2070,7 +2078,7 @@
       "files": [
         "src/domain/coachNotices.ts",
         "src/domain/__tests__/coachNotices.test.ts",
-        "server/src/services/notices/**"
+        "src/state/notices.ts"
       ],
       "accept": [
         "COACH-033"
@@ -2078,7 +2086,35 @@
       "verify": "node scripts/tasks/tasks.mjs prove S6-07",
       "model": "opus",
       "cut": 2,
-      "status": "todo"
+      "status": "todo",
+      "notes": "Notifications stay on the phone in Release 1 (ARCHITECTURE C25). Hand crisisAt(log) of S6-04 to coachNotices in src/state/notices.ts."
+    },
+    {
+      "id": "S6-08",
+      "title": "Coach pages in Settings: your instructions with Can't follow and the reason, tone, and the way to memory",
+      "release": "R1",
+      "lane": "coach",
+      "deps": [
+        "S6-04",
+        "S6-06",
+        "S5-02"
+      ],
+      "files": [
+        "src/app/settings/coach.tsx",
+        "src/ui/settings/coach/**",
+        "src/domain/coach/instructions.ts",
+        "src/domain/coach/__tests__/instructions.test.ts"
+      ],
+      "accept": [],
+      "verify": "node scripts/tasks/tasks.mjs prove S6-08",
+      "model": "sonnet",
+      "status": "todo",
+      "why": "The half of COACH-029 that a person sees, \"it shows Can't follow with the reason\", stands on a page that no task built. The rule that marks an instruction is one function that the phone and the server share.",
+      "reads": [
+        "docs/specs/coach.md",
+        "docs/specs/settings.md"
+      ],
+      "notes": "The row Memory hides while the server has memory switched off."
     },
     {
       "id": "S7-01",
@@ -2175,7 +2211,10 @@
         "server/src/routes/photo.ts",
         "server/src/services/photo/**",
         "src/app/food/photo.tsx",
-        "src/ui/food/photo/**"
+        "src/ui/food/photo/**",
+        "src/state/foodPhoto.ts",
+        "server/evals/photo/**",
+        "src/app/food/search.tsx"
       ],
       "accept": [
         "FOOD-018",
@@ -2198,7 +2237,8 @@
         "weighed meals (card 3 in DECISIONS)"
       ],
       "cut": 4,
-      "status": "todo"
+      "status": "todo",
+      "notes": "What the phone said did not work is not counted: the server has to notice that the phone is gone. That may need a flag in server/wrangler.toml, which the lead adds."
     },
     {
       "id": "S8-01",
@@ -2227,7 +2267,8 @@
         "S4-14",
         "S6-04",
         "S7-02",
-        "S0-11"
+        "S0-11",
+        "S6-08"
       ],
       "files": [
         "src/ui/**",

@@ -19,5 +19,5 @@ from what each task waits for. A task that is ready early may land in an earlier
 | 12    | S3-04, S4-04, S4-06, S4-09, S4-10, S6-04, S6-05, S8-04, S8-06 | Today, food day, water and weight, plans, imports, the coach tab, the Monday check-in, store texts, the new address |
 | 13    | S3-05, S4-05, S4-11, S4-12, S4-13                             | Barcode camera, Recovery, Progress, notifications, places                                                           |
 | 14    | S3-06, S4-14, S5-02, S5-05, S6-07, S7-03                      | The + sheet, exercise pictures, settings pages, first run, coach notices, photo logging                             |
-| 15    | S5-06, S6-06                                                  | You tab, coach memory                                                                                               |
+| 15    | S5-06, S6-06, S6-08                                           | You tab, coach memory, the coach in Settings                                                                        |
 | 16    | S8-01, S8-02, S8-03, S8-05                                    | The whole app: every route, every picture, speed, and the owner's own use                                           |
