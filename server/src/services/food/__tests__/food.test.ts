@@ -4,6 +4,7 @@ import { emptyD1 } from '../../../../../tests/acceptance/data/d1';
 import type { D1Database } from '../../../d1';
 import { formsOf, inList, inOpenFoodFacts, upcaOf } from '../barcode';
 import { searchList, wordQuery } from '../search';
+import { lookUpBarcode, searchFoods } from '../../../routes/food';
 
 /** The real tables and word index, with made-up foods. */
 const list = () => {
@@ -134,5 +135,33 @@ describe('a short UPC-E code, from a small package', () => {
     coded(db, 'fdc:1', '042100005264');
     coded(db, 'fdc:2', '04252614');
     expect((await inList(db as unknown as D1Database, '04252614'))?.key).toBe('fdc:2');
+  });
+});
+
+describe('a food source that fails', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const down = { prepare: () => ({ bind: () => ({ all: fails, first: fails }) }) };
+  async function fails(): Promise<never> {
+    throw Object.assign(new Error('no such table: what somebody typed'), { name: 'D1Error' });
+  }
+  const call = (more: object) => ({ env: { DB: down }, query: {}, params: {}, ...more }) as never;
+
+  it.each([
+    ['GET /v1/foods/search', 'list', () => searchFoods(call({ query: { q: 'kumquat' } }))],
+    ['GET /v1/foods/barcode/{code}', 'list', () => lookUpBarcode(call({ params: { code: '09990000007' } }))],
+    [
+      'GET /v1/foods/barcode/{code}',
+      'off',
+      () => lookUpBarcode(call({ env: { DB: list().db, OFF_DB: down }, params: { code: '09990000007' } })),
+    ],
+  ])('%s writes one line that names the %s and the request, and nothing that was sent', async (route, source, asks) => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const answer = await asks();
+    const { requestId } = (await answer.json()) as { requestId: string };
+    expect(answer.status).toBe(502);
+    expect(log.mock.calls).toEqual([[JSON.stringify({ route, source, error: 'D1Error', requestId })]]);
   });
 });
