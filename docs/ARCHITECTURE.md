@@ -275,7 +275,7 @@ flowchart TB
 - **A wrong clock** cannot win forever: an edit time in the future is cut to the server's time.
 - **Deletes** are tombstones with the same rules. Deleting beats an older edit and loses to a newer one. A removed workout takes its sets with it, whatever their edit time, unless the workout itself comes back by a later edit.
 - **Old app builds** send no version. The server stamps those with the time they arrive, as today.
-- **What this does not do:** merge two edits inside one record. If both phones rename the same routine, one name wins.
+- **What this does not do:** merge two edits inside one record. If both phones rename the same routine, one name wins. The phone makes three exceptions: the profile, the preferences and the lifting settings are joined field by field; a lift that still has sets stays in its workout; and a recovery check that does not say how the person felt takes that from the other copy.
 
 ### Life of a record
 
