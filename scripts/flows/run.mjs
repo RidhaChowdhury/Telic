@@ -153,8 +153,8 @@ async function play(name, state) {
     }
   }
   if (device) {
-    // As on the walk, the next flow gets whatever this one left, passed or not.
-    after = await device.stored().catch(() => state);
+    // As on the walk, the next flow gets whatever this one left, passed or not. A crashed browser left nothing.
+    if (!/Target crashed|Page crashed|has been closed/i.test(failure?.reason)) after = await device.stored().catch(() => state);
     await device.end().catch(() => {});
   }
   if (failure) writeFileSync(join(dir, 'steps.log'), `${log.join('\n')}\n`);
@@ -172,7 +172,7 @@ async function play(name, state) {
 /** A browser the machine ended, for want of memory, says nothing about the app. Such a flow is played once more. */
 async function playTwice(name, state) {
   const first = await play(name, state);
-  if (first.ok || !/Target crashed|has been closed|browser.*disconnected/i.test(first.failure.reason)) return first;
+  if (first.ok || !/Target crashed|Page crashed|has been closed|browser.*disconnected/i.test(first.failure.reason)) return first;
   console.log(`      the browser crashed during ${name}. Playing it once more.`);
   if (!browser.isConnected()) browser = await launch();
   return { ...(await play(name, state)), crashedOnce: true };
