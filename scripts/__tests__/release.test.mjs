@@ -9,7 +9,7 @@ import { parse } from 'yaml';
 import { flowFiles, leanParts, matrix, problems, readLean, readParts } from '../checks/parts.mjs';
 import { checkSays, leanMissing, leanWalkParts, ofTheBranch, PHONE_BUILD, walkParts, walkPassed } from '../release/github.mjs';
 import { iphoneSide, playedOnPhone, REACT_NATIVE } from '../release/iphone-side.mjs';
-import { land, PROOF, startLean } from '../release/merge.mjs';
+import { land, PROOF, startWalk } from '../release/merge.mjs';
 import { countBuilds, mayBuild, mayMerge } from '../release/rule.mjs';
 import { HELP, wrongArgs } from '../verify.mjs';
 
@@ -390,8 +390,10 @@ test('a branch that changes what GitHub runs is checked here, however green GitH
     ['package.json', pack({ scripts: { ...SCRIPTS, preverify: 'exit 0' } }), true],
     ['package.json', null, true],
     ['package.json', 'not JSON', true],
-    // Another package changes no job.
-    ['package.json', pack({ dependencies: { zod: '1' } }), false],
+    // A package brings programs that run on GitHub before the checks do.
+    ['package.json', pack({ dependencies: { zod: '1' } }), true],
+    ['package-lock.json', '{}', true],
+    ['docs/a.md', 'a', false],
   ]) {
     const { root, put, push, go, landed } = repository();
     if (text === null) rmSync(join(root, path));
@@ -418,12 +420,25 @@ test('landing names every rule file the branch changes, such as the walk itself'
   put('scripts/flows/run.mjs', 'process.exit(0)');
   put('src/ui/Row.tsx', '');
   push();
-  const r = go({ checks: [made(1)], walks: [walkOf(LEAN)] });
+  const r = go({ checks: [made(1)], walks: [walkOf(walkParts(readParts(ROOT)).map((p) => `walk (${p})`))] });
   assert.match(r.said[0], /changes rule files[\s\S]*: \.github\/workflows\/ios-smoke\.yml, scripts\/flows\/run\.mjs$/);
   const plain = repository();
   plain.put('docs/a.md', 'a');
   plain.push();
   assert.doesNotMatch(plain.go({ checks: [made(1)] }).said.join(), /rule files/);
+});
+
+test('a branch that changes the walk lands on a full walk only', () => {
+  for (const path of ['.github/workflows/ios-smoke.yml', 'scripts/ci/flow.sh', 'scripts/checks/parts.mjs', 'scripts/flows/iphone-only.mjs']) {
+    const { put, push, go, landed } = repository();
+    put(path, '1');
+    const sha = push();
+    const r = go({ checks: [made(1)], walks: [walkOf(LEAN)] });
+    assert.match(r.refused ?? 'landed', /only a full walk counts[\s\S]*inputs\[walk\]=full/, path);
+    assert.notEqual(landed(), sha);
+    assert.equal(go({ checks: [made(1)], walks: [walkOf(walkParts(readParts(ROOT)).map((p) => `walk (${p})`))] }).refused, null, path);
+    assert.equal(landed(), sha);
+  }
 });
 
 test('nothing lands on red checks, wherever they ran', () => {
@@ -454,7 +469,7 @@ test('a change on the iPhone side lands on a lean walk or a full one, and on not
   const sha = push();
   const checks = [made(1)];
   const none = go({ checks });
-  assert.ok(none.refused.includes('src/data/api.ts') && none.refused.includes('lean walk (health), lean walk (phone)') && none.refused.includes(startLean('build/cand-9')), none.refused);
+  assert.ok(none.refused.includes('src/data/api.ts') && none.refused.includes('lean walk (health), lean walk (phone)') && none.refused.includes(startWalk('build/cand-9', 'lean')), none.refused);
   for (const [what, walks] of [
     ['one Mac', [walkOf(LEAN.slice(1))]],
     ['red', [walkOf(LEAN, {}, 'failure')]],

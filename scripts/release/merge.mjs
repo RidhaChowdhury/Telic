@@ -11,7 +11,6 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { isDeepStrictEqual } from 'node:util';
 import { isRuleFile } from '../../.claude/hooks/policy.mjs';
 import { readLean, readParts } from '../checks/parts.mjs';
 import { checkRuns, checkSays, leanMissing, leanWalkParts, REPO, walkMissing, walkParts, walkRuns } from './github.mjs';
@@ -33,21 +32,14 @@ export const PROOF = [
   { job: 'flows', what: 'The browser flows', here: ['node', 'scripts/flows/run.mjs'], again: 'npm run flows' },
 ];
 
-/** The changed files that decide what GitHub runs in those jobs. In package.json only the scripts do. An .npmrc can name another shell for them. */
-function changesTheJobs(paths, read) {
-  const scripts = (text) => {
-    try {
-      return JSON.parse(text).scripts ?? {};
-    } catch {
-      return text;
-    }
-  };
-  return ['.github/workflows/checks.yml', '.npmrc', 'package.json'].filter((path) => paths.includes(path) && !(path === 'package.json' && isDeepStrictEqual(...read(path).map(scripts))));
-}
+/** What decides what GitHub runs in those jobs. The packages are among it: they bring programs that run there while they are installed. */
+const JOBS = ['.github/workflows/checks.yml', '.npmrc', 'package.json', 'package-lock.json', 'npm-shrinkwrap.json'];
+/** What decides whether a walk is green. The lean walk of a branch that changes it is not believed, because the branch could have emptied its list. */
+const WALK = /^(\.github\/workflows\/ios-smoke\.yml$|scripts\/ci\/|scripts\/checks\/parts\.mjs$|scripts\/flows\/iphone-only\.)/;
 
-export const startLean = (branch) => `gh api -X POST repos/${REPO}/actions/workflows/ios-smoke.yml/dispatches -f ref=${branch} -f 'inputs[walk]=lean'`;
+export const startWalk = (branch, walk) => `gh api -X POST repos/${REPO}/actions/workflows/ios-smoke.yml/dispatches -f ref=${branch} -f 'inputs[walk]=${walk}'`;
 
-/** Refuses unless a walk covers what changed on the iPhone side. A full walk alone always does. */
+/** Refuses unless a walk covers what changed on the iPhone side. A full walk alone always does, and it is the only one that does when the branch changes the walk. */
 function needWalk({ changes, sha, from, root, readRuns }) {
   const side = iphoneSide(changes.changes, changes);
   if (!side.length) return 'Nothing changed that only an iPhone can show, so no walk is asked for.';
@@ -59,13 +51,15 @@ function needWalk({ changes, sha, from, root, readRuns }) {
     stop(`The iPhone side changed: ${files}. The walk could not be read from GitHub: ${firstLine(e)}`, 'gh auth status');
   }
   const jobs = runs.flatMap((r) => r.jobs);
-  if (!walkMissing(jobs, walkParts(readParts(root))).length) return 'The full walk passed.';
-  const missing = leanMissing(jobs, leanWalkParts(readLean(root)));
+  const full = walkMissing(jobs, walkParts(readParts(root)));
+  if (!full.length) return 'The full walk passed.';
+  const itsOwn = changes.changes.map((c) => c.path).filter((path) => WALK.test(path));
+  const missing = itsOwn.length ? full : leanMissing(jobs, leanWalkParts(readLean(root)));
   if (!missing.length) return 'The lean walk passed.';
   const going = runs.find((r) => r.status !== 'completed');
-  const why = `The iPhone side changed: ${files}. Not green on ${sha.slice(0, 7)}: ${missing.join(', ')}.`;
+  const why = `The iPhone side changed: ${files}. ${itsOwn.length ? `This branch changes the walk (${itsOwn.join(', ')}), so only a full walk counts. ` : ''}Not green on ${sha.slice(0, 7)}: ${missing.join(', ')}.`;
   if (going) stop(`${why} A walk of it is still going.`, `gh run watch ${going.id} -R ${REPO}`);
-  return stop(why, startLean(from));
+  return stop(why, startWalk(from, itsOwn.length ? 'full' : 'lean'));
 }
 
 /**
@@ -112,8 +106,7 @@ export function land(from, { root = '.', now = () => new Date(), env = process.e
     say(`GitHub's checks could not be read (${firstLine(e)}), so they run here.`);
   }
   const proof = PROOF.map((p) => ({ ...p, ...checkSays(runs, p.job, { sha, branch: from }) }));
-  const text = (commit, path) => (git('ls-tree', '--name-only', commit, '--', path) ? git('show', `${commit}:${path}`) : null);
-  const itsOwn = changesTheJobs(paths, (path) => [text(base, path), text(sha, path)]);
+  const itsOwn = paths.filter((path) => JOBS.includes(path));
   if (itsOwn.length) say(`This branch changes what GitHub runs (${itsOwn.join(', ')}), so a green run there proves nothing.`);
   for (const p of proof) if (p.state === 'failed') stop(`${p.what} failed on GitHub on ${short}. Fix it and push, or play it again if the machine was at fault.`, `gh run rerun ${p.run} -R ${REPO} --failed`);
   for (const p of proof) {
