@@ -147,7 +147,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S2-04**  | One store with selectors. Fix every file on the boundary list and empty it | S2-01, S2-03, S0-16 |  | opus |
 | **S2-05**  | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04 | 4 | fable |
 | **S2-06**  | Your data on the phone: nothing leaves before a yes, a switch for each kind, delete, export, restore | S2-05 | 6 | opus |
-| **S2-07** doing | Delete an account on the server, and end Sign in with Apple. _needs the Sign in with Apple key_ | S2-02 | 1 | opus |
+| **S2-07** passed | Delete an account on the server, and end Sign in with Apple. _needs the Sign in with Apple key_ | S2-02 | 1 | opus |
 | **S2-08**  | Crash and error reports that hold no health data | S2-05, S3-02, S7-01 | 2 | sonnet |
 
 ### Step 3. Food
@@ -172,7 +172,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S4-05**  | Recovery screen | S4-02, S4-01, S2-05, S4-04 | 6 | sonnet |
 | **S4-06**  | Water, weight and creatine | S2-05, S5-01 | 8 | sonnet |
 | **S4-07**  | Any sport as a session, and mobility | S4-03, S2-05, S4-02, S7-01 | 7 | sonnet |
-| **S4-08**  | Lifting: start, history, records, picker, own lifts, RIR | S4-03, S2-05 | 17 | opus |
+| **S4-08**  | Lifting: start, history, records, picker, own lifts, RIR | S4-03, S2-05, S6-01 | 18 | opus |
 | **S4-09**  | Plan builder and plan pages | S4-08, S5-04, S4-07 | 15 | opus |
 | **S4-10**  | Bring in workouts from other apps, and fix the known mismatches | S4-08, S2-08 | 8 | sonnet |
 | **S4-11**  | Progress | S4-01, S4-06, S2-05, S5-04 | 7 | sonnet |
@@ -195,7 +195,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S6-01**  | Coach rules without AI: something hurts, sick, back, travelling, short on time | S4-03, S2-01 | 5 | opus |
+| **S6-01** doing | Coach rules without AI: something hurts, sick, back, travelling, short on time | S4-03, S2-01 | 4 | opus |
 | **S6-02**  | The 100 fixed coach questions, the rubric and npm run eval:coach, before the coach exists | S2-02, S2-01, S0-12 | 2 | opus |
 | **S6-03**  | Coach on the server: answers from your numbers, proposals, refusals, router, lighter model after heavy use, a daily guard against abuse. _needs an Anthropic key in Cloudflare_ | S6-02, S6-01, S7-01 | 17 | opus |
 | **S6-04**  | Coach tab: chat, quick changes, proposals you accept, help that works offline | S6-03, S2-05 | 12 | fable |
