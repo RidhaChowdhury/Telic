@@ -129,14 +129,16 @@ describe('daily plan', () => {
     expect(on('recover').food).toEqual(on('maintain').food);
   });
 
-  it('asks about yesterday when nothing was done, on a low day too', () => {
+  it('asks about yesterday when nothing was done, unless that day said to rest', () => {
     const { days, results } = setup();
     const y = addDays(DAY, -1);
     const history = days.map((d) => ({ ...d, workouts: [] }));
     const on = (band: RecoveryResult['band']) => results.map((r) => (r.day === y ? { ...r, band } : r));
     const asks = (scores: readonly RecoveryResult[], sessions: readonly WorkoutSession[] = [], plan: PlanOfDay | null = null) =>
       skippedYesterday(DAY, scores, history, sessions, plan);
-    expect(asks(on('recover'))).toBe(true);
+    expect(asks(on('maintain'))).toBe(true);
+    // Until the new Today is there, the line beside a low score says "Rest day."
+    expect(asks(on('recover'))).toBe(false);
     // No score, no call, so nothing was asked of that day.
     expect(asks(on(null))).toBe(false);
     expect(asks([])).toBe(false);
@@ -157,6 +159,8 @@ describe('daily plan', () => {
     const planned = [boulder];
     const skip = { day: y, sportId: 'climb', plannedId: 'climb', pick: 'full', routineId: null, skipped: true } as const;
     expect(asks([], [], { planned, choices: [] })).toBe(true);
+    // With a plan, the score has no say.
+    expect(asks(on('recover'), [], { planned, choices: [] })).toBe(true);
     expect(asks([], [], { planned, choices: [skip] })).toBe(false);
     expect(asks([], [], { planned, choices: [skip, { ...skip, skipped: false }] })).toBe(true);
     expect(asks([], [], { planned: [{ ...boulder, status: 'done' }], choices: [] })).toBe(false);
@@ -172,7 +176,7 @@ describe('daily plan', () => {
       dailyPlan({
         today: DAY,
         history: days.map((d) => ({ ...d, workouts: [] })),
-        results: results.map((r) => ({ ...r, band: r.day === DAY ? 'push' : 'recover' })),
+        results: results.map((r) => ({ ...r, band: r.day === DAY ? 'push' : 'maintain' })),
         sessions: [],
         profile: lifter,
         prefs: { ...DEFAULT_PREFS, onSkippedWorkout },
@@ -333,6 +337,24 @@ describe('a lighter workout', () => {
     expect(top(100, true)).toBe(90);
     expect(top(15, true)).toBe(15);
     expect(top(15, false)).toBe(15);
+  });
+
+  it('never asks for more reps than the full workout of that day', () => {
+    const block = { weeks: 4, week: 4, done: [] };
+    const both = (sets: readonly LiftSet[], over: object = {}) =>
+      [false, true].map((lighter) => build(sets, { plans: [{ ...squat, sets: 2 }], lighter, ...over }).work);
+    // The easy week goes back to the bottom of 6 to 8. With one set left, there is none to take off.
+    expect(both([done(100, 8), done(100, 8)], { block })).toEqual([[[92.5, 6]], [[90, 6]]]);
+    // Fewer reps than that last time stay fewer.
+    expect(both([done(100, 5), done(100, 5)], { block })).toEqual([[[90, 6]], [[90, 5]]]);
+    // More reps than the range, on one set only: the full workout goes back to 8 at the same weight.
+    expect(both([done(100, 10), done(100, 7)])).toEqual([
+      [
+        [100, 8],
+        [100, 8],
+      ],
+      [[100, 8]],
+    ]);
   });
 
   it('is known by its record, its name and its minutes', () => {

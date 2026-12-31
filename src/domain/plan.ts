@@ -153,7 +153,8 @@ function reasonsFor(r: RecoveryResult | undefined, today: DayMetrics | undefined
 
 /**
  * Did the plan call for training yesterday, with nothing logged? The planned sessions say so, and one that was skipped on
- * purpose does not count. Without them the daily call does, on every day that had one, low days included.
+ * purpose does not count. Without them the daily call does, on every day that had one. On a low day that call is "Rest day."
+ * (`coach.ts`), and nobody is asked why they rested then.
  */
 export function skippedYesterday(
   today: DayKey,
@@ -164,7 +165,8 @@ export function skippedYesterday(
 ): boolean {
   const y = addDays(today, -1);
   if (trainingLog(history, sessions).some((t) => t.day === y)) return false;
-  if (!plan) return (results.find((x) => x.day === y)?.band ?? null) !== null;
+  const band = results.find((x) => x.day === y)?.band ?? null;
+  if (!plan) return band !== null && band !== 'recover';
   const skipped = (id: string) => plan.choices.filter((c) => c.day === y && c.plannedId === id).at(-1)?.skipped ?? false;
   return plan.planned.some((p) => p.day === y && p.status === 'planned' && !skipped(p.id));
 }
