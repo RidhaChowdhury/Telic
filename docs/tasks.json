@@ -443,7 +443,9 @@
         "scripts/__tests__/hooks.test.mjs",
         "scripts/__tests__/tasks.test.mjs",
         "scripts/__tests__/diff.test.mjs",
-        "CLAUDE.md"
+        "CLAUDE.md",
+        "main.js",
+        ".gitignore"
       ],
       "accept": [],
       "why": "The owner asked on December 30, 2026 to cut what holds the work up",
@@ -451,7 +453,7 @@
       "model": "opus",
       "owner": true,
       "status": "doing",
-      "notes": "The owner said yes in the session on December 30, 2026, 5:12 PM Houston, to a list of nine cuts that named the guard, the landing and task scripts, GUARDRAILS and the skills. Not changed: the live server, Apple, Expo and RevenueCat, phone builds, keys, packages, shipped migrations, acceptance tests, health safety, and the yes before data leaves the phone."
+      "notes": "The owner said yes in the session on December 30, 2026, 5:12 PM Houston, to a list of nine cuts that named the guard, the landing and task scripts, GUARDRAILS and the skills. Not changed: the live server, Apple, Expo and RevenueCat, phone builds, keys, packages, shipped migrations, acceptance tests, health safety, and the yes before data leaves the phone. Widened by the lead on December 30: the commit 0d0778a took in main.js, the app bundle that scripts/ci/bundle.sh writes for a moment, with RepDB's texts in it. main.js is only there to be removed, and .gitignore keeps it out from now on."
     },
     {
       "id": "S0-14",
