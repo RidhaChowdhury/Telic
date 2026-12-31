@@ -392,11 +392,14 @@ const setsWith = (s: LogState, session: string) => [
 
 /** Notes the edit on each record that is not what it was. Every edit made on this phone gets its time here. */
 function marked(s: LogState, next: LogState, ids: readonly string[], now: string): LogState {
-  const [was, is] = [bodyReader(s), bodyReader(next)];
+  // A set comes with its workout, so only those are taken apart. Two years of them for every set ticked is slow.
+  const named = new Set(ids);
+  const only = (x: LogState) => ({ ...x, sessions: x.sessions.filter(({ id }) => named.has(`session:${id}`)) });
+  const [was, is] = [bodyReader(only(s)), bodyReader(only(next))];
   const marks: Record<string, Mark> = { ...s.marks };
   const bases: Record<string, unknown> = { ...s.bases };
   const loose: Record<string, unknown> = { ...next.loose };
-  for (const id of new Set(ids)) {
+  for (const id of named) {
     const mark = marks[id];
     const [before, after] = [was(id), is(id)];
     const [kind, key] = idParts(id);
