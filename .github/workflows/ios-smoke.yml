@@ -198,7 +198,7 @@ jobs:
     needs: [js, shell]
     if: ${{ !cancelled() && needs.js.result == 'success' && (needs.shell.result == 'success' || needs.shell.result == 'skipped') }}
     runs-on: xcode-27
-    timeout-minutes: 90 # up to 10 of them go to waiting for Apple Health
+    timeout-minutes: 90 # up to 15 of them go to waiting for Apple Health
     strategy:
       fail-fast: false # one run shows everything that needs fixing
       matrix: ${{ fromJSON(needs.js.outputs.parts) }}
@@ -206,6 +206,8 @@ jobs:
     name: ${{ inputs.walk == 'lean' && 'lean walk' || 'walk' }} (${{ matrix.part }})
     env:
       HEALTH: ${{ matrix.health || 'optional' }}
+      # Seconds from boot to wait for Apple Health. Only the lean walk may try less than 900.
+      HEALTH_WAIT: ${{ inputs.walk == 'lean' && '600' || '900' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -257,7 +259,7 @@ jobs:
       - name: Install Telic on the simulator
         run: |
           xcrun simctl bootstatus "$UDID" -b
-          bash scripts/ci/health-ready.sh "$UDID" "$BOOTED_AT" 600
+          bash scripts/ci/health-ready.sh "$UDID" "$BOOTED_AT" "$HEALTH_WAIT"
           xcrun simctl install "$UDID" app-build/Telic.app
 
       # First, because it goes through onboarding; every other flow starts after it.
