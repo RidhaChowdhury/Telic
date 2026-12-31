@@ -40,3 +40,16 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Screens read from the store
 
 - [QUAL-002] In a workout with a long history, tick sets quickly, then type a weight and tap Finish while the keyboard is up: each tap shows at once, and Finish opens the summary, not Lift. In a mobility routine, let two holds run out by themselves: each next hold waits for Start.
+
+## Subscribing
+
+Until the last check, use a sandbox Apple account (Settings, Developer, Sandbox Apple Account). It costs nothing, and a month passes in minutes.
+
+- [PAY-007] In the released app, with your own card: Settings, Your plan, See Telic Pro, and buy one plan. Apple's sheet shows the same amount as the button, and the coach answers right after it. Delete Telic, install it again, sign in and tap Restore: Pro is on, and nothing is charged a second time.
+- [PAY-001] The part with real prices. Open the sheet with a sandbox account: both plans show the amount of your App Store, the whole amount is the largest price on it, and Close, the terms line and Keep using Telic free are there without scrolling. Terms and Privacy open their pages.
+- [PAY-002] Buy the monthly plan with the sandbox account, with a clock next to it: the coach and a food photo work within 10 seconds of Apple's check mark.
+- [PAY-003] Use a second iPhone, or delete Telic and install it again, with the same sandbox account. Tap Restore: Pro is on. Then use a sandbox account that never bought anything: it says that no plan was found, and both plans can still be bought.
+- [PAY-005] Tap the button, and close Apple's sheet: one plain line, and the coach is still locked. Do it again in airplane mode: it says that there is no connection, and Apple's sheet does not come up.
+- [PAY-008] Use up the free messages, write "Can I run tomorrow?" and send it. Close the sheet: the text is still in the box. Send it again, buy, and tap Back to coach: it is sent once, and one answer comes.
+- [PAY-015] With a sandbox plan, open Settings, Your plan: the plan, the day it renews and the amount are right. Tap Manage or cancel: Apple's page opens at once. Cancel there and come back: it says until when Pro runs, and nothing asked you to stay.
+- [PAY-016] Buy with a sandbox account that needs approval, or a child in Family Sharing with Ask to Buy. It says Waiting for approval, and the coach stays locked. Approve it on the other phone: the coach opens without another tap.
