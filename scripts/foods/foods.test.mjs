@@ -93,6 +93,23 @@ test('names are said as people say them', () => {
     ['Cheese, cheddar', 'Cheddar cheese'],
     ['Peppers, sweet, red, raw', 'Red bell pepper, raw'],
     ['Candy, cotton', 'Cotton candy'],
+    // Boiled, fresh and dried are other foods, with other calories.
+    ['Peanuts, boiled', 'Peanuts, boiled'],
+    ['Peanuts, NFS', 'Peanuts'],
+    ['Lima beans, immature seeds, raw', 'Lima beans, fresh, raw'],
+    ['Lima beans, large, mature seeds, raw', 'Lima beans, large, dry'],
+    ['Lentils, raw', 'Lentils, dry'],
+    ['Beans, snap, yellow, raw', 'Wax beans, raw'],
+    ['Beans, yellow, mature seeds, raw', 'Yellow beans, dry'],
+    ['Figs, fresh, raw', 'Figs, raw'],
+    // Only beef is a steak without a word in front.
+    ['Beef, steak, NFS', 'Steak'],
+    ['Pork, steak, lean only eaten', 'Pork steak, lean only'],
+    ['Pork, Leg sirloin tip roast, boneless, separable lean and fat, raw', 'Pork sirloin tip roast, raw'],
+    ['Pork, fresh, loin, center rib (roasts), bone-in, separable lean and fat, cooked, roasted', 'Pork loin roast, roasted'],
+    // Who made it says how much fat is in it.
+    ['Sweet potato fries, fast food / restaurant', 'Sweet potato fries, restaurant'],
+    ['Lasagna with meat, home recipe', 'Lasagna with meat, homemade'],
   ])
     assert.equal(plainName(usda), ours);
 });
@@ -126,6 +143,49 @@ test('milk chocolate and chocolate milk are two foods', () => {
     [hand('Milk chocolate'), hand('Chocolate milk')],
   );
   assert.deepEqual(foods.map(({ id }) => id).sort(), [1, 2]);
+});
+
+test('where it was made is only said when it changes the calories', () => {
+  const names = (...rows) =>
+    plainList(rows, [])
+      .map(({ name, kcal }) => `${name} ${kcal}`)
+      .sort();
+  const made = (id, kcal, where) => row(id, 'survey', `Refried beans, ${where}`, kcal);
+  assert.deepEqual(names(made(1, 90, 'from canned'), made(2, 177, 'from fast food / restaurant')).length, 2);
+  assert.deepEqual(names(made(1, 100, 'home recipe'), made(2, 180, 'restaurant')), [
+    'Refried beans, homemade 100',
+    'Refried beans, restaurant 180',
+  ]);
+  assert.deepEqual(names(made(1, 100, 'restaurant')), ['Refried beans 100']);
+  assert.deepEqual(names(made(1, 100, 'home recipe'), made(2, 104, 'restaurant')).length, 1);
+});
+
+test('of one cut of beef the trimmed one of all grades is in the list, not the prime one with its fat', () => {
+  const cut = (id, kcal, how) => row(id, 'legacy', `Beef, tenderloin, ${how}, raw`, kcal);
+  const [food, ...others] = plainList(
+    [
+      cut(1, 274, 'separable lean and fat, trimmed to 1/8" fat, prime'),
+      cut(2, 155, 'separable lean and fat, trimmed to 0" fat, choice'),
+      cut(3, 149, 'roast, boneless, separable lean and fat, trimmed to 0" fat, all grades'),
+      cut(4, 246, 'separable lean and fat, trimmed to 1/8" fat, all grades'),
+    ],
+    [],
+  );
+  assert.deepEqual([food.name, food.kcal, others], ['Beef tenderloin, raw', 149, []]);
+});
+
+test('a cup is offered of what is drunk by the cup, not of spirits', () => {
+  const labels = (text, servings) =>
+    plainList([row(1, 'survey', text, 100, { servings })], [])[0].servings.map(([label]) => label);
+  assert.ok(labels('Lemonade', [['1 fl oz', 31]]).includes('1 cup'));
+  for (const shot of ['1 jigger (1.5 fl oz)', '1.5 fl oz', '1 shot'])
+    assert.ok(
+      !labels('Gin', [
+        ['1 fl oz', 27.8],
+        [shot, 42],
+      ]).includes('1 cup'),
+      shot,
+    );
 });
 
 test('energy is kcal, from kJ only without it, and what is unknown is never 0', () => {
@@ -244,6 +304,41 @@ test('the list that ships is small, has each food once, and holds no number that
   }
   const names = new Set(all.map(({ name }) => name));
   for (const { name } of EVERYDAY) assert.ok(name === null || names.has(name), name);
+});
+
+/** Numbers read from USDA's own files, not from our list: id, our name, kcal in 100 g, one serving and its grams. */
+const KNOWN = [
+  [171287, 'Egg, large', 143, '1 egg', 50],
+  [2709224, 'Banana', 97],
+  [2707513, 'Peanuts, boiled', 318],
+  [2709461, 'French fries, fast food', 312, '1 medium', 145],
+  [173627, 'Chicken thigh, raw', 121, '1 thigh', 149],
+  [172385, 'Chicken thigh, raw, with skin', 221, '1 thigh', 193],
+  [2705874, 'Pork steak', 264],
+  [168371, 'Pork sirloin tip roast, raw', 113],
+  [174819, 'Whiskey, 86 proof', 250, '1 jigger', 42],
+];
+/** The list as it was built. After a build that changes it: look at what changed, then write down the new sum. */
+const BUILT = '76ccb28a9ab171c92fcd95a3e86044218a63c8939823b9d7b9db6eac0309ad05';
+
+test('the list that ships is the one that was built, with the numbers USDA has', () => {
+  const file = readFileSync(join(root, 'assets/foods/plain.json'), 'utf8');
+  const { foods } = JSON.parse(file);
+  for (const [id, name, kcal, label, grams] of KNOWN) {
+    const food = foods.find(([one]) => one === id);
+    assert.deepEqual(food?.slice(0, 3), [id, name, kcal]);
+    if (label) assert.deepEqual(food[6][0], [label, grams], name);
+  }
+  // A cup of whiskey is no serving. A drink made with it is.
+  for (const [, name, , , , , servings] of foods.filter(([, said]) =>
+    /\bproof\b|^(gin|rum|vodka|whiskey|brandy|liqueur)$/i.test(said),
+  ))
+    assert.ok(!servings.some(([label]) => label === '1 cup'), name);
+  assert.equal(
+    createHash('sha256').update(file).digest('hex'),
+    BUILT,
+    'plain.json was changed by hand, or built from other rules',
+  );
 });
 
 // ---------- packaged foods ----------

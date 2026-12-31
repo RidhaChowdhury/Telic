@@ -25,9 +25,11 @@ The sizes and sha256 of the files are in `scripts/foods/sources.mjs`. Restaurant
 
 ## How it is made
 
-`node scripts/foods/build.mjs plain` downloads the files, checks them, and writes the same bytes each time. Do not edit `plain.json` by hand.
+`node scripts/foods/build.mjs plain` downloads the files, checks them, and writes the same bytes each time. Do not edit `plain.json` by hand: `foods.test.mjs` holds its sha256. After a build that changes the list, look at what changed and write down the new one there.
 
 - **Energy** is USDA's own kcal. It is worked out from kJ only when there is no kcal. A food without either is left out.
 - **The same food from two parts** stays once: the survey wins from SR Legacy, and SR Legacy from Foundation Foods.
+- **The same cut of meat** is in SR Legacy up to ten times, with other fat left on. The one trimmed of its fat, of all grades of cattle, is in the list. Prime and untrimmed have up to twice the calories.
+- **Words that change the calories stay in the name:** boiled, fresh or dry for beans, and restaurant, fast food or homemade when that makes a difference of more than 7%.
 - **What is usual** is our own judgement, since USDA publishes no counts. About 300 foods were put in order by hand (`everyday.mjs`). For the others a short, plain name goes before a long one.
 - **Left out:** baby food, brands, school meals, rows that only differ in how a cut was trimmed or a can was packed, and names nobody would type.

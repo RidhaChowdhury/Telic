@@ -6,14 +6,16 @@
  * and how it was made comes after it.
  */
 
-/** Said about the numbers, not about the food. */
+/**
+ * Said about the numbers, not about the food. A word that changes the calories does not belong here: boiled peanuts have
+ * half of what roasted ones have, and fries from a restaurant a third more than fries from the freezer.
+ */
 const SAYS_NOTHING = [
   /^NFS$/,
   /^NS as to/,
   /^no added fat$/,
   /^100%$/,
   /^mature seeds?$/,
-  /^boiled$/,
   /^drained( solids)?$/,
   /^without salt( added)?$/,
   /^no salt added$/,
@@ -43,16 +45,10 @@ const SAYS_NOTHING = [
   /^plain or buttermilk$/,
   /^ready-to-(serve|drink|eat)$/,
   /^prepared with (tap )?water$/,
-  /^immature seeds$/,
   /^whole ground$/,
   /^type of kernels unspecified$/,
   /^salt added in processing$/,
-  /^from (fast food|restaurant)( ?\/ ?restaurant| or fast food)?$/,
-  /^fast food( \/ restaurant)?$/,
-  /^restaurant$/,
-  /^home recipe$/,
   /^made from home recipe( or purchased at (a )?bakery)?$/,
-  /^prepared from recipe$/,
   /^wild caught$/,
   /^from pre-cooked$/,
   /^with(out)? added vitamin/,
@@ -68,13 +64,16 @@ const SAYS_NOTHING = [
 const SHORTER = [
   // Names of 1980 for foods that are sold by another one now.
   [/^Peppers, (?:sweet|bell), (\w+)/, (_, colour) => `${capital(colour)} bell pepper`],
-  [/^Beans, snap, (green|yellow)/, (_, colour) => `${capital(colour)} beans`],
+  [/^Beans, snap, green/, 'Green beans'],
+  // "Beans, yellow" are another bean, one that is dried.
+  [/^Beans, snap, yellow/, 'Wax beans'],
   [/^Corn, sweet, (yellow and white kernels|yellow|white)/, 'Corn'],
   [/^Lettuce, cos or romaine/, 'Romaine lettuce'],
   [/^Cabbage, chinese \(pak-choi\)|^Cabbage, bok choy/, 'Bok choy'],
   [/^Cabbage, chinese \(pe-tsai\)|^Cabbage, napa/, 'Napa cabbage'],
   [/^Cowpeas(, common)? \([^)]*\)/, 'Blackeyed peas'],
   [/^Broadbeans( \(fava beans\))?/, 'Fava beans'],
+  [/^Hyacinth-beans/, 'Hyacinth beans'],
   [/^Coriander \(cilantro\) leaves/, 'Cilantro'],
   [/^Litchis/, 'Lychees'],
   [/^Carambola, \(starfruit\)/, 'Starfruit'],
@@ -86,6 +85,17 @@ const SHORTER = [
   [/^Radishes, oriental/, 'Daikon radish'],
   [/^Fish, flatfish \([^)]*\)/, 'Flounder or sole'],
   [/^Lentils, pink or red/, 'Red lentils'],
+  [/^Lentils, raw$/, 'Lentils, dry'],
+  // The same bean is sold fresh, with 90 kcal, and dried, with 340. "Raw" alone does not say which one is weighed.
+  [/, mature seeds, raw\b/, ', dry'],
+  [/, immature seeds(?=, (frozen|canned))/, ''],
+  [/, immature seeds\b/, ', fresh'],
+  [/\b(mature )?cooked, boiled\b/, 'cooked'],
+  [/\bdark meat, (?=thigh|drumstick)/, ''],
+  // Where it was made says how much fat is in it. plain.mjs drops it again when that makes no difference.
+  [/, (?:from )?(?:fast food|restaurant)(?: ?\/ ?| or )(?:restaurant|fast food)\b/, ', restaurant'],
+  [/, from (fast food|restaurant)\b/, ', $1'],
+  [/, (?:home|prepared from) recipe(?=,|$)/, ', homemade'],
   [
     /^Spices, pepper, (red or cayenne|black|white)/,
     (_, kind) => (kind === 'red or cayenne' ? 'Cayenne pepper' : `${capital(kind)} pepper`),
@@ -124,7 +134,8 @@ const SHORTER = [
   [/\bpeel eaten\b/g, 'with peel'],
   [/\bfat added\b/g, 'with butter or oil'],
   [/\bcooked, with butter or oil\b/g, 'cooked with butter or oil'],
-  [/\bseparable lean only\b/g, 'lean only'],
+  // One row has no comma between the two.
+  [/\b(boneless )?separable lean only\b/g, (_, boneless) => (boneless ? 'boneless, lean only' : 'lean only')],
   [/\bmeat only\b/g, 'without skin'],
   [/\bmeat and skin\b/g, 'with skin'],
   [
@@ -326,17 +337,18 @@ const CUTS = {
     [/top sirloin/, 'Top sirloin steak'],
     [/bottom sirloin.*tri-tip/, 'Tri-tip'],
     [/tenderloin/, 'Beef tenderloin'],
-    [/rib eye|ribeye/, 'Ribeye steak'],
+    [/rib ?eye(?!.*(cap|petite|filet))/, 'Ribeye steak'],
     [/top loin/, 'Strip steak'],
     [/flank/, 'Flank steak'],
     [/skirt/, 'Skirt steak'],
     [/t-bone/i, 'T-bone steak'],
     [/porterhouse/, 'Porterhouse steak'],
-    [/brisket/, 'Beef brisket'],
-    [/shortribs|short ribs/, 'Beef short ribs'],
+    [/brisket, whole/, 'Beef brisket'],
+    [/brisket, flat half/, 'Beef brisket, flat cut'],
+    [/rib, shortribs/, 'Beef short ribs'],
     [/chuck eye/, 'Chuck eye steak'],
     [/top blade/, 'Flat iron steak'],
-    [/chuck.*(pot roast|blade roast)/, 'Chuck roast'],
+    [/chuck, blade roast/, 'Chuck roast'],
     [/chuck for stew|stew/, 'Beef stew meat'],
     [/eye of round/, 'Eye of round'],
     [/top round/, 'Top round'],
@@ -351,8 +363,10 @@ const CUTS = {
   ],
   Pork: [
     [/tenderloin/, 'Pork tenderloin'],
-    [/loin.*\(chops\)/, 'Pork chop'],
-    [/loin.*roast/, 'Pork loin roast'],
+    // From blade to sirloin a chop goes from 170 to 255 kcal. The one from the middle is what is sold as a pork chop.
+    [/loin, center loin \(chops\)/, 'Pork chop'],
+    [/loin, center rib \(.*roasts\)/, 'Pork loin roast'],
+    [/sirloin tip roast/, 'Pork sirloin tip roast'],
     [/shoulder, blade/, 'Pork shoulder'],
     [/spareribs/, 'Pork spareribs'],
     [/backribs/, 'Pork baby back ribs'],
@@ -397,7 +411,9 @@ function cutOfMeat(parts, text) {
   if (/^(ground)\b/.test(second)) return [`Ground ${animal.toLowerCase()}`, ...rest];
   if (/^steak$/.test(second)) {
     const [cut, ...more] = rest;
-    return cut && !/^(NFS|cooked|with|lean)/.test(cut) ? [`${capital(cut)} steak`, ...more] : ['Steak', ...rest];
+    if (cut && !/^(NFS|cooked|coated|with|lean)/.test(cut)) return [`${capital(cut)} steak`, ...more];
+    // Only beef is meant when nothing else is said.
+    return [animal === 'Beef' ? 'Steak' : `${animal} steak`, ...rest];
   }
   if (!second || /^(raw|cooked|lean only|roasted|NFS|cured|dried|corned)/.test(second)) return parts;
   return [`${animal} ${small(second)}`, ...rest];
@@ -419,7 +435,11 @@ export function plainName(text) {
     .map((part) => part.trim())
     .filter((part, i, all) => part && all.indexOf(part) === i);
   const [first] = parts;
-  parts = parts.filter((part, i) => i === 0 || !SAYS_NOTHING.some((nothing) => nothing.test(part)));
+  // Of most foods fresh is what is meant. Of a bean it is the other one than the dry one.
+  const isBean = /immature seeds/.test(text);
+  parts = parts.filter(
+    (part, i) => i === 0 || (isBean && part === 'fresh') || !SAYS_NOTHING.some((nothing) => nothing.test(part)),
+  );
   if (KIND_FIRST.test(first) && parts[1] && !(MAY_STAY.test(first) && NO_FOOD.test(parts[1]))) parts = parts.slice(1);
   if (/^(Beef|Pork|Lamb|Veal)$/.test(parts[0])) parts = cutOfMeat(parts, text);
   if (BIRD.test(parts[0]) && PART_OF_BIRD.test(parts[1])) parts.splice(0, 2, `${parts[0]} ${parts[1].toLowerCase()}`);
@@ -435,7 +455,7 @@ export function plainName(text) {
   const fits =
     SAID_FIRST[parts[0]] ??
     /^(?!raw|cooked|NFS|with|not |made|toasted|dry|canned|frozen|plain$|reduced|light$|gluten|chocolate or|low|un|bar\b)/i;
-  if (last && parts[1] && fits.test(parts[1])) {
+  if (last && parts[1] && fits.test(parts[1]) && !/^(restaurant|fast food|homemade)$/.test(parts[1])) {
     const second = small(parts[1]);
     const has = new RegExp(`\\b${last.replace(/s$/, '')}s?\\b`, 'i').test(second);
     // "White with chocolate icing" cake: the word goes in front of what it comes with.

@@ -51,6 +51,8 @@ const LINES = `
 .98 | Chicken breast, baked, broiled, or roasted, skin not eaten, from raw | Chicken breast, roasted | breast=140 | 1 | baked chicken breast, cooked, skinless
 .95 | Chicken breast, grilled without sauce, skin not eaten | Chicken breast, grilled | breast=140 | 1 | cooked, skinless, grilled chicken
 .85 | legacy: Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw | Chicken breast, raw | breast=174 | 1 | uncooked, skinless
+.7 | legacy: Chicken, broilers or fryers, dark meat, thigh, meat only, raw | Chicken thigh, raw | thigh=149 | 1 | uncooked, skinless
+.5 | legacy: Chicken, broilers or fryers, thigh, meat and skin, raw | Chicken thigh, raw, with skin | thigh=193 | 1 | uncooked
 .8 | Chicken thigh, baked, broiled, or roasted, skin not eaten, from raw | Chicken thigh, roasted | thigh=65 | 1 | baked, cooked, skinless
 .6 | Chicken drumstick, baked, broiled, or roasted, skin eaten, from raw | Chicken drumstick, roasted, with skin | | | chicken leg
 .65 | Chicken wing, baked, broiled, or roasted, from raw | Chicken wings, roasted | | | baked
@@ -197,7 +199,8 @@ const LINES = `
 .82 | Potato, baked, peel eaten | Potato, baked, with skin | potato=173 | 1 | jacket potato
 .7 | Potato, boiled, from fresh, peel not eaten, no added fat | Potato, boiled | cup | 1 | boiled potatoes
 .75 | Potato, mashed, NFS | Mashed potatoes | cup | 1 |
-.8 | Potato, french fries, NFS | French fries | medium=117 | 1 | fries, chips
+.82 | Potato, french fries, fast food | French fries, fast food | medium=145 | 1 | fries, chips
+.7 | Potato, french fries, NFS | French fries | cup | 2 | fries, chips, from the freezer
 .75 | Sweet potato, baked, no added fat | Sweet potato, baked | | |
 .5 | Potato, hash brown, NFS | Hash browns | | |
 .6 | Potato salad with egg, made with mayonnaise | Potato salad | cup | 0.5 |

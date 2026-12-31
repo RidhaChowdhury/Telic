@@ -134,7 +134,7 @@ const NOT_HERE = {
       /unprepared|ramen noodle, (beef|chicken)|tabletop|dry mix|dry, mix|, mix\b|condensed(?!, sweetened)|undiluted|frozen concentrate|protein-fortified|calcium fortified|hydrogenated|interesterified|skin only|glandless|defatted|dehydrated|syrup|stewed, with|liquid from|leafy tips|water pack/i,
       /with aspartame|with sodium saccharin|with sucralose|olestra|nonfat milk solids|imitation|cottonseed|sheanut|teaseed|ucuhuba|cupu|babassu|tomatoseed|menhaden|meat extender|rennin|with no sugar|sulfured, (stewed|uncooked, with)/i,
       /^(Chicken|Turkey|Duck), .*(roasting|stewing|capons?|retail parts|all classes|from whole|whole,|canned|batter|young hen|young tom|\bback\b|neck|diced|cornish)/i,
-      /^(Chicken|Turkey), .*\b(cooked|fried|roasted|stewed|braised|canned|dark meat|light meat)\b(?<!liver, cooked, simmered)|^(Turkey|Duck), .*(young|wild)/i,
+      /^(Chicken|Turkey), .*\b(cooked|fried|roasted|stewed|braised|canned|dark meat(?!, (thigh|drumstick), meat only, raw)|light meat)\b(?<!liver, cooked, simmered)|^(Turkey|Duck), .*(young|wild)/i,
       /^Game meat ?, (?!(bison|deer|elk|rabbit|goat)\b)|^(Emu|Ostrich|Guinea hen|Dove|Quail, breast|Pheasant, (breast|leg))|human|herbal extract|supplement|replacement|Dutch brand|luxury loaf|picnic loaf|honey roll|headcheese/i,
       /exposed to ultraviolet|water pack|juice pack|, heated|home-prepared from recipe|margarine|fukoku|sprouted, cooked|(fruit|pies?|berries|cherries).*frozen|california|florida|arizona|par ?fried|cottage-cut|extruded|granules|unheated|freeze-dried|jellied|stabilized|pasteurized(?!, process)|^Egg, (white|yolk|whole), dried|high-?fat|added peanuts|lauric|anhydrous|self-rising|degermed|protein fortified|milkfat, with|farmed|\bqueen\b|variety pack/i,
       /^Beef, .*(cured, (breakfast|luncheon)|grass-fed, strip)|patties|^Pork, .*(backfat|breakfast strips|rendered|ears|jowl|links)|mince/i,
@@ -146,7 +146,7 @@ const NOT_HERE = {
   foundation: {
     group: /^$/,
     text: [
-      /^(Restaurant|Eggs?), |pre-gelatinized|organic|unprepared|mature, raw|with additives|coarse|^Beef|^Pork|^Chicken|sodium added|puffed$|(raw|ripe) and|overripe|^Baked beans|, frozen|rind only|^Oat milk|^Soy milk|frijoles|singles/i,
+      /^(Restaurant|Eggs?), |pre-gelatinized|organic|unprepared|mature, raw|with additives|coarse|^Beef|^Pork|^Chicken|sodium added|puffed$|(raw|ripe) and|overripe|^Baked beans|, frozen|rind only|^Oat milk|^Soy milk|frijoles|singles|, restaurant$/i,
     ],
   },
 };
@@ -202,9 +202,10 @@ const servingLabel = (said) =>
 function servingsOf(food) {
   const seen = new Set();
   const list = [];
-  // Drinks are measured by the fluid ounce, and drunk by the cup.
+  // Drinks are measured by the fluid ounce, and drunk by the cup. What is poured by the shot is not.
   const ounce = food.servings.find(([said]) => /^1 fl oz( \((no ice|NFS)\))?$/.test(said));
-  const cup = ounce && !food.servings.some(([said]) => /^1 cup$/.test(said)) ? [['1 cup', ounce[1] * 8]] : [];
+  const cup =
+    ounce && !food.servings.some(([said]) => /^1 cup$|\bshot\b|jigger|\b1\.5 fl oz/i.test(said)) ? [['1 cup', ounce[1] * 8]] : [];
   for (const [said, grams] of [...cup, ...food.servings]) {
     const label = servingLabel(said);
     if (
@@ -266,20 +267,29 @@ const keyOf = (name) =>
     .join(' ');
 /** Said of a food whose calories are the same without it. The food then stands for both. */
 const NO_MATTER =
-  /, (reduced sodium|low sodium|lower sodium|lightly salted|unsalted|salted|decaffeinated|caffeine free|with calcium added|with high vitamin C|lactose free|vitamin and mineral fortified|frozen|canned|from frozen|packaged|toasted|NS as to form)\b|\b(lactose free|decaffeinated), /g;
+  /, (homemade|restaurant|fast food|reduced sodium|low sodium|lower sodium|lightly salted|unsalted|salted|decaffeinated|caffeine free|with calcium added|with high vitamin C|lactose free|vitamin and mineral fortified|frozen|canned|from frozen|packaged|toasted|NS as to form)\b|\b(lactose free|decaffeinated), /g;
 
 const vagueness = (text) =>
   (text.match(/\bNS as to\b/g) ?? []).length * 2 +
   (/\bNFS\b/.test(text) ? 1 : 0) -
   (/no added fat|without salt/.test(text) ? 1 : 0);
+/**
+ * SR Legacy has a cut up to ten times, with other fat left on and from other cattle. What a shop sells is trimmed, and
+ * "all grades" is the middle of them. Prime and an eighth of an inch of fat double the calories of a tenderloin.
+ */
+const cutFrom = (text) =>
+  (/trimmed to (?!0")/.test(text) ? 10 : 0) +
+  ['all grades', 'choice', 'select', 'prime'].findIndex((grade) => text.includes(grade));
 const isBetter = (a, b) =>
   (b.everyday ? 1 : 0) - (a.everyday ? 1 : 0) ||
   (a.vague > 1 ? 1 : 0) - (b.vague > 1 ? 1 : 0) ||
   WINS[a.source] - WINS[b.source] ||
   a.vague - b.vague ||
+  cutFrom(a.text) - cutFrom(b.text) ||
   a.text.length - b.text.length ||
   a.id - b.id;
 
+const MEAT = /^(Poultry|Beef|Pork|Lamb|Finfish)/;
 /** Two names whose calories say that it makes no difference which one is logged. */
 const isSame = (food, other) => !!other && other !== food && Math.abs(other.kcal - food.kcal) <= Math.max(3, 0.07 * other.kcal);
 
@@ -318,16 +328,33 @@ function rough({ source, name }) {
 const isTooFine = ({ source }, name) =>
   name.length > (source === 'survey' ? 80 : 44) || (source !== 'survey' && name.split(', ').length > 3);
 
+const PLACE = /, (homemade|restaurant|fast food)\b/;
+/** The foods that do not need the words where they were made: there is no other of the name, or none with other calories. */
+function withoutPlace(foods) {
+  const groups = Map.groupBy(foods, ({ name }) => keyOf(name.replace(PLACE, '')));
+  return [...groups.values()].flatMap((group) => {
+    const [first] = group;
+    return group.every((food) => food === first || isSame(food, first))
+      ? group.filter((food) => !food.everyday && PLACE.test(food.name))
+      : [];
+  });
+}
+
+/** "NS as to fat" is a mix of with and without. Both are in the list by their own names. */
+const NOT_SAID = /NS as to fat( type)?$/;
+const isMix = (text, texts) => NOT_SAID.test(text) && texts.has(text.replace(NOT_SAID, 'no added fat'));
+
 /** The list from rows of the three sources. Pure, so it can be tested on a handful of them. */
 export function plainList(rows, everyday = EVERYDAY) {
   const known = new Map(everyday.map((one) => [`${one.source}: ${one.text}`, one]));
   const used = new Set();
   const foods = [];
+  const texts = new Set(rows.map(({ text }) => text));
   for (const row of rows) {
     const mine = known.get(`${row.source}: ${row.text}`);
     if (mine) used.add(mine);
     const kcal = kcalOf(row.per100.kcal ?? null, row.per100.kj);
-    if (kcal === null || (!mine && !isHere(row))) continue;
+    if (kcal === null || (!mine && (!isHere(row) || isMix(row.text, texts)))) continue;
     const name = mine?.name ?? plainName(row.text);
     if (!name || (!mine && isTooFine(row, name))) continue;
     foods.push({ ...row, kcal, name, everyday: mine, vague: vagueness(row.text), key: keyOf(name) });
@@ -336,6 +363,10 @@ export function plainList(rows, everyday = EVERYDAY) {
   if (lost.length)
     throw new Error(`USDA has no such food any more: ${lost.map((one) => `${one.source}: ${one.text}`).join('; ')}`);
 
+  for (const food of withoutPlace(foods)) {
+    food.name = food.name.replace(PLACE, '');
+    food.key = keyOf(food.name);
+  }
   const best = new Map();
   for (const food of foods) {
     const other = best.get(food.key);
@@ -345,8 +376,12 @@ export function plainList(rows, everyday = EVERYDAY) {
   }
   const kept = [...best.values()].filter((food) => {
     if (food.everyday) return true;
+    // Meat loses water when it is cooked. The same calories in 100 g are then not the same piece of meat.
+    if (food.source !== 'survey' && MEAT.test(food.group) && /, raw\b/.test(food.name)) return true;
     const base = food.name.replace(NO_MATTER, '');
     if (base !== food.name && isSame(food, best.get(keyOf(base)))) return false;
+    const faster = food.name.replace(', restaurant', ', fast food');
+    if (faster !== food.name && isSame(food, best.get(keyOf(faster)))) return false;
     // The two older ways of naming go on for longer. Without its last words it can be a food that is here already.
     const parts = food.name.split(', ');
     return food.source === 'survey' || !parts.some((_, i) => i > 0 && isSame(food, best.get(keyOf(parts.slice(0, i).join(' ')))));
@@ -365,7 +400,13 @@ export function plainList(rows, everyday = EVERYDAY) {
         servings: measured.servings,
         usual: measured.usual,
         popularity: mine?.popularity ?? rough(food),
-        aka: mine?.aka?.length ? mine.aka : otherWords(food.name, [...otherNames(food.text), ...food.also]),
+        aka: mine?.aka?.length
+          ? mine.aka
+          : otherWords(food.name, [
+              ...otherNames(food.text),
+              ...food.also,
+              ...(/\bmature seeds, raw|^Lentils, raw/.test(food.text) ? ['raw', 'uncooked', 'dried'] : []),
+            ]),
         from: `${food.source}: ${food.text}`,
       };
     })
