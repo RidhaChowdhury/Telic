@@ -424,6 +424,7 @@ sequenceDiagram
 - The refresh covers a slow webhook, so paid parts open within seconds.
 - When `ends_at` passes, the next paid request or `GET /v1/me` asks RevenueCat again. If RevenueCat is down, the last answer holds for 3 more days.
 - A plan is also asked about when the last answer is a day old, so a refund whose message was lost ends it. Before somebody without a plan and without a free try is refused, RevenueCat is asked too, at most once a minute.
+- One question can be about up to 30 ids. All of it together is given up after 6 seconds, or when an id that matters does not answer, and then the last answer stands.
 - The webhook's `Authorization` header is `REVENUECAT_WEBHOOK_SECRET`, alone or after `Bearer`. When RevenueCat cannot be asked, the message is answered with an error and RevenueCat sends it again.
 - **Pro** means active, cancelled but still paid for, or in Apple's billing grace. The phone shows the state; the server decides.
 - `GET /v1/plan` says until when a buyer locks the yearly price, by the server's clock. There are two products, monthly and yearly, on the screen `/subscribe`. Prices come from the App Store and are nowhere in this repository, and neither are the limits.
@@ -431,9 +432,11 @@ sequenceDiagram
 - **No weekly limit on messages.** `cap` in `GET /v1/me` is the free try, or the daily guard against abuse. `cap_reached` never comes with a price.
 - After heavy use in a month the coach answers with a lighter model (`ai.tier`) and says so. It stays off until that model passes the safety questions.
 - `POST /v1/counts` adds to totals for a day. It has no person, no phone and no free text.
-- Signing in moves the purchase from the nameless person to the named one. RevenueCat still knows it by the nameless person's id, so the server keeps that id, asks about it, and removes it there when the account is deleted.
+- Signing in moves the purchase from the nameless person to the named one. RevenueCat still knows it by the nameless person's id, so the server keeps that id, asks about it, and removes it there when the account is deleted. An answer is kept only when it is about every id the person has at that moment: a phone that signs in meanwhile makes the server ask again.
+- **Founding member** goes on when the next year is bought by the end of the old one, Apple's grace time included. Bought a second later, or after a refund, it is a new plan. The 3 days above are only for a RevenueCat that is down.
 - A phone that changes from one Apple ID to another takes along how many free tries it has used.
 - A turn or photo sent again is not refused for the try it used itself: for 24 hours after its answer, and while it is being answered. The route then asks no model again. A try whose answer never ended goes back after 10 minutes.
+- So a route that asks a model calls `takeTry` before it, and `countAnswer` after it **however it ended, also when the phone has hung up**: inside `ctx.waitUntil`, with the time it gave to `takeTry` as `takenAt`. Without that, whoever hangs up in time gets their try back every 10 minutes. Cloudflare gives `waitUntil` [30 seconds](https://developers.cloudflare.com/workers/runtime-apis/context/#waituntil) after the phone has gone. An answer that can take longer has to be counted, or stopped and counted, before they are over.
 - The daily caps start again at midnight UTC, and `resetsAt` says when. The server has no time zone it can trust: one sent by the phone would start the day again.
 - A purchase in Apple's sandbox opens paid parts too, because TestFlight and App Review buy there.
 - How many free tries are used is deleted with the person, at the end of `DELETE /v1/me`, so a deletion that stops half way gives none back.
