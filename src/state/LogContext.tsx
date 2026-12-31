@@ -26,8 +26,13 @@ const SAVE_DELAY_MS = 400;
 
 /** Shown in place of the app. Whatever is logged now would not be kept. */
 const PROBLEM: Readonly<Record<LogProblem['what'], string>> = {
-  update: 'Your log could not be updated. Nothing was lost. Free up some space and open Telic again.',
-  open: 'Your log could not be opened. Nothing was changed. Close Telic and open it again.',
+  update: 'Your log could not be updated. Nothing was lost.',
+  open: 'Your log could not be opened. Nothing was changed.',
+};
+
+const inWords = (e: unknown) => {
+  const { what, full } = e instanceof LogProblem ? e : { what: 'open' as const, full: false };
+  return `${PROBLEM[what]} ${full ? 'This iPhone is full. Free up some space and try again.' : 'Try again, or close Telic and open it again.'}`;
 };
 
 interface LogApi {
@@ -101,7 +106,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
           setProblem(null);
           setReady(true);
         },
-        (e: unknown) => setProblem(PROBLEM[e instanceof LogProblem ? e.what : 'open']),
+        (e: unknown) => setProblem(inWords(e)),
       )
       .finally(() => {
         loading.current = null;

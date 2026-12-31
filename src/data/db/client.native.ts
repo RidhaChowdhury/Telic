@@ -1,7 +1,8 @@
 import type * as DrizzleExpoSqlite from 'drizzle-orm/expo-sqlite';
 import type * as ExpoSqlite from 'expo-sqlite';
 
-import { migrate, type SyncDb } from './migrations';
+import { update } from './damaged';
+import type { SyncDb } from './migrations';
 import { LogProblem } from './problem';
 import { schema } from './schema';
 
@@ -28,10 +29,14 @@ export function getDb(): SyncDb | null {
     const file = trying('open', () => openDatabaseSync('telic.db'));
     const client = drizzle(file, { schema });
     try {
-      trying('update', () => migrate(client));
+      trying('update', () => update(client));
     } catch (problem) {
       // Asked for again after some space was made, it starts afresh.
-      file.closeSync();
+      try {
+        file.closeSync();
+      } catch {
+        // Why the update stopped is what counts. Any other error would open an empty log beside this one.
+      }
       throw problem;
     }
     db = client;

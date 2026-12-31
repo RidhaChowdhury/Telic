@@ -3,7 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { EMPTY_LOG, hydrate, type LogState } from '@/state/logStore';
 
 import { getDb } from './db/client';
-import { isEmpty, loadLog, writeChanges } from './db/logRepo';
+import { openLog } from './db/damaged';
+import { isEmpty, writeChanges } from './db/logRepo';
 import type { SyncDb } from './db/migrations';
 import { LogProblem } from './db/problem';
 
@@ -65,7 +66,7 @@ function openStore(): Store {
 const sqliteStore = (db: SyncDb): Store => ({
   async read() {
     if (isEmpty(db)) writeChanges(db, EMPTY_LOG, await asyncStore.read());
-    return loadLog(db);
+    return openLog(db);
   },
   write: async (before, next) => writeChanges(db, before, next),
 });

@@ -62,3 +62,36 @@ it('an update without space says so, and works when it is asked again after some
   phone.full(false);
   expect((await store.load()).food.length).toBeGreaterThan(0);
 });
+
+it('says the phone is full also when the database does not close after it', async () => {
+  phone = new PhoneDatabase();
+  phone.file.exec(readFileSync('tests/acceptance/data/phone-v1.sql', 'utf8'));
+  phone.full(true);
+  // What SQLite says while a statement is still open.
+  phone.client.closeSync = () => {
+    throw new Error('unable to close due to unfinalized statements');
+  };
+  const store = open();
+  await expect(store.load()).rejects.toMatchObject({ name: 'LogProblem', what: 'update', full: true });
+  // No empty log in another place either.
+  await expect(store.save(EMPTY_LOG)).rejects.toThrow('not read yet');
+  expect(files.size).toBe(0);
+});
+
+it('says so too when the update stops for another reason', async () => {
+  phone = new PhoneDatabase();
+  phone.file.exec('CREATE TABLE records (x); PRAGMA user_version = 1;');
+  await expect(open().load()).rejects.toMatchObject({ name: 'LogProblem', what: 'update', full: false });
+});
+
+it('opens a log with a damaged row in it', async () => {
+  phone = new PhoneDatabase();
+  phone.file.exec(readFileSync('tests/acceptance/data/phone-v1.sql', 'utf8'));
+  phone.file.exec(
+    `UPDATE workout_sessions SET body = '{"id":' WHERE id = 's-run'; UPDATE food_entries SET body = '{"id":' WHERE id = 'f-oats'`,
+  );
+  const log = await open().load();
+  expect(log.food.length).toBeGreaterThan(0);
+  expect(log.food.map((f) => f.id)).not.toContain('f-oats');
+  expect(log.sessions.map((s) => s.id)).not.toContain('s-run');
+});
