@@ -452,7 +452,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-15",
       "model": "opus",
       "owner": true,
-      "status": "doing",
+      "status": "passed",
       "notes": "The owner said yes in the session on December 30, 2026, 5:12 PM Houston, to a list of nine cuts that named the guard, the landing and task scripts, GUARDRAILS and the skills. Not changed: the live server, Apple, Expo and RevenueCat, phone builds, keys, packages, shipped migrations, acceptance tests, health safety, and the yes before data leaves the phone. Widened by the lead on December 30: the commit 0d0778a took in main.js, the app bundle that scripts/ci/bundle.sh writes for a moment, with RepDB's texts in it. main.js is only there to be removed, and .gitignore keeps it out from now on."
     },
     {
@@ -500,7 +500,7 @@
       "why": "Six charts built a new date formatter for each of 168 bars. On a busy machine the screen stayed blank for over a minute, or ran out of memory",
       "verify": "node scripts/tasks/tasks.mjs prove S0-16",
       "model": "opus",
-      "status": "doing",
+      "status": "passed",
       "notes": "Found on December 30 because the picture check failed on Progress in four branches and once on GitHub."
     },
     {
