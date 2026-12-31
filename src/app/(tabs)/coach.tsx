@@ -1,32 +1,44 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
+import { nightsIn } from '@/domain/baseline';
 import { useHealth } from '@/state/HealthContext';
+import { useLog } from '@/state/LogContext';
 import { useToday } from '@/state/useToday';
 import { Screen } from '@/ui/components';
-import { Card, Column, Hairline, Label, ListRow, PageTitle, RecoveryIcon, StateLine, Text } from '@/ui/kit';
+import { Card, coachCall, Column, Hairline, Label, ListRow, PageTitle, RecoveryIcon, StateLine, Text } from '@/ui/kit';
 
 /**
  * The Coach tab, until the coach can answer (S6-04): the call of the day with the reasons behind it, and the way to
  * the recovery check. All of it is worked out on the phone, so it is the same offline.
  */
 export default function CoachTab() {
-  const { directive, status, refresh } = useHealth();
+  const { days, directive, status, refresh } = useHealth();
+  const onSkipped = useLog((s) => s.log.prefs.onSkippedWorkout);
   const [now] = useState(() => new Date());
   const view = useToday(null, now);
   const reading = status === 'loading' || status === 'idle';
-  // The call is about the newest day Apple Health has. It is only shown as today's when that day has a score.
-  const call = view.result?.score != null ? directive : null;
+  const call = coachCall({
+    plan: view.plan,
+    result: view.result,
+    directive,
+    nights: nightsIn(days, view.today),
+    onSkipped,
+  });
 
   return (
-    <Screen onRefresh={refresh} refreshing={status === 'loading' && !!call}>
+    <Screen onRefresh={refresh} refreshing={status === 'loading' && call.kind === 'call'}>
       <PageTitle title="Coach" />
-      {call ? (
+      {call.kind === 'call' ? (
         <Column gap="l">
           <Card testID="coach-call">
             <Label>{"Today's call"}</Label>
-            <Text variant="call">{call.call}</Text>
-            <Text>{call.training}</Text>
+            {call.sentence ? <Text variant="call">{call.sentence}</Text> : null}
+            <Column>
+              <Text variant={call.sentence ? 'strong' : 'call'}>{call.session}</Text>
+              <Text>{call.detail}</Text>
+            </Column>
+            {call.note ? <Text testID="coach-note">{call.note}</Text> : null}
           </Card>
           {call.lines.length ? (
             <Column gap="s" testID="coach-reasons">
@@ -54,6 +66,11 @@ export default function CoachTab() {
         />
       ) : reading ? (
         <StateLine text="Reading Apple Health" testID="coach-reading" />
+      ) : call.kind === 'learning' ? (
+        <StateLine
+          text={`No call yet. It takes ${call.needed} nights of sleep and heart data to set your baseline. ${call.nights} of ${call.needed} nights in.`}
+          testID="coach-learning"
+        />
       ) : (
         <StateLine text="No call yet today. It needs last night’s sleep and heart data from Apple Health." testID="coach-empty" />
       )}

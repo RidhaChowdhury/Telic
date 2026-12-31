@@ -20,6 +20,7 @@ export { XStack as Row, YStack as Column };
 export * from './icons';
 export { AddButton } from './addButton';
 export { Chip, ChipRow } from './chip';
+export { coachCall, type CoachCall } from './coachCall';
 export { Field, IconButton, Stepper, Toggle, ToggleRow } from './controls';
 export type { Running } from './dock';
 export { useFontsReady } from './fonts';
