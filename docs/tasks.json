@@ -1177,7 +1177,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S4-15",
       "model": "opus",
       "notes": "The wiring S4-02 left behind: nothing of its own to design. Also takes out the dead Free / Preview Pro switch.",
-      "status": "todo",
+      "status": "passed",
       "why": "The files that connect Apple Health belonged to other tasks. The ids of S4-02 are seen on a phone only once this is in"
     },
     {

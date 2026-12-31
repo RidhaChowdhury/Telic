@@ -168,7 +168,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 |---|---|---|---|---|
 | **S4-01** done | Recovery rules: score, partial, first nights, bands | S2-01 | 6 | sonnet |
 | **S4-02** passed | Apple Health: read what was allowed, show the rest as missing, write what is logged | S2-04 | 4 | opus |
-| **S4-15**  | Connect Apple Health: the app reads through the new source, and what is logged is written | S4-02, S2-05 |  | opus |
+| **S4-15** passed | Connect Apple Health: the app reads through the new source, and what is logged is written | S4-02, S2-05 |  | opus |
 | **S4-03** done | Today rules: which session, the lighter offer, which card, load for every sport | S4-01 | 14 | opus |
 | **S4-04**  | Today screen | S4-03, S4-02, S2-05, S3-01, S3-03, S4-15, S5-01 | 13 | sonnet |
 | **S4-05**  | Recovery screen | S4-02, S4-01, S2-05, S4-04 | 6 | sonnet |
