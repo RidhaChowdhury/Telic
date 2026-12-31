@@ -13,6 +13,7 @@ import { chromium } from 'playwright';
 
 import { NO_BACK_GESTURE, player, PHONE } from '../flows/engine.mjs';
 import { phone } from '../flows/app.mjs';
+import { beside, LOG_KEY, SETTINGS } from '../flows/beside.mjs';
 import { readIphoneOnly, stepsOf } from '../flows/iphone-only.mjs';
 import { load } from '../flows/load.mjs';
 import { longestFirst, size } from '../flows/order.mjs';
@@ -126,7 +127,7 @@ const LEAKS = `<!doctype html><body>
 <p>Nothing sent</p></body>`;
 
 /** Plays one flow as the runner does, against that page. */
-async function onPhone(commands, html = LEAKS) {
+async function onPhone(commands, html = LEAKS, how = {}) {
   const server = createServer((req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(html));
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   const file = flowFile(commands);
@@ -137,6 +138,7 @@ async function onPhone(commands, html = LEAKS) {
       file,
       dir: join(dir, `out${n++}`),
       skip: () => null,
+      ...how,
     });
   } finally {
     server.closeAllConnections();
@@ -647,5 +649,66 @@ ${notSee('Left end')}`,
         commands,
       );
     }
+  });
+});
+
+describe('the scripts beside a flow', () => {
+  const origin = 'http://phone.test';
+  const DB = 'db="$(xcrun simctl get_app_container "$UDID" com.telic.ios data)/Documents/SQLite/telic.db"\n';
+  const script = (text) => write(`s${n++}.sh`, `#!/bin/bash\n${text}\n`);
+  const logOf = ({ origins }) => JSON.parse(origins[0].localStorage.find((i) => i.name === LOG_KEY).value);
+  const drink = `INSERT INTO records (kind, id, day, at, body, edited_at) VALUES ('water', 'w1', '2026-12-30', '2026-12-30T10:00:00.000Z', '{"id":"w1","day":"2026-12-30","at":"2026-12-30T10:00:00.000Z","ml":500,"vessel":null}', '2026-12-30T10:00:00.000Z');`;
+
+  test('write into the log as into the phone, and read what is there', async () => {
+    const first = await beside(script(`${DB}sqlite3 -bail "$db" "${drink.replace(/"/g, '\\"')}"`), { origin });
+    assert.deepEqual(logOf(first.stored).water.map((w) => [w.id, w.ml]), [['w1', 500]]);
+    const again = script(`${DB}[ "$(sqlite3 -readonly "$db" "SELECT json_extract(body, '$.ml') FROM records WHERE kind = 'water';")" = 500 ]`);
+    const { stored } = await beside(again, { ...first, origin });
+    assert.deepEqual(logOf(stored), logOf(first.stored));
+  });
+
+  test('find the small settings in their file, and may change them', async () => {
+    const stored = { cookies: [], origins: [{ origin, localStorage: [{ name: 'telic.a', value: '1' }] }] };
+    const out = await beside(script(`file=$(find "$(xcrun simctl get_app_container "$UDID" com.telic.ios data)/Library" -path '*/RCTAsyncLocalStorage_V1/manifest.json')\ngrep -q '"telic.a":"1"' "$file" && echo '{"telic.a":"2"}' > "$file"`), { origin, stored });
+    assert.equal(out.stored.origins[0].localStorage.find((i) => i.name === 'telic.a').value, '2');
+    assert.equal(stored.origins[0].localStorage[0].value, '1');
+  });
+
+  test('set the phone, and the browser follows', async () => {
+    const before = script('xcrun simctl ui "$UDID" appearance dark && xcrun simctl ui "$UDID" increase_contrast enabled && xcrun simctl location "$UDID" set 29.7,-95.3 && xcrun simctl privacy "$UDID" grant location com.telic.ios');
+    const page = `<p id="p"></p><script>navigator.geolocation.getCurrentPosition((at) => { p.textContent = [matchMedia('(prefers-color-scheme: dark)').matches, matchMedia('(prefers-contrast: more)').matches, at.coords.latitude].join(' '); });</script>`;
+    const r = await onPhone('- extendedWaitUntil: { visible: "true true 29.7", timeout: 9000 }', page, { scripts: { before } });
+    assert.equal(r.failure, undefined);
+    assert.deepEqual(r.settings, { appearance: 'dark', contrast: true, place: { latitude: 29.7, longitude: -95.3 }, mayLocate: true });
+    // The next flow finds the phone as it was left.
+    const next = await onPhone('- extendedWaitUntil: { visible: "true true 29.7", timeout: 9000 }', page, { settings: r.settings });
+    assert.equal(next.failure, undefined);
+  });
+
+  for (const [what, text, why] of [
+    ['a script that fails', 'echo "::error::Nothing is stored."; exit 3', /failed: ::error::Nothing is stored\./],
+    // Also when the script itself goes on as if nothing was wrong.
+    ['larger text, which the web build does not follow', 'xcrun simctl ui "$UDID" content_size accessibility-large; exit 0', /only an iPhone has \(xcrun simctl ui web-phone content_size accessibility-large\)\. List the flow in scripts\/flows\/iphone-only\.json/],
+    ['a program put on the phone', 'xcrun simctl install "$UDID" Nights.app; exit 0', /only an iPhone has \(xcrun simctl install/],
+    ['the server', 'curl -s http://127.0.0.1:1/x; exit 0', /only an iPhone has \(curl/],
+    ['the camera', 'xcrun simctl privacy "$UDID" revoke camera com.telic.ios; exit 0', /only an iPhone has/],
+  ])
+    test(`fail the flow before it is played: ${what}`, async () => {
+      const r = await onPhone('- assertVisible: "Nothing sent"', LEAKS, { scripts: { before: script(text) } });
+      assert.equal(r.ok, false);
+      assert.match(r.failure.reason, why);
+    });
+
+  test('look at what the flow left, and fail it', async () => {
+    const page = `<p>Saved</p><script>localStorage.setItem('telic.a', 'kept')</script>`;
+    const look = (word) => script(`grep -rq '"telic.a":"${word}"' "$(xcrun simctl get_app_container "$UDID" com.telic.ios data)/Library"`);
+    assert.equal((await onPhone('- assertVisible: "Saved"', page, { scripts: { after: look('kept') } })).failure, undefined);
+    const r = await onPhone('- assertVisible: "Saved"', page, { scripts: { after: look('lost') } });
+    assert.match(r.failure?.reason ?? 'passed', /s\d+\.sh failed/);
+  });
+
+  test('a phone nobody touched is the one a flow without scripts has', () => {
+    assert.deepEqual(SETTINGS, { appearance: 'light', contrast: false, place: null, mayLocate: null });
+    assert.match(readFileSync(join(root, 'src/data/logPersistence.ts'), 'utf8'), new RegExp(`'${LOG_KEY.replace(/\./g, '\\.')}'`));
   });
 });

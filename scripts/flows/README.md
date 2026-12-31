@@ -16,7 +16,8 @@ Results: a line for each flow, `screens/flows/result.json` with the commit, and 
 
 It is the web build, not the app on an iPhone.
 
-- The log is kept in browser storage, not in SQLite.
+- The log is kept in browser storage, not in SQLite. For the scripts beside a flow it is turned into the phone's
+  database and back, by the app's own reader and writer (`log.ts`).
 - No Apple Health, lock screen, Live Activities, notifications, Apple sheets, system text size or keyboard.
 - No server: the build has no server address, so the app never tries to call ours. Every request that does leave
   the machine fails the flow. That nothing is sent without a yes is therefore not shown here:
@@ -42,8 +43,11 @@ It is the web build, not the app on an iPhone.
 - Visible means: in the window and its scroll views, not transparent or hidden, and nothing painted over it.
 - A command, selector or option the runner does not know fails the flow with its name and line, also in a branch
   that is not taken. So do an empty `id` or `text`, a platform that does not exist, and a `${...}` with no value in
-  one of them. So does a `.before.sh` or `.after.sh` beside a flow, unless `run.mjs` lists it as left to an iPhone:
-  then the flow is played and the script is named as skipped.
+  one of them.
+- A `.before.sh` or `.after.sh` beside a flow runs as on the walk (`beside.mjs`), with `sqlite3` on the log and
+  the `xcrun` of `bin/`: closing the app, dark, more contrast, a place and whether it may be asked for. A script that
+  needs anything else fails the flow, also if it goes on, and says so: list the flow in `iphone-only.json`. One that
+  `run.mjs` lists as left to an iPhone is named as skipped, and its flow is played.
 - Each flow has a fresh browser context. As on the walk, a flow of a part (`.maestro/parts.json`) starts with what
   the flow before it left, passed or not. Every flow but `smoke` starts after `prelude.yml`, the onboarding.
 - `HEALTH` is `optional`.

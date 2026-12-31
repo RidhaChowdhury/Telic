@@ -42,7 +42,8 @@ async function doorway(origin, faults) {
   };
 }
 
-export async function phone({ browser, origin, state }) {
+/** @param settings what scripts beside the flow set the phone to (beside.mjs) */
+export async function phone({ browser, origin, state, settings = {} }) {
   let context;
   let page = null;
   /** What a phone would not show and still fails the flow. */
@@ -58,6 +59,10 @@ export async function phone({ browser, origin, state }) {
       serviceWorkers: 'block',
       storageState,
       proxy: { server: door.url },
+      colorScheme: settings.appearance ?? 'light',
+      contrast: settings.contrast ? 'more' : 'no-preference',
+      ...(settings.place && { geolocation: settings.place }),
+      ...(settings.mayLocate && { permissions: ['geolocation'] }),
     });
   };
   await make(state);

@@ -122,33 +122,34 @@ let browser = await launch();
 const flowFile = (name) => (name === 'prelude' ? PRELUDE : join(FLOWS, `${name}.yml`));
 const shellScripts = (name) => {
   if (name === 'prelude') return [];
-  return ['before', 'after'].map((when) => `${name}.${when}.sh`).filter((script) => existsSync(join(FLOWS, script)));
+  return ['before', 'after'].filter((when) => existsSync(join(FLOWS, `${name}.${when}.sh`)));
 };
 
-async function run(name, state) {
+async function run(name, from = {}) {
   const began = Date.now();
-  const scripts = shellScripts(name);
-  const script = scripts.find((s) => !LEFT_TO_IPHONE.has(s));
+  const left = shellScripts(name).filter((when) => LEFT_TO_IPHONE.has(`${name}.${when}.sh`));
+  const scripts = shellScripts(name).filter((when) => !left.includes(when));
   const result = await play({
     browser,
     origin,
-    state,
+    state: from.state,
+    settings: from.settings,
     skip,
     file: flowFile(name),
     dir: join(OUT, name.replace(/\//g, '-')),
-    refuse: script && `${script} is a shell script for the simulator, which the web run does not do`,
+    scripts: Object.fromEntries(scripts.map((when) => [when, join(FLOWS, `${name}.${when}.sh`)])),
   });
-  for (const s of scripts.filter((s) => LEFT_TO_IPHONE.has(s))) result.skipped.push(`${s}: ${LEFT_TO_IPHONE.get(s)}`);
+  for (const when of left) result.skipped.push(`${name}.${when}.sh: ${LEFT_TO_IPHONE.get(`${name}.${when}.sh`)}`);
   return { name, seconds: Math.round((Date.now() - began) / 100) / 10, ...result };
 }
 
 /** A browser the machine ended, for want of memory, says nothing about the app. Such a flow is played once more. */
-async function playTwice(name, state) {
-  const first = await run(name, state);
+async function playTwice(name, from) {
+  const first = await run(name, from);
   if (first.ok || !/Target crashed|Page crashed|has been closed|browser.*disconnected/i.test(first.failure.reason)) return first;
   console.log(`      the browser crashed during ${name}. Playing it once more.`);
   if (!browser.isConnected()) browser = await launch();
-  return { ...(await run(name, state)), crashedOnce: true };
+  return { ...(await run(name, from)), crashedOnce: true };
 }
 
 const done = new Map();
@@ -180,8 +181,9 @@ while (waiting.length || running.size) {
     waiting.splice(i--, 1);
     const job = playTwice(name, done.get(need)).then((r) => {
       running.delete(job);
-      done.set(name, r.state);
+      done.set(name, { state: r.state, settings: r.settings });
       delete r.state;
+      delete r.settings;
       results.push(r);
       line(r);
     });
