@@ -46,6 +46,11 @@ describe('help', () => {
     expect(phone.pays.pending).toEqual({ kind: 'message', text: ASKS });
   });
 
+  it('[COACH-015] the text field stays, so that it can be typed at all', async () => {
+    await send(ASKS);
+    expect(phone.sees.button).toBe('Send');
+  });
+
   it('[COACH-015] the control for help opens help', async () => {
     await phone.in((chat) => chat.openHelp());
     expect(buttons()).toMatch(/911/);

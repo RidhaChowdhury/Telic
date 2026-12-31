@@ -22,6 +22,7 @@ import { noStore, PretendPlan } from './coach-plan';
  * src/state/coach.ts
  *   coachChat(log)            the one chat, made once when the app starts. It gets the log as the app holds it: `current`,
  *                             `dispatch`, and `sync`, which is how a yes gets to the server
+ *   crisisAt(log)             when the help for a crisis last showed, or null. S6-07 keeps the coach quiet for 72 hours after it
  *
  * src/ui/coach/text.ts
  *   chatText(state)           all the Coach tab says and offers, as ChatText below, made from `getState()`
@@ -129,6 +130,7 @@ export interface CardText {
 
 interface Telic {
   coachChat(log: { current(): LogState; dispatch(action: LogAction): void; sync(): Promise<void> }): Chat;
+  crisisAt(log: LogState): string | null;
 }
 interface Texts {
   chatText(state: ChatState): ChatText;
@@ -142,6 +144,7 @@ const ENTITLEMENT = resolve(__dirname, '../../../src/state/entitlement.ts');
 export class CoachPhone extends Phone {
   chat!: Chat;
   private texts!: Texts;
+  private telic!: Telic;
   private starts = 0;
   readonly line = new CoachLine();
   /** Who has paid, and what waits for it. */
@@ -188,7 +191,8 @@ export class CoachPhone extends Phone {
         Linking: { openURL: async () => undefined },
       }));
       this.texts = jest.requireActual<Texts>('@/ui/coach/text');
-      this.chat = jest.requireActual<Telic>('@/state/coach').coachChat({
+      this.telic = jest.requireActual<Telic>('@/state/coach');
+      this.chat = this.telic.coachChat({
         current: () => this.log,
         dispatch: (action) => (start === this.starts ? this.doesAtOnce(action) : undefined),
         sync: () => this.sync(),
@@ -203,6 +207,11 @@ export class CoachPhone extends Phone {
     const result = await act(this.chat);
     await this.does();
     return result;
+  }
+
+  /** When the help for a crisis last showed on this phone. Read from the log alone, as after a cold start. */
+  get crisisAt() {
+    return this.telic.crisisAt(this.log);
   }
 
   /** What stands on the Coach tab now. */
