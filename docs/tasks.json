@@ -537,6 +537,37 @@
       "notes": "say-yes.sh writes one row for each kind into consents, not sent yet. nothing-sent.sh counts the records marked dirty. They stay as strict as they were."
     },
     {
+      "id": "S0-18",
+      "title": "Landing and iPhone builds no longer wait for a dated yes",
+      "release": "R1",
+      "lane": "setup",
+      "deps": [
+        "S0-13",
+        "S0-14"
+      ],
+      "files": [
+        "scripts/release/**",
+        "scripts/__tests__/release.test.mjs",
+        "scripts/__tests__/parts.test.mjs",
+        "scripts/__tests__/policy.test.mjs",
+        ".claude/hooks/policy.mjs",
+        ".claude/skills/**",
+        "docs/GUARDRAILS.md",
+        "docs/CLAUDE_CODE_SETUP.md",
+        "docs/HANDOFF.md",
+        "docs/DECISIONS.md",
+        "AGENTS.md",
+        ".env.example"
+      ],
+      "accept": [],
+      "why": "The owner asked on December 31, 2026 to remove the steps of our own that held up landing and iPhone builds",
+      "verify": "node scripts/tasks/tasks.mjs prove S0-18",
+      "model": "opus",
+      "owner": true,
+      "status": "doing",
+      "notes": "The owner in the session on December 31, 2026, about the yes to an iPhone build and starting it by hand: \"can we just remove all this process i don't want to have to do this at this stage\". Not changed: every check, the browser flows, the walk before an iPhone build, the live server, main, the Apple, Expo and RevenueCat accounts, submitting, prices, keys, shipped migrations, acceptance tests, health safety, and the yes before data leaves the phone."
+    },
+    {
       "id": "S1-01",
       "title": "Water, all the way: + sheet, amount, yes to backup, phone database, sync, test server, tests, walk",
       "release": "R1",

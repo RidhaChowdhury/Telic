@@ -10,7 +10,7 @@ import { flowFiles, leanParts, matrix, problems, readLean, readParts } from '../
 import { checksMissing, checkSays, leanMissing, leanWalkParts, ofTheBranch, PHONE_BUILD, walkParts, walkPassed } from '../release/github.mjs';
 import { iphoneSide, playedOnPhone, REACT_NATIVE } from '../release/iphone-side.mjs';
 import { land, PROOF, startWalk, wrongPackages } from '../release/merge.mjs';
-import { countBuilds, mayBuild, mayMerge } from '../release/rule.mjs';
+import { countBuilds, mayBuild } from '../release/rule.mjs';
 import { HELP, tail, wrongArgs } from '../verify.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -19,30 +19,26 @@ const at = (iso) => new Date(iso);
 const IN = at('2027-01-05T09:00:00-06:00');
 const build = (createdAt, platform = 'IOS', status = 'FINISHED') => ({ createdAt, platform, status });
 
-test('the window is January 3 to 8 in Houston, not in UTC', () => {
-  assert.equal(mayMerge(at('2027-01-03T05:59:59Z'), {}).ok, false);
-  assert.equal(mayMerge(at('2027-01-03T06:00:00Z'), {}).ok, true);
-  assert.equal(mayMerge(at('2027-01-09T05:59:59Z'), {}).ok, true);
-  assert.equal(mayMerge(at('2027-01-09T06:00:00Z'), {}).ok, false);
-  assert.equal(mayBuild(at('2027-01-09T06:00:00Z'), 0, {}).ok, false);
+test('twelve iPhone builds in 31 days, and not a thirteenth without the owner', () => {
+  for (const n of [0, 1, 11]) assert.equal(mayBuild(IN, n, {}).ok, true, String(n));
+  for (const n of [12, 13, null, undefined, NaN]) assert.equal(mayBuild(IN, n, {}).ok, false, String(n));
+  assert.equal(mayBuild(IN, 12, { TELIC_OWNER_YES: 'build:2027-01-05' }).ok, true);
+  assert.equal(mayBuild(IN, 12, { TELIC_OWNER_YES: 'build:2027-01-04' }).ok, false);
+  assert.equal(mayBuild(IN, 12, { TELIC_OWNER_YES: 'build:forever' }).ok, false);
 });
 
-test('four builds, and not a fifth', () => {
-  for (const n of [0, 1, 2, 3]) assert.equal(mayBuild(IN, n, {}).ok, true, String(n));
-  for (const n of [4, 5, null, undefined, NaN]) assert.equal(mayBuild(IN, n, {}).ok, false, String(n));
-  assert.equal(mayBuild(IN, 9, { TELIC_OWNER_YES: 'build:2027-01-05' }).ok, true);
-  assert.equal(mayBuild(IN, 9, { TELIC_OWNER_YES: 'build:2027-01-04' }).ok, false);
-  assert.equal(mayBuild(IN, 9, { TELIC_OWNER_YES: 'build:forever' }).ok, false);
+test('no day of the year is special: only the count decides', () => {
+  for (const day of ['2026-12-31T12:00:00Z', '2027-01-05T12:00:00Z', '2027-02-20T12:00:00Z']) assert.equal(mayBuild(at(day), 0, {}).ok, true, day);
 });
 
-test('every iPhone build since January 3 counts, also failed and cancelled ones', () => {
-  const list = [build('2027-01-02T23:00:00-06:00'), build('2027-01-03T06:00:00.000Z'), build('2027-01-04T10:00:00Z', 'IOS', 'ERRORED'), build('2027-01-04T11:00:00Z', 'IOS', 'CANCELED'), build('2027-01-04T12:00:00Z', 'ANDROID')];
-  assert.equal(countBuilds(list), 3);
-  assert.equal(countBuilds([]), 0);
-  for (const broken of [null, {}, 'x', [{}], [build('not a date')]]) assert.equal(countBuilds(broken), null);
+test('every iPhone build of the last 31 days counts, also failed and cancelled ones', () => {
+  const list = [build('2026-12-05T14:00:00Z'), build('2026-12-05T16:00:00Z'), build('2027-01-04T10:00:00Z', 'IOS', 'ERRORED'), build('2027-01-04T11:00:00Z', 'IOS', 'CANCELED'), build('2027-01-04T12:00:00Z', 'ANDROID')];
+  assert.equal(countBuilds(list, IN), 3);
+  assert.equal(countBuilds([], IN), 0);
+  for (const broken of [null, {}, 'x', [{}], [build('not a date')]]) assert.equal(countBuilds(broken, IN), null);
 });
 
-test('the check GitHub runs refuses the fifth build and an unreadable list', () => {
+test('the check GitHub runs refuses the thirteenth build and an unreadable list', () => {
   const dir = mkdtempSync(join(tmpdir(), 'budget-'));
   const run = (content) => {
     const file = join(dir, 'list.json');
@@ -51,10 +47,10 @@ test('the check GitHub runs refuses the fifth build and an unreadable list', () 
     delete env.TELIC_OWNER_YES;
     return spawnSync('node', [fileURLToPath(new URL('../release/build-budget.mjs', import.meta.url)), file], { encoding: 'utf8', env });
   };
-  const n = (k) => JSON.stringify(Array.from({ length: k }, (_, i) => build(`2027-01-04T1${i}:00:00Z`)));
-  assert.equal(run(n(3)).status, 0);
-  assert.match(run(n(3)).stdout, /build 4 of 4/);
-  assert.equal(run(n(4)).status, 1);
+  const n = (k) => JSON.stringify(Array.from({ length: k }, (_, i) => build(`2027-01-04T${10 + i}:00:00Z`)));
+  assert.equal(run(n(11)).status, 0);
+  assert.match(run(n(11)).stdout, /build 12 of 12/);
+  assert.equal(run(n(12)).status, 1);
   assert.equal(run('not json').status, 1);
 });
 
@@ -294,7 +290,6 @@ test('no script the walk or the build runs is called free of a walk', () => {
 
 // Landing, in a made-up repository with a made-up GitHub.
 
-const IN_JAN = () => IN;
 const SCRIPTS = { verify: 'node scripts/verify.mjs', flows: 'node scripts/flows/run.mjs' };
 const pack = (over) => JSON.stringify({ name: 'telic', scripts: SCRIPTS, ...over });
 function repository() {
@@ -338,7 +333,7 @@ function repository() {
       return !fails.includes(command.at(-1));
     };
     try {
-      land(from, { root, now: IN_JAN, env: {}, checks: mine(checks), walks: mine(walks), run, say: (s) => out.said.push(s), ...io });
+      land(from, { root, checks: mine(checks), walks: mine(walks), run, say: (s) => out.said.push(s), ...io });
     } catch (e) {
       out.refused = e.message;
     }
@@ -508,9 +503,6 @@ test('nothing lands on red checks, wherever they ran', () => {
   // A folder that moved on while the checks ran.
   assert.match(go({ during: () => put('src/ui/Row.tsx', 'changed') }).refused, /This folder changed while the checks ran/);
   git('checkout', '-q', '.');
-  // The time ran out while they ran.
-  let asked = 0;
-  assert.match(go({ now: () => (asked++ ? at('2027-01-09T06:00:00Z') : IN) }).refused, /Merging needs the owner/);
   assert.equal(landed(), before);
 });
 
@@ -570,7 +562,6 @@ test('landing keeps its other conditions, and each refusal names one command', (
   put('docs/a.md', 'a');
   push();
   const ok = { checks: [made(1)] };
-  assert.match(go({ ...ok, now: () => at('2027-01-02T12:00:00-06:00') }).refused, /needs the owner/);
   assert.match(go({ ...ok, from: '' }).refused, /Say which branch[\s\S]*npm run release:merge -- build/);
   assert.match(go({ ...ok, from: '--force' }).refused, /Say which branch/);
   assert.match(go({ ...ok, from: 'build/cand-10' }).refused, /could not be fetched[\s\S]*git push origin HEAD:build\/cand-10/);
@@ -688,7 +679,7 @@ test('a phone build comes only after the full walk of its commit', () => {
   // Every lean Mac green is still no full walk.
   const lean = made(1, {}, leanParts(readLean(ROOT)).map((p) => [`lean walk (${p.part})`, 'success']));
   assert.equal(walkPassed(lean.jobs), false);
-  // The date and the count are asked again right before the build.
+  // The builds are counted right before the build.
   const steps = smoke.jobs['phone-build'].steps.map((s) => s.run ?? '');
   assert.ok(steps.findIndex((s) => s.includes('scripts/release/build-budget.mjs')) < steps.findIndex((s) => s.includes('eas-cli@latest build')));
 });
@@ -706,7 +697,7 @@ test('a phone build asks for both jobs of Checks, green on that commit of the br
   assert.deepEqual(checksMissing([], at), ['verify', 'flows']);
   assert.deepEqual(checksMissing([made(1, { conclusion: 'failure' }, [['verify', 'success'], ['flows', 'failure']])], at), ['verify', 'flows']);
   assert.deepEqual(checksMissing([made(1)], { ...at, branch: 'build/r1' }), ['verify', 'flows']);
-  assert.match(readFileSync(join(ROOT, 'scripts/release/build.mjs'), 'utf8'), /checksMissing\(checkRuns\(sha\)[\s\S]*process\.exit\(1\)[\s\S]*startWalk\(RELEASE_BRANCH, \{ \.\.\.PHONE_BUILD, sha \}\)/);
+  assert.match(readFileSync(join(ROOT, 'scripts/release/build.mjs'), 'utf8'), /checksMissing\(checkRuns\(sha\)[\s\S]*process\.exit\(1\)[\s\S]*startWalk\(RELEASE_BRANCH, \{ \.\.\.PHONE_BUILD, phone_profile: profile, sha \}\)/);
   const { jobs } = workflow('ios-smoke.yml');
   assert.equal(jobs.js.steps[0].if, 'inputs.sha');
   assert.match(jobs.js.steps[0].run, /"\$ASKED" != "\$GITHUB_SHA"[\s\S]*exit 1/);

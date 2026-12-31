@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Runs on GitHub right before a phone build, where the Expo token is. Exits 1 to refuse it.
- * The date and the count are checked here again, so no command typed elsewhere can get past them.
+ * The count is checked here, so no command typed elsewhere can get past it.
  *
  *   node scripts/release/build-budget.mjs            asks Expo for the list
  *   node scripts/release/build-budget.mjs list.json  reads a saved list (tests)
@@ -24,6 +24,6 @@ function builds(file) {
 
 const testing = process.argv[2] !== undefined;
 const now = testing && process.env.TELIC_TEST_NOW ? new Date(process.env.TELIC_TEST_NOW) : new Date();
-const answer = mayBuild(now, countBuilds(builds(process.argv[2])));
+const answer = mayBuild(now, countBuilds(builds(process.argv[2]), now));
 console.log(`${answer.ok ? 'Allowed' : 'Refused'}: ${answer.reason}`);
 process.exit(answer.ok ? 0 : 1);

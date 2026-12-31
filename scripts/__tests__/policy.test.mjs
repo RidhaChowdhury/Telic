@@ -35,9 +35,11 @@ test('the test server may be deployed by hand, from a build branch and in no oth
 test('a task may build on one that has not landed, and landing keeps its one way in', () => {
   const later = { now: at('2027-01-01T12:00:00-06:00') };
   table('ok', ['git merge build/s2-03', 'git merge --no-edit origin/build/s2-03'], later);
-  table('ask', ['git merge build/cand-7', 'git merge main', 'git merge build/s2-03 main', 'git merge origin/workout-pages'], later);
+  table('ok', ['git merge build/cand-7'], later);
+  table('ask', ['git merge main', 'git merge build/s2-03 main', 'git merge origin/workout-pages', 'git merge claude/x', 'git merge 1c4b757'], later);
   table('deny', ['git merge build/s2-03'], { ...later, branch: 'build/r1' });
-  for (const branch of ['main', 'build/cand-7', 'claude/x']) table('ask', ['git merge build/s2-03'], { ...later, branch });
+  for (const branch of ['build/cand-7', 'claude/x']) table('ok', ['git merge build/s2-03'], { ...later, branch });
+  table('ask', ['git merge build/s2-03'], { ...later, branch: 'main' });
 });
 
 test('an agent pushes only its own task', () => {
@@ -136,18 +138,14 @@ test('nobody but the owner sets the switches or the clock', () => {
   table('deny', ['TELIC_OWNER_YES=merge:2026-12-30 npm run release:merge -- x', 'export TELIC_UNATTENDED=0', 'unset TELIC_UNATTENDED', 'env -u TELIC_UNATTENDED npm test', 'env TELIC_OWNER_YES=build:2026-12-31 node x', 'faketime 2027-01-04 npm run release:build', 'date -s 2027-01-04']);
 });
 
-test('merging follows the dates', () => {
+test('the lead puts a candidate together on any day, and an agent it started never does', () => {
   const cand = { branch: 'build/cand-1' };
-  const lane = 'git merge origin/build/s3-01';
-  const on = (iso, env = {}) => cmd(lane, { ...cand, now: at(iso), env });
-  assert.equal(on('2026-12-30T12:00:00-06:00'), 'ask');
-  assert.equal(on('2027-01-02T23:59:59-06:00'), 'ask');
-  assert.equal(on('2027-01-03T00:00:00-06:00'), 'ok');
-  assert.equal(on('2027-01-08T23:59:59-06:00'), 'ok');
-  assert.equal(on('2027-01-09T00:00:00-06:00'), 'ask');
-  assert.equal(on('2026-12-30T12:00:00-06:00', { TELIC_OWNER_YES: 'merge:2026-12-30' }), 'ok');
-  assert.equal(on('2026-12-31T00:01:00-06:00', { TELIC_OWNER_YES: 'merge:2026-12-30' }), 'ask');
-  assert.equal(on('2026-12-30T12:00:00-06:00', { TELIC_OWNER_YES: 'build:2026-12-30' }), 'ask');
+  for (const now of [at('2026-12-30T12:00:00-06:00'), at('2027-01-09T00:00:00-06:00')]) {
+    assert.equal(cmd('git merge origin/build/s3-01', { ...cand, now }), 'ok');
+    assert.equal(cmd('git merge origin/build/s3-01', { ...cand, now, agent: 'implementer' }), 'deny');
+  }
+  table('ok', ['npm run release:merge -- build/cand-1', 'npm run release:build', 'npm run release:build -- preview'], cand);
+  table('deny', ['npm run release:merge -- build/cand-1', 'npm run release:build', 'npm run release:build -- preview', 'node scripts/release/build.mjs', 'node ./scripts/release/merge.mjs build/cand-1'], { ...cand, agent: 'implementer' });
 });
 
 test('the release branch has one way in, on every date', () => {

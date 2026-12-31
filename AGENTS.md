@@ -71,7 +71,7 @@ Read only what the task needs.
 - Commit RepDB data (`assets/repdb/`, `src/generated/`), a design picture, a key, a workout export, or anything about a real person.
 - Edit `ios/` or `android/`. They are generated from `app.config.ts`.
 - Add Claude as author or co-author. Commits are the owner's.
-- Push to `main`, `cloud-builds` or `v1-slice-*`, merge, start a phone build, or touch an Apple, Expo or live server account without the owner. `docs/GUARDRAILS.md` has the exact rules and dates.
+- Push to `main`, `cloud-builds` or `v1-slice-*`, or touch an Apple, Expo or live server account without the owner. Land work and start a phone build only with the two commands in `docs/GUARDRAILS.md`, section 3.
 - Say something works if you have not seen it work.
 
 ## Your memory is out of date

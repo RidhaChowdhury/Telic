@@ -43,8 +43,7 @@ With the owner present, Claude Code asks. In an unattended run it is refused, wr
 | Submit to App Review, including outside-tester review | Owner only, always |
 | Release, prices, legal text | Owner only, always |
 | Change anything on the Apple, Expo or RevenueCat accounts, or the bundle ID | Owner only, always |
-| Merge anything | Except by the rule in section 3 |
-| Start a phone build, any way | Except by the rule in section 3. The free plan has 15 iPhone builds a month |
+| Merge into the release branch, or start a phone build, in any way but the two commands of section 3 | They ask for the proof first |
 | Push to `main`, `cloud-builds` or `v1-slice-*` | It starts the walk. On `main` and `v1-slice-*` it can also spend an Expo build and deploy the live server |
 | Push to any branch other than `build/*` or `claude/*` | Those hold finished work |
 | Start an Expo cloud simulator or workflow | Costs money or build minutes |
@@ -54,14 +53,14 @@ With the owner present, Claude Code asks. In an unattended run it is refused, wr
 | Change a safety number in section 5 | |
 | Post anything public | |
 
-## 3. The January 3 to 8 rule
+## 3. Landing and iPhone builds
 
-Approved by the owner on December 29, 2026. **January 3, 2027 00:00 to January 8, 2027 23:59, Houston time. Not a minute outside it.**
+Asked for by the owner on December 31, 2026: no step of our own waits for him. Before, both needed a dated yes outside January 3 to 8.
 
-| During those days, without asking | Only if |
+| The lead session, on any day, without asking | Only if |
 |---|---|
-| Merge into the release branch, `build/r1` | every check and every browser flow passed on exactly that commit, and a lean walk when the iPhone side changed |
-| Up to **4** Expo builds in total, sent to TestFlight for the owner's own team | every check, every browser flow and the full simulator walk passed on exactly that commit, and fewer than 4 builds exist since January 3 |
+| Merges into the release branch, `build/r1` | every check and every browser flow passed on exactly that commit, and a lean walk when the iPhone side changed |
+| Starts an Expo build, for TestFlight and the owner's own team or for the owner's iPhone | every check, every browser flow and the full simulator walk passed on exactly that commit, and fewer than **12** iPhone builds were made in the last 31 days. The free plan has 15 a month, so three stay for the owner |
 
 What is asked before a merge is the owner's rule of December 30, 2026: "Browser tests every time; a small walk when iPhone code changes, plus nightly", and "Quick checks while building, all 14 once before landing".
 
@@ -71,10 +70,9 @@ How it is held:
 - **The proof** is a finished, green run of the workflow Checks for a push of exactly that commit. Without one, or when the branch changes what GitHub runs there (`checks.yml`, or anything `npm ci` reads or runs), `release:merge` runs the checks and the flows itself. A full walk also counts as the lean one, and never the other way round. A branch that changes the walk itself lands on a full walk only.
 - **What judges a branch** and is changed by it, such as the rule files and the walk itself, is named by `release:merge`. The proof went by the branch's own version, so read those changes before landing.
 - **The iPhone side** is every file that a browser or a test does not prove whole, known or not (`scripts/release/iphone-side.mjs`). A screen is read with what it uses, one file further. **Its limit:** a screen that reaches iPhone code further away, or through another file's `Platform` or `react-native`, is not named. Connect Apple Health is one, through `HealthContext`. Ask for a lean walk yourself when you change what such a screen does with it.
-- **Before a phone build**, `release:build` reads the date and the green run of Checks for the newest commit of `build/r1`, and starts the full walk. GitHub asks for the date and the count again.
-- **The date** is checked in Houston time in both commands, in the hook, and again on GitHub.
-- **The count** comes from Expo's own list of builds, not from a file an agent could edit. Every iPhone build since January 3 counts, also failed ones and yours. If the list cannot be read, the answer is no.
-- **Before and after**, the owner gives a dated yes himself, with `TELIC_OWNER_YES` in the environment settings: `merge:2026-12-30` means merging is fine until the end of that day. An agent cannot set it.
+- **Before a phone build**, `release:build` reads the green run of Checks for the newest commit of `build/r1`, and starts the full walk. The build comes after it, and only when every part passed. `npm run release:build` goes to TestFlight, `npm run release:build -- preview` is installed from expo.dev.
+- **The count** is made on GitHub right before the build, from Expo's own list and not from a file an agent could edit. Failed builds and the owner's own count too. If the list cannot be read, the answer is no. For one more, the owner sets the repository variable `BUILD_YES` to `build:` and a date.
+- **Only the lead** lands work and starts builds. The agents it starts cannot, and only `build/*` branches are joined.
 
 If behind on January 6, cut in this order, already approved: **coach memory, coach notifications, the Monday check-in, photo logging last.** Cut things come back in an update. Nothing else may be cut without asking.
 

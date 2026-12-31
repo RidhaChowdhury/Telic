@@ -12,7 +12,7 @@ Written December 26, 2026, when work moved from the owner's PC to Claude cloud s
 
 - Spec first: the owner approves screens and acceptance checks before anything is built.
 - Tests, typecheck and lint pass, and the Maestro walk passes on GitHub, before anything reaches the owner. Say exactly what was and was not run. Lead with any workaround.
-- Ask before the things below, except as the dated rule in [GUARDRAILS](GUARDRAILS.md), section 3, allows: merging anything, using an Expo build, anything on the Apple, Expo or App Store Connect accounts, submitting to TestFlight, changing the bundle ID `com.telic.ios`.
+- Land work and start iPhone builds as [GUARDRAILS](GUARDRAILS.md), section 3, says. Ask before anything on the Apple, Expo or App Store Connect accounts and before changing the bundle ID `com.telic.ios`.
 - Commits are authored by the owner only, with no Claude author or co-author line.
 - Never enter an Apple ID, password or 2FA code. Tokens are pasted by the owner and never echoed or stored.
 - Never commit RepDB data or pictures (`assets/repdb/`, `src/generated/`) or a workout export. RepDB's licence does not allow republishing.
@@ -48,10 +48,11 @@ If neither works there, the owner can start it from GitHub's website: Actions, i
 
 It takes about 45 minutes. GitHub often has no Mac free: a part shows "cancelled" with no steps. Run `gh run rerun <id> --failed`. Look at every screenshot in the `screens-*` artifacts, not just the green tick.
 
-**Phone build** (uses 1 of Expo's 15 free iOS builds a month). The owner starts it, or the rule in [GUARDRAILS](GUARDRAILS.md), section 3, does. It runs the walk, then builds only if everything passed:
+**Phone build** (uses 1 of Expo's 15 free iOS builds a month). It takes the newest `build/r1`, runs the walk, then builds only if everything passed:
 
 ```bash
-gh workflow run ios-smoke.yml -R RidhaChowdhury/Telic --ref <branch> -f phone=true
+npm run release:build               # to TestFlight, for the owner's team
+npm run release:build -- preview    # installed from expo.dev
 ```
 
 The owner installs it from the build page on expo.dev, on the phone already registered.
@@ -59,7 +60,7 @@ The owner installs it from the build page on expo.dev, on the phone already regi
 | Profile | What it has | Needs |
 |---|---|---|
 | `preview` (default) | Everything | Nothing: signing is stored on Expo. Not built since the Apple setup, so the first one is the proof |
-| `preview-no-new-signing` | Everything except the Lock Screen countdown, Dynamic Island and rest alerts that break through Focus | Nothing. Fallback: add `-f phone_profile=preview-no-new-signing` |
+| `preview-no-new-signing` | Everything except the Lock Screen countdown, Dynamic Island and rest alerts that break through Focus | Nothing. Fallback: `npm run release:build -- preview-no-new-signing` |
 
 ### Apple setup
 

@@ -64,7 +64,7 @@ flowchart TB
 | Jan 11 | Freeze | Bugs only |
 | Jan 13 | Submit. Only you | |
 
-January 3 to 8 is your standing yes, with 4 builds. Pick for using them: Jan 3, Jan 5, Jan 7 and Jan 8. [GUARDRAILS](GUARDRAILS.md), section 3, says how it is held.
+Landing and iPhone builds wait for the checks and the walk, not for a yes. [GUARDRAILS](GUARDRAILS.md), section 3, says how it is held.
 
 ## 4. First changes, ready to apply
 
@@ -130,6 +130,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S0-14** passed | Land on the browser flows, and walk only what changed on the iPhone side. _with the owner_ | S0-12, S0-13, S0-15 |  | opus |
 | **S0-16** done | Progress opens at once: one date formatter for all bars | S0-08 |  | opus |
 | **S0-17** passed | The walk's set-up scripts write and count in the new tables. _with the owner_ | S2-03 |  | opus |
+| **S0-18** doing | Landing and iPhone builds no longer wait for a dated yes. _with the owner_ | S0-13, S0-14 |  | opus |
 
 ### Step 1. Walking skeleton, alone
 

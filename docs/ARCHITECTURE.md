@@ -254,7 +254,7 @@ flowchart TB
   B --> F["TestFlight:<br/>your iPhone"]
 ```
 
-[GUARDRAILS](GUARDRAILS.md) section 3 has the dates. Only you submit to Apple.
+[GUARDRAILS](GUARDRAILS.md) section 3 has the rule. Only you submit to Apple.
 
 ## 4. Sync
 

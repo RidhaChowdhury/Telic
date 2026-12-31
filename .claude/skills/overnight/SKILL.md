@@ -40,8 +40,7 @@ One task at a time, by you, directly on `build/r1`. The owner's yes for the rule
 2. **Tests.** Most tasks have theirs already, on `build/<id>`. Send an `acceptance-writer` only where a task has acceptance ids and no tests yet.
 3. **Code.** One `implementer` for each, with the model its task names. Do not wait for a round to end: whenever a task passes, set it to `passed` and start what waited for it.
 4. **Judge.** People's data, sign-in, health limits, payments and the coach: one `acceptance-checker` for each task, before it is `passed`. Other tasks: one for the whole candidate, before it lands. For these, a green run of Checks on GitHub is enough to be `passed`. FAIL goes back to the implementer once, with the findings. A second FAIL sets the task to `blocked`.
-5. **Join**, only if merging is allowed (GUARDRAILS section 3). Make `build/cand-<n>` from `build/r1`, merge everything that has passed. Push it. GitHub runs every check and every browser flow on it once, and `release:merge` reads that run. Do not run them here as well.
-   Not allowed? Leave each branch pushed, and go on building on what has passed.
+5. **Join** (GUARDRAILS section 3). Make `build/cand-<n>` from `build/r1`, merge everything that has passed. Push it. GitHub runs every check and every browser flow on it once, and `release:merge` reads that run. Do not run them here as well.
 6. **Walk** the candidate, lean, with the skill `walk`, when the iPhone side changed: `node scripts/release/iphone-side.mjs` says so. While it runs, start the next round's tests and code. The full walk is for a phone build. Once a night, a lean walk of `build/r1`.
 7. **Look.** `design-checker` on the pictures of the screens that changed, and no others. They are in the walk's `screens-*` files, or from `npm run looks`. Wrong things become fixes on the candidate, and what lands is proven again.
 8. **Land.** `npm run release:merge -- build/cand-<n>`. Then set its tasks to `done`, commit and push.

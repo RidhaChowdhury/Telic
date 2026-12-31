@@ -10,7 +10,7 @@ import { parse } from 'yaml';
 import { flowFiles, iphoneOnlyProblems, leanParts, leanProblems, matrix, readLean, readParts } from '../checks/parts.mjs';
 import { readIphoneOnly, stepsOf } from '../flows/iphone-only.mjs';
 import { walkParts, walkPassed } from '../release/github.mjs';
-import { mayMerge, RELEASE_BRANCH } from '../release/rule.mjs';
+import { RELEASE_BRANCH } from '../release/rule.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const files = flowFiles(root);
@@ -44,9 +44,6 @@ test('a lean walk never counts as a full one', () => {
   assert.equal(walkPassed([...one, ...passed], full), false);
   assert.equal(walkPassed([...good, ...every.map((p) => job(jobName('lean', p), 'failure', '3'))], full), true);
 
-  // With the owner's yes to merge, a lean walk is still no walk.
-  const now = new Date('2026-12-30T18:00:00-06:00');
-  assert.equal(mayMerge(now, { TELIC_OWNER_YES: 'merge:2026-12-30' }).ok, true);
   assert.equal(walkPassed(passed, full), false);
   assert.equal(RELEASE_BRANCH, 'build/r1');
 });

@@ -17,7 +17,7 @@ import { isRuleFile } from '../../.claude/hooks/policy.mjs';
 import { readLean, readParts } from '../checks/parts.mjs';
 import { checkRuns, checkSays, leanMissing, leanWalkParts, REPO, walkFailed, walkMissing, walkParts, walkRuns } from './github.mjs';
 import { changedBetween, iphoneSide } from './iphone-side.mjs';
-import { mayMerge, RELEASE_BRANCH } from './rule.mjs';
+import { RELEASE_BRANCH } from './rule.mjs';
 
 class Refused extends Error {}
 /** Every refusal says what is missing and the one command that gets it. */
@@ -86,20 +86,14 @@ function needWalk({ changes, sha, from, root, readRuns }) {
 
 /**
  * @param {string|undefined} from the branch to land
- * @param {object} io what the tests replace. `run` starts a program and says whether it passed. The program hears the branch's name, because HEAD may be detached. `now` is asked twice, because the checks take a while
+ * @param {object} io what the tests replace. `run` starts a program and says whether it passed. The program hears the branch's name, because HEAD may be detached
  */
-export function land(from, { root = '.', now = () => new Date(), env = process.env, checks = checkRuns, walks = walkRuns, run = ([cmd, ...args]) => spawnSync(cmd, args, { cwd: root, stdio: 'inherit', env: { ...process.env, GITHUB_REF_NAME: from } }).status === 0, say = console.log } = {}) {
+export function land(from, { root = '.', checks = checkRuns, walks = walkRuns, run = ([cmd, ...args]) => spawnSync(cmd, args, { cwd: root, stdio: 'inherit', env: { ...process.env, GITHUB_REF_NAME: from } }).status === 0, say = console.log } = {}) {
   const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const inside = (older, newer) => spawnSync('git', ['merge-base', '--is-ancestor', older, newer], { cwd: root }).status === 0;
   const bringIn = `git merge origin/${RELEASE_BRANCH} && git push origin HEAD:${from}`;
-  const allowed = () => {
-    const rule = mayMerge(now(), env);
-    if (!rule.ok) throw new Refused(rule.reason);
-    return rule.reason;
-  };
 
   if (!from || from.startsWith('-')) stop('Say which branch.', 'npm run release:merge -- build/cand-3');
-  allowed();
   if (git('status', '--porcelain')) stop('There are uncommitted changes.', 'git add -A && git commit');
   try {
     git('fetch', 'origin', RELEASE_BRANCH, from);
@@ -142,14 +136,13 @@ export function land(from, { root = '.', now = () => new Date(), env = process.e
   }
   // The checks take minutes, and this folder is not locked while they run.
   if (git('rev-parse', 'HEAD') !== sha || git('status', '--porcelain')) stop(`This folder changed while the checks ran, so they do not speak for ${short}.`, 'git status');
-  const reason = allowed();
 
   try {
     git('push', 'origin', `${sha}:refs/heads/${RELEASE_BRANCH}`);
   } catch (e) {
     stop(`GitHub did not take it, so ${RELEASE_BRANCH} may have moved on meanwhile: ${firstLine(e)}`, bringIn);
   }
-  say(`Merged ${from} into ${RELEASE_BRANCH} at ${short} (${reason}).`);
+  say(`Merged ${from} into ${RELEASE_BRANCH} at ${short}.`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

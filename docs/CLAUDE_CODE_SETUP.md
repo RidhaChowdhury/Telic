@@ -30,7 +30,7 @@ At [claude.ai/code](https://claude.ai/code), edit the environment:
 - **Allowed domains**, on top of the package managers: `expo.dev`, `*.expo.dev`, `*.blob.core.windows.net`, `world.openfoodfacts.org`, `api.nal.usda.gov`, and the test server, `telic-api-staging.ridha-pulse.workers.dev`.
 - **Environment variables**, the two switches only you set:
   - `TELIC_UNATTENDED=1` for a night run. It turns "ask the owner" into "skip and write it down". Remove it when you are working with it.
-  - `TELIC_OWNER_YES` is your dated yes: `rules:2026-12-30,merge:2026-12-30` for the first night. `rules` counts only during set-up tasks, `merge` lets proven work be joined. Each lasts to the end of its day. Not needed from January 3 to 8.
+  - `TELIC_OWNER_YES` is your dated yes to changing the rule files during set-up tasks, such as `rules:2026-12-30`. It lasts to the end of its day. Landing and iPhone builds need none.
 - **No secrets.** Anyone who can use the environment can read its variables. GitHub Actions holds the Expo and Cloudflare tokens.
 - **Connectors:** keep GitHub and Claude artifacts (for the design canvas). Turn off mail, calendar, money and everything else. In auto mode Claude can use a connector without asking.
 

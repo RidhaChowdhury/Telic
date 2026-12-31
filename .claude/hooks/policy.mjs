@@ -12,15 +12,16 @@
  *   at gives the ctx of another folder, for "cd lane && ..." and "git -C lane ...".
  */
 import { frozenChanged, isMigration } from '../../scripts/checks/migrations.mjs';
-import { mayMerge, ownerYes, RELEASE_BRANCH } from '../../scripts/release/rule.mjs';
+import { ownerYes, RELEASE_BRANCH } from '../../scripts/release/rule.mjs';
 import { matches } from '../../scripts/tasks/globs.mjs';
 import { parse } from './shell.mjs';
 
 const deny = (reason) => ({ decision: 'deny', reason });
 const ask = (reason) => ({ decision: 'ask', reason });
 
-const ONE_WAY_BUILD = 'Phone builds start in one way only: npm run release:build. It checks the dates and the count of 4.';
-const ONE_WAY_MERGE = `Merges into ${RELEASE_BRANCH} go in one way only: npm run release:merge -- <branch>. It checks the dates, the checks, the browser flows and the walk.`;
+const ONE_WAY_BUILD = 'Phone builds start in one way only: npm run release:build. It asks for the checks and the full walk, and counts the builds.';
+const ONE_WAY_MERGE = `Merges into ${RELEASE_BRANCH} go in one way only: npm run release:merge -- <branch>. It asks for the checks, the browser flows and the walk.`;
+const LEAD_LANDS = 'Only the lead session lands work and starts phone builds.';
 const OWNER_ONLY = 'Only the owner does this, himself.';
 
 /** Packages ARCHITECTURE.md lists for Release 1. Anything else needs a yes. */
@@ -132,6 +133,7 @@ function checkOne(c, ctx) {
   if (name === 'wrangler' || name === 'cf') return checkCloudflare(args);
   if (name === 'expo' && args[0] === 'install') return checkPackages(args.slice(1));
   if (name === 'fastlane' || name === 'altool') return deny(OWNER_ONLY);
+  if (ctx.agent && args.some((a) => /^release:(merge|build)$|(^|\/)release\/(merge|build)\.mjs$/.test(a)) && /^(npm|pnpm|yarn|bun|node)$/.test(name)) return deny(LEAD_LANDS);
   if (['npm', 'pnpm', 'yarn', 'bun'].includes(name)) return checkNpm(args);
   if (name === 'node' && ctx.agent && args.some((a) => a.endsWith('tasks.mjs')) && args.includes('start')) {
     const id = args[args.indexOf('start') + 1]?.toUpperCase();
@@ -208,11 +210,12 @@ function checkGit(raw, ctx) {
     if (ctx.branch === RELEASE_BRANCH) return deny(ONE_WAY_MERGE);
     if (!/^(build|claude)\//.test(ctx.branch)) return ask(`Merging into ${ctx.branch || 'this branch'} needs the owner.`);
     // Bringing the release branch into a lane is an update, not a merge of finished work. So is one task's
-    // branch coming into another's, which builds on it before it has landed. Putting a candidate together follows the dates.
+    // branch coming into another's, which builds on it before it has landed. The lead puts a candidate together.
     const lanes = /^build\/s\d-\d{2}\b/.test(ctx.branch) && words.length > 0 && words.every((w) => /^(origin\/)?build\/s\d-\d{2}\b[\w.-]*$/.test(w));
     if (fromRelease || (sub === 'merge' && lanes) || sub === 'rebase' || sub === 'cherry-pick') return null;
-    const rule = mayMerge(ctx.now, ctx.env);
-    return rule.ok ? null : ask(rule.reason);
+    if (ctx.agent) return deny(LEAD_LANDS);
+    // By name, and only build/*: other branches may hold what must not come along, such as an old history.
+    return words.length > 0 && words.every((w) => /^(origin\/)?build\/[\w.-]+$/.test(w)) ? null : ask('Only build/* branches are joined, each by its name.');
   }
   return null;
 }

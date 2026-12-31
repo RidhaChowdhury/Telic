@@ -90,6 +90,7 @@ Red flag words, the crisis text, and which lifts "Something hurts" takes out. Re
 | X42 | Each record is one JSON entry in one table. A few columns to search by, checked by Zod | Dec 29 |
 | X43 | The coach runs as a live server request. The phone looks the facts up, so answers match the screen | Dec 29 |
 | X44 | iOS 18 and later. iPhone XS and XR and newer | Dec 29 |
+| X45 | Landing and iPhone builds wait for the checks and the walk, and for no yes. At most 12 builds in 31 days. Replaces the dates and the 4 builds of X15 | Dec 31 |
 
 **On X6.** The research fits. Easing off on low days did about as well as a fixed plan, no better and no worse ([8 small trials](https://pmc.ncbi.nlm.nih.gov/articles/PMC8507742/), [55 adults](https://pmc.ncbi.nlm.nih.gov/articles/PMC8705715/)). Worth offering, not worth forcing.
 
