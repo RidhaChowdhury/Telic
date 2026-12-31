@@ -295,6 +295,8 @@ test('no script the walk or the build runs is called free of a walk', () => {
 // Landing, in a made-up repository with a made-up GitHub.
 
 const IN_JAN = () => IN;
+const SCRIPTS = { verify: 'node scripts/verify.mjs', flows: 'node scripts/flows/run.mjs' };
+const pack = (over) => JSON.stringify({ name: 'telic', scripts: SCRIPTS, ...over });
 function repository() {
   const dir = mkdtempSync(join(tmpdir(), 'land-'));
   const [origin, root] = [join(dir, 'origin.git'), join(dir, 'work')];
@@ -309,6 +311,10 @@ function repository() {
   for (const f of ['scripts/ci/lean-walk.json', 'scripts/flows/iphone-only.json']) put(f, readFileSync(join(ROOT, f), 'utf8'));
   put('src/ui/Row.tsx', "import { View } from 'react-native';\n");
   put('src/data/api.ts', 'export {};\n');
+  put('src/state/health.ts', "export { save } from '@/native/health';\n");
+  put('src/native/health.ts', 'export const save = (n: number) => n;\n');
+  put('package.json', pack());
+  put('.github/workflows/checks.yml', 'jobs: {}');
   git('remote', 'add', 'origin', origin);
   git('add', '-A');
   git('commit', '-qm', 'base');
@@ -375,29 +381,19 @@ test('a change the browser proves lands on the checks and the flows alone, from 
 });
 
 test('a branch that changes what GitHub runs is checked here, however green GitHub is', () => {
-  const scripts = { verify: 'node scripts/verify.mjs', flows: 'node scripts/flows/run.mjs' };
-  const pack = (over) => JSON.stringify({ name: 'telic', scripts, ...over });
   const full = walkParts(readParts(ROOT)).map((p) => `walk (${p})`);
   const github = { checks: [made(1)], walks: [walkOf(full)] };
   for (const [path, text, here] of [
     ['.github/workflows/checks.yml', "jobs: { verify: { steps: [{ run: 'true' }] }, flows: { steps: [{ run: 'true' }] } }", true],
     ['.npmrc', 'script-shell=true', true],
     ['package.json', pack({ scripts: { verify: 'true', flows: 'true' } }), true],
-    ['package.json', pack({ scripts: { ...scripts, preverify: 'exit 0' } }), true],
+    ['package.json', pack({ scripts: { ...SCRIPTS, preverify: 'exit 0' } }), true],
     ['package.json', null, true],
     ['package.json', 'not JSON', true],
     // Another package changes no job.
     ['package.json', pack({ dependencies: { zod: '1' } }), false],
   ]) {
-    const { root, git, put, push, go, landed } = repository();
-    git('checkout', '-q', 'build/r1');
-    put('package.json', pack());
-    put('.github/workflows/checks.yml', 'jobs: {}');
-    git('add', '-A');
-    git('commit', '-qm', 'set up');
-    git('push', '-q', 'origin', 'build/r1');
-    git('checkout', '-q', 'build/cand-9');
-    git('merge', '-q', 'build/r1');
+    const { root, put, push, go, landed } = repository();
     if (text === null) rmSync(join(root, path));
     else put(path, text);
     const sha = push();
@@ -486,15 +482,7 @@ test('a change on the iPhone side lands on a lean walk or a full one, and on not
 });
 
 test('a screen that uses iPhone code through a file that did not change lands on a walk', () => {
-  const { put, push, go, git } = repository();
-  git('checkout', '-q', 'build/r1');
-  put('src/state/health.ts', "export { save } from '@/native/health';\n");
-  put('src/native/health.ts', 'export const save = (n: number) => n;\n');
-  git('add', '-A');
-  git('commit', '-qm', 'health');
-  git('push', '-q', 'origin', 'build/r1');
-  git('checkout', '-q', 'build/cand-9');
-  git('merge', '-q', 'build/r1');
+  const { put, push, go } = repository();
   put('src/ui/Row.tsx', "import { save } from '@/state/health';\nsave(2);\n");
   push();
   assert.match(go({ checks: [made(1)] }).refused ?? 'landed', /src\/ui\/Row\.tsx \(uses src\/state\/health\.ts/);
