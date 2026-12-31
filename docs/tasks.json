@@ -724,7 +724,7 @@
       "why": "Lets lanes work side by side without reaching into each other",
       "verify": "node scripts/tasks/tasks.mjs prove S2-04",
       "model": "opus",
-      "status": "doing",
+      "status": "passed",
       "notes": "Only the two files of src/domain that are on the boundary list are part of this task: src/domain/nutrition.ts goes with S5-03, which takes it off the list. The rules in src/domain are built at the same time by other tasks."
     },
     {
@@ -920,7 +920,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S3-02",
       "model": "sonnet",
       "notes": "Waits for S2-07 only because both add a route in server/src/index.ts. Filling the lists (USDA and packaged foods, rules in docs/specs/food.md) is not in here and not covered by its tests.",
-      "status": "doing"
+      "status": "passed"
     },
     {
       "id": "S3-07",
@@ -1834,7 +1834,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-01",
       "model": "opus",
-      "status": "doing",
+      "status": "passed",
       "notes": "The physio still has to read the rules: the lifts and sports that load each part, the return on day 8 without an answer, and the plain stand-ins for a trip."
     },
     {
