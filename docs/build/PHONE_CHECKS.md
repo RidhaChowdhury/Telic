@@ -40,3 +40,11 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Screens read from the store
 
 - [QUAL-002] In a workout with a long history, tick sets quickly, then type a weight and tap Finish while the keyboard is up: each tap shows at once, and Finish opens the summary, not Lift. In a mobility routine, let two holds run out by themselves: each next hold waits for Start.
+
+## The coach
+
+- [COACH-015] Turn on airplane mode, open the Coach tab and tap the help control, then type "tight squeeze in my chest" and send it. Both times help is there at once. Tap the 911 button: the iPhone asks before it calls. Cancel. Do not place the call. The same for 988.
+- [COACH-020] With the coach on, turn on airplane mode, send two messages and lock the phone. Turn airplane mode off and open Telic: both go by themselves, in their order, and each has one answer. Then ask something long and turn airplane mode on while the answer is being written: the words that came stay and say Stopped.
+- [COACH-022] Look at the Coach tab in light, dark and the largest text: before the yes, after Not now, with an answer, with a card and with the help. Each time it says that it is AI and not a clinician, and nothing covers that line.
+- [COACH-025] The feeling and VoiceOver part. Hold the button of a card: it fills in 0.8 seconds and sets with a tap you can feel. Let go early: nothing is set and it says Press and hold. With VoiceOver on, one double tap on the same button sets it, and VoiceOver says so.
+- [COACH-034] The camera part. On Coach, tap the camera and take a picture of a plate: it asks "Send photos to the coach?" before anything is sent. After Allow photos the foods are listed as estimates, each with a tick, and Food has none of them until you tap the button. Then turn the camera off for Telic in Settings, Privacy: the button says that it has no camera, and how to turn it on.
