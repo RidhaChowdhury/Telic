@@ -20,9 +20,12 @@ flowchart TB
 - `version` is the server's number for the copy this one came from. `edited_at` is when the person made the change.
 - A deleted record keeps its row, empty, until the server has heard about it.
 - Of two copies the later edit counts, for the whole record. The profile, the prefs and the lifting settings hold many answers each, so there the phone goes by the field: it keeps what they were before it changed them (`bases` in `kv`). A recovery check that does not say how the person felt takes that from the other copy.
+- The list of lifts is part of the workout, so there the later edit counts too. But no logged set may disappear with it. A lift that only the other copy has, and that still has sets once everything was read, goes back into the workout after the others. Until then it waits in `bases`. A lift that was removed stays away, because its sets were removed with it.
 - After a yes, on this phone or another, a phone reads all the server holds before it sends, and then sends only what the server lacks or has older. A no keeps every edit time, so they still say which copy is right.
 
 **Check, never clean.** Zod checks a record when it is saved, sent and received. The stored JSON stays exactly as it came, so a field written by a newer app is not lost by an older one.
+
+**A damaged row** does not keep the log shut. It is set aside as it was, in `damaged` in `kv`, and the rest opens. The next sync then reads from the start, so a copy the server has comes back.
 
 ## 2. Units and times
 

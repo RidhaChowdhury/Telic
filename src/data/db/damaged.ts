@@ -1,7 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
 
-import type { LogState } from '@/state/logStore';
-
 import { loadLog } from './logRepo';
 import { migrate, type SyncDb } from './migrations';
 
@@ -19,7 +17,7 @@ export function update(db: SyncDb): void {
 }
 
 /** `loadLog`, also when a row is damaged. */
-export function openLog(db: SyncDb): LogState {
+export function openLog(db: SyncDb) {
   return withoutDamaged(db, () => loadLog(db));
 }
 

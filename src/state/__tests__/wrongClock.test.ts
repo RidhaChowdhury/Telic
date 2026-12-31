@@ -7,7 +7,6 @@ import {
   meal,
   newPhone,
   setClock,
-  settle,
   withNewSet,
   withoutSet,
   workout,
