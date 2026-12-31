@@ -126,9 +126,9 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S0-11** done | The walk signs its simulator in on the test server, as somebody made up. _with the owner_ | S0-05, S0-07 |  | opus |
 | **S0-12** passed | Play the Maestro flows in a browser with Playwright, with made-up data. _with the owner_ | S0-08, S0-05 |  | opus |
 | **S0-13** passed | A lean walk for what only an iPhone can show, on one or two Macs. _with the owner_ | S0-05, S0-11 |  | opus |
-| **S0-15** passed | Cut the process: start behind passed work, deploy the test server, widen a task, review by risk. _with the owner_ | S0-05 |  | opus |
+| **S0-15** done | Cut the process: start behind passed work, deploy the test server, widen a task, review by risk. _with the owner_ | S0-05 |  | opus |
 | **S0-14** doing | Land on the browser flows, and walk only what changed on the iPhone side. _with the owner_ | S0-12, S0-13, S0-15 |  | opus |
-| **S0-16** passed | Progress opens at once: one date formatter for all bars | S0-08 |  | opus |
+| **S0-16** done | Progress opens at once: one date formatter for all bars | S0-08 |  | opus |
 | **S0-17** passed | The walk's set-up scripts write and count in the new tables. _with the owner_ | S2-03 |  | opus |
 
 ### Step 1. Walking skeleton, alone
@@ -154,7 +154,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S3-01** passed | Food rules: amounts, totals, targets, rounding, days | S2-01 | 6 | sonnet |
+| **S3-01** done | Food rules: amounts, totals, targets, rounding, days | S2-01 | 6 | sonnet |
 | **S3-02** passed | Food search and barcode on the server, with sources kept apart | S2-02, S2-07 | 4 | sonnet |
 | **S3-07** doing | Fill the food lists from USDA: plain foods into the app, packaged ones as load files for the server | S3-01, S2-02 |  | opus |
 | **S3-03**  | Foods on the phone: own, recent, offline, and food from Apple Health | S3-01, S3-02, S3-07, S2-06 | 2 | sonnet |
@@ -166,9 +166,9 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S4-01** passed | Recovery rules: score, partial, first nights, bands | S2-01 | 6 | sonnet |
+| **S4-01** done | Recovery rules: score, partial, first nights, bands | S2-01 | 6 | sonnet |
 | **S4-02** doing | Apple Health: read what was allowed, show the rest as missing, write what is logged | S2-04 | 4 | opus |
-| **S4-03** passed | Today rules: which session, the lighter offer, which card, load for every sport | S4-01 | 14 | opus |
+| **S4-03** done | Today rules: which session, the lighter offer, which card, load for every sport | S4-01 | 14 | opus |
 | **S4-04**  | Today screen | S4-03, S4-02, S2-05, S3-01, S3-03 | 13 | sonnet |
 | **S4-05**  | Recovery screen | S4-02, S4-01, S2-05, S4-04 | 6 | sonnet |
 | **S4-06**  | Water, weight and creatine | S2-05, S5-01 | 8 | sonnet |
@@ -187,7 +187,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 |---|---|---|---|---|
 | **S5-01**  | Settings rules: every key once, defaults, search, what changed, later edit wins | S2-04, S2-02, S2-06 | 5 | fable |
 | **S5-02**  | Settings hub and pages | S5-01, S2-06, S5-04, S4-05, S4-08 | 12 | fable |
-| **S5-03** passed | Goal rules: energy, pace, floors, holds | S2-01 | 7 | opus |
+| **S5-03** done | Goal rules: energy, pace, floors, holds | S2-01 | 7 | opus |
 | **S5-04**  | Goal setup | S5-03, S2-05 | 9 | fable |
 | **S5-05**  | First run: adults only, Health, what was found, sports | S2-06, S4-02, S5-04, S4-01, S4-12, S5-01 | 23 | opus |
 | **S5-06**  | You tab: goal, sports, sign-in, settings | S5-02, S5-05 | 1 | sonnet |

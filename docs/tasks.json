@@ -453,7 +453,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-15",
       "model": "opus",
       "owner": true,
-      "status": "passed",
+      "status": "done",
       "notes": "The owner said yes in the session on December 30, 2026, 5:12 PM Houston, to a list of nine cuts that named the guard, the landing and task scripts, GUARDRAILS and the skills. Not changed: the live server, Apple, Expo and RevenueCat, phone builds, keys, packages, shipped migrations, acceptance tests, health safety, and the yes before data leaves the phone. Widened by the lead on December 30: the commit 0d0778a took in main.js, the app bundle that scripts/ci/bundle.sh writes for a moment, with RepDB's texts in it. main.js is only there to be removed, and .gitignore keeps it out from now on."
     },
     {
@@ -507,7 +507,7 @@
       "why": "Six charts built a new date formatter for each of 168 bars. On a busy machine the screen stayed blank for over a minute, or ran out of memory",
       "verify": "node scripts/tasks/tasks.mjs prove S0-16",
       "model": "opus",
-      "status": "passed",
+      "status": "done",
       "notes": "Found on December 30 because the picture check failed on Progress in four branches and once on GitHub."
     },
     {
@@ -892,7 +892,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-01",
       "model": "sonnet",
-      "status": "passed",
+      "status": "done",
       "reads": [
         "docs/specs/food.md"
       ],
@@ -1115,7 +1115,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-01",
       "model": "sonnet",
-      "status": "passed"
+      "status": "done"
     },
     {
       "id": "S4-02",
@@ -1183,7 +1183,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-03",
       "model": "opus",
-      "status": "passed",
+      "status": "done",
       "notes": "LIFT-005 fails today: buildExercises raises the weight on a lighter day. The old tests in telic.test.ts that want mobility or rest on a Recover day change with it."
     },
     {
@@ -1700,7 +1700,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S5-03",
       "model": "opus",
       "notes": "The activity steps 1.3, 1.45 and 1.6 stay in one place: export them from src/domain/nutrition.ts. Takes src/domain/nutrition.ts off docs/build/boundary-todo.json.",
-      "status": "passed"
+      "status": "done"
     },
     {
       "id": "S5-04",
