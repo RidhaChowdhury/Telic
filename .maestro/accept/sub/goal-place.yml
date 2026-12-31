@@ -1,0 +1,27 @@
+# On the own week, by weekday: puts the lifting session NAME on DAY, which is still empty, and closes the day again.
+# Somebody who has not said that they lift adds a lift first and then names it.
+appId: com.telic.ios
+---
+- scrollUntilVisible:
+    element: ${DAY + ', rest\\. Change'}
+    direction: DOWN
+    centerElement: true
+- tapOn: ${DAY + ', rest\\. Change'}
+- extendedWaitUntil:
+    visible: ${'Add lift|' + NAME}
+    timeout: 5000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible: ${NAME}
+    commands:
+      - tapOn: 'Add lift'
+- scrollUntilVisible:
+    element: ${NAME}
+    direction: DOWN
+- tapOn: ${NAME}
+- tapOn:
+    id: 'goal-continue'
+- scrollUntilVisible:
+    element: ${DAY + ', ' + NAME + '\\. Change'}
+    direction: DOWN

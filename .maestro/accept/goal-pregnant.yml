@@ -1,0 +1,38 @@
+# GOAL-007: Maintain with Pregnant on, from the first step to the finished goal, for somebody whose weight is known.
+# goal-pregnant.after.sh then looks at the saved goal.
+appId: com.telic.ios
+name: GOAL-007, holding steady while pregnant
+---
+- runFlow: sub/goal-open.yml
+- scrollUntilVisible:
+    element:
+      id: 'goal-pregnant'
+    direction: DOWN
+- tapOn:
+    id: 'goal-pregnant'
+- tapOn:
+    id: 'goal-direction-maintain'
+
+# [GOAL-007] Maintain has no weight target: the step that asks for a range of weights is not there.
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How do you train.' } }
+- tapOn:
+    id: 'goal-skip'
+- extendedWaitUntil:
+    visible: 'How should I talk\?'
+    timeout: 5000
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'Does this sound right.' } }
+
+# [GOAL-007] The read-back holds steady and names no weight.
+- assertVisible:
+    id: 'goal-part-direction'
+    text: '(?i).*hold steady.*'
+- assertVisible: '(?is).*no weight target.*'
+- assertNotVisible:
+    id: 'goal-part-target'
+- assertNotVisible: '(?is).*between [0-9].*'
+- takeScreenshot: screens/goal-pregnant-1-read-back
+
+# [GOAL-007] Neither does the finished goal.
+- runFlow: sub/goal-tap.yml
+- assertNotVisible: '(?is).*between [0-9].*'
+- takeScreenshot: screens/goal-pregnant-2-set

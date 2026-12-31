@@ -1,0 +1,9 @@
+# Taps Back. The step with the title TITLE (a pattern) must follow.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'goal-back'
+- extendedWaitUntil:
+    visible: ${TITLE}
+    timeout: 5000
+- waitForAnimationToEnd

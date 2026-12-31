@@ -21,6 +21,13 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 - [LIFT-136] The VoiceOver part. With VoiceOver on, open More, Taken?, Note, History, How to, All and Finish, and draw a Z with two fingers in each. Each sheet closes and nothing in the workout has changed.
 - [LIFT-143] The listening part. With VoiceOver on, swipe through a set, a rest and each sheet. Everything you can tap says what it does, and nothing on the screen behind an open sheet is read.
 
+## Your goal
+
+Open goal setup, pick a direction and tap Use the usual settings. That is the read-back, with Hold to set it at the bottom.
+
+- [GOAL-016] Put a clock with seconds next to the phone. Hold the button and let go after 3 seconds: it runs back and nothing is set, also after you close Telic and open it again. Then hold it without letting go: after about 5.6 seconds the goal is set. Keep your finger down 5 more seconds, then lift it: it does not start again, and Settings, Food shows one goal.
+- [GOAL-018] Turn on Reduce Motion in Settings, Accessibility, Motion. Hold the button until the goal is set: no strokes are drawn, no line dives, nothing slams or shakes. The finished screen is there within 1 second after the goal is set. Do it again with Can't hold? Tap here: the same.
+
 ## Backup
 
 - [DATA-002] Settings, Account, Back up, then Agree and sign in with Apple. Finish Apple's sheet: Account no longer says "Not backed up", and a drink logged before the yes is in the backup. Do it again on a fresh install and cancel Apple's sheet: Account still says "Not backed up", and water can still be logged.

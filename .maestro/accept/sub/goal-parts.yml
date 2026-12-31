@@ -1,0 +1,16 @@
+# Reads the parts of the goal that can be tapped, on the read-back or on "Your goal", into output.target, output.pace,
+# output.week and output.coach. Only for a goal with a weight to land at: a cut or a bulk.
+appId: com.telic.ios
+---
+- copyTextFrom:
+    id: 'goal-part-target'
+- evalScript: ${output.target = maestro.copiedText}
+- copyTextFrom:
+    id: 'goal-part-pace'
+- evalScript: ${output.pace = maestro.copiedText}
+- copyTextFrom:
+    id: 'goal-part-week'
+- evalScript: ${output.week = maestro.copiedText}
+- copyTextFrom:
+    id: 'goal-part-coach'
+- evalScript: ${output.coach = maestro.copiedText}

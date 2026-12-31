@@ -1,0 +1,68 @@
+# GOAL-014: somebody who already trains Upper on Monday and Lower on Thursday.
+appId: com.telic.ios
+name: GOAL-014, a week of your own
+---
+- runFlow: sub/goal-open.yml
+- tapOn:
+    id: 'goal-direction-maingain'
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How will you know.' } }
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How far over.' } }
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How do you train.' } }
+
+# Given their own split on set weekdays, with every day still empty. The splits are offered only to somebody who lifts.
+- tapOn:
+    id: 'goal-own-week'
+- extendedWaitUntil:
+    visible: 'Make my own.*|Monday, rest\. Change'
+    timeout: 5000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: 'Make my own.*'
+    commands:
+      - tapOn: 'Make my own.*'
+- extendedWaitUntil:
+    visible: 'Monday, rest\. Change'
+    timeout: 5000
+- waitForAnimationToEnd
+
+# When Upper goes on Monday and Lower on Thursday.
+- runFlow: { file: sub/goal-place.yml, env: { DAY: 'Monday', NAME: 'Upper' } }
+- runFlow: { file: sub/goal-place.yml, env: { DAY: 'Thursday', NAME: 'Lower' } }
+- takeScreenshot: screens/goal-own-1-week
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How should I talk.' } }
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'Does this sound right.' } }
+
+# [GOAL-014] The read-back says 2 lifting days, on Monday and Thursday and on no other day.
+- copyTextFrom:
+    id: 'goal-part-week'
+- assertTrue: ${/(^|[^0-9])2 lifting days/i.test(maestro.copiedText)}
+- assertTrue: ${(maestro.copiedText.match(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/g) || []).join() == 'Mon,Thu'}
+- takeScreenshot: screens/goal-own-2-read-back
+
+# [GOAL-014] Build a plan does not ask for the days again: it is not offered, and the week is there as it was set.
+- runFlow: sub/goal-tap.yml
+- assertVisible:
+    id: 'goal-my-week'
+- assertNotVisible:
+    id: 'goal-build-plan'
+- assertNotVisible: 'Build my training plan'
+- takeScreenshot: screens/goal-own-3-set
+- tapOn:
+    id: 'goal-my-week'
+- extendedWaitUntil:
+    visible: '(?is).*(upper.*mon|mon.*upper).*'
+    timeout: 10000
+- assertVisible: '(?is).*(lower.*thu|thu.*lower).*'
+- assertNotVisible: 'How long is a lifting day\?'
+- takeScreenshot: screens/goal-own-4-my-week
+
+# [GOAL-014] The days are still there when the app is opened again. A short wait first, because the app saves a moment after a change.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: sub/goal-open.yml
+- copyTextFrom:
+    id: 'goal-part-week'
+- assertTrue: ${(maestro.copiedText.match(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/g) || []).join() == 'Mon,Thu'}

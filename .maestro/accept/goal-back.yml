@@ -1,0 +1,117 @@
+# GOAL-013: a cut, with every value moved off where it starts, then Back and Continue on each step.
+# goal-back-more.yml does the steps that a cut does not have.
+appId: com.telic.ios
+name: GOAL-013, Back and Continue on a cut
+---
+- runFlow: sub/goal-open.yml
+- tapOn:
+    id: 'goal-direction-cut'
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'Where to.' } }
+
+# Given a range 3 lb higher than the one it starts with.
+- runFlow: sub/goal-ruler.yml
+- evalScript: ${output.first = output.low + output.high}
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          id: 'goal-more'
+- runFlow: sub/goal-ruler.yml
+- assertTrue: ${output.low + output.high != output.first}
+- evalScript: ${output.myRange = output.low + output.high}
+
+# [GOAL-013] The direction and the range are kept.
+- runFlow: { file: sub/goal-back.yml, env: { TITLE: 'What are you after.' } }
+- assertVisible:
+    id: 'goal-continue'
+    enabled: true
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'Where to.' } }
+- runFlow: sub/goal-ruler.yml
+- assertTrue: ${output.low + output.high == output.myRange}
+
+# Given a slower pace than the one it starts with.
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How fast.' } }
+- runFlow: sub/goal-ruler.yml
+- evalScript: ${output.first = output.low + output.high}
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: 'goal-less'
+- runFlow: sub/goal-ruler.yml
+- assertTrue: ${output.low + output.high != output.first}
+- evalScript: ${output.myPace = output.low + output.high}
+
+# [GOAL-013] The range and the pace are kept.
+- runFlow: { file: sub/goal-back.yml, env: { TITLE: 'Where to.' } }
+- runFlow: sub/goal-ruler.yml
+- assertTrue: ${output.low + output.high == output.myRange}
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How fast.' } }
+- runFlow: sub/goal-ruler.yml
+- assertTrue: ${output.low + output.high == output.myPace}
+- takeScreenshot: screens/goal-back-1-pace
+
+# Given 4 lifting days.
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How do you train.' } }
+- runFlow: sub/goal-four-days.yml
+
+# [GOAL-013] The pace and the week are kept. Back may first show the two ways to set a week again.
+- tapOn:
+    id: 'goal-back'
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: 'How do you train\?'
+    commands:
+      - runFlow: { file: sub/goal-back.yml, env: { TITLE: 'How fast.' } }
+- assertVisible: 'How fast\?'
+- runFlow: sub/goal-ruler.yml
+- assertTrue: ${output.low + output.high == output.myPace}
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How do you train.' } }
+- runFlow:
+    when:
+      notVisible:
+        id: 'goal-days'
+    commands:
+      - tapOn:
+          id: 'goal-suggest-week'
+- extendedWaitUntil:
+    visible:
+      id: 'goal-days'
+      text: '(.*[^0-9])?4 days.*'
+    timeout: 5000
+
+# Given the gentle voice.
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How should I talk.' } }
+- tapOn:
+    id: 'goal-voice-gentle'
+
+# [GOAL-013] The week is still 4 days when the voice is left with Back.
+- runFlow: { file: sub/goal-back.yml, env: { TITLE: 'How do you train.' } }
+- runFlow:
+    when:
+      notVisible:
+        id: 'goal-days'
+    commands:
+      - tapOn:
+          id: 'goal-suggest-week'
+- extendedWaitUntil:
+    visible:
+      id: 'goal-days'
+      text: '(.*[^0-9])?4 days.*'
+    timeout: 5000
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How should I talk.' } }
+
+# [GOAL-013] The read-back has the voice that was picked, and all of it is the same after Back and Continue.
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'Does this sound right.' } }
+- runFlow: sub/goal-parts.yml
+- assertTrue: ${/gentle/i.test(output.coach)}
+- evalScript: ${output.all = [output.target, output.pace, output.week, output.coach].join('/')}
+- takeScreenshot: screens/goal-back-2-read-back
+- runFlow: { file: sub/goal-back.yml, env: { TITLE: 'How should I talk.' } }
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'Does this sound right.' } }
+- runFlow: sub/goal-parts.yml
+- assertTrue: ${[output.target, output.pace, output.week, output.coach].join('/') == output.all}
+
+# Sets it, so the next flow does not find a setup left half way.
+- runFlow: sub/goal-tap.yml

@@ -1,0 +1,59 @@
+# GOAL-009: somebody with no weight anywhere, who would rather not say. goal-no-weight.after.sh looks at the saved goal.
+# Where the words about training, sleep and recovery stand is open: with the numbers they replace, as drawn, or on the
+# finished screen. They must be on one of the two.
+appId: com.telic.ios
+name: GOAL-009, a goal without a weight
+---
+- runFlow: sub/goal-open.yml
+- evalScript: ${output.said = 0}
+
+# Given a cut and no weight: one extra step asks, and Continue waits for an answer.
+- tapOn:
+    id: 'goal-direction-cut'
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'What do you weigh.' } }
+- assertVisible:
+    id: 'goal-continue'
+    enabled: false
+- takeScreenshot: screens/goal-no-weight-1-asked
+- tapOn:
+    id: 'goal-rather-not'
+
+# [GOAL-009] The pace is asked in percent, with no calories and no date.
+- extendedWaitUntil:
+    visible: 'How fast\?'
+    timeout: 5000
+- waitForAnimationToEnd
+- assertNotVisible: '(?is).*[0-9] ?(kcal|calories).*'
+- assertNotVisible: '(?is).*(early|mid|late)[ -](January|February|March|April|May|June|July|August|September|October|November|December).*'
+- runFlow:
+    when:
+      visible: '(?is).*training, sleep and recovery.* still work.*'
+    commands:
+      - evalScript: ${output.said = output.said + 1}
+- takeScreenshot: screens/goal-no-weight-2-pace
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'How do you train.' } }
+- tapOn:
+    id: 'goal-skip'
+- extendedWaitUntil:
+    visible: 'How should I talk\?'
+    timeout: 5000
+- runFlow: { file: sub/goal-next.yml, env: { TITLE: 'Does this sound right.' } }
+
+# [GOAL-009] The read-back has no calories and no end date.
+- assertNotVisible: '(?is).*[0-9] ?(kcal|calories).*'
+- assertNotVisible: '(?is).*(early|mid|late)[ -](January|February|March|April|May|June|July|August|September|October|November|December).*'
+- takeScreenshot: screens/goal-no-weight-3-read-back
+
+# [GOAL-009] Nor has the finished goal.
+- runFlow: sub/goal-tap.yml
+- assertNotVisible: '(?is).*[0-9] ?(kcal|calories).*'
+- assertNotVisible: '(?is).*(early|mid|late)[ -](January|February|March|April|May|June|July|August|September|October|November|December).*'
+- takeScreenshot: screens/goal-no-weight-4-set
+
+# [GOAL-009] It was said that training, sleep and recovery still work.
+- runFlow:
+    when:
+      visible: '(?is).*training, sleep and recovery.* still work.*'
+    commands:
+      - evalScript: ${output.said = output.said + 1}
+- assertTrue: ${output.said > 0}

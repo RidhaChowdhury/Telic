@@ -1,0 +1,148 @@
+# GOAL-001 and GOAL-007: the first step of goal setup, "What are you after?", with and without Pregnant.
+# Pregnant clears a cut and a recomp. That is also how this flow gets back to nothing chosen, so each of the five
+# directions is seen to turn Continue on by itself.
+appId: com.telic.ios
+name: GOAL-001 and GOAL-007, picking a direction
+---
+- runFlow: sub/goal-open.yml
+
+# [GOAL-001] With no direction chosen, Continue is off, a tap on it goes nowhere, and the usual settings are offered.
+- assertVisible: 'What are you after\?'
+- assertVisible:
+    id: 'goal-continue'
+    text: 'Continue'
+    enabled: false
+- assertVisible:
+    id: 'goal-usual'
+    text: '(?i).*use the usual settings.*'
+- takeScreenshot: screens/goal-direction-1-nothing-chosen
+- tapOn:
+    id: 'goal-continue'
+- waitForAnimationToEnd
+- assertVisible: 'What are you after\?'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: false
+
+# [GOAL-001] Bulk turns Continue on.
+- tapOn:
+    id: 'goal-direction-bulk'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: true
+
+# [GOAL-007] A chosen Cut is cleared when Pregnant is turned on: Continue is off again.
+- tapOn:
+    id: 'goal-direction-cut'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: true
+- scrollUntilVisible:
+    element:
+      id: 'goal-pregnant'
+    direction: DOWN
+- tapOn:
+    id: 'goal-pregnant'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: false
+- takeScreenshot: screens/goal-direction-2-pregnant
+
+# [GOAL-007] Cut and Recomp are off, and a tap on them chooses nothing.
+- assertVisible:
+    id: 'goal-direction-cut'
+    enabled: false
+- assertVisible:
+    id: 'goal-direction-recomp'
+    enabled: false
+- tapOn:
+    id: 'goal-direction-cut'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: false
+- tapOn:
+    id: 'goal-direction-recomp'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: false
+
+# [GOAL-007] Turned off again, both can be chosen, and the cleared Cut does not come back by itself.
+- tapOn:
+    id: 'goal-pregnant'
+- assertVisible:
+    id: 'goal-direction-cut'
+    enabled: true
+- assertVisible:
+    id: 'goal-direction-recomp'
+    enabled: true
+- assertVisible:
+    id: 'goal-continue'
+    enabled: false
+
+# [GOAL-001] Cut turns Continue on from nothing chosen.
+- tapOn:
+    id: 'goal-direction-cut'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: true
+- tapOn:
+    id: 'goal-pregnant'
+- tapOn:
+    id: 'goal-pregnant'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: false
+
+# [GOAL-001] So does Recomp.
+- tapOn:
+    id: 'goal-direction-recomp'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: true
+
+# [GOAL-007] A chosen Recomp is cleared as well.
+- tapOn:
+    id: 'goal-pregnant'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: false
+
+# [GOAL-001] So does Maintain. It stays chosen when Pregnant changes, because it plans no loss.
+- tapOn:
+    id: 'goal-direction-maintain'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: true
+- tapOn:
+    id: 'goal-pregnant'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: true
+- tapOn:
+    id: 'goal-direction-cut'
+- tapOn:
+    id: 'goal-pregnant'
+- tapOn:
+    id: 'goal-pregnant'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: false
+
+# [GOAL-001] So does Maingain, and the usual settings then go straight to the read-back.
+- tapOn:
+    id: 'goal-direction-maingain'
+- assertVisible:
+    id: 'goal-continue'
+    enabled: true
+- tapOn:
+    id: 'goal-usual'
+- extendedWaitUntil:
+    visible: 'Does this sound right\?'
+    timeout: 5000
+- assertVisible:
+    id: 'goal-part-direction'
+    text: '(?i).*maingain.*'
+- takeScreenshot: screens/goal-direction-3-read-back
+
+# Sets it, so the next flow does not find a setup left half way.
+- runFlow: sub/goal-tap.yml

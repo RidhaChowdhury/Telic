@@ -1,0 +1,19 @@
+# Opens Telic on Today, then goal setup by its address, /goal. SET-005 proves that Settings, Food opens it too.
+# Ends on the first step, or on "Your goal" when there is a goal already.
+appId: com.telic.ios
+---
+- runFlow: ../../sub/open.yml
+- openLink: telic://goal
+# iOS may ask first whether to open Telic.
+- extendedWaitUntil:
+    visible: 'What are you after\?|Your goal|Open'
+    timeout: 15000
+- runFlow:
+    when:
+      visible: 'Open'
+    commands:
+      - tapOn: 'Open'
+- extendedWaitUntil:
+    visible: 'What are you after\?|Your goal'
+    timeout: 15000
+- waitForAnimationToEnd

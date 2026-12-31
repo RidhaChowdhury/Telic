@@ -1,0 +1,40 @@
+# GOAL-017: setting the goal without holding. goal-tap.after.sh looks at the saved goal.
+# The hold itself, GOAL-016, is for a real iPhone: docs/build/PHONE_CHECKS.md.
+appId: com.telic.ios
+name: GOAL-017, a tap in place of the hold
+---
+- runFlow: sub/goal-open.yml
+- runFlow: { file: sub/goal-usual.yml, env: { DIRECTION: 'cut' } }
+
+# Given hold to set. A short press on it is not enough: after 7 seconds, longer than the hold takes, nothing is set.
+- assertVisible:
+    id: 'goal-hold'
+- tapOn:
+    id: 'goal-hold'
+- extendedWaitUntil:
+    visible: 'Never shown, only a wait'
+    timeout: 7000
+    optional: true
+- assertNotVisible:
+    id: 'goal-done'
+- assertVisible: 'Does this sound right\?'
+- takeScreenshot: screens/goal-tap-1-hold
+
+# [GOAL-017] The line under it sets the goal with one tap.
+- assertVisible:
+    id: 'goal-tap'
+    text: 'Can.t hold\? Tap here'
+- runFlow: sub/goal-tap.yml
+- takeScreenshot: screens/goal-tap-2-set
+
+# [GOAL-017] The goal is there when the app is opened again. A short wait first, because the app saves a moment after a change.
+- extendedWaitUntil:
+    visible: 'Never shown, only a short wait'
+    timeout: 1500
+    optional: true
+- runFlow: sub/goal-open.yml
+- assertVisible: 'Your goal'
+- assertVisible:
+    id: 'goal-part-direction'
+    text: '(?i).*lose.*'
+- takeScreenshot: screens/goal-tap-3-kept

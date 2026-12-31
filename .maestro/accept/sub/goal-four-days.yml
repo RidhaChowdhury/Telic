@@ -1,0 +1,26 @@
+# On "How do you train?" with neither way chosen: lets Telic suggest a week, with 4 lifting days and nothing else.
+appId: com.telic.ios
+---
+- tapOn:
+    id: 'goal-suggest-week'
+- extendedWaitUntil:
+    visible:
+      id: 'goal-sport-lift'
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn:
+    id: 'goal-sport-lift'
+# Down to none first, whatever it started from. More taps than there are days do no harm.
+- repeat:
+    times: 7
+    commands:
+      - tapOn:
+          id: 'goal-days-less'
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: 'goal-days-more'
+- assertVisible:
+    id: 'goal-days'
+    text: '(.*[^0-9])?4 days.*'
