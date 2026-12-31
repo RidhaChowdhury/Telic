@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { drawings, problems, widened } from '../checks/diff.mjs';
+import { collect, drawings, problems, widened } from '../checks/diff.mjs';
 
 const base = { changed: [], tracked: [], drawn: drawings(null), commits: [], migrations: [], todo: { before: null, now: [] }, task: null, lane: false };
 const add = (path, ...added) => ({ ...base, changed: [{ path, added }] });
@@ -42,14 +46,16 @@ test('a lane stays in its files', () => {
   clean(lane('src/domain/food/a.ts'));
   clean(lane('src/ui/a.tsx'));
   assert.deepEqual(widened(lane('src/ui/a.tsx')), ['src/ui/a.tsx']);
-  for (const p of ['package.json', 'scripts/ci/flow.sh']) has(lane(p), /not in the files of S3-01/);
+  for (const p of ['package.json', 'scripts/ci/say-yes.sh']) has(lane(p), /not in the files of S3-01/);
   has(lane('eslint.config.js', { files: ['eslint.config.js'] }), /rule file/);
   clean(lane('eslint.config.js', { files: ['eslint.config.js'], owner: true }));
-  const on = (over) => ({ under: [{ files: ['scripts/ci/**', 'eslint.config.js'], ...over }] });
-  clean(lane('scripts/ci/flow.sh', on()));
-  has(lane('package.json', on()), /not in the files of S3-01/);
-  has(lane('eslint.config.js', on()), /rule file/);
-  clean(lane('eslint.config.js', on({ owner: true })));
+  has(lane('scripts/ci/flow.sh', { files: ['scripts/ci/**'] }), /rule file/);
+  for (const p of ['docs/tasks.json', 'docs/PRD.md', 'docs/acceptance.json']) has(lane(p, { files: ['docs/**'] }), /only the lead/);
+  has({ ...lane('src/ui/a.tsx'), others: [{ id: 'S2-05', files: ['src/ui/**'] }] }, /belongs to S2-05/);
+  for (const p of ['scripts/ci/flow.sh', 'docs/tasks.json', 'package.json']) {
+    clean({ ...lane(p), own: new Set() });
+    assert.equal(problems({ ...lane(p), own: new Set([p]) }).length, 1, p);
+  }
 });
 
 test('a deleted or changed migration is found', () => {
@@ -62,4 +68,46 @@ test('the list of old boundary breaks only shrinks', () => {
   clean({ ...base, todo: { before: null, now: ['a.ts', 'b.ts'] } });
   clean({ ...base, todo: { before: ['a.ts', 'b.ts'], now: ['a.ts'] } });
   has({ ...base, todo: { before: ['a.ts'], now: ['a.ts', 'c.ts'] } }, /only get shorter.*c\.ts/);
+});
+
+test('a branch built on passed work answers only for its own changes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'diff-'));
+  const run = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'pipe' });
+  const put = (p, text) => (mkdirSync(join(dir, dirname(p)), { recursive: true }), writeFileSync(join(dir, p), text));
+  const save = (m) => (run('add', '-A'), run('-c', 'user.name=R', '-c', 'user.email=r@example.com', 'commit', '-qm', m));
+  const task = (id, over) => ({ id, deps: [], files: [], status: 'doing', ...over });
+  const { GITHUB_REF_NAME: name } = process.env;
+  delete process.env.GITHUB_REF_NAME;
+  try {
+    const found = () => problems(collect(dir)).join();
+    const plan = (over) => JSON.stringify({ tasks: [task('S1-01', { status: 'passed', files: ['scripts/ci/**'] }), task('S1-02', { deps: ['S1-01'], files: ['src/a/**'], ...over })] });
+    run('init', '-q', '-b', 'build/r1');
+    put('scripts/ci/flow.sh', 'zero');
+    put('docs/tasks.json', plan());
+    save('long ago');
+    run('update-ref', 'refs/remotes/origin/build/cand-1', 'HEAD');
+    put('scripts/ci/flow.sh', 'one');
+    save('base');
+    run('update-ref', 'refs/remotes/origin/build/r1', 'HEAD');
+    put('scripts/ci/flow.sh', 'two');
+    save('passed work');
+    run('update-ref', 'refs/remotes/origin/build/s1-01', 'HEAD');
+    run('switch', '-qc', 'build/s1-02');
+    put('src/a/x.ts', 'export const x = 1;');
+    save('own work');
+    assert.equal(found(), '');
+    for (const text of ['three', 'zero']) {
+      put('scripts/ci/flow.sh', text);
+      assert.match(found(), /flow\.sh: a rule file changed/, text);
+    }
+    put('docs/tasks.json', plan({ owner: true, files: ['**'] }));
+    assert.match(found(), /flow\.sh: a rule file changed/, 'a branch cannot make itself a set-up task');
+    assert.match(found(), /tasks\.json: only the lead/);
+    save('all of it');
+    run('update-ref', 'refs/remotes/origin/claude/x', 'HEAD');
+    assert.match(found(), /flow\.sh: a rule file changed/, 'putting its work on another branch does not make it checked');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    if (name !== undefined) process.env.GITHUB_REF_NAME = name;
+  }
 });

@@ -28,3 +28,7 @@ The flows in `.maestro/accept/` prove the tapping of the next five. This is the 
 ## Deleting the account
 
 - [DATA-006] Once the Sign in with Apple key is on the server: sign in, back up, then open Settings on the iPhone, your name, Sign in with Apple. Telic is in the list. Delete everything in Telic and sign in at Apple's sheet: Telic is no longer in that list. Sign in to Telic again: Apple asks about your name and email as if it were the first time, and there is no backup to restore.
+
+## Food
+
+- [FOOD-037] The colour part. Log food until the day is about 300 kcal over the target and open Food day, in light and in dark. The number says how much over, and neither the numbers nor the bars are red.

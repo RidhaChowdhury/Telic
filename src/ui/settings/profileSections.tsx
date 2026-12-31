@@ -118,7 +118,7 @@ export function AboutYouSection({ profile, onChange, healthWeightKg }: SectionPr
 /** Goal, target weight and how fast the plan moves, with the resulting food target. */
 export function GoalSection({ profile, onChange, healthWeightKg }: SectionProps & { healthWeightKg: number | null }) {
   const u = profile.weightUnit;
-  const target = foodTarget(healthWeightKg ? { ...profile, weightKg: healthWeightKg } : profile, 0);
+  const target = foodTarget(healthWeightKg ? { ...profile, weightKg: healthWeightKg } : profile, 0, new Date());
   const wt = (kg: number | null) => (kg === null ? null : Math.round(fromKg(kg, u) * 10) / 10);
   return (
     <Column gap="s">

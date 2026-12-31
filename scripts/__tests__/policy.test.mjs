@@ -40,16 +40,34 @@ test('a task may build on one that has not landed, and landing keeps its one way
   for (const branch of ['main', 'build/cand-7', 'claude/x']) table('ask', ['git merge build/s2-03'], { ...later, branch });
 });
 
+test('an agent pushes only its own task', () => {
+  const agent = { agent: 'implementer', branch: 'build/s3-01', task: { id: 'S3-01', files: [] } };
+  table('ok', ['git push origin HEAD:build/s3-01', 'git push -u origin build/s3-01'], agent);
+  table('ok', ['git push origin HEAD:build/s3-01'], { ...agent, agent: 'acceptance-writer', task: null });
+  table('deny', [
+    'git push', 'git push origin HEAD', 'git push origin HEAD:claude/x', 'git push origin HEAD:build/cand-7', 'git push origin HEAD:build/s3-02', 'git push origin build/s3-02', 'git push elsewhere HEAD:build/s3-01',
+    'git push origin build/s3-01 build/s3-02', 'git push --force origin build/s3-01', 'git switch build/cand-7 && git push', 'git -c remote.origin.push=HEAD:build/cand-7 push origin build/s3-01',
+    'git config remote.origin.push HEAD:build/cand-7', 'git config url.x.insteadOf y',
+    'git config alias.up push', 'git config include.path /tmp/x', 'git config user.x --list', 'git config set remote.origin.url x', 'git up', 'git remote set-url origin x', 'git remote add y x',
+    'git --no-pager config alias.up push', 'git --git-dir=/tmp/x push origin build/s3-01', 'GIT_CONFIG_COUNT=1 git push origin build/s3-01', 'export GIT_CONFIG_GLOBAL=/tmp/x', 'env GIT_DIR=/tmp/x git status',
+    'echo HEAD:build/cand-7 | xargs git push origin build/s3-01', 'git send-pack origin HEAD:build/cand-7', 'echo push | xargs git', 'echo x | xargs -a f git push', 'echo S3-02 | xargs node scripts/tasks/tasks.mjs start', 'git rebase -x "git push" HEAD~1', 'git fetch --upload-pack=x origin', 'git ls-remote --upload-p=x origin', 'git diff --ext-diff', 'git grep -nOvi x', 'git grep --open=vi x', 'echo x | xargs python3', 'echo x | xargs rm', 'echo x | xargs Git.exe push', 'GIT_EDITOR="git push" git commit', 'HOME=/tmp/x git status', 'echo x | xargs git -C . push origin build/s3-01', 'node scripts/tasks/tasks.mjs start S3-02',
+  ], agent);
+  table('deny', ['git push origin HEAD:build/cand-7'], { ...agent, branch: 'build/cand-7', task: null });
+  table('ok', ['git config --get remote.origin.url', 'git commit -m "-c is fine"', 'git log -c', 'git remote -v', 'git --no-pager diff', 'GIT_EDITOR=true git merge --continue', 'git ls-files | xargs wc -l', 'node scripts/tasks/tasks.mjs start S3-01', 'git merge origin/build/r1'], agent);
+  table('deny', ['git push origin HEAD:build/s3-02'], { ...agent, branch: 'build/s3-02' });
+  table('ok', ['git push', 'git push origin HEAD:claude/x', 'git push origin HEAD:build/cand-7']);
+});
+
 test('a builder may add a file, unless another task has it or it is one that has to be planned', () => {
   const file = (path, over = {}) => checkFile(path, ctx({ agent: 'implementer', task: { id: 'S3-01', files: ['src/domain/food/**'] }, others: [{ id: 'S4-01', files: ['src/domain/recovery/**'] }], ...over }))?.decision ?? 'ok';
   assert.equal(file('src/domain/food/a.ts'), 'ok');
   assert.equal(file('src/ui/kit/Row.tsx'), 'ok');
   assert.equal(file('src/domain/recovery/score.ts'), 'deny');
-  for (const p of ['package.json', 'package-lock.json', 'scripts/ci/flow.sh', 'docs/tasks.json', 'tests/acceptance/a.test.ts', '.env.local', 'ios/Podfile']) assert.equal(file(p), 'deny', p);
-  for (const p of ['scripts/verify.mjs', '.claude/hooks/policy.mjs', '.github/workflows/checks.yml', 'app.config.ts', 'scripts/ci/same-server.sh']) assert.equal(file(p), 'ask', p);
-  assert.equal(file('scripts/ci/flow.sh', { task: { id: 'S0-13', files: ['scripts/ci/**'] } }), 'ok');
-  assert.equal(file('scripts/ci/flow.sh', { agent: 'general-purpose', task: null }), 'deny');
-  assert.equal(file('scripts/ci/flow.sh', { agent: null, task: null, others: [] }), 'ok');
+  for (const p of ['package.json', 'package-lock.json', 'scripts/ci/say-yes.sh', 'docs/tasks.json', 'tests/acceptance/a.test.ts', '.env.local', 'ios/Podfile']) assert.equal(file(p), 'deny', p);
+  for (const p of ['scripts/verify.mjs', '.claude/hooks/policy.mjs', '.github/workflows/checks.yml', 'app.config.ts', 'scripts/ci/same-server.sh', 'scripts/ci/flow.sh', 'scripts/ci/nothing-sent.sh', 'scripts/ci/new.sh']) assert.equal(file(p), 'ask', p);
+  assert.equal(file('scripts/ci/say-yes.sh', { task: { id: 'S0-13', files: ['scripts/ci/**'] } }), 'ok');
+  assert.equal(file('scripts/ci/say-yes.sh', { agent: 'general-purpose', task: null }), 'deny');
+  assert.equal(file('scripts/ci/say-yes.sh', { agent: null, task: null, others: [] }), 'ok');
 });
 
 test('commit messages and documents are text, not commands', () => {

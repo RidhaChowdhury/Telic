@@ -200,3 +200,8 @@ The lead adds a few lines after every round, newest last.
 - S0-15: a task starts behind work that has passed and not landed, the lead deploys the test server alone, a builder may add a file nobody else has, a separate review only where people can be hurt or lose data, one line per landing in this log.
 - Measured over 58 test writers, 9 builders and 26 reviewers: 14, 15 and 24 minutes each in the middle. The last two walks took 2 hours 26 and 2 hours 28 minutes with their reruns.
 - Kept: every automatic check, health safety, shipped migrations, the yes before data leaves the phone, the dated yes for landing, and the owner alone for the live server, accounts, spending and phone builds.
+- 5:35 PM, S4-01 passed on `build/s4-01` (765af8a): 13 checks in one go, `looks` with Progress drawn again alone, because it came up blank while the machine was overloaded. GitHub repeats all of them once it is pushed.
+- 5:55 PM, S2-02 and S0-11 on `build/cand-6` (6f73d40), walk 52854714352: coach, daily, history and workout passed. start failed in `wk1-import`, on a bug older than this branch (note in S4-10). Only start runs again.
+- 7:40 PM, landed on `build/r1`: S2-02 and S0-11 (6f73d40), walk 52854714352, all five parts, 14 of 14 checks.
+- 8:05 PM, `build/cand-7`: S0-15, S0-16, S3-01, S4-01, S4-03 and S5-03, on their way to `build/r1` with one walk. A push of S0-15 alone was refused by the guard, rightly.
+- Correction: running out of memory was not the whole reason Progress came up blank in the picture check. The screen made a new date formatter for each of 168 bars, and took over 40 seconds on a crowded machine. S0-16 makes one: 6.3 seconds in the same test, and no blank in 28 openings.
