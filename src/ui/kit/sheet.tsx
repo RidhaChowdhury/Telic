@@ -1,19 +1,25 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
+  Animated,
+  Easing,
   KeyboardAvoidingView,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
+  View as Box,
   type HostInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, XStack, YStack } from 'tamagui';
 
 import { usePalette } from '../theme';
-import { size, space } from '../tokens';
+import { motion, radius, size, space } from '../tokens';
+import { useReduceMotion } from '../useReduceMotion';
 import { IconButton } from './controls';
 import { CloseIcon } from './icons';
 import { Icon, Text } from './index';
@@ -153,5 +159,114 @@ export function SheetRow({
       {note ? <Text variant="meta">{note}</Text> : null}
       {icon ? <Icon icon={icon} color="muted" small /> : null}
     </Pressable>
+  );
+}
+
+/** A drag of the grabber this far down, or this fast, closes the sheet. Less springs back. */
+const DRAG_CLOSES = { points: 80, speed: 0.8 };
+
+/**
+ * A whole route drawn as a sheet: the dimmed screen behind it, and its content on the sheet colour at the bottom, as
+ * wide as the screen, with a grabber. The route is a transparent screen over the one before it. iOS's own sheet is not
+ * used for these: at a low height it floats in from the sides and leaves a strip under the main button.
+ * Closes with a tap outside, a drag of the grabber, or VoiceOver's escape. The content brings its own title and X,
+ * and keeps the iPhone's bottom inset free itself. Long content scrolls.
+ */
+export function SheetFrame({
+  children,
+  onClose,
+  dim = true,
+  covered = false,
+}: {
+  children: ReactNode;
+  onClose: () => void;
+  /** False on a sheet opened from a sheet: the one below has dimmed the screen already. */
+  dim?: boolean;
+  /** Another sheet is open over this one. It is kept, out of sight, to come back to. */
+  covered?: boolean;
+}) {
+  const p = usePalette();
+  const reduceMotion = useReduceMotion();
+  const { height } = useWindowDimensions();
+  const useNativeDriver = Platform.OS !== 'web';
+  // The sheet comes up from under the screen. With Reduce Motion it is there at once, and the screen's own fade shows it.
+  const y = useState(() => new Animated.Value(reduceMotion ? 0 : height))[0];
+  useEffect(() => {
+    Animated.timing(y, {
+      toValue: 0,
+      duration: reduceMotion ? 0 : motion.sheetMs,
+      easing: Easing.bezier(...motion.sheetEase),
+      useNativeDriver,
+    }).start();
+    // Reduce Motion is only known a moment after the sheet opens. Then this runs again and ends the move at once.
+  }, [y, reduceMotion, useNativeDriver]);
+
+  const drag = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderMove: (_e, g) => y.setValue(Math.max(0, g.dy)),
+        onPanResponderRelease: (_e, g) => {
+          if (g.dy > DRAG_CLOSES.points || g.vy > DRAG_CLOSES.speed) return onClose();
+          Animated.timing(y, { toValue: 0, duration: motion.fadeMs, easing: Easing.out(Easing.ease), useNativeDriver }).start();
+        },
+        onPanResponderTerminate: () => y.setValue(0),
+      }),
+    [onClose, useNativeDriver, y],
+  );
+
+  return (
+    <Box
+      style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', backgroundColor: dim ? p.dim : 'transparent' }]}
+      accessibilityViewIsModal
+      onAccessibilityEscape={onClose}
+    >
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={onClose}
+        accessible={false}
+        importantForAccessibility="no"
+        testID="sheet-outside"
+      />
+      <Animated.View
+        pointerEvents={covered ? 'none' : 'auto'}
+        style={{
+          maxHeight: '92%',
+          flexShrink: 1,
+          backgroundColor: p.sheet,
+          borderTopLeftRadius: radius.sheet,
+          borderTopRightRadius: radius.sheet,
+          overflow: 'hidden',
+          opacity: covered ? 0 : 1,
+          transform: [{ translateY: y }],
+        }}
+      >
+        <ScrollView
+          style={{ flexGrow: 0, flexShrink: 1 }}
+          bounces={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ backgroundColor: p.sheet }}
+        >
+          {children}
+        </ScrollView>
+        {/* Over the top of the content, which leaves this strip free. Taller than it looks, for a thumb. */}
+        <Box
+          {...drag.panHandlers}
+          testID="sheet-grabber"
+          style={{ position: 'absolute', top: 0, left: '25%', right: '25%', height: space.l, alignItems: 'center' }}
+        >
+          <Box
+            style={{
+              marginTop: space.s,
+              width: size.grabberWidth,
+              height: size.grabberHeight,
+              borderRadius: size.grabberHeight / 2,
+              backgroundColor: p.track,
+            }}
+          />
+        </Box>
+      </Animated.View>
+    </Box>
   );
 }

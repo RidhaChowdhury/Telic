@@ -18,10 +18,15 @@ import { FAMILY, TEXT, type TextVariant } from './text';
 export { TamaguiProvider } from 'tamagui';
 export { XStack as Row, YStack as Column };
 export * from './icons';
+export { AddButton, useMoreContrast } from './addButton';
+export { Chip, ChipRow } from './chip';
 export { Field, IconButton, Stepper, Toggle, ToggleRow } from './controls';
+export type { Running } from './dock';
 export { useFontsReady } from './fonts';
 export { Keypad, type KeypadKey } from './keypad';
-export { Sheet, SheetRow } from './sheet';
+export { StateLine, UndoNote } from './notes';
+export { Sheet, SheetFrame, SheetRow } from './sheet';
+export { TabBar, type Tab } from './tabBar';
 export { TrashCan } from './trashCan';
 export { BandBlock, ProgressSegments, Reading, RecoveryScale, StatTile } from './parts';
 
@@ -122,7 +127,7 @@ export function ListRow({
 }) {
   const body = (
     <XStack
-      minHeight={size.row}
+      minHeight={detail ? size.rowTall : size.row}
       alignItems="center"
       testID={onPress ? undefined : testID}
       gap={lead ? 'gap' : 'm'}
@@ -137,7 +142,9 @@ export function ListRow({
         </Text>
       ) : null}
       <YStack flex={1} gap="hair">
-        <Text textAlign="left">{label}</Text>
+        <Text variant="rowTitle" textAlign="left">
+          {label}
+        </Text>
         {detail ? (
           <Text variant="small" tone="muted" textAlign="left">
             {detail}
@@ -188,7 +195,8 @@ export function PageTitle({ title, eyebrow }: { title: string; eyebrow?: string 
  * Full-width button. `primary` is an ink fill, with an optional small `note` on
  * the right ("Bench first"). `secondary` is an ink outline, for the page.
  * `quiet` is the secondary button for a tone block. `compact` makes a primary
- * the height of the others, for two buttons side by side.
+ * the height of the others, for two buttons side by side. `big` is the main
+ * button in a workout or on a hold, where hands are less sure.
  */
 export function Button({
   title,
@@ -199,6 +207,7 @@ export function Button({
   icon,
   note,
   compact,
+  big,
 }: {
   title: string;
   onPress: () => void;
@@ -208,6 +217,7 @@ export function Button({
   icon?: LucideIcon;
   note?: string;
   compact?: boolean;
+  big?: boolean;
 }) {
   const t = useTheme();
   const primary = kind === 'primary';
@@ -223,10 +233,10 @@ export function Button({
       accessibilityState={{ disabled: !!disabled }}
       accessibilityLabel={note ? `${title}. ${note}` : title}
       style={({ pressed }) => ({
-        minHeight: tall ? size.button : size.tap,
+        minHeight: tall ? (big ? size.buttonBig : size.button) : size.tap,
         paddingHorizontal: space.m,
         paddingVertical: space.s,
-        borderRadius: tall ? radius.l : radius.m,
+        borderRadius: tall ? radius.card : compact ? radius.l : radius.m,
         flexDirection: 'row',
         gap: space.s,
         alignItems: 'center',
