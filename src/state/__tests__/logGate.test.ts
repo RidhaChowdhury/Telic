@@ -30,7 +30,8 @@ jest.mock('react-native', () => ({
 }));
 jest.mock('@/ui/kit', () => ({ Button: (p: object) => MockPart(p), Text: (p: object) => MockPart(p) }));
 jest.mock('@/ui/components', () => ({ Screen: (p: object) => MockPart(p) }));
-jest.mock('@/ui/theme', () => ({ usePalette: () => ({ page: 'page' }) }));
+jest.mock('@/ui/theme', () => ({ space: { s: 8, m: 16 }, usePalette: () => ({ page: 'page' }) }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 jest.mock('@/data/api', () => ({ backendConfigured: () => false }));
 jest.mock('@/data/logPersistence', () => ({
   LogProblem: (jest.requireActual('@/data/db/problem') as { LogProblem: unknown }).LogProblem,
@@ -103,4 +104,23 @@ it('says why the log does not open, and Try again opens the app on what is in it
   expect([...mockDrawn.keys()]).toEqual([]);
   expect(appSaw.length).toBeGreaterThan(0);
   expect(new Set(appSaw)).toEqual(new Set([180]));
+});
+
+it('keeps the app and says so under it when a save does not work, until one does', async () => {
+  disk.save = jest.fn(() => Promise.reject(new Error('Failed', { cause: new Error('database or disk is full') })));
+  await start();
+  const draws = appSaw.length;
+  // The first save after the log was read.
+  await new Promise((r) => setTimeout(r, 500));
+  expect(mockDrawn.get('log-unsaved-words')?.text).toBe(
+    'Your latest changes are not saved yet. This iPhone is full. Free up some space and keep Telic open.',
+  );
+  expect(mockDrawn.get('log-save-now')?.title).toBe('Save now');
+  expect(appSaw.length).toBeGreaterThanOrEqual(draws);
+
+  disk.save = jest.fn(() => Promise.resolve());
+  mockDrawn.get('log-save-now')!.onPress!();
+  await settled();
+  expect([...mockDrawn.keys()]).toEqual([]);
+  expect(disk.save).toHaveBeenCalledWith(expect.objectContaining({ profile: kept.profile }));
 });

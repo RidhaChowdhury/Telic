@@ -108,3 +108,25 @@ it.each([
   expect(log.state.water).toHaveLength(1);
   expect(disk.save).toHaveBeenLastCalledWith(log.state);
 });
+
+it.each([
+  ['a full phone', full(), 'This iPhone is full. Free up some space and keep Telic open.'],
+  ['another reason', new Error('x'), 'Keep Telic open while it tries again.'],
+])(
+  'says that a change is not saved, and saves it by itself once it can: %s',
+  async (_, error, words) => {
+    await start();
+    disk.save.mockImplementation(() => Promise.reject(error));
+    log.addWater(300);
+    await settled();
+    expect(log.unsaved).toBe(`Your latest changes are not saved yet. ${words}`);
+    expect(log.state.water).toHaveLength(1);
+
+    disk.save.mockImplementation(() => Promise.resolve());
+    // No further change and no leaving the app: only time passes.
+    await new Promise((r) => setTimeout(r, 5200));
+    expect(log.unsaved).toBeNull();
+    expect(disk.save).toHaveBeenLastCalledWith(log.state);
+  },
+  15_000,
+);

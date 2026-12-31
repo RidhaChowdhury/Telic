@@ -912,6 +912,7 @@ Set alerts at 5 GB and at 80% of the Claude cap.
 | The decision model is slow or down | nothing, or a card that asks | the safe choice of each decision |
 | Claude is slow or down | "The coach is busy. Try again", their text is kept | one retry, then stop. Safety replies come from the phone |
 | The app dies mid-set | at most the last 0.4 s is lost | save at once on leaving the screen |
+| A save fails, such as on a full phone | the app says so under the screen and tries again every few seconds | keep what is on screen until it is written |
 | A phone migration fails | old data stays; the app says so and does not write | one transaction per step; upgrade tests from every shipped version |
 | Health access is off | partial score, and why | iOS never says a read was refused; we infer it |
 | RevenueCat's message is lost | the plan looks out of date | the server asks again when the plan's end date passes |

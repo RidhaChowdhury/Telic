@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 
 import { backendConfigured, getConsents, pullEntries, pushChanges, putConsents } from '@/data/api';
+import { saysFull } from '@/data/db/problem';
 import { createLogPersistence, LogProblem } from '@/data/logPersistence';
 import { dayKey } from '@/domain/dates';
 import {
@@ -35,6 +36,10 @@ const inWords = (e: unknown) => {
   return `${PROBLEM[what]} ${full ? 'This iPhone is full. Free up some space and try again.' : 'Try again, or close Telic and open it again.'}`;
 };
 
+/** Shown with the app, while what is on screen is more than what was kept. */
+const notSaved = (e: unknown) =>
+  `Your latest changes are not saved yet. ${saysFull(e) ? 'This iPhone is full. Free up some space and keep Telic open.' : 'Keep Telic open while it tries again.'}`;
+
 interface LogApi {
   /** True once the log was read. Until then nothing can be logged. */
   ready: boolean;
@@ -42,6 +47,10 @@ interface LogApi {
   problem: string | null;
   /** Tries to read the log again. */
   openAgain: () => void;
+  /** Words for the person while the last save did not work, or null. */
+  unsaved: string | null;
+  /** Tries to save again now. */
+  saveNow: () => void;
   state: LogState;
   updateProfile: (patch: Partial<Profile>) => void;
   setPrefs: (prefs: CoachPrefs) => void;
@@ -73,6 +82,7 @@ interface LogApi {
   syncError: string | null;
 }
 
+const SAVE_RETRY_MS = 5000;
 const SYNC_DELAY_MS = 8000;
 const SYNC_RETRY_MS = 60_000;
 
@@ -122,24 +132,36 @@ export function LogProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [load]);
 
+  const [unsaved, setUnsaved] = useState<string | null>(null);
+  const saveNow = useCallback(() => {
+    store.save(latest.current).then(
+      () => setUnsaved(null),
+      (e: unknown) => setUnsaved(notSaved(e)),
+    );
+  }, [store]);
+
   // Persist after changes settle. Never before the first load, or an empty
   // state would overwrite what is on disk.
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(() => {
-      store.save(state).catch(() => undefined);
-    }, SAVE_DELAY_MS);
+    const t = setTimeout(saveNow, SAVE_DELAY_MS);
     return () => clearTimeout(t);
-  }, [state, ready, store]);
+  }, [state, ready, saveNow]);
 
-  // Leaving the app saves at once, so a set ticked just before it is swiped away is kept.
+  // A save that did not work is tried again without waiting for the next change.
+  useEffect(() => {
+    if (!unsaved) return;
+    const t = setInterval(saveNow, SAVE_RETRY_MS);
+    return () => clearInterval(t);
+  }, [unsaved, saveNow]);
+
+  // Leaving the app saves at once, so a set ticked just before it is swiped away is kept. Coming back saves too: the
+  // person may have made room.
   useEffect(() => {
     if (!ready) return;
-    const sub = AppState.addEventListener('change', (s) => {
-      if (s !== 'active') store.save(latest.current).catch(() => undefined);
-    });
+    const sub = AppState.addEventListener('change', saveNow);
     return () => sub.remove();
-  }, [ready, store]);
+  }, [ready, saveNow]);
 
   const syncing = useRef<Promise<void> | null>(null);
   const [retries, setRetries] = useState(0);
@@ -197,6 +219,8 @@ export function LogProvider({ children }: { children: ReactNode }) {
       ready,
       problem,
       openAgain: load,
+      unsaved,
+      saveNow,
       state,
       syncError,
       sync,
@@ -251,7 +275,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
       },
       setEntitlement: (value) => dispatch({ type: 'entitlement', value }),
     }),
-    [ready, problem, load, state, syncError, sync, restoreFromServer, tellAnswers, answerBackup, dispatch],
+    [ready, problem, load, unsaved, saveNow, state, syncError, sync, restoreFromServer, tellAnswers, answerBackup, dispatch],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
