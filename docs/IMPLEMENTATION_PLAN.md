@@ -143,7 +143,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 |---|---|---|---|---|
 | **S2-01** done | Safety rules in one place: floors, loss limits, age, pregnancy, red flags and banned words. Remove the injury claim | S1-01 | 10 | opus |
 | **S2-02** done | Server base: migrations, routes from contracts, owner of each row, versions, stale writes refused, consent checked, safety limits | S1-01 | 3 | opus |
-| **S2-03** doing | Phone base: migration 2, each set its own record, a changed mark on each record in place of the outbox, upgrade from version 1 | S2-01, S2-02 | 2 | opus |
+| **S2-03** passed | Phone base: migration 2, each set its own record, a changed mark on each record in place of the outbox, upgrade from version 1 | S2-01, S2-02 | 2 | opus |
 | **S2-04**  | One store with selectors. Fix every file on the boundary list and empty it | S2-01, S2-03, S0-16 |  | opus |
 | **S2-05**  | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04 | 4 | fable |
 | **S2-06**  | Your data on the phone: nothing leaves before a yes, a switch for each kind, delete, export, restore | S2-05 | 6 | opus |
