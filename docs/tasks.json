@@ -985,7 +985,7 @@
         "FOOD-042"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-03",
-      "model": "sonnet",
+      "model": "fable",
       "notes": "The phone half of FOOD-017 and FOOD-044, with tests: what was found and typed stays when the brands cannot be reached, one line says so, and own foods come first. searchFoods and lookupBarcode in src/data/foods.ts keep their names: tests use them. The list of plain foods that ships with the app is in assets/foods, made by scripts/foods (S3-07). Food from another app and from Telic on one day are added up, the same meal once. From S3-01: `sumFood` in src/domain/log.ts counts an unknown macro as 0. Use `dayTotals` and `dayNumbers`. Map FoodItem to SearchFood for `buildIndex`, and work out `mine` from the log.",
       "status": "todo"
     },
@@ -1029,7 +1029,7 @@
         "FOOD-011"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-04",
-      "model": "sonnet",
+      "model": "fable",
       "status": "todo",
       "notes": "Also prove the screen half of FOOD-037: over the target, the headline and the bars never use the `recover` colour, light and dark. Also the link that names Open Food Facts on the food panel (FOOD-044). Food in the add sheet opens the search. The rule for usual foods is written here once, and S3-06 uses it. Take a photo is left out until S7-03. Its place in the old + sheet (src/app/add.tsx) stays as it is: S3-06 replaces that sheet."
     },
@@ -1092,7 +1092,7 @@
         "LOG-010"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-06",
-      "model": "sonnet",
+      "model": "fable",
       "status": "todo",
       "notes": "Its icons open Scan, Weight, Run and Mobility, so those come first. TODAY-019 compares Today with this sheet and is proven again here."
     },
@@ -1264,7 +1264,7 @@
         "TODAY-021"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-04",
-      "model": "sonnet",
+      "model": "fable",
       "status": "todo",
       "notes": "Also prove the screen half of FOOD-039: on a training day one saved target gives the same numbers on Today, Food, Settings and to the coach. Seen on iOS, walk 52708098915 against the drawings: cards scroll under the status bar and the clock stands on blurred text, the design system wants no blur; Today shows a start as 08:34 where the summary says 8:41 AM. Stores the phone-only tables opens, pins and place_cards, and proves that none of them leaves. Reads one place only if location is already allowed and a place is saved. It never asks. Today's flows use the new Lift and Food day. Under Today so far, show the active energy, average heart rate and distance of a workout from a Watch (SPORT-010, SPORT-014): readHealthWorkouts and mergeWorkouts are there, and src/state/HealthContext.tsx has to pass the heart rate on."
     },
@@ -1292,7 +1292,7 @@
         "REC-014"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-05",
-      "model": "sonnet",
+      "model": "fable",
       "status": "todo"
     },
     {
@@ -1326,7 +1326,7 @@
         "WATER-013"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-06",
-      "model": "sonnet",
+      "model": "fable",
       "notes": "Left from S1-01: the water sheet does not scroll, so at the largest text size Done on the keypad may fall below the screen; Undo on the + sheet does not show the amount it takes away; a sheet left open over midnight shows yesterday's total until something redraws it. Seen on iOS, walk 52708098915 against the drawings: the water sheet lacks the bottle with its scale, 'A small bottle / Holds 16.9 oz', the third size, Change and the Creatine row; minus and plus stand under the bar; the words are '50 of 96 oz today', the unit once. No picture yet of the sheet in dark, at the largest text, while reading the log, or when saving fails. The weight on Progress, with the flow accept/weight-progress, is proven with S4-11. Keep that flow out of .maestro/parts.json until then: the acceptance-writer changes that file. Its place in the old + sheet (src/app/add.tsx) stays as it is: S3-06 replaces that sheet.",
       "status": "todo"
     },
@@ -1453,7 +1453,7 @@
         "GOAL-020"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-09",
-      "model": "opus",
+      "model": "fable",
       "status": "todo",
       "notes": "GOAL-020: the goal opens this builder. Keep accept/goal-to-plan out of .maestro/parts.json until then: the acceptance-writer changes that file. The contract needs an effort target and a note on a planned lift. One rule spaces a week, suggestWeek in src/domain/training. S5-04 comes first, so move its rule there and do not write a second."
     },
@@ -1523,7 +1523,7 @@
         "PROG-007"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S4-11",
-      "model": "sonnet",
+      "model": "fable",
       "status": "todo",
       "notes": "Proves the weight on Progress for WATER-011, with accept/weight-progress. The path to a goal comes from S5-03 and the goal record from S5-04. The row Weekly check-in is left out until S6-05."
     },
@@ -1830,7 +1830,7 @@
         "SPORT-015"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S5-05",
-      "model": "opus",
+      "model": "fable",
       "status": "todo",
       "notes": "Nothing may touch the network before the age question: no update check, no RevenueCat, no reports, no device token. The last step asks once for crash reports. smoke.yml uses the old first run and changes here. The line 'I already use Telic' is left out until a task owns that screen. @/domain/sports is one index: S4-02 starts it."
     },
@@ -1855,7 +1855,7 @@
         "AVA-001"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S5-06",
-      "model": "sonnet",
+      "model": "fable",
       "status": "todo",
       "notes": "There is no way to sign out yet, so a phone has one Apple ID for good. Whoever adds it: before a restore or a yes, compare the Apple ID with the one this log was backed up under. If they differ, ask, and never join or send one person's log to the other's account. The old rows on You are tapped by these flows, so they change with the page. The acceptance-writer points accept/sub/privacy.yml to telic://settings/privacy first. Sign in opens the backup question, never Apple's sheet at once (DATA-002)."
     },
@@ -1956,7 +1956,7 @@
         "SAFE-002"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-03",
-      "model": "opus",
+      "model": "fable",
       "needs": [
         "an Anthropic key in Cloudflare"
       ],
@@ -2037,7 +2037,7 @@
         "SAFE-002"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-05",
-      "model": "opus",
+      "model": "fable",
       "cut": 3,
       "status": "todo",
       "notes": "From the review of S5-03: SET-019 (one set of activity steps) and SAFE-002 (the limits) are proven for goal setup and today's plan only. The check-in has to use the same rules, with a test of its own."
@@ -2183,7 +2183,7 @@
         "PAY-017"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S7-02",
-      "model": "opus",
+      "model": "fable",
       "needs": [
         "the Paid Apps agreement",
         "subscriptions in App Store Connect"
@@ -2231,7 +2231,7 @@
         "FOOD-051"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S7-03",
-      "model": "opus",
+      "model": "fable",
       "needs": [
         "an Anthropic key in Cloudflare",
         "weighed meals (card 3 in DECISIONS)"
@@ -2281,7 +2281,7 @@
         "QUAL-007"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S8-01",
-      "model": "opus",
+      "model": "fable",
       "notes": "If something was cut, take it out of the deps first.",
       "status": "todo"
     },
@@ -2320,7 +2320,7 @@
         "QUAL-005"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S8-03",
-      "model": "opus",
+      "model": "fable",
       "status": "todo"
     },
     {

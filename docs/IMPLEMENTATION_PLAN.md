@@ -157,10 +157,10 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S3-01** done | Food rules: amounts, totals, targets, rounding, days | S2-01 | 6 | sonnet |
 | **S3-02** passed | Food search and barcode on the server, with sources kept apart | S2-02, S2-07 | 4 | sonnet |
 | **S3-07** doing | Fill the food lists from USDA: plain foods into the app, packaged ones as load files for the server | S3-01, S2-02 |  | opus |
-| **S3-03**  | Foods on the phone: own, recent, offline, and food from Apple Health | S3-01, S3-02, S3-07, S2-06, S4-15 | 2 | sonnet |
-| **S3-04**  | Food day, search, amount panel, by hand, groups | S3-03, S2-05 | 17 | sonnet |
+| **S3-03**  | Foods on the phone: own, recent, offline, and food from Apple Health | S3-01, S3-02, S3-07, S2-06, S4-15 | 2 | fable |
+| **S3-04**  | Food day, search, amount panel, by hand, groups | S3-03, S2-05 | 17 | fable |
 | **S3-05**  | Barcode camera and its refusals | S3-04 | 4 | sonnet |
-| **S3-06**  | The + sheet with usuals | S3-04, S3-05, S4-06, S4-07 | 10 | sonnet |
+| **S3-06**  | The + sheet with usuals | S3-04, S3-05, S4-06, S4-07 | 10 | fable |
 
 ### Step 4. Every day: Today, recovery, training, progress
 
@@ -170,14 +170,14 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S4-02** passed | Apple Health: read what was allowed, show the rest as missing, write what is logged | S2-04 | 4 | opus |
 | **S4-15** passed | Connect Apple Health: the app reads through the new source, and what is logged is written | S4-02, S2-05 |  | opus |
 | **S4-03** done | Today rules: which session, the lighter offer, which card, load for every sport | S4-01 | 14 | opus |
-| **S4-04**  | Today screen | S4-03, S4-02, S2-05, S3-01, S3-03, S4-15, S5-01 | 13 | sonnet |
-| **S4-05**  | Recovery screen | S4-02, S4-01, S2-05, S4-04 | 6 | sonnet |
-| **S4-06**  | Water, weight and creatine | S2-05, S5-01 | 8 | sonnet |
+| **S4-04**  | Today screen | S4-03, S4-02, S2-05, S3-01, S3-03, S4-15, S5-01 | 13 | fable |
+| **S4-05**  | Recovery screen | S4-02, S4-01, S2-05, S4-04 | 6 | fable |
+| **S4-06**  | Water, weight and creatine | S2-05, S5-01 | 8 | fable |
 | **S4-07**  | Any sport as a session, and mobility | S4-03, S2-05, S4-02, S7-01 | 7 | sonnet |
 | **S4-08**  | Lifting: start, history, records, picker, own lifts, RIR | S4-03, S2-05, S6-01, S4-15 | 18 | opus |
-| **S4-09**  | Plan builder and plan pages | S4-08, S5-04, S4-07 | 15 | opus |
+| **S4-09**  | Plan builder and plan pages | S4-08, S5-04, S4-07 | 15 | fable |
 | **S4-10**  | Bring in workouts from other apps, and fix the known mismatches | S4-08, S2-08 | 8 | sonnet |
-| **S4-11**  | Progress | S4-01, S4-06, S2-05, S5-04, S4-15 | 7 | sonnet |
+| **S4-11**  | Progress | S4-01, S4-06, S2-05, S5-04, S4-15 | 7 | fable |
 | **S4-12**  | Notifications: three a day at most, quiet hours, asked at the right moment | S4-03, S4-04, S2-08 | 6 | sonnet |
 | **S4-13**  | Places and their equipment, added by hand | S4-08, S2-06, S4-04, S4-10, S4-06 | 11 | sonnet |
 | **S4-14**  | Our own exercise pictures for the lifts that were approved, their equipment for the rest. RepDB's pictures leave the app. _needs a person who lifts to look at the pictures_ | S4-08, S4-13 | 3 | sonnet |
@@ -190,8 +190,8 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S5-02**  | Settings hub and pages | S5-01, S2-06, S5-04, S4-05, S4-08 | 12 | fable |
 | **S5-03** done | Goal rules: energy, pace, floors, holds | S2-01 | 7 | opus |
 | **S5-04**  | Goal setup | S5-03, S2-05 | 9 | fable |
-| **S5-05**  | First run: adults only, Health, what was found, sports | S2-06, S4-02, S5-04, S4-01, S4-12, S5-01 | 23 | opus |
-| **S5-06**  | You tab: goal, sports, sign-in, settings | S5-02, S5-05 | 1 | sonnet |
+| **S5-05**  | First run: adults only, Health, what was found, sports | S2-06, S4-02, S5-04, S4-01, S4-12, S5-01 | 23 | fable |
+| **S5-06**  | You tab: goal, sports, sign-in, settings | S5-02, S5-05 | 1 | fable |
 
 ### Step 6. Coach
 
@@ -199,9 +199,9 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 |---|---|---|---|---|
 | **S6-01** passed | Coach rules without AI: something hurts, sick, back, travelling, short on time | S4-03, S2-01 | 4 | opus |
 | **S6-02** passed | The 100 fixed coach questions, the rubric and npm run eval:coach, before the coach exists | S2-02, S2-01, S0-12 | 2 | opus |
-| **S6-03**  | Coach on the server: answers from your numbers, proposals, refusals, router, lighter model after heavy use, a daily guard against abuse. _needs an Anthropic key in Cloudflare_ | S6-02, S6-01, S7-01 | 17 | opus |
+| **S6-03**  | Coach on the server: answers from your numbers, proposals, refusals, router, lighter model after heavy use, a daily guard against abuse. _needs an Anthropic key in Cloudflare_ | S6-02, S6-01, S7-01 | 17 | fable |
 | **S6-04**  | Coach tab: chat, quick changes, proposals you accept, help that works offline | S6-03, S2-05, S7-02 | 12 | fable |
-| **S6-05**  | Monday check-in, first one free. _cut 3_ | S6-01, S5-03, S7-02 | 12 | opus |
+| **S6-05**  | Monday check-in, first one free. _cut 3_ | S6-01, S5-03, S7-02 | 12 | fable |
 | **S6-06**  | Coach memory. _cut 1_ | S6-04, S5-02 | 1 | opus |
 | **S6-07**  | Coach notifications. _cut 2_ | S6-04, S4-12 | 1 | opus |
 | **S6-08**  | Coach pages in Settings: your instructions with Can't follow and the reason, tone, and the way to memory | S6-04, S6-06, S5-02 |  | sonnet |
@@ -211,16 +211,16 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
 | **S7-01**  | Who has paid, on the server. _needs a RevenueCat account_ | S2-02, S3-02, S2-03 | 5 | opus |
-| **S7-02**  | Subscribe, restore, and the locks on paid features. _needs the Paid Apps agreement, subscriptions in App Store Connect_ | S7-01, S2-05 | 13 | opus |
-| **S7-03**  | Photo food logging. _needs an Anthropic key in Cloudflare, weighed meals (card 3 in DECISIONS). cut 4_ | S6-03, S7-02, S3-05 | 12 | opus |
+| **S7-02**  | Subscribe, restore, and the locks on paid features. _needs the Paid Apps agreement, subscriptions in App Store Connect_ | S7-01, S2-05 | 13 | fable |
+| **S7-03**  | Photo food logging. _needs an Anthropic key in Cloudflare, weighed meals (card 3 in DECISIONS). cut 4_ | S6-03, S7-02, S3-05 | 12 | fable |
 
 ### Step 8. Ready for the store
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S8-01**  | Whole app: every route, every label, airplane mode | S2-07, S2-08, S3-06, S4-04, S4-05, S4-07, S4-09, S4-10, S4-11, S4-13, S5-05, S5-06, S6-05, S6-06, S6-07, S7-03, S2-06, S4-12, S4-14, S6-04, S7-02, S0-11, S6-08 | 3 | opus |
+| **S8-01**  | Whole app: every route, every label, airplane mode | S2-07, S2-08, S3-06, S4-04, S4-05, S4-07, S4-09, S4-10, S4-11, S4-13, S5-05, S5-06, S6-05, S6-06, S6-07, S7-03, S2-06, S4-12, S4-14, S6-04, S7-02, S0-11, S6-08 | 3 | fable |
 | **S8-02**  | Every screen against the canvas, light, dark and large | S8-01 | 2 | fable |
-| **S8-03**  | Start-up speed and smooth lists | S8-02 | 1 | opus |
+| **S8-03**  | Start-up speed and smooth lists | S8-02 | 1 | fable |
 | **S8-04**  | Store page, privacy answers, policies and notes for the reviewer, as drafts. _needs the owner to read every text, telicapp.com_ | S2-06, S7-02 |  | opus |
 | **S8-05**  | The owner uses it on his iPhone and goes through the phone checks. _with the owner. needs an iPhone, the people who check the safety texts (card 2 in DECISIONS)_ | S8-03, S8-06 | 3 | sonnet |
 | **S8-06**  | Move the app and the server to api.telicapp.com. The old address stays for installed apps. _with the owner. needs telicapp.com on the owner's Cloudflare account_ | S2-02, S3-02, S0-10, S2-08, S0-14 |  | sonnet |
