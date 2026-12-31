@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
 /**
@@ -165,9 +165,15 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
 
 export type SyncDb = BaseSQLiteDatabase<'sync', any, any>;
 
+/**
+ * The first row. Never `db.get` with a query of one's own: on the phone it reads one row and leaves the query open, and
+ * SQLite drops no table while a query is open ("database table is locked"). `all` reads to the end, which closes it.
+ */
+export const first = <T>(db: SyncDb, query: SQL): T | undefined => db.all<T>(query)[0];
+
 /** Bring the database to the latest version. Returns the version it ended at. */
 export function migrate(db: SyncDb): number {
-  const row = db.get<{ user_version: number }>(sql`PRAGMA user_version`);
+  const row = first<{ user_version: number }>(db, sql`PRAGMA user_version`);
   let version = row?.user_version ?? 0;
   while (version < MIGRATIONS.length) {
     const steps = MIGRATIONS[version]!;
