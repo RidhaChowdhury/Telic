@@ -26,7 +26,12 @@ It is the web build, not the app on an iPhone.
 
 ## How it plays
 
-- The window is 402 by 874 points with the iPhone's safe areas, 62 at the top and 34 at the bottom.
+- The window is 402 by 778 points: the iPhone's 874 less its safe areas, 62 at the top and 34 at the bottom, which
+  the web build does not leave free itself.
+- `launchApp` grants no permission unless the flow names it. On a phone, Maestro grants every one it can.
+  Only location means anything here.
+- Flows run side by side, the longest chain first.
+- A web build that `npm run looks` made of the same files is used, so nothing is built twice.
 - Meanings and waiting times are those of Maestro's `Orchestra.kt` and `Filters.kt`: a text selector matches the
   whole text, whatever the case; 17 s to find, 7 s for an optional one.
 - Visible means: in the window and its scroll views, not transparent or hidden, and nothing painted over it.
@@ -38,6 +43,12 @@ It is the web build, not the app on an iPhone.
 
 ## iphone-only.json
 
-`"flow.yml"` or `"sub/step.yml"`: not played. `"sub/step.yml > words"`: the one `scrollUntilVisible` of that file
-that looks for those words is left out. Each is named in the output. The reason has to be a thing only an iPhone
-has. "It fails" is not one.
+What the browser leaves to an iPhone, read by the runner and by `scripts/checks/parts.mjs` (`iphone-only.mjs`).
+
+- `flows`: `{ "flow": "wk1-import", "reason": "..." }`. Not played. The lean walk has to play it.
+- `steps`: `{ "file": "sub/finish.yml", "looksFor": "words", "reason": "..." }`. The one `scrollUntilVisible` of that
+  file that looks for those words is left out. Without `looksFor`, the whole step file. A flow of the lean walk has
+  to run it.
+
+Each is named in the output. The reason has to be a thing only an iPhone has. "It fails" is not one. A run in which
+nothing was played fails.

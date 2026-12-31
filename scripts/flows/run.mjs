@@ -13,16 +13,18 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
-import { phone } from './app.mjs';
-import { player } from './engine.mjs';
+import { readIphoneOnly } from './iphone-only.mjs';
 import { load } from './load.mjs';
-import { describe } from './match.mjs';
+import { longestFirst, size } from './order.mjs';
+import { play } from './play.mjs';
 import { build, serve } from './site.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FLOWS = '.maestro';
 const OUT = 'screens/flows';
 const SITE = 'dist/flows';
+/** Where `npm run looks` puts the same web build. */
+const LOOKS_SITE = 'dist/looks';
 /** The setup of a web phone after smoke.yml's onboarding, which every other flow finds done. */
 const PRELUDE = join(HERE, 'prelude.yml');
 /** Shell scripts beside a flow that the web run does in another way. */
@@ -41,36 +43,41 @@ const known = ['--only', '--workers', '--list'];
 for (const a of args.filter((a) => a.startsWith('--')))
   if (!known.includes(a)) stop(`No option ${a}. There are ${known.join(', ')}.`);
 
-const iphoneOnly = JSON.parse(readFileSync(join(HERE, 'iphone-only.json'), 'utf8'));
-/** "a.yml" is a whole flow or step file. "a.yml > words" is the one step of it that scrolls to those words. */
+let left;
+try {
+  left = readIphoneOnly() ?? { flows: [], steps: [] };
+} catch (error) {
+  stop(error.message);
+}
+const iphoneOnly = Object.fromEntries(left.flows.map((e) => [e.flow, e.reason]));
+/** For a step file, or for the one step of it that scrolls to those words. */
 const skip = (file, words) => {
   const at = relative(resolve(FLOWS), file).replace(/\\/g, '/');
-  return iphoneOnly[words === undefined ? at : `${at} > ${words}`] ?? null;
+  return left.steps.find((e) => e.file === at && e.looksFor === words)?.reason ?? null;
 };
+const stepName = (e) => (e.looksFor === undefined ? e.file : `${e.file} > ${e.looksFor}`);
 
-const names = readdirSync(FLOWS, { recursive: true })
+const all = readdirSync(FLOWS, { recursive: true })
   .map((f) => String(f).replace(/\\/g, '/'))
-  .filter((f) => f.endsWith('.yml') && !/(^|\/)sub\//.test(f) && f !== 'config.yaml')
-  .map((f) => f.slice(0, -4))
-  .sort();
-const stale = Object.keys(iphoneOnly).filter((k) => {
-  const [file, words] = k.split(' > ');
-  return !existsSync(join(FLOWS, file)) || (words && !readFileSync(join(FLOWS, file), 'utf8').includes(words));
-});
-if (stale.length) stop(`scripts/flows/iphone-only.json names what is not there: ${stale.join(', ')}`);
+  .filter((f) => /\.ya?ml$/.test(f) && !/(^|\/)sub\//.test(f) && !/^config\.ya?ml$/.test(f));
+const misnamed = all.filter((f) => f.endsWith('.yaml'));
+if (misnamed.length) stop(`A flow ends in .yml, or nothing plays it: ${misnamed.map((f) => `${FLOWS}/${f}`).join(', ')}`);
+const names = all.map((f) => f.slice(0, -4)).sort();
 
 /** On the walk the flows of a part run in a row on one phone, so a flow starts with what the earlier ones left. */
 const parts = JSON.parse(readFileSync(join(FLOWS, 'parts.json'), 'utf8')).parts;
+const gone = parts.flatMap((p) => p.flows).filter((f) => !names.includes(f));
+if (gone.length) stop(`${FLOWS}/parts.json names what has no flow file: ${gone.join(', ')}`);
 const before = (name) => {
   if (name === 'smoke' || name === 'prelude') return null;
   const part = parts.find((p) => p.flows.includes(name));
-  const earlier = part?.flows.slice(0, part.flows.indexOf(name)).filter((f) => !iphoneOnly[`${f}.yml`]) ?? [];
+  const earlier = part?.flows.slice(0, part.flows.indexOf(name)).filter((f) => !iphoneOnly[f]) ?? [];
   return earlier.at(-1) ?? 'prelude';
 };
 
 if (args.includes('--list')) {
-  for (const n of names) console.log(iphoneOnly[`${n}.yml`] ? `iPhone  ${n}: ${iphoneOnly[`${n}.yml`]}` : `web     ${n}`);
-  for (const [k, why] of Object.entries(iphoneOnly)) if (/(^|\/)sub\/| > /.test(k)) console.log(`iPhone  step ${k}: ${why}`);
+  for (const n of names) console.log(iphoneOnly[n] ? `iPhone  ${n}: ${iphoneOnly[n]}` : `web     ${n}`);
+  for (const e of left.steps) console.log(`iPhone  step ${stepName(e)}: ${e.reason}`);
   process.exit(0);
 }
 
@@ -80,7 +87,10 @@ if (!chosen.length) stop(`No flow is called ${only.join(', ')}. They are: ${name
 const workers = Number(option('--workers') ?? Math.min(4, availableParallelism()));
 if (!(workers >= 1)) stop('--workers needs a number');
 
-const wanted = chosen.filter((n) => !iphoneOnly[`${n}.yml`]);
+const wanted = chosen.filter((n) => !iphoneOnly[n]);
+// Nothing played must not read as a pass.
+if (!wanted.length)
+  stop(`Nothing was played. Only an iPhone can run:\n${chosen.map((n) => `  ${n}: ${iphoneOnly[n]}`).join('\n')}`);
 const jobs = new Set();
 const add = (n) => {
   if (!n || jobs.has(n)) return;
@@ -95,9 +105,9 @@ const dirty = git('status', '--porcelain') !== '';
 const started = Date.now();
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-build(SITE);
+const site = build(SITE, [LOOKS_SITE]);
 const built = Date.now();
-const server = await serve(SITE);
+const server = await serve(site);
 const origin = `http://127.0.0.1:${server.address().port}`;
 // Playwright throws this out of its own loop when a browser dies with a request held. The flow that held it fails
 // by itself, and is then played again. Everything else still ends the run.
@@ -109,78 +119,48 @@ const launch = () =>
   chromium.launch().catch((error) => chromium.launch({ channel: 'chrome' }).catch(() => Promise.reject(error)));
 let browser = await launch();
 
-async function play(name, state) {
+const flowFile = (name) => (name === 'prelude' ? PRELUDE : join(FLOWS, `${name}.yml`));
+const shellScript = (name) => {
+  if (name === 'prelude') return null;
+  const found = ['before', 'after'].map((when) => `${name}.${when}.sh`);
+  return found.find((script) => existsSync(join(FLOWS, script)) && !COVERED.has(script)) ?? null;
+};
+
+async function run(name, state) {
   const began = Date.now();
-  const dir = join(OUT, name.replace(/\//g, '-'));
-  const file = name === 'prelude' ? PRELUDE : join(FLOWS, `${name}.yml`);
-  const log = [];
-  let device = null;
-  let runner = null;
-  let failure = null;
-  let after = state;
-  try {
-    for (const when of ['before', 'after']) {
-      const script = `${name}.${when}.sh`;
-      if (name !== 'prelude' && existsSync(join(FLOWS, script)) && !COVERED.has(script))
-        throw new Error(`${script} is a shell script for the simulator, which the web run does not do`);
-    }
-    const flow = load(file, skip);
-    device = await phone({ browser, origin, state });
-    runner = player({
-      app: device,
-      appId: flow.appId,
-      env: { HEALTH: 'optional' },
-      shots: join(dir, 'shots'),
-      log: (l) => log.push(l),
-    });
-    await runner.play(flow);
-    if (device.faults.length) throw new Error(device.faults[0]);
-  } catch (error) {
-    mkdirSync(dir, { recursive: true });
-    const where = error.at ? `${relative('.', error.at.file)}:${error.at.line}` : relative('.', file);
-    failure = { where, reason: error.message, also: device?.faults ?? [] };
-    const page = runner?.page();
-    if (page) {
-      await page
-        .screenshot({ path: join(dir, 'failure.png') })
-        .then(() => (failure.picture = join(dir, 'failure.png')))
-        .catch(() => {});
-      const nodes = await runner.look().catch(() => []);
-      const seen = nodes
-        .filter((n) => n.shown >= 0.1)
-        .map((n) => describe({ id: n.id ?? undefined, text: n.texts[0] ?? (n.holds || undefined) }));
-      writeFileSync(join(dir, 'on-screen.txt'), `${seen.join('\n')}\n`);
-    }
-  }
-  if (device) {
-    // As on the walk, the next flow gets whatever this one left, passed or not. A crashed browser left nothing.
-    if (!/Target crashed|Page crashed|has been closed/i.test(failure?.reason)) after = await device.stored().catch(() => state);
-    await device.end().catch(() => {});
-  }
-  if (failure) writeFileSync(join(dir, 'steps.log'), `${log.join('\n')}\n`);
-  return {
-    name,
-    ok: !failure,
-    seconds: Math.round((Date.now() - began) / 100) / 10,
-    ...(failure && { failure }),
-    skipped: runner?.skipped ?? [],
-    warned: runner?.warned ?? [],
-    state: after,
-  };
+  const script = shellScript(name);
+  const result = await play({
+    browser,
+    origin,
+    state,
+    skip,
+    file: flowFile(name),
+    dir: join(OUT, name.replace(/\//g, '-')),
+    refuse: script && `${script} is a shell script for the simulator, which the web run does not do`,
+  });
+  return { name, seconds: Math.round((Date.now() - began) / 100) / 10, ...result };
 }
 
 /** A browser the machine ended, for want of memory, says nothing about the app. Such a flow is played once more. */
 async function playTwice(name, state) {
-  const first = await play(name, state);
+  const first = await run(name, state);
   if (first.ok || !/Target crashed|Page crashed|has been closed|browser.*disconnected/i.test(first.failure.reason)) return first;
   console.log(`      the browser crashed during ${name}. Playing it once more.`);
   if (!browser.isConnected()) browser = await launch();
-  return { ...(await play(name, state)), crashedOnce: true };
+  return { ...(await run(name, state)), crashedOnce: true };
 }
 
 const done = new Map();
 const results = [];
-const waiting = [...jobs];
+/** A flow that cannot be read fails when its turn comes, and says why there. */
+const length = (name) => {
+  try {
+    return size(load(flowFile(name), skip));
+  } catch {
+    return 0;
+  }
+};
+const waiting = longestFirst([...jobs], before, length);
 const running = new Set();
 const line = (r) => {
   const extra = wanted.includes(r.name) ? '' : ' (only to set up)';
@@ -211,8 +191,8 @@ while (waiting.length || running.size) {
 await browser.close();
 server.close();
 
-const onlyPhone = chosen.filter((n) => iphoneOnly[`${n}.yml`]);
-for (const n of onlyPhone) console.log(`iPhone           ${n}: ${iphoneOnly[`${n}.yml`]}`);
+const onlyPhone = chosen.filter((n) => iphoneOnly[n]);
+for (const n of onlyPhone) console.log(`iPhone           ${n}: ${iphoneOnly[n]}`);
 const failed = results.filter((r) => !r.ok);
 const seconds = Math.round((Date.now() - started) / 1000);
 writeFileSync(

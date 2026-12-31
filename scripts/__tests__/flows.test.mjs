@@ -1,14 +1,22 @@
 // The flow runner, against a small page of its own: every command and selector, right and wrong.
 // What matters most is that a wrong expectation fails.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { chromium } from 'playwright';
 
 import { player, PHONE } from '../flows/engine.mjs';
+import { phone } from '../flows/app.mjs';
+import { readIphoneOnly, stepsOf } from '../flows/iphone-only.mjs';
 import { load } from '../flows/load.mjs';
+import { longestFirst, size } from '../flows/order.mjs';
+import { play as playFlow } from '../flows/play.mjs';
 
 const PAGE = `<!doctype html><style>
   body { margin: 0; font: 16px sans-serif; background: #fff }
@@ -50,6 +58,7 @@ const PAGE = `<!doctype html><style>
 </script>`;
 
 const PATIENCE = { lookup: 600, optional: 300 };
+const root = fileURLToPath(new URL('../..', import.meta.url));
 let browser;
 let dir;
 let n = 0;
@@ -107,8 +116,53 @@ const fails = (name, commands, why = /./, how) =>
 const see = (sel) => `- assertVisible: ${sel}`;
 const notSee = (sel) => `- assertNotVisible: ${sel}`;
 
+/** An app of one page, on a server of its own, for the phone that npm run flows really uses. */
+const LEAKS = `<!doctype html><body>
+<button onclick="setTimeout(() => fetch('http://elsewhere.invalid/x').catch(() => {}), 300)">Send after the tap</button>
+<button onclick="window.addEventListener('pagehide', () => fetch('http://parting.invalid/x', { method: 'POST', keepalive: true, body: '1' }).catch(() => {}))">Send on leaving</button>
+<button onclick="window.addEventListener('pagehide', () => navigator.sendBeacon('https://beacon.invalid/x', '1'))">Beacon on leaving</button>
+<button onclick="new WebSocket('ws://socket.invalid/x')">Open a socket</button>
+<button onclick="fetch('http://127.0.0.1:45999/x').catch(() => {})">Call another port</button>
+<p>Nothing sent</p></body>`;
+
+/** Plays one flow as the runner does, against that page. */
+async function onPhone(commands) {
+  const server = createServer((req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(LEAKS));
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const file = flowFile(commands);
+  try {
+    return await playFlow({
+      browser,
+      origin: `http://127.0.0.1:${server.address().port}`,
+      file,
+      dir: join(dir, `out${n++}`),
+      skip: () => null,
+    });
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
+/** A repository with only these files, and what the runner says about it. */
+async function runner(files, ...args) {
+  const at = mkdtempSync(join(dir, 'repo-'));
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(at, name)), { recursive: true });
+    writeFileSync(join(at, name), text);
+  }
+  const node = promisify(execFile)(process.execPath, [join(root, 'scripts/flows/run.mjs'), ...args], { cwd: at });
+  return node.then(
+    (r) => ({ status: 0, ...r }),
+    (e) => ({ status: e.code, stdout: e.stdout, stderr: e.stderr }),
+  );
+}
+const FLOW = 'appId: test.app\n---\n- launchApp\n';
+const parts = (...flows) => JSON.stringify({ parts: [{ part: 'one', flows }] });
+const iphoneOnly = (flows, steps = []) => JSON.stringify({ flows, steps });
+
 // Side by side: each has its own browser context, and `npm run verify` gives all the tool tests two minutes.
-describe('the flow runner', { concurrency: 4 }, () => {
+describe('the flow runner', { concurrency: 8 }, () => {
   // Text and id
   passes('text matches the whole text, whatever the case', see("'title OF page'"));
   fails('a part of a text is not the text', see("'Title'"), /Nothing on the screen/);
@@ -257,6 +311,157 @@ ${notSee('Left end')}`,
     write('phone.yml', 'appId: test.app\n---\n- assertVisible: Never\n');
     const p = await play('- runFlow: phone.yml', { skip: (f) => (f.endsWith('phone.yml') ? 'Apple Health.' : null) });
     assert.deepEqual(p.skipped, ['phone.yml: Apple Health.']);
+  });
+
+  test('what would play nothing, or be read as nothing, fails with its file and line', () => {
+    for (const [commands, why, line = 4] of [
+      ['- runFlow: { commands: [] }', /No commands/],
+      ['- runFlow:\n    commands:', /list of commands/],
+      ['- repeat: { times: 2, commands: [] }', /No commands/],
+      ['- repeat: { times: many, commands: [ scroll ] }', /times/],
+      ['- repeat: { times: 0, commands: [ scroll ] }', /times/],
+      ['- assertVisible: { id: a, index: second }', /index/],
+      ['- assertNotVisible: { text: a, childOf: { id: b, width: wide } }', /width/],
+      ['- assertNotVisible: { id: a, enabled: maybe }', /enabled/],
+      ['- extendedWaitUntil: { visible: a, timeout: soon }', /timeout/],
+      ['- launchApp: { permissions: { locaton: allow } }', /locaton/],
+      ['- launchApp: { permissions: { location: yes } }', /yes/],
+      ['---\n- assertVisible: Never', /third document/],
+    ]) {
+      const file = flowFile(commands);
+      assert.throws(
+        () => load(file),
+        (e) => why.test(e.message) && e.at.file === file && e.at.line === line + (why.source === 'third document' ? 1 : 0),
+        commands,
+      );
+    }
+    for (const empty of ['appId: test.app\n---\n[]\n', '[]\n', 'appId: test.app\n---\n']) {
+      const file = write(`f${n++}.yml`, empty);
+      assert.throws(
+        () => load(file),
+        (e) => /No commands/.test(e.message) && e.at.file === file && e.at.line > 0,
+        empty,
+      );
+    }
+    load(flowFile('- launchApp: { permissions: { all: deny, location: inuse } }\n- assertVisible: { id: a, index: -1 }'));
+  });
+  fails('times that is filled in as no number', `- repeat: { times: '\${output.none}', commands: [ scroll ] }`, /times/);
+  fails('an index that is filled in as no number', `- assertVisible: { id: count, index: '\${"second"}' }`, /index/);
+
+  test('the window is the room the app has on the phone, with no room left free inside it', async () => {
+    const device = await phone({ browser, origin: 'http://127.0.0.1:1', state: undefined });
+    try {
+      await assert.rejects(device.open());
+    } finally {
+      await device.end();
+    }
+    const context = await browser.newContext({ viewport: PHONE });
+    const page = await context.newPage();
+    await page.setContent('<div style="height: env(safe-area-inset-top)"></div>');
+    assert.deepEqual(await page.evaluate(() => [innerWidth, innerHeight]), [402, 874 - 62 - 34]);
+    await context.close();
+    assert.ok(!/setSafeAreaInsetsOverride/.test(readFileSync(join(root, 'scripts/flows/app.mjs'), 'utf8')));
+  });
+
+  test('a flow that sends nothing away passes on the phone', async () => {
+    const r = await onPhone('- assertVisible: Nothing sent');
+    assert.equal(r.ok, true, r.failure?.reason);
+  });
+  for (const [button, where] of [
+    ['Send after the tap', 'elsewhere.invalid'],
+    ['Send on leaving', 'parting.invalid'],
+    ['Beacon on leaving', 'beacon.invalid'],
+    ['Open a socket', 'socket.invalid'],
+  ])
+    test(`fails: ${button.toLowerCase()} is refused, up to the app being closed`, async () => {
+      const r = await onPhone(`- tapOn: ${button}`);
+      assert.equal(r.ok, false);
+      assert.match(r.failure.reason, new RegExp(`left the machine and was refused: .*${where}`));
+    });
+  test('fails: another port of this machine is refused too', async () => {
+    const r = await onPhone('- tapOn: Call another port');
+    assert.equal(r.ok, false);
+  });
+
+  test('a run in which nothing was played is not green', async () => {
+    const files = {
+      '.maestro/a.yml': FLOW,
+      '.maestro/parts.json': parts('a'),
+      'scripts/flows/iphone-only.json': iphoneOnly([{ flow: 'a', reason: 'The lock screen.' }]),
+    };
+    const r = await runner(files, '--only', 'a');
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /Nothing was played[\s\S]*a: The lock screen/);
+  });
+  test('a flow file ending in .yaml, and a name in parts.json with no file, are named and fail', async () => {
+    const yaml = await runner({ '.maestro/a.yml': FLOW, '.maestro/b.yaml': FLOW, '.maestro/parts.json': parts('a') });
+    assert.equal(yaml.status, 1);
+    assert.match(yaml.stderr, /\.maestro\/b\.yaml/);
+    const gone = await runner({ '.maestro/a.yml': FLOW, '.maestro/parts.json': parts('a', 'wk9-gone') }, '--list');
+    assert.equal(gone.status, 1);
+    assert.match(gone.stderr, /parts\.json names[^\n]*wk9-gone/);
+  });
+
+  test('the list of what only an iPhone can run has one shape, and names what is there', () => {
+    const at = mkdtempSync(join(dir, 'list-'));
+    mkdirSync(join(at, 'scripts/flows'), { recursive: true });
+    mkdirSync(join(at, '.maestro/sub'), { recursive: true });
+    writeFileSync(
+      join(at, '.maestro/a.yml'),
+      'appId: x\n---\n- runFlow: { when: { true: x }, commands: [ { runFlow: sub/b.yml } ] }\n',
+    );
+    writeFileSync(join(at, '.maestro/sub/b.yml'), 'appId: x\n---\n- runFlow: { file: c.yml }\n');
+    writeFileSync(join(at, '.maestro/sub/c.yml'), 'appId: x\n---\n- assertVisible: Health\n');
+    assert.equal(readIphoneOnly(at), null);
+    assert.deepEqual([...stepsOf(at, 'a')], ['sub/b.yml', 'sub/c.yml']);
+    const read = (text) => {
+      writeFileSync(join(at, 'scripts/flows/iphone-only.json'), text);
+      return readIphoneOnly(at);
+    };
+    const step = { file: 'sub/c.yml', looksFor: 'Health', reason: 'Apple Health.' };
+    assert.deepEqual(read(iphoneOnly([{ flow: 'a', reason: 'x' }], [step])).steps, [step]);
+    for (const [text, why] of [
+      ['{ "a.yml": "x" }', /needs a list/],
+      ['[{ "flow": "a", "reason": "x" }]', /needs a list/],
+      [iphoneOnly([{ reason: 'x' }]), /without a flow/],
+      [iphoneOnly([{ flow: 'a' }]), /no reason/],
+      [iphoneOnly([{ flow: 'gone', reason: 'x' }]), /does not exist/],
+      [iphoneOnly([], [{ ...step, looksFor: 'Wallet' }]), /not there/],
+      [iphoneOnly([], [{ ...step, words: 'x' }]), /does not know "words"/],
+    ])
+      assert.throws(() => read(text), why, text);
+  });
+
+  test('the flow with the longest chain behind it starts first', () => {
+    const after = { b: 'a', c: 'b' };
+    const length = { a: 1, b: 1, c: 5, d: 4, e: 1 };
+    assert.deepEqual(
+      longestFirst(
+        ['e', 'd', 'a', 'b', 'c'],
+        (n) => after[n] ?? null,
+        (n) => length[n],
+      ),
+      ['a', 'b', 'c', 'd', 'e'],
+    );
+    assert.equal(size(load(flowFile('- repeat: { times: 2, commands: [ scroll, scroll ] }'))), 4);
+  });
+
+  test('a web build of the same files is used, and npm run looks makes the same one', async () => {
+    const at = mkdtempSync(join(dir, 'build-'));
+    for (const name of ['src/a.ts', 'assets/a.png', 'package-lock.json', 'app.config.ts', 'tsconfig.json']) {
+      mkdirSync(dirname(join(at, name)), { recursive: true });
+      writeFileSync(join(at, name), name);
+    }
+    const code = `import { mkdirSync, writeFileSync } from 'node:fs';
+      import { build, stamp } from ${JSON.stringify(new URL('../flows/site.mjs', import.meta.url).href)};
+      mkdirSync('looks');
+      writeFileSync('looks/stamp', stamp());
+      console.log(build('own', ['looks']));`;
+    const r = await promisify(execFile)(process.execPath, ['--input-type=module', '-e', code], { cwd: at });
+    assert.equal(r.stdout.trim(), 'looks');
+    // What goes into the export that the stamp does not cover.
+    const made = (file) => /'export', '--platform', 'web'[\s\S]*?env: (\{.*\}),/.exec(readFileSync(join(root, file), 'utf8'))[1];
+    assert.equal(made('scripts/flows/site.mjs'), made('scripts/looks/looks.mjs'));
   });
 
   test('what the runner does not know fails at once, with its name and line, branches never taken included', () => {

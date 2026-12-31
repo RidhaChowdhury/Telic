@@ -13,8 +13,8 @@ const files = (dir) =>
     .filter((f) => f.isFile())
     .map((f) => join(f.parentPath, f.name).replace(/\\/g, '/'));
 
-/** Builds the web app, unless nothing it is made of has changed. */
-export function build(site) {
+/** Everything the web app is made of, in one number. */
+export function stamp() {
   const hash = createHash('sha256');
   for (const f of [
     ...files('src').filter((f) => !f.includes('__tests__')),
@@ -24,9 +24,19 @@ export function build(site) {
     'tsconfig.json',
   ].sort())
     hash.update(f).update(readFileSync(f));
-  const stamp = hash.digest('hex');
+  return hash.digest('hex');
+}
+
+/**
+ * Builds the web app into `site`, unless nothing it is made of has changed. A build somewhere in `others` of the
+ * very same files is used in its place: `npm run looks` makes the same one. Returns the folder to serve.
+ */
+export function build(site, others = []) {
+  const made = stamp();
+  const fresh = (dir) => existsSync(join(dir, 'stamp')) && readFileSync(join(dir, 'stamp'), 'utf8') === made;
+  const found = [site, ...others].find(fresh);
+  if (found) return found;
   const at = join(site, 'stamp');
-  if (existsSync(at) && readFileSync(at, 'utf8') === stamp) return;
   rmSync(site, { recursive: true, force: true });
   // No server address, so the app has nowhere to back up to.
   const r = spawnSync('npx', ['--no', '--', 'expo', 'export', '--platform', 'web', '--output-dir', site], {
@@ -35,7 +45,8 @@ export function build(site) {
     env: { ...process.env, CI: '1', EXPO_NO_DOTENV: '1', EXPO_PUBLIC_API_URL: '', EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: '' },
   });
   if (r.status !== 0) throw new Error(`The web build failed.\n${r.stdout}\n${r.stderr}`);
-  writeFileSync(at, stamp);
+  writeFileSync(at, made);
+  return site;
 }
 
 const TYPES = {
