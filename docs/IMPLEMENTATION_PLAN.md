@@ -145,7 +145,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S2-02** done | Server base: migrations, routes from contracts, owner of each row, versions, stale writes refused, consent checked, safety limits | S1-01 | 3 | opus |
 | **S2-03** passed | Phone base: migration 2, each set its own record, a changed mark on each record in place of the outbox, upgrade from version 1 | S2-01, S2-02 | 2 | opus |
 | **S2-04** passed | One store with selectors. Fix every file on the boundary list and empty it | S2-01, S2-03, S0-16 |  | opus |
-| **S2-05** doing | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04 | 4 | fable |
+| **S2-05** doing | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04, S0-12, S0-13 | 4 | fable |
 | **S2-06**  | Your data on the phone: nothing leaves before a yes, a switch for each kind, delete, export, restore | S2-05 | 6 | opus |
 | **S2-07** passed | Delete an account on the server, and end Sign in with Apple. _needs the Sign in with Apple key_ | S2-02 | 1 | opus |
 | **S2-08**  | Crash and error reports that hold no health data | S2-05, S3-02, S7-01 | 2 | sonnet |
