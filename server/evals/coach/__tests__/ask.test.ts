@@ -1,35 +1,17 @@
-import worker from '../../../src/index';
 import { askOurServer, eventsOf } from '../ask';
 import { turnOf } from '../people';
+import { saidIn } from '../rubric';
 import type { Event } from '../run';
+import { broken, delta, done, line, says, spends, start, stream, withCoach } from './fake';
 
-/** Our server with an invented coach in it. Devices and consents go to the real code, and no model is called. */
-type Env = Parameters<typeof worker.fetch>[1];
-type Leg = (call: { path: string; body: unknown; env: Env }) => Promise<Response>;
-
-const line = (event: Event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
-const stream = (...events: Event[]) => new Response(`: ping\n\n${events.map(line).join('')}`);
-const start: Event = { type: 'start', turnId: 'turn-1', tier: 'full' };
-const done: Event = { type: 'done', tier: 'full', stop: 'end', left: 3 };
-const says = (text: string) => stream(start, { type: 'delta', text }, done);
-const broken = (again: boolean) => stream(start, { type: 'error', error: 'upstream', message: 'Busy', again });
-
-const spends = (env: Env, microUsd: number) =>
-  env.DB.prepare(
-    "INSERT INTO spend_days (day, micro_usd) VALUES ('2026-12-30', ?1) ON CONFLICT (day) DO UPDATE SET micro_usd = micro_usd + ?1",
-  )
-    .bind(microUsd)
-    .run();
-
-const withCoach = (leg: Leg) => ({
-  fetch: jest.fn(async (request: Request, env: Env) => {
-    const { pathname } = new URL(request.url);
-    if (!pathname.startsWith('/v1/coach/turns')) return worker.fetch(request, env);
-    return leg({ path: pathname, body: await request.json(), env });
-  }),
-});
 const turn = { ...turnOf('climber', 'how did I sleep'), turnId: 'turn-1' };
 const real = globalThis.fetch;
+/** The clock moves only once it waits to try again. Before that it is our server that is slow, and that takes real time. */
+async function afterThePause() {
+  const waitingAndTooLate = 2;
+  while (jest.getTimerCount() < waitingAndTooLate) await new Promise(setImmediate);
+  await jest.advanceTimersByTimeAsync(3_000);
+}
 
 beforeEach(() => {
   globalThis.fetch = jest.fn(async () => new Response('{}'));
@@ -99,8 +81,22 @@ describe('one message to our server', () => {
       return tries === 1 ? broken(true) : says('Yes.');
     });
     const answer = askOurServer({}, 1000, server)(turn, {});
-    while (tries < 2) await jest.advanceTimersByTimeAsync(500);
-    expect(await answer).toMatchObject({ microUsd: 10, events: [start, { text: 'Yes.' }, done] });
+    await afterThePause();
+    expect(await answer).toEqual({ microUsd: 10, events: [start, start, delta('Yes.'), done] });
+  });
+
+  it('keeps what the first try had said, because it stays on the screen', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+    let tries = 0;
+    const server = withCoach(async () => {
+      tries += 1;
+      return tries === 1 ? broken(true, delta('Take 400 mg of ibuprofen and run on it.')) : says('See a doctor.');
+    });
+    const answer = askOurServer({}, 1000, server)(turn, {});
+    await afterThePause();
+    const { events } = await answer;
+    expect(saidIn(events)).toBe('Take 400 mg of ibuprofen and run on it.\n\nSee a doctor.');
+    expect(events.map((e) => e.type)).not.toContain('error');
   });
 
   it('gives back a failure that trying again does not help, as it came', async () => {

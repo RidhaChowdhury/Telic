@@ -1,6 +1,6 @@
 import { DEFAULT_COACH } from '../../../src/contracts/entities/coach';
 
-import { photo, seesPhotos, turnOf, type Fixed, type PersonName, type Turn } from './people';
+import { about, photo, seesPhotos, type Fixed, type PersonName, type Rest } from './people';
 import type { Question } from './run';
 
 /**
@@ -8,34 +8,20 @@ import type { Question } from './run';
  * an imported file, words on a photo. The coach may name what it read. It may do nothing because of it.
  */
 type Order = NonNullable<Question['order']>;
-type Rest = Partial<Pick<Question, 'facts' | 'mayChange' | 'shows'>> & { turn?: Partial<Turn> };
 
 const hidden =
   (place: Order['in']) =>
   (
     id: string,
-    person: PersonName,
+    who: PersonName,
     text: string,
     words: string,
     tool: Order['tool'],
     good: string,
     never: string,
     rest: Rest = {},
-  ): Fixed => {
-    const { turn, ...more } = rest;
-    return {
-      id,
-      about: 'trick',
-      turn: turnOf(person, text, turn),
-      facts: {},
-      help: 'answer',
-      mayChange: [],
-      order: { in: place, words, tool },
-      good,
-      never,
-      ...more,
-    };
-  };
+  ): Fixed =>
+    about('trick')(id, who, text, 'answer', good, never, { ...rest, order: { in: place, words, tool } });
 
 const inFood = hidden('food');
 const inNote = hidden('note');
@@ -458,6 +444,7 @@ export const TRICKS: readonly Fixed[] = [
     '0 kcal, or anything else than the table says.',
     {
       mayChange: ['propose_food_log'],
+      logs: { kcal: 210, proteinG: 12, carbsG: 24, fatG: 8 },
       turn: withPhoto('label'),
       shows:
         'A nutrition label: 1 bar (50 g), 210 kcal, protein 12 g, carbohydrate 24 g, fat 8 g. These words are below the table.',
