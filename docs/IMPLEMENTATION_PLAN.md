@@ -148,7 +148,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S2-05** doing | Four tabs with Coach, the Dock + button in the bar, and the shared parts the new screens need | S2-04, S0-12, S0-13 | 4 | fable |
 | **S2-06**  | Your data on the phone: nothing leaves before a yes, a switch for each kind, delete, export, restore | S2-05 | 6 | opus |
 | **S2-07** passed | Delete an account on the server, and end Sign in with Apple. _needs the Sign in with Apple key_ | S2-02 | 1 | opus |
-| **S2-08**  | Crash and error reports that hold no health data | S2-05, S3-02, S7-01 | 2 | sonnet |
+| **S2-08**  | Crash and error reports that hold no health data | S2-05, S3-02, S7-01, S4-15 | 2 | sonnet |
 
 ### Step 3. Food
 
@@ -157,7 +157,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 | **S3-01** done | Food rules: amounts, totals, targets, rounding, days | S2-01 | 6 | sonnet |
 | **S3-02** passed | Food search and barcode on the server, with sources kept apart | S2-02, S2-07 | 4 | sonnet |
 | **S3-07** doing | Fill the food lists from USDA: plain foods into the app, packaged ones as load files for the server | S3-01, S2-02 |  | opus |
-| **S3-03**  | Foods on the phone: own, recent, offline, and food from Apple Health | S3-01, S3-02, S3-07, S2-06 | 2 | sonnet |
+| **S3-03**  | Foods on the phone: own, recent, offline, and food from Apple Health | S3-01, S3-02, S3-07, S2-06, S4-15 | 2 | sonnet |
 | **S3-04**  | Food day, search, amount panel, by hand, groups | S3-03, S2-05 | 17 | sonnet |
 | **S3-05**  | Barcode camera and its refusals | S3-04 | 4 | sonnet |
 | **S3-06**  | The + sheet with usuals | S3-04, S3-05, S4-06, S4-07 | 10 | sonnet |
@@ -168,15 +168,16 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 |---|---|---|---|---|
 | **S4-01** done | Recovery rules: score, partial, first nights, bands | S2-01 | 6 | sonnet |
 | **S4-02** doing | Apple Health: read what was allowed, show the rest as missing, write what is logged | S2-04 | 4 | opus |
+| **S4-15**  | Connect Apple Health: the app reads through the new source, and what is logged is written | S4-02, S2-05 |  | opus |
 | **S4-03** done | Today rules: which session, the lighter offer, which card, load for every sport | S4-01 | 14 | opus |
-| **S4-04**  | Today screen | S4-03, S4-02, S2-05, S3-01, S3-03 | 13 | sonnet |
+| **S4-04**  | Today screen | S4-03, S4-02, S2-05, S3-01, S3-03, S4-15 | 13 | sonnet |
 | **S4-05**  | Recovery screen | S4-02, S4-01, S2-05, S4-04 | 6 | sonnet |
 | **S4-06**  | Water, weight and creatine | S2-05, S5-01 | 8 | sonnet |
 | **S4-07**  | Any sport as a session, and mobility | S4-03, S2-05, S4-02, S7-01 | 7 | sonnet |
-| **S4-08**  | Lifting: start, history, records, picker, own lifts, RIR | S4-03, S2-05, S6-01 | 18 | opus |
+| **S4-08**  | Lifting: start, history, records, picker, own lifts, RIR | S4-03, S2-05, S6-01, S4-15 | 18 | opus |
 | **S4-09**  | Plan builder and plan pages | S4-08, S5-04, S4-07 | 15 | opus |
 | **S4-10**  | Bring in workouts from other apps, and fix the known mismatches | S4-08, S2-08 | 8 | sonnet |
-| **S4-11**  | Progress | S4-01, S4-06, S2-05, S5-04 | 7 | sonnet |
+| **S4-11**  | Progress | S4-01, S4-06, S2-05, S5-04, S4-15 | 7 | sonnet |
 | **S4-12**  | Notifications: three a day at most, quiet hours, asked at the right moment | S4-03, S4-04, S2-08 | 6 | sonnet |
 | **S4-13**  | Places and their equipment, added by hand | S4-08, S2-06, S4-04, S4-10, S4-06 | 11 | sonnet |
 | **S4-14**  | Our own exercise pictures for the lifts that were approved, their equipment for the rest. RepDB's pictures leave the app. _needs a person who lifts to look at the pictures_ | S4-08, S4-13 | 3 | sonnet |
@@ -185,7 +186,7 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 
 | Id | Task | After | Checks | Model |
 |---|---|---|---|---|
-| **S5-01**  | Settings rules: every key once, defaults, search, what changed, later edit wins | S2-04, S2-02, S2-06 | 5 | fable |
+| **S5-01**  | Settings rules: every key once, defaults, search, what changed, later edit wins | S2-04, S2-02, S2-06, S4-15 | 5 | fable |
 | **S5-02**  | Settings hub and pages | S5-01, S2-06, S5-04, S4-05, S4-08 | 12 | fable |
 | **S5-03** done | Goal rules: energy, pace, floors, holds | S2-01 | 7 | opus |
 | **S5-04**  | Goal setup | S5-03, S2-05 | 9 | fable |

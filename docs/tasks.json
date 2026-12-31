@@ -853,7 +853,8 @@
       "deps": [
         "S2-05",
         "S3-02",
-        "S7-01"
+        "S7-01",
+        "S4-15"
       ],
       "files": [
         "src/native/errors.ts",
@@ -965,7 +966,8 @@
         "S3-01",
         "S3-02",
         "S3-07",
-        "S2-06"
+        "S2-06",
+        "S4-15"
       ],
       "reads": [
         "docs/specs/food.md"
@@ -975,7 +977,7 @@
         "src/state/food.ts",
         "src/data/foods.ts",
         "src/data/api.ts",
-        "src/data/appleHealth.ios.ts",
+        "src/data/health/appleHealth.ios.ts",
         "src/state/useToday.ts"
       ],
       "accept": [
@@ -1150,6 +1152,34 @@
       "status": "doing"
     },
     {
+      "id": "S4-15",
+      "title": "Connect Apple Health: the app reads through the new source, and what is logged is written",
+      "release": "R1",
+      "lane": "today",
+      "deps": [
+        "S4-02",
+        "S2-05"
+      ],
+      "files": [
+        "src/app/_layout.tsx",
+        "src/state/HealthContext.tsx",
+        "src/state/useToday.ts",
+        "src/app/(tabs)/trends.tsx",
+        "src/ui/settings/appSections.tsx",
+        "src/domain/lifting/summary.ts",
+        "src/domain/lifting/__tests__/summary.test.ts",
+        "src/data/appleHealth.ts",
+        "src/data/appleHealth.ios.ts",
+        "src/data/__tests__/appleHealth.test.ts"
+      ],
+      "accept": [],
+      "verify": "node scripts/tasks/tasks.mjs prove S4-15",
+      "model": "opus",
+      "notes": "S4-02 left the wiring in docs/build/patches/S4-02.patch.",
+      "status": "todo",
+      "why": "The files that connect Apple Health belonged to other tasks. The ids of S4-02 are seen on a phone only once this is in"
+    },
+    {
       "id": "S4-03",
       "title": "Today rules: which session, the lighter offer, which card, load for every sport",
       "release": "R1",
@@ -1200,7 +1230,8 @@
         "S4-02",
         "S2-05",
         "S3-01",
-        "S3-03"
+        "S3-03",
+        "S4-15"
       ],
       "reads": [
         "docs/USER_FLOWS.md",
@@ -1348,7 +1379,8 @@
       "deps": [
         "S4-03",
         "S2-05",
-        "S6-01"
+        "S6-01",
+        "S4-15"
       ],
       "files": [
         "src/app/lift/**",
@@ -1468,7 +1500,8 @@
         "S4-01",
         "S4-06",
         "S2-05",
-        "S5-04"
+        "S5-04",
+        "S4-15"
       ],
       "files": [
         "src/app/(tabs)/progress.tsx",
@@ -1616,7 +1649,8 @@
       "deps": [
         "S2-04",
         "S2-02",
-        "S2-06"
+        "S2-06",
+        "S4-15"
       ],
       "reads": [
         "docs/specs/settings.md"
