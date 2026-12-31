@@ -129,6 +129,7 @@ export class Files {
         return /\.\w+$/.exec(this.uri)?.[0] ?? '';
       }
       type = 'image/jpeg';
+      info = () => ({ exists: this.exists, uri: this.uri, size: this.size });
       bytesSync = () => get(this.uri);
       bytes = async () => get(this.uri);
       arrayBuffer = async () => new Uint8Array(get(this.uri)).buffer;
