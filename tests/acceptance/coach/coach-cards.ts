@@ -105,3 +105,7 @@ export async function proposed(phone: CoachPhone, ...changes: Change[]) {
   phone.line.next(proposes(...changes));
   await phone.in((chat) => chat.send('Can you change that for me?'));
 }
+
+/** Yes, with the button this card has. */
+export const agreesTo = (phone: CoachPhone, card: Change) =>
+  phone.in((chat) => (byTap.includes(card.area) ? chat.press(card.id) : chat.hold(card.id)));

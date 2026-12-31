@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+
 import { Me } from '@/contracts/api/payloads';
 import { RECORDS, type BodyOf, type Kind, type RecordKind } from '@/contracts/records';
 import type { BodyPart } from '@/contracts/safety';
@@ -134,6 +136,9 @@ interface Texts {
 
 type AnyRecord = { [K in Kind]: readonly [kind: K, id: string, body: BodyOf<K>] }[Kind];
 
+/** By its place and not as "@/...", because jest looks for a file behind such a name, and S7-02 may land after this. */
+const ENTITLEMENT = resolve(__dirname, '../../../src/state/entitlement.ts');
+
 export class CoachPhone extends Phone {
   chat!: Chat;
   private texts!: Texts;
@@ -175,7 +180,7 @@ export class CoachPhone extends Phone {
     process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY = 'public-key-for-tests';
     jest.isolateModules(() => {
       jest.doMock('react-native-purchases', noStore);
-      jest.doMock('@/state/entitlement', () => this.pays.module, { virtual: true });
+      jest.doMock(ENTITLEMENT, () => this.pays.module, { virtual: true });
       jest.doMock('expo/fetch', () => ({ fetch: (...asked: Parameters<typeof fetch>) => globalThis.fetch(...asked) }));
       jest.doMock('react-native', () => ({
         Platform: { OS: 'ios', select: (of: { ios?: unknown; default?: unknown }) => of.ios ?? of.default },
