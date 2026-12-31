@@ -22,12 +22,15 @@ const role = <T extends (typeof type)[keyof typeof type]>(t: T) => ({
 /** Every variant states its line height and letter spacing, so nothing falls back to font-token defaults. */
 export const TEXT = {
   hero: role(type.hero),
+  score: role(type.score),
+  readout: role(type.readout),
   largeTitle: role(type.largeTitle),
   title: role(type.title),
   liftName: role(type.liftName),
   call: role(type.call),
   tileValue: role(type.tileValue),
   value: role(type.value),
+  rowTitle: role(type.rowTitle),
   body: role(type.body),
   strong: role(type.bodyStrong),
   label: role(type.h2),

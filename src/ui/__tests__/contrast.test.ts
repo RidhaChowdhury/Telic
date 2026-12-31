@@ -20,6 +20,9 @@ const pairs = (p: Palette): [string, string, string][] => [
   ]),
   ['ink on well', p.ink, p.well],
   ['onInk on ink', p.onInk, p.ink],
+  // The plus on the + button, at rest and while it is pressed.
+  ['page on ink', p.page, p.ink],
+  ['page on press', p.page, p.press],
   ...BANDS.flatMap((b): [string, string, string][] => [
     [`ink on the ${b} fill`, p.ink, p.bandFill[b]],
     [`onBand on solid ${b}`, p.onBand, p.band[b]],
