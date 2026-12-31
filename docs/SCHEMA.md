@@ -1061,7 +1061,7 @@ Coach messages, photos and AI spend per period. **Kept:** 13 months.
 
 #### `counted`
 
-Turn and photo ids already counted. **Kept:** 7 days.
+Turn and photo ids already counted, and tries taken for an answer under way. **Kept:** 7 days.
 
 | Column | Type | Rules |
 |---|---|---|

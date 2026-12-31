@@ -150,7 +150,7 @@ Nothing but the purchase itself (through the store) and the analytics events bel
 3. Pro is on when the entitlement is active, or in billing grace (`grace_ends_at` in the future). Cancelled-but-paid is still Pro until `ends_at`.
 4. If RevenueCat cannot be reached, the last known answer stands for 3 days (decision T7).
 5. Taste: `tasteMessages` and `tastePhotos` per account, ever, counted on the server, only after AI consent. A reinstall with Sign in with Apple does not reset it. RevenueCat's own anonymous id changes on every reinstall, so it is never used for this. A refused or failed answer does not use one. Safety replies never use one.
-6. There is no weekly limit for Pro. Two daily guards against abuse, per account, reset at local midnight: `messagesADay` and `photosADay`. At a cap there is no upsell and no price.
+6. There is no weekly limit for Pro. Two daily guards against abuse, per account, reset at midnight UTC: `messagesADay` and `photosADay`. At a cap there is no upsell and no price.
 7. AI budget: when a payer's model use in a calendar month passes `lighterAfterMicroUsd`, `ai.tier` becomes `lighter` until the 1st. Only allowed once the lighter model passes the safety set; until then the flag stays off. The app says so on the purchase sheet (one line) and on Your plan (when it is happening).
 8. Founding: the lock is on offer only before `foundingEndsAt`. `founder` is set true when the first `pro_yearly` purchase has Apple's purchase date before `foundingEndsAt`, and false again when that subscription expires (not while it is in billing grace). A switch from monthly to yearly before the date counts.
 9. Safety features (something hurts, sick, pause, calorie floors, red flags, crisis help) never check the entitlement.

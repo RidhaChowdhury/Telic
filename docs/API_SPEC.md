@@ -433,6 +433,10 @@ sequenceDiagram
 - `POST /v1/counts` adds to totals for a day. It has no person, no phone and no free text.
 - Signing in moves the purchase from the nameless person to the named one. RevenueCat still knows it by the nameless person's id, so the server keeps that id, asks about it, and removes it there when the account is deleted.
 - A phone that changes from one Apple ID to another takes along how many free tries it has used.
+- A turn or photo sent again is not refused for the try it used itself: for 24 hours after its answer, and while it is being answered. The route then asks no model again. A try whose answer never ended goes back after 10 minutes.
+- The daily caps start again at midnight UTC, and `resetsAt` says when. The server has no time zone it can trust: one sent by the phone would start the day again.
+- A purchase in Apple's sandbox opens paid parts too, because TestFlight and App Review buy there.
+- How many free tries are used is deleted with the person, at the end of `DELETE /v1/me`, so a deletion that stops half way gives none back.
 
 ## 7. Bodies
 
