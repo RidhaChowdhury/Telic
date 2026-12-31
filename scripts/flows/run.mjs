@@ -169,7 +169,7 @@ const line = (r) => {
     console.log(`        ${r.failure.where}  ${r.failure.reason}`);
     if (r.failure.picture) console.log(`        ${r.failure.picture}`);
   }
-  for (const s of r.skipped) console.log(`        skipped, iPhone only: ${s}`);
+  for (const s of new Set(r.skipped)) console.log(`        skipped, iPhone only: ${s}`);
 };
 while (waiting.length || running.size) {
   for (let i = 0; i < waiting.length && running.size < workers; i++) {

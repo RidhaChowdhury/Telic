@@ -178,7 +178,8 @@ function condition(value, what, at) {
 /**
  * @param file a flow or a step file
  * @param skip (absolute path) => reason, for step files that only an iPhone can run. They are not read further.
- *   skip(absolute path, text) => reason, for one scrollUntilVisible of a file, named by the text it looks for.
+ *   skip(absolute path, text) => reason, for a scrollUntilVisible or an optional extendedWaitUntil of a file, named
+ *   by the text it looks for.
  */
 export function load(file, skip = () => null, seen = []) {
   const path = resolve(file);
@@ -237,6 +238,9 @@ export function load(file, skip = () => null, seen = []) {
     } else if (name === 'extendedWaitUntil') {
       if (!('visible' in a) && !('notVisible' in a)) throw new FlowError(`${name} needs visible or notVisible`, at);
       for (const k of ['visible', 'notVisible']) if (k in a) a[k] = selector(a[k], `${name} ${k}`, at);
+      // Only a wait that may run out can be left out: it asks for nothing.
+      const reason = c.optional && a.visible?.text !== undefined && skip(path, a.visible.text);
+      if (reason) c.skip = reason;
     } else if (name === 'scrollUntilVisible') {
       a.element = selector(a.element, `${name} element`, at);
       const reason = a.element.text !== undefined && skip(path, a.element.text);
