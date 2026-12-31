@@ -64,7 +64,7 @@ let dir;
 let n = 0;
 
 before(async () => {
-  browser = await chromium.launch().catch((error) => chromium.launch({ channel: 'chrome' }).catch(() => Promise.reject(error)));
+  browser = await chromium.launch();
   dir = mkdtempSync(join(tmpdir(), 'flows-'));
 });
 after(async () => {

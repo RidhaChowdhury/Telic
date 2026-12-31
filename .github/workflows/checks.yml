@@ -32,6 +32,8 @@ jobs:
           path: ~/.cache/telic-repdb
           key: repdb-${{ hashFiles('scripts/fetch-exercises.mjs') }}
       - run: npm ci
+      # The browser this Playwright is made for. The Chrome of this machine calls Google by itself and goes back on a swipe.
+      - run: npx --no -- playwright install --with-deps --only-shell chromium
       - run: npm run verify
 
   flows:
@@ -49,7 +51,9 @@ jobs:
           path: ~/.cache/telic-repdb
           key: repdb-${{ hashFiles('scripts/fetch-exercises.mjs') }}
       - run: npm ci
-      # Makes the web build, and plays it in the Chrome this machine has, as the picture check does.
+      # The browser this Playwright is made for. The Chrome of this machine calls Google by itself and goes back on a swipe.
+      - run: npx --no -- playwright install --with-deps --only-shell chromium
+      # Makes the web build, and plays it.
       - run: npm run flows -- --workers 2
       # A green job that played nothing, or something else, would count as proof.
       - name: Check that flows were played on this commit

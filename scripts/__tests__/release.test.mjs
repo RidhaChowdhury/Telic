@@ -584,9 +584,12 @@ test('GitHub plays every check and every browser flow side by side on each push,
     for (const s of job.steps) assert.equal(s['continue-on-error'], undefined);
   }
   const runs = (job) => job.steps.filter((s) => s.run).map((s) => [s.run.split('\n')[0], s.if]);
-  assert.deepEqual(runs(verify), [['npm ci', undefined], ['npm run verify', undefined]]);
+  // The pinned browser, not the Chrome of GitHub's machine: that one calls Google by itself and goes back on a swipe.
+  const start = [['npm ci', undefined], ['npx --no -- playwright install --with-deps --only-shell chromium', undefined]];
+  assert.deepEqual(runs(verify), [...start, ['npm run verify', undefined]]);
   // All of them: nothing after the command picks some out.
-  assert.deepEqual(runs(flows).slice(0, 2), [['npm ci', undefined], ['npm run flows -- --workers 2', undefined]]);
+  assert.deepEqual(runs(flows).slice(0, 3), [...start, ['npm run flows -- --workers 2', undefined]]);
+  assert.doesNotMatch(readFileSync(join(ROOT, 'scripts/flows/run.mjs'), 'utf8'), /channel:/);
   const keep = flows.steps.at(-1);
   assert.equal(keep.if, 'failure()');
   assert.equal(keep.with.path, 'screens/flows/');

@@ -115,8 +115,8 @@ process.on('uncaughtException', (error) => {
   if (!/Invalid InterceptionId/.test(error.message)) throw error;
 });
 
-const launch = () =>
-  chromium.launch().catch((error) => chromium.launch({ channel: 'chrome' }).catch(() => Promise.reject(error)));
+// Never the Chrome of the machine: it calls Google by itself, which is refused here, and a swipe from the edge leaves the page.
+const launch = () => chromium.launch();
 let browser = await launch();
 
 const flowFile = (name) => (name === 'prelude' ? PRELUDE : join(FLOWS, `${name}.yml`));
