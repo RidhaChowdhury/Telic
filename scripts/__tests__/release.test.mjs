@@ -241,7 +241,7 @@ test('from react-native itself, only what a browser really does is free of a wal
     'AppState', 'Linking', 'Share', 'AccessibilityInfo', 'RefreshControl', 'Switch', 'TextInput', 'Modal', 'StatusBar', 'SomethingNew',
   ])
     for (const line of ["import { View, NAME } from 'react-native';", 'import {\n  NAME as Other,\n} from "react-native";', "export { NAME } from 'react-native';"].map((l) => l.replace('NAME', name))) assert.equal(need(screen, '', line), true, line);
-  for (const line of ["import * as RN from 'react-native';", "import RN from 'react-native';", "const { Alert } = require('react-native');", "export * from 'react-native';", "import X from 'react-native/Libraries/Alert/Alert';", "import { NativeTabs } from 'expo-router/unstable-native-tabs';", "import { NativeTabs } from 'expo-router/native-tabs';", "const all = require.context('../native');"]) assert.equal(need(screen, '', line), true, line);
+  for (const line of ["import * as RN from 'react-native';", "import RN from 'react-native';", "const { Alert } = require('react-native');", "export * from 'react-native';", "import X from 'react-native/Libraries/Alert/Alert';", "import { NativeTabs } from 'expo-router/unstable-native-tabs';", "import { NativeTabs } from 'expo-router/native-tabs';", "import { S } from 'expo-router/unstable-split-view';", "import x from 'expo-router/build/native-tabs/index';", "const all = require.context('../native');"]) assert.equal(need(screen, '', line), true, line);
   assert.equal(need(screen, '', "import { FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View as Box } from 'react-native';"), false);
   // Every name that is free is there in a browser too.
   const web = readFileSync(join(ROOT, 'node_modules/react-native-web/dist/index.js'), 'utf8');
@@ -436,13 +436,14 @@ test('landing names every rule file the branch changes, such as the walk itself'
 });
 
 test('a branch that changes the walk lands on a full walk only', () => {
-  for (const path of ['.github/workflows/ios-smoke.yml', 'scripts/ci/flow.sh', 'scripts/checks/parts.mjs', 'scripts/flows/iphone-only.mjs', 'scripts/fetch-exercises.mjs', '.maestro/smoke.after.sh', 'fingerprint.config.js', '.fingerprintignore']) {
-    const { put, push, go, landed } = repository();
-    put(path, '1');
+  for (const path of ['.github/workflows/ios-smoke.yml', 'scripts/ci/flow.sh', 'scripts/checks/parts.mjs', 'scripts/flows/iphone-only.mjs', 'scripts/fetch-exercises.mjs', '.maestro/smoke.after.sh', 'fingerprint.config.js', '.fingerprintignore', 'package-lock.json', '.npmrc', 'binding.gyp']) {
+    const { root, put, push, go, landed } = repository();
+    put(path, path.endsWith('.json') ? '{}' : '1');
     const sha = push();
     const r = go({ checks: [made(1)], walks: [walkOf(LEAN)] });
     assert.match(r.refused ?? 'landed', /only a full walk counts[\s\S]*inputs\[walk\]=full/, path);
     assert.notEqual(landed(), sha);
+    rmSync(join(root, 'node_modules'), { recursive: true, force: true });
     assert.equal(go({ checks: [made(1)], walks: [walkOf(walkParts(readParts(ROOT)).map((p) => `walk (${p})`))] }).refused, null, path);
     assert.equal(landed(), sha);
   }
@@ -477,6 +478,9 @@ test('a full walk that failed on the commit is not passed over for a green lean 
   const lean = walkOf(LEAN);
   const red = { ...walkOf(['walk (start)'], {}, 'failure'), id: 8 };
   assert.match(go({ checks: [made(1)], walks: [lean, red] }).refused ?? 'landed', /full walk of \w{7} failed: walk \(start\)[\s\S]*gh run rerun 8 /);
+  // A later try that never had a Mac does not take the failure back.
+  const twice = { ...red, jobs: [...red.jobs, { ...red.jobs[0], conclusion: 'cancelled', completed_at: '2027-01-04T18:00:00Z' }] };
+  assert.match(go({ checks: [made(1)], walks: [lean, twice] }).refused ?? 'landed', /full walk of \w{7} failed/);
   // One that never had a Mac says nothing.
   assert.equal(go({ checks: [made(1)], walks: [lean, { ...walkOf(['walk (start)'], {}, 'cancelled'), id: 8 }] }).refused, null);
   assert.equal(landed(), sha);
@@ -702,5 +706,9 @@ test('a phone build asks for both jobs of Checks, green on that commit of the br
   assert.deepEqual(checksMissing([], at), ['verify', 'flows']);
   assert.deepEqual(checksMissing([made(1, { conclusion: 'failure' }, [['verify', 'success'], ['flows', 'failure']])], at), ['verify', 'flows']);
   assert.deepEqual(checksMissing([made(1)], { ...at, branch: 'build/r1' }), ['verify', 'flows']);
-  assert.match(readFileSync(join(ROOT, 'scripts/release/build.mjs'), 'utf8'), /checksMissing\(checkRuns\(sha\)[\s\S]*process\.exit\(1\)[\s\S]*startWalk\(/);
+  assert.match(readFileSync(join(ROOT, 'scripts/release/build.mjs'), 'utf8'), /checksMissing\(checkRuns\(sha\)[\s\S]*process\.exit\(1\)[\s\S]*startWalk\(RELEASE_BRANCH, \{ \.\.\.PHONE_BUILD, sha \}\)/);
+  const { jobs } = workflow('ios-smoke.yml');
+  assert.equal(jobs.js.steps[0].if, 'inputs.sha');
+  assert.match(jobs.js.steps[0].run, /"\$ASKED" != "\$GITHUB_SHA"[\s\S]*exit 1/);
+  for (const job of ['walk', 'phone-build']) assert.ok([jobs[job].needs].flat().includes('js'), job);
 });

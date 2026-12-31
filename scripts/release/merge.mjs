@@ -39,7 +39,8 @@ const INSTALL = ['.npmrc', 'package.json', 'package-lock.json', 'npm-shrinkwrap.
 /** What decides what GitHub runs in those jobs. */
 const JOBS = ['.github/workflows/checks.yml', ...INSTALL];
 /** What decides whether a walk is green. The lean walk of a branch that changes it is not believed, because the branch could have emptied its list. */
-const WALK = /^(\.github\/workflows\/ios-smoke\.yml$|scripts\/ci\/|scripts\/checks\/parts\.mjs$|scripts\/fetch-exercises\.mjs$|scripts\/flows\/iphone-only\.|\.maestro\/.*\.sh$|fingerprint\.config\.|\.fingerprintignore$|binding\.gyp$)/;
+const WALK = /^(\.github\/workflows\/ios-smoke\.yml$|scripts\/ci\/|scripts\/checks\/parts\.mjs$|scripts\/flows\/iphone-only\.|\.maestro\/.*\.sh$|fingerprint\.config\.|\.fingerprintignore$)/;
+const changesWalk = (path) => WALK.test(path) || INSTALL.includes(path);
 /** Not rule files, because a task may list them, but they decide what a check sees. Landing names them too. */
 const JUDGES = /^(scripts\/(looks|contracts|__tests__)\/|scripts\/foods\/.*\.test\.mjs$|docs\/contracts\/redocly\.yaml$)/;
 
@@ -70,7 +71,7 @@ function needWalk({ changes, sha, from, root, readRuns }) {
   const jobs = runs.flatMap((r) => r.jobs);
   const full = walkMissing(jobs, walkParts(readParts(root)));
   if (!full.length) return 'The full walk passed.';
-  const itsOwn = changes.changes.map((c) => c.path).filter((path) => WALK.test(path));
+  const itsOwn = changes.changes.map((c) => c.path).filter(changesWalk);
   const missing = itsOwn.length ? full : leanMissing(jobs, leanWalkParts(readLean(root)));
   // Nobody has to play the full walk, but what it found on this commit counts.
   const red = walkFailed(jobs, full);
@@ -116,7 +117,7 @@ export function land(from, { root = '.', now = () => new Date(), env = process.e
   const changes = changedBetween(base, sha, root);
   const paths = changes.changes.map((c) => c.path);
   // Those who made the proof followed the branch's own version of these. Nobody should have to find that out later.
-  const rules = paths.filter((path) => isRuleFile(path) || JOBS.includes(path) || WALK.test(path) || JUDGES.test(path));
+  const rules = paths.filter((path) => isRuleFile(path) || JOBS.includes(path) || changesWalk(path) || JUDGES.test(path));
   if (rules.length) say(`This branch changes what judges it, and the proof, the walk too, went by its own version. Read these changes: ${rules.join(', ')}`);
   // What takes no time comes first, so nobody waits for the checks to hear that a walk is missing.
   say(needWalk({ changes, sha, from, root, readRuns: walks }));

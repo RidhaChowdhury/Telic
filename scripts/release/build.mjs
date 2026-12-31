@@ -28,5 +28,6 @@ if (missing.length) {
   console.error(`No build. Not green on GitHub on ${RELEASE_BRANCH} at ${sha.slice(0, 7)}: ${missing.join(', ')}.\n  gh run list -R ${REPO} --workflow checks.yml --branch ${RELEASE_BRANCH}`);
   process.exit(1);
 }
-startWalk(RELEASE_BRANCH, PHONE_BUILD);
+// The walk stops if the branch has moved on since it was looked at.
+startWalk(RELEASE_BRANCH, { ...PHONE_BUILD, sha });
 console.log(`Started a full walk of ${RELEASE_BRANCH} with a TestFlight build for the owner's team after it.`);

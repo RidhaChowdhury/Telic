@@ -16,8 +16,11 @@ export const leanWalkParts = (lean = readLean()) => [...new Set([...LEAN_PARTS, 
 /** How the newest finished try of a job ended. */
 const ended = (jobs, name) => jobs.filter((j) => j.name === name && j.completed_at).sort((a, b) => a.completed_at.localeCompare(b.completed_at)).at(-1)?.conclusion;
 const notGreen = (jobs, names) => names.filter((name) => ended(jobs, name) !== 'success');
-/** Those that were played and failed. One that is cancelled never had a Mac. */
-export const walkFailed = (jobs, names) => names.filter((name) => ['failure', 'timed_out'].includes(ended(jobs, name)));
+/** Those that were played and failed. A try that is cancelled never had a Mac: it says nothing, and takes back no failure either. */
+export const walkFailed = (jobs, names) => {
+  const played = jobs.filter((j) => ['success', 'failure', 'timed_out'].includes(j.conclusion));
+  return names.filter((name) => ['failure', 'timed_out'].includes(ended(played, name)));
+};
 export const walkMissing = (jobs, parts = walkParts()) => notGreen(jobs, parts.map((part) => `walk (${part})`));
 export const leanMissing = (jobs, parts = leanWalkParts()) => notGreen(jobs, parts.map((part) => `lean walk (${part})`));
 

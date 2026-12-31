@@ -484,7 +484,8 @@
         "scripts/flows/iphone-only.json",
         "jest.config.js",
         "server/tsconfig.json",
-        "app.config.ts"
+        "app.config.ts",
+        ".github/workflows/ios-smoke.yml"
       ],
       "accept": [],
       "why": "The landing rule asks for the whole walk each time",

@@ -32,7 +32,7 @@ const INSIDE = [
 ];
 
 /** Packages that do in a browser what they do on an iPhone. Any other one, such as the camera, needs a walk. */
-const IN_BROWSER = /^(react|zod|zustand|tamagui|@tamagui\/.+|lucide-react-native|expo-router(?!\/(unstable-)?native-tabs)|expo-image|expo-font|expo-constants|@expo-google-fonts\/.+|react-native-(svg|gesture-handler|reanimated|safe-area-context)|@react-native-async-storage\/async-storage)(\/|$)/;
+const IN_BROWSER = /^(react|zod|zustand|tamagui|@tamagui\/.+|lucide-react-native|expo-router(?=$|\/react-navigation$)|expo-image|expo-font|expo-constants|@expo-google-fonts\/.+|react-native-(svg|gesture-handler|reanimated|safe-area-context)|@react-native-async-storage\/async-storage)(\/|$)/;
 /**
  * The same for react-native, name by name. What is not here needs a walk: some of it does nothing in a browser (Alert,
  * Keyboard, RefreshControl, Share), some is Apple's own there (Switch, the keyboard of TextInput), some is not there at all.

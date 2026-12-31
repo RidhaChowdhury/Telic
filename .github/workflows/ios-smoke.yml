@@ -35,6 +35,10 @@ on:
         type: choice
         options: [preview, production, preview-no-new-signing]
         default: preview
+      sha:
+        description: The commit the checks were read for (npm run release:build fills this in). The run stops if the branch has moved on
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -65,6 +69,12 @@ jobs:
       phone_built: ${{ steps.app.outputs.built }}
       parts: ${{ steps.parts.outputs.matrix }}
     steps:
+      - name: Check that this is the commit that was asked for
+        if: inputs.sha
+        env:
+          ASKED: ${{ inputs.sha }}
+        run: |
+          if [ "$ASKED" != "$GITHUB_SHA" ]; then echo "::error::Asked for $ASKED, and the branch is at $GITHUB_SHA now. Start again."; exit 1; fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
