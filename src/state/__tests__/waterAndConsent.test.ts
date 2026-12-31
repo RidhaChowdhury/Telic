@@ -297,6 +297,29 @@ describe('the backup line', () => {
     expect(line(run(done, drink('a')))).toBe('Waiting to back up.');
   });
 
+  it('names a refused record once nothing else waits, and never says it is backed up', () => {
+    const sent = run(done, drink('a'));
+    const invalid = syncable(sent).map((c) => ({ id: c.id, body: c.body, mark: sent.marks[c.id]! }));
+    const refused = run(sent, {
+      type: 'synced',
+      sent: invalid,
+      accepted: [],
+      invalid: [{ id: 'water:a', reason: 'too_large' }],
+      at: '2026-12-16T12:00:00.000Z',
+    });
+    const words = 'A drink is too large to back up. It is only on this iPhone.';
+    expect(line(refused)).toBe(words);
+    expect(line({ ...refused, lastSyncAt: null })).toBe(words);
+    expect(line(refused, true)).toBe('Backup did not go through. Telic tries again by itself.');
+    // Something else is still on its way, a record or an answer: that comes first.
+    expect(line(run(refused, drink('b')))).toBe('Waiting to back up.');
+    expect(line({ ...refused, consentOutbox: { food: 1 } })).toBe('Waiting to back up.');
+  });
+
+  it('waits until the first backup went through', () => {
+    expect(line({ ...done, lastSyncAt: null })).toBe('Waiting to back up.');
+  });
+
   it('after stopping, names the copy until the server has the no', () => {
     const s = logReducer(done, say(false, 11));
     expect(line(s)).toMatch(/A copy may still be/);
