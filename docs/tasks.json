@@ -521,7 +521,7 @@
       "verify": "node scripts/tasks/tasks.mjs prove S0-17",
       "model": "opus",
       "owner": true,
-      "status": "todo",
+      "status": "passed",
       "notes": "say-yes.sh writes one row for each kind into consents, not sent yet. nothing-sent.sh counts the records marked dirty. They stay as strict as they were."
     },
     {
@@ -718,7 +718,7 @@
       "why": "Lets lanes work side by side without reaching into each other",
       "verify": "node scripts/tasks/tasks.mjs prove S2-04",
       "model": "opus",
-      "status": "todo",
+      "status": "doing",
       "notes": "Only the two files of src/domain that are on the boundary list are part of this task: src/domain/nutrition.ts goes with S5-03, which takes it off the list. The rules in src/domain are built at the same time by other tasks."
     },
     {
