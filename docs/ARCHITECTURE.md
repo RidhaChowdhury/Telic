@@ -275,7 +275,7 @@ flowchart TB
 - **A wrong clock** cannot win forever: an edit time in the future is cut to the server's time.
 - **Deletes** are tombstones with the same rules. Deleting beats an older edit and loses to a newer one. A removed workout takes its sets with it, whatever their edit time, unless the workout itself comes back by a later edit.
 - **Old app builds** send no version. The server stamps those with the time they arrive, as today.
-- **What this does not do:** merge two edits inside one record. If both phones rename the same routine, one name wins.
+- **What this does not do:** merge two edits inside one record. If both phones rename the same routine, one name wins. The phone makes three exceptions: the profile, the preferences and the lifting settings are joined field by field; a lift that still has sets stays in its workout; and a recovery check that does not say how the person felt takes that from the other copy.
 
 ### Life of a record
 
@@ -912,6 +912,7 @@ Set alerts at 5 GB and at 80% of the Claude cap.
 | The decision model is slow or down | nothing, or a card that asks | the safe choice of each decision |
 | Claude is slow or down | "The coach is busy. Try again", their text is kept | one retry, then stop. Safety replies come from the phone |
 | The app dies mid-set | at most the last 0.4 s is lost | save at once on leaving the screen |
+| A save fails, such as on a full phone | the app says so under the screen and tries again every few seconds | keep what is on screen until it is written |
 | A phone migration fails | old data stays; the app says so and does not write | one transaction per step; upgrade tests from every shipped version |
 | Health access is off | partial score, and why | iOS never says a read was refused; we infer it |
 | RevenueCat's message is lost | the plan looks out of date | the server asks again when the plan's end date passes |

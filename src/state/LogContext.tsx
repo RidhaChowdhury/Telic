@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { backendConfigured, getConsents, knownIds, pullEntries, pushChanges, putConsents } from '@/data/api';
-import { createLogPersistence } from '@/data/logPersistence';
+import { backendConfigured, getConsents, pullEntries, pushChanges, putConsents } from '@/data/api';
+import { saysFull } from '@/data/db/problem';
+import { createLogPersistence, LogProblem } from '@/data/logPersistence';
 import { dayKey } from '@/domain/dates';
 import {
   mealFor,
@@ -24,8 +25,32 @@ import { runRestore, runSync } from './syncRun';
 
 const SAVE_DELAY_MS = 400;
 
+/** Shown in place of the app. Whatever is logged now would not be kept. */
+const PROBLEM: Readonly<Record<LogProblem['what'], string>> = {
+  update: 'Your log could not be updated. Nothing was lost.',
+  open: 'Your log could not be opened. Nothing was changed.',
+};
+
+const inWords = (e: unknown) => {
+  const { what, full } = e instanceof LogProblem ? e : { what: 'open' as const, full: false };
+  return `${PROBLEM[what]} ${full ? 'This iPhone is full. Free up some space and try again.' : 'Try again, or close Telic and open it again.'}`;
+};
+
+/** Shown with the app, while what is on screen is more than what was kept. */
+const notSaved = (e: unknown) =>
+  `Your latest changes are not saved yet. ${saysFull(e) ? 'This iPhone is full. Free up some space and keep Telic open.' : 'Keep Telic open while it tries again.'}`;
+
 interface LogApi {
+  /** True once the log was read. Until then nothing can be logged. */
   ready: boolean;
+  /** Why the log on this phone cannot be used, in words for the person. Then `ready` stays false. */
+  problem: string | null;
+  /** Tries to read the log again. */
+  openAgain: () => void;
+  /** Words for the person while the last save did not work, or null. */
+  unsaved: string | null;
+  /** Tries to save again now. */
+  saveNow: () => void;
   state: LogState;
   updateProfile: (patch: Partial<Profile>) => void;
   setPrefs: (prefs: CoachPrefs) => void;
@@ -57,6 +82,7 @@ interface LogApi {
   syncError: string | null;
 }
 
+const SAVE_RETRY_MS = 5000;
 const SYNC_DELAY_MS = 8000;
 const SYNC_RETRY_MS = 60_000;
 
@@ -68,49 +94,81 @@ export function LogProvider({ children }: { children: ReactNode }) {
   const [syncError, setSyncError] = useState<string | null>(null);
   const latest = useRef(state);
   // `latest` moves with the action, not with the next render: a sync reads it between two calls, and a no counts at once.
+  const loaded = useRef(false);
   const dispatch = useCallback((a: LogAction) => {
+    // A log that was not read is not an empty one. An edit to it would be shown and then lost.
+    if (!loaded.current) return;
     latest.current = logReducer(latest.current, a);
     setState(latest.current);
   }, []);
 
-  const store = useRef<ReturnType<typeof createLogPersistence> | null>(null);
+  const [store] = useState(createLogPersistence);
+  const [problem, setProblem] = useState<string | null>(null);
+  const loading = useRef<Promise<void> | null>(null);
+  const load = useCallback(() => {
+    if (loaded.current) return;
+    loading.current ??= store
+      .load()
+      .then(
+        (log) => {
+          loaded.current = true;
+          dispatch({ type: 'load', state: log });
+          setProblem(null);
+          setReady(true);
+        },
+        (e: unknown) => setProblem(inWords(e)),
+      )
+      .finally(() => {
+        loading.current = null;
+      });
+  }, [store, dispatch]);
+
+  // Asked again when the person comes back, who may have made some space.
   useEffect(() => {
-    const p = createLogPersistence();
-    store.current = p;
-    p.load()
-      .then((loaded) => dispatch({ type: 'load', state: loaded }))
-      .catch(() => {
-        // Don't save over data we failed to read.
-        store.current = null;
-      })
-      .finally(() => setReady(true));
-  }, [dispatch]);
+    load();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') load();
+    });
+    return () => sub.remove();
+  }, [load]);
+
+  const [unsaved, setUnsaved] = useState<string | null>(null);
+  const saveNow = useCallback(() => {
+    store.save(latest.current).then(
+      () => setUnsaved(null),
+      (e: unknown) => setUnsaved(notSaved(e)),
+    );
+  }, [store]);
 
   // Persist after changes settle. Never before the first load, or an empty
   // state would overwrite what is on disk.
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(() => {
-      store.current?.save(state).catch(() => undefined);
-    }, SAVE_DELAY_MS);
+    const t = setTimeout(saveNow, SAVE_DELAY_MS);
     return () => clearTimeout(t);
-  }, [state, ready]);
+  }, [state, ready, saveNow]);
 
-  // Leaving the app saves at once, so a set ticked just before it is swiped away is kept.
+  // A save that did not work is tried again without waiting for the next change.
+  useEffect(() => {
+    if (!unsaved) return;
+    const t = setInterval(saveNow, SAVE_RETRY_MS);
+    return () => clearInterval(t);
+  }, [unsaved, saveNow]);
+
+  // Leaving the app saves at once, so a set ticked just before it is swiped away is kept. Coming back saves too: the
+  // person may have made room.
   useEffect(() => {
     if (!ready) return;
-    const sub = AppState.addEventListener('change', (s) => {
-      if (s !== 'active') store.current?.save(latest.current).catch(() => undefined);
-    });
+    const sub = AppState.addEventListener('change', saveNow);
     return () => sub.remove();
-  }, [ready]);
+  }, [ready, saveNow]);
 
   const syncing = useRef<Promise<void> | null>(null);
   const [retries, setRetries] = useState(0);
   /** One at a time. Asked for while one runs, it is that one. */
   const sync = useCallback((): Promise<void> => {
-    if (!backendConfigured()) return Promise.resolve();
-    syncing.current ??= runSync(() => latest.current, dispatch, { putConsents, getConsents, knownIds, pushChanges })
+    if (!backendConfigured() || !loaded.current) return Promise.resolve();
+    syncing.current ??= runSync(() => latest.current, dispatch, { putConsents, getConsents, pullEntries, pushChanges })
       .then(
         () => setSyncError(null),
         (e: unknown) => {
@@ -159,6 +217,10 @@ export function LogProvider({ children }: { children: ReactNode }) {
   const api = useMemo<LogApi>(
     () => ({
       ready,
+      problem,
+      openAgain: load,
+      unsaved,
+      saveNow,
       state,
       syncError,
       sync,
@@ -213,7 +275,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
       },
       setEntitlement: (value) => dispatch({ type: 'entitlement', value }),
     }),
-    [ready, state, syncError, sync, restoreFromServer, tellAnswers, answerBackup, dispatch],
+    [ready, problem, load, unsaved, saveNow, state, syncError, sync, restoreFromServer, tellAnswers, answerBackup, dispatch],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

@@ -38,7 +38,7 @@ describe('a phone the server never met', () => {
   it('stays unknown for a coach message, a restore and a no', async () => {
     const api = await load();
     expect(await api.sendCoachMessage('hi', true)).toEqual({ unavailable: true });
-    expect(await api.pullEntries()).toEqual([]);
+    expect(await api.pullEntries('0')).toEqual({ entries: [], deleted: [], cursor: '0', more: false });
     expect(await api.putConsents(no, false)).toEqual([]);
     expect(calls).toEqual([]);
   });
@@ -46,7 +46,7 @@ describe('a phone the server never met', () => {
   it('becomes known for a sync, and every call names the build', async () => {
     const api = await load();
     const sent = await api.pushChanges([{ id: 'water:a', deleted: false, body: {} }]);
-    expect(sent).toEqual({ accepted: ['water:a'], invalid: [] });
+    expect(sent).toEqual({ accepted: ['water:a'], versions: {}, stale: [], invalid: [] });
     await api.putConsents(no, false);
     expect(calls).toEqual(['/v1/devices', '/v1/entries', '/v1/consents'].map((path) => ({ path, app: '1.0.0 (42)' })));
   });
@@ -59,13 +59,11 @@ it('a coach message without a yes is not sent, even from a known phone', async (
   expect(calls).toEqual([]);
 });
 
-it('knows the ids of deleted records too, and takes a server that does not name them', async () => {
+it('reads a page after a place, and says where the next one starts', async () => {
   const api = await load();
   store.set('telic.device-token.v1', 't');
-  const before = answer['/v1/entries'];
-  answer['/v1/entries'] = { entries: [{ id: 'water:a', body: {} }], deleted: ['water:b'] };
-  expect(await api.knownIds()).toEqual(['water:a', 'water:b']);
-  answer['/v1/entries'] = { entries: [{ id: 'water:a', body: {} }] };
-  expect(await api.knownIds()).toEqual(['water:a']);
-  answer['/v1/entries'] = before;
+  const entry = { id: 'water:a', body: {}, updatedAt: '2026-12-16T10:00:00.000Z', version: 2 };
+  answer['/v1/entries?since=7&limit=500'] = { entries: [entry], deleted: ['water:b'], cursor: '9', more: true };
+  expect(await api.pullEntries('7')).toEqual({ entries: [entry], deleted: ['water:b'], cursor: '9', more: true });
+  expect(calls.map((c) => c.path)).toEqual(['/v1/entries?since=7&limit=500']);
 });

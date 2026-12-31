@@ -9,11 +9,12 @@ import Database from 'better-sqlite3';
 import { getTableConfig, type SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { z } from 'zod';
 
-import { LATER, MIGRATIONS } from '../../docs/contracts/db/phone/migrations';
-import { schema as phoneSchema } from '../../docs/contracts/db/phone/schema';
+import { LATER } from '../../docs/contracts/db/phone/later';
 import { schema as serverSchema } from '../../server/src/db/schema';
 import { PHONE_TABLES, readSql, SERVER_TABLES, sqlFiles } from './tables';
 import * as C from '../../src/contracts';
+import { MIGRATIONS } from '../../src/data/db/migrations';
+import { schema as phoneSchema } from '../../src/data/db/schema';
 
 const HERE = path.resolve('docs/contracts');
 let failed = 0;
