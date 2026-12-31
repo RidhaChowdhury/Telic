@@ -2,3 +2,4 @@
 export * from './energy';
 export * from './pace';
 export * from './path';
+export * from './setup';

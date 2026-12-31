@@ -5,11 +5,13 @@ import { placeSets } from '@/contracts/sessionParts';
 import {
   bodyReader,
   idParts,
+  isList,
   isSingle,
   LONG_AGO,
   setIds,
   setsWith,
   wasShared,
+  withBodies,
   type Change,
   type Entitlement,
   type LogState,
@@ -79,6 +81,8 @@ export type LogAction =
       lifting?: Partial<LiftingSettings>;
     }
   | { type: 'entitlement'; value: Entitlement }
+  /** Records no list holds, by sync id: a goal, the week, the food target. One without a body is removed. */
+  | { type: 'records/put'; bodies: Readonly<Record<string, unknown>> }
   /** The server's answer to what was sent. With nothing sent: there was nothing left to send. */
   | ({ type: 'synced'; at: string } & Partial<Pushed>)
   /** A page of what changed on the server, for a phone that has a yes. */
@@ -97,7 +101,9 @@ export type LogAction =
   /** The server says it has no yes for these kinds, so tell it again. */
   | { type: 'consents/again'; kinds: readonly ConsentKind[] };
 
-type OwnReducer = 'load' | 'restore' | 'entitlement' | 'synced' | 'pulled' | 'consent' | 'consents/synced' | 'consents/again';
+const isPlaced = (kind: string) => isSingle(kind) || isList(kind) || kind === 'session' || kind === 'set';
+
+type OwnReducer = 'records/put' | 'load' | 'restore' | 'entitlement' | 'synced' | 'pulled' | 'consent' | 'consents/synced' | 'consents/again';
 
 /** The time is the phone's own, or the test's. An edit is worth as much as its time says. */
 export function logReducer(s: LogState, a: LogAction, now: string = new Date().toISOString()): LogState {
@@ -122,6 +128,11 @@ export function logReducer(s: LogState, a: LogAction, now: string = new Date().t
     case 'consents/again': {
       const waiting = Object.fromEntries(a.kinds.filter((k) => s.consents[k]).map((k) => [k, s.rev]));
       return { ...s, consentOutbox: { ...waiting, ...s.consentOutbox } };
+    }
+    case 'records/put': {
+      // What has a list or a place of its own is changed by its own action, which knows what else moves with it.
+      const ids = Object.keys(a.bodies).filter((id) => !isPlaced(idParts(id)[0]));
+      return marked(s, withBodies(s, new Map(ids.map((id) => [id, a.bodies[id]]))), ids, now);
     }
     default: {
       const [next, ids] = apply(s, a);

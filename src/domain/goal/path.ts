@@ -30,13 +30,20 @@ export interface CutPath {
 const weekAt = (pct: number) => 1 - pct / 100;
 const holdsIn = (losingWeeks: number) => Math.max(0, Math.ceil((losingWeeks - LEFT_AFTER_HOLD) / LOSING_BLOCK) - 1);
 
+/** The same person at a lighter weight, for the limits on the way down. Null when that cannot be worked out. */
+export type Lighter = (weightKg: number) => SafetyPerson | null;
+
+/** A cut that has not landed after this many weeks of losing never will, as far as anybody can plan. */
+const LONGEST = 5200;
+
 /**
  * The way from today's weight to the landing weight of a cut, or null when there may be no cut.
  *
- * The pace is limited once, by today's numbers. Close to the landing weight the least food can allow less than that, and then
- * even the late date comes too early. Whether the path should slow down there waits for the owner (docs/build/BLOCKED.md).
+ * Without `lighter` the pace is limited once, by today's numbers. With it, the pace of every week is limited by what
+ * the person burns at that week's weight, so the path slows down where the least food allows less, and no date comes
+ * earlier than the food can make true. Then null also means that the landing weight is never reached that way.
  */
-export function cutPath(person: SafetyPerson, plan: CutPlan): CutPath | null {
+export function cutPath(person: SafetyPerson, plan: CutPlan, lighter?: Lighter): CutPath | null {
   const { weightKg } = person;
   if (weightKg === null || !Number.isFinite(plan.landKg)) return null;
   const { goal } = limitGoal(person, { direction: 'lose', landKg: plan.landKg, pacePct: plan.pace.high });
@@ -48,11 +55,35 @@ export function cutPath(person: SafetyPerson, plan: CutPlan): CutPath | null {
   if (!(landKg < weightKg) || !(low >= PACE_STEP - SAME)) return null;
 
   const middle = (low + high) / 2;
-  const losingAt = (pct: number) => Math.log(landKg / weightKg) / Math.log(weekAt(pct));
+  /** The pace a week may have at this weight. 0 when nothing may be lost there. */
+  const allowed = (pct: number, at: number) => {
+    const then = lighter?.(at);
+    if (!then) return lighter ? 0 : pct;
+    return Math.min(pct, limitGoal(then, { direction: 'lose', landKg: null, pacePct: pct }).goal?.pacePct ?? 0);
+  };
+  /** The weeks of losing at this pace, and the weight after each whole one. Null when the landing weight is never reached. */
+  const walk = (pct: number): { losing: number; after: number[] } | null => {
+    const after = [weightKg];
+    if (!lighter) {
+      const losing = Math.log(landKg / weightKg) / Math.log(weekAt(pct));
+      for (let lost = 1; lost < losing - SAME; lost++) after.push(weightKg * weekAt(pct) ** lost);
+      return { losing, after };
+    }
+    for (let at = weightKg, lost = 0; lost < LONGEST; lost++) {
+      const pace = allowed(pct, at);
+      if (!(pace >= PACE_STEP - SAME)) return null;
+      const next = at * weekAt(pace);
+      if (next <= landKg + SAME) return { losing: lost + Math.log(landKg / at) / Math.log(weekAt(pace)), after };
+      after.push((at = next));
+    }
+    return null;
+  };
   const holdCount = (losing: number) => (plan.holds ? holdsIn(losing) : 0);
   const withHolds = (losing: number) => losing + HOLD_WEEKS * holdCount(losing);
 
-  const losing = losingAt(middle);
+  const [planned, early, late] = [walk(middle), walk(high), walk(Math.min(low, REAL_PART * middle))];
+  if (!planned || !early || !late) return null;
+  const { losing, after } = planned;
   const weeks = withHolds(losing);
   const holds = Array.from({ length: holdCount(losing) }, (_, i) => {
     const from = LOSING_BLOCK * (i + 1) + HOLD_WEEKS * i;
@@ -61,8 +92,8 @@ export function cutPath(person: SafetyPerson, plan: CutPlan): CutPath | null {
 
   // A point for each week, because the loss gets smaller as the weight does.
   const line: { week: number; weightKg: number }[] = [];
-  for (let lost = 0; lost < losing - SAME; lost++) {
-    const at = weightKg * weekAt(middle) ** lost;
+  for (let lost = 0; lost < losing - SAME && lost < after.length; lost++) {
+    const at = after[lost]!;
     const held = Math.min(holds.length, Math.floor(lost / LOSING_BLOCK));
     const week = lost + HOLD_WEEKS * held;
     if (held > 0 && lost === held * LOSING_BLOCK) line.push({ week: week - HOLD_WEEKS, weightKg: at });
@@ -72,8 +103,8 @@ export function cutPath(person: SafetyPerson, plan: CutPlan): CutPath | null {
 
   return {
     weeks,
-    earlyWeeks: withHolds(losingAt(high)),
-    lateWeeks: withHolds(losingAt(Math.min(low, REAL_PART * middle))),
+    earlyWeeks: withHolds(early.losing),
+    lateWeeks: withHolds(late.losing),
     holds,
     line,
   };

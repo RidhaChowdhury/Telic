@@ -1,4 +1,5 @@
 import { dayKey } from '@/domain/dates';
+import { limitProfile } from '@/domain/goal';
 import type { Exercise, LiftingSettings, Program, Routine } from '@/domain/lifting';
 import {
   mealFor,
@@ -35,12 +36,15 @@ export interface LogEdits {
   /** Water is not part of it: that is `addWater`. */
   putCheck: (patch: Partial<Omit<RecoveryCheck, 'day' | 'waterMl'>>, day?: string) => void;
   setEntitlement: (e: Entitlement) => void;
+  /** Records no list holds, by sync id: a goal, the week, the food target. One without a body is removed. */
+  putRecords: (bodies: Readonly<Record<string, unknown>>) => void;
 }
 
 /** What the person can change. `current` is the log as it is this moment, also before the next draw. */
 export function logEdits(dispatch: (a: LogAction) => void, current: () => LogState): LogEdits {
   return {
-    updateProfile: (patch) => dispatch({ type: 'profile', patch }),
+    // No screen stores a target weight or a year of birth around the safety rules.
+    updateProfile: (patch) => dispatch({ type: 'profile', patch: limitProfile(current().profile, patch, new Date()) }),
     setPrefs: (prefs) => dispatch({ type: 'prefs', prefs }),
     logFood: (item, quantity, source, meal) => {
       const now = new Date();
@@ -87,5 +91,6 @@ export function logEdits(dispatch: (a: LogAction) => void, current: () => LogSta
       });
     },
     setEntitlement: (value) => dispatch({ type: 'entitlement', value }),
+    putRecords: (bodies) => dispatch({ type: 'records/put', bodies }),
   };
 }
