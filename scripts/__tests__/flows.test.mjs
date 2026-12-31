@@ -80,10 +80,10 @@ const write = (name, text) => {
 const flowFile = (commands) => write(`f${n++}.yml`, `appId: test.app\n---\n- launchApp\n${commands}\n`);
 
 /** Plays the commands on the page. Resolves with the player, rejects with what failed. */
-async function play(commands, { env, skip } = {}) {
+async function play(commands, { env, skip, html = PAGE } = {}) {
   const flow = load(flowFile(commands), skip);
   const context = await browser.newContext({ viewport: PHONE, hasTouch: true });
-  await context.route('http://flows.test/**', (r) => r.fulfill({ contentType: 'text/html', body: PAGE }));
+  await context.route('http://flows.test/**', (r) => r.fulfill({ contentType: 'text/html', body: html }));
   let page = null;
   const open = async (path = '') => {
     page = await context.newPage();
@@ -144,13 +144,21 @@ async function onPhone(commands, html = LEAKS) {
   }
 }
 
-/** A repository with only these files, and what the runner says about it. */
-async function runner(files, ...args) {
-  const at = mkdtempSync(join(dir, 'repo-'));
+function filesIn(at, files) {
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(dirname(join(at, name)), { recursive: true });
     writeFileSync(join(at, name), text);
   }
+}
+
+/** A repository with only these files, and what the runner says about it. */
+async function runner(files, ...args) {
+  const at = mkdtempSync(join(dir, 'repo-'));
+  filesIn(at, files);
+  return runnerIn(at, ...args);
+}
+
+async function runnerIn(at, ...args) {
   const node = promisify(execFile)(process.execPath, [join(root, 'scripts/flows/run.mjs'), ...args], { cwd: at });
   return node.then(
     (r) => ({ status: 0, ...r }),
@@ -158,6 +166,37 @@ async function runner(files, ...args) {
   );
 }
 const FLOW = 'appId: test.app\n---\n- launchApp\n';
+
+/** What a web build is made of, as site.mjs reads it. */
+const SOURCES = ['src/a.ts', 'assets/a.png', 'package-lock.json', 'app.config.ts', 'tsconfig.json'];
+const SITE_MODULE = JSON.stringify(new URL('../flows/site.mjs', import.meta.url).href);
+const inNode = async (at, code) =>
+  (await promisify(execFile)(process.execPath, ['--input-type=module', '-e', code], { cwd: at })).stdout.trim();
+
+/**
+ * The runner on a repository with these flows, and `html` as its app: a web build that `npm run looks` made of the
+ * same files, which the runner has to use. It builds nothing here, and could not.
+ */
+async function runnerOn(html, flows, together = ['smoke']) {
+  const at = mkdtempSync(join(dir, 'repo-'));
+  filesIn(at, {
+    ...Object.fromEntries(SOURCES.map((f) => [f, f])),
+    ...flows,
+    '.maestro/parts.json': parts(...together),
+    'dist/looks/index.html': html,
+  });
+  const git = (...a) => promisify(execFile)('git', ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', ...a], { cwd: at });
+  await git('init', '-q');
+  await git('commit', '-q', '--allow-empty', '-m', 'made up');
+  await inNode(
+    at,
+    `import { writeFileSync } from 'node:fs';
+    import { stamp } from ${SITE_MODULE};
+    writeFileSync('dist/looks/stamp', stamp());`,
+  );
+  return runnerIn(at, '--workers', '1');
+}
+const flow = (...commands) => FLOW + commands.map((c) => `${c}\n`).join('');
 const parts = (...flows) => JSON.stringify({ parts: [{ part: 'one', flows }] });
 const iphoneOnly = (flows, steps = []) => JSON.stringify({ flows, steps });
 
@@ -332,6 +371,21 @@ ${notSee('Left end')}`,
       ['- extendedWaitUntil: { visible: a, timeout: soon }', /timeout/],
       ['- launchApp: { permissions: { locaton: allow } }', /locaton/],
       ['- launchApp: { permissions: { location: yes } }', /yes/],
+      ['- assertNotVisible: { id: }', /id needs words/],
+      ['- assertNotVisible: { text: }', /text needs words/],
+      ["- assertNotVisible: ''", /text needs words/],
+      ['- assertNotVisible: { id: { a: b } }', /id needs words/],
+      ['- assertNotVisible: { id: a, childOf: { text: } }', /text needs words/],
+      ['- assertNotVisible: { tolerance: 1 }', /empty selector/],
+      ['- assertNotVisible: { id: a, containsDescendants: [] }', /containsDescendants/],
+      ['- runFlow: { when: { platform: Andriod }, commands: [ scroll ] }', /Andriod/],
+      ['- runFlow: { when: { platform: }, commands: [ scroll ] }', /platform/],
+      ['- runFlow: { when: { visible: { id: } }, commands: [ scroll ] }', /id needs words/],
+      ['- runFlow: { when: { true: }, commands: [ scroll ] }', /true has no value/],
+      ['- runFlow: { when: {}, commands: [ scroll ] }', /empty condition/],
+      ['- runFlow: { when: , commands: [ scroll ] }', /condition/],
+      ['- repeat: { times: 1, while: , commands: [ scroll ] }', /condition/],
+      ['- swipe: { from: , direction: UP }', /selector/],
       ['---\n- assertVisible: Never', /third document/],
     ]) {
       const file = flowFile(commands);
@@ -352,6 +406,14 @@ ${notSee('Left end')}`,
     load(flowFile('- launchApp: { permissions: { all: deny, location: inuse } }\n- assertVisible: { id: a, index: -1 }'));
   });
   fails('times that is filled in as no number', `- repeat: { times: '\${output.none}', commands: [ scroll ] }`, /times/);
+  fails('a name with no value in an id', `- assertNotVisible: { id: '\${output.none}' }`, /output\.none\} has no value/);
+  fails('a name with no value in a text', `- assertNotVisible: 'Row \${output.none}'`, /has no value/);
+  fails('an id that is filled in as nothing', `- assertNotVisible: { id: '\${""}' }`, /id needs words/);
+  fails(
+    'a condition of a loop that is filled in as nothing',
+    `- repeat: { times: 1, while: { notVisible: '\${""}' }, commands: [ scroll ] }`,
+    /text needs words/,
+  );
   fails('an index that is filled in as no number', `- assertVisible: { id: count, index: '\${"second"}' }`, /index/);
 
   test('the window is the room the app has on the phone: no status bar, and the home bar as a safe area', async () => {
@@ -432,6 +494,57 @@ ${notSee('Left end')}`,
     assert.equal(r.ok, false);
   });
 
+  const APP = `<!doctype html><body><p>A page</p>
+<button onclick="localStorage.setItem('kept', '1'); this.textContent = 'Saved'">Save</button>
+<script>if (localStorage.getItem('kept')) document.body.insertAdjacentHTML('beforeend', '<p>Still saved</p>')</script></body>`;
+
+  test('a run is green when its flows pass, and a flow starts with what the one before it left', async () => {
+    const r = await runnerOn(
+      APP,
+      { '.maestro/smoke.yml': flow('- tapOn: Save'), '.maestro/b.yml': flow('- assertVisible: Still saved') },
+      ['smoke', 'b'],
+    );
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /2 passed, 0 failed/);
+  });
+  test('a run with a failing flow is not green', async () => {
+    const r = await runnerOn(APP, { '.maestro/smoke.yml': flow('- assertTrue: ${1 == 2}') });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL .*smoke[\s\S]*0 passed, 1 failed/);
+  });
+  test('a flow with a shell script beside it that nothing here does fails', async () => {
+    for (const script of ['smoke.before.sh', 'smoke.after.sh']) {
+      const name = script.replace('smoke', 'b');
+      const r = await runnerOn(APP, { '.maestro/b.yml': FLOW, '.maestro/smoke.yml': FLOW, [`.maestro/${name}`]: '' }, [
+        'smoke',
+        'b',
+      ]);
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+      assert.ok(r.stdout.includes(`${name} is a shell script for the simulator`), r.stdout);
+    }
+  });
+  test('what smoke.after.sh checks on the iPhone is named as skipped, not counted as checked', async () => {
+    const r = await runnerOn(APP, { '.maestro/smoke.yml': FLOW, '.maestro/smoke.after.sh': 'exit 1\n' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /skipped, iPhone only: smoke\.after\.sh: .*never called the server/);
+  });
+
+  test('fails: an app that throws fails the flow, though every step passed', async () => {
+    const r = await onPhone('- tapOn: Break', `<button onclick="throw new Error('boom')">Break</button>`);
+    assert.equal(r.ok, false);
+    assert.match(r.failure.reason, /The app threw: boom/);
+  });
+  test('fails: assertNotVisible on a screen with nothing on it', async () => {
+    const html = `<button onclick="document.body.textContent = ''">Blank</button>`;
+    await assert.rejects(play(`- tapOn: Blank\n- assertNotVisible: Anything`, { html }), /no screen to look at/);
+  });
+  test('closing the app gives what it sent on its way out two seconds to arrive', async () => {
+    const device = await phone({ browser, origin: 'http://127.0.0.1:1' });
+    const began = performance.now();
+    await device.end();
+    assert.ok(performance.now() - began >= 1_900);
+  });
+
   test('a run in which nothing was played is not green', async () => {
     const files = {
       '.maestro/a.yml': FLOW,
@@ -497,17 +610,20 @@ ${notSee('Left end')}`,
 
   test('a web build of the same files is used, and npm run looks makes the same one', async () => {
     const at = mkdtempSync(join(dir, 'build-'));
-    for (const name of ['src/a.ts', 'assets/a.png', 'package-lock.json', 'app.config.ts', 'tsconfig.json']) {
-      mkdirSync(dirname(join(at, name)), { recursive: true });
-      writeFileSync(join(at, name), name);
-    }
+    filesIn(at, Object.fromEntries(SOURCES.map((f) => [f, f])));
     const code = `import { mkdirSync, writeFileSync } from 'node:fs';
-      import { build, stamp } from ${JSON.stringify(new URL('../flows/site.mjs', import.meta.url).href)};
+      import { build, stamp } from ${SITE_MODULE};
       mkdirSync('looks');
       writeFileSync('looks/stamp', stamp());
       console.log(build('own', ['looks']));`;
-    const r = await promisify(execFile)(process.execPath, ['--input-type=module', '-e', code], { cwd: at });
-    assert.equal(r.stdout.trim(), 'looks');
+    assert.equal(await inNode(at, code), 'looks');
+    // A change in any of them is another build.
+    const stamped = () => inNode(at, `import { stamp } from ${SITE_MODULE}; console.log(stamp());`);
+    for (const f of SOURCES) {
+      const was = await stamped();
+      writeFileSync(join(at, f), 'changed');
+      assert.notEqual(await stamped(), was, f);
+    }
     // What goes into the export that the stamp does not cover.
     const made = (file) => /'export', '--platform', 'web'[\s\S]*?env: (\{.*\}),/.exec(readFileSync(join(root, file), 'utf8'))[1];
     assert.equal(made('scripts/flows/site.mjs'), made('scripts/looks/looks.mjs'));

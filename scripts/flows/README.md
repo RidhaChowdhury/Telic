@@ -18,8 +18,10 @@ It is the web build, not the app on an iPhone.
 
 - The log is kept in browser storage, not in SQLite.
 - No Apple Health, lock screen, Live Activities, notifications, Apple sheets, system text size or keyboard.
-- No server: the build has no server address, and every request that leaves the machine fails the flow. A
-  stand-in for our own server is not written yet. Flows that need the server fail until it is.
+- No server: the build has no server address, so the app never tries to call ours. Every request that does leave
+  the machine fails the flow. That nothing is sent without a yes is therefore not shown here:
+  `smoke.after.sh` checks it on the iPhone, and `smoke` names it as skipped. A stand-in for our own server is not
+  written yet. Flows that need the server fail until it is.
 - A tab's "name, tab, 2 of 5" is put together by the runner, as the iPhone does it.
 - A plain box with a `testID` is taken to say the words inside it, for selectors that name it by `id`.
 - "Home" only tells the app it went to the background.
@@ -39,7 +41,9 @@ It is the web build, not the app on an iPhone.
   whole text, whatever the case; 17 s to find, 7 s for an optional one.
 - Visible means: in the window and its scroll views, not transparent or hidden, and nothing painted over it.
 - A command, selector or option the runner does not know fails the flow with its name and line, also in a branch
-  that is not taken. So does a `.before.sh` or `.after.sh` beside a flow, unless `run.mjs` lists it as covered.
+  that is not taken. So do an empty `id` or `text`, a platform that does not exist, and a `${...}` with no value in
+  one of them. So does a `.before.sh` or `.after.sh` beside a flow, unless `run.mjs` lists it as left to an iPhone:
+  then the flow is played and the script is named as skipped.
 - Each flow has a fresh browser context. As on the walk, a flow of a part (`.maestro/parts.json`) starts with what
   the flow before it left, passed or not. Every flow but `smoke` starts after `prelude.yml`, the onboarding.
 - `HEALTH` is `optional`.
