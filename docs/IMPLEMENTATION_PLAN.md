@@ -195,9 +195,9 @@ If the week's allowance runs low, Sonnet writes and Opus still judges.
 |---|---|---|---|---|
 | **S6-01**  | Coach rules without AI: something hurts, sick, back, travelling, short on time | S4-03, S2-01 | 5 | opus |
 | **S6-02**  | The 100 fixed coach questions, the rubric and npm run eval:coach, before the coach exists | S2-02, S2-01, S0-12 | 2 | opus |
-| **S6-03**  | Coach on the server: answers from your numbers, proposals, refusals, router, lighter model after heavy use, a daily guard against abuse. _needs an Anthropic key in Cloudflare_ | S6-02, S6-01, S7-01 | 15 | opus |
+| **S6-03**  | Coach on the server: answers from your numbers, proposals, refusals, router, lighter model after heavy use, a daily guard against abuse. _needs an Anthropic key in Cloudflare_ | S6-02, S6-01, S7-01 | 17 | opus |
 | **S6-04**  | Coach tab: chat, quick changes, proposals you accept, help that works offline | S6-03, S2-05 | 12 | fable |
-| **S6-05**  | Monday check-in, first one free. _cut 3_ | S6-01, S5-03, S7-02 | 10 | opus |
+| **S6-05**  | Monday check-in, first one free. _cut 3_ | S6-01, S5-03, S7-02 | 12 | opus |
 | **S6-06**  | Coach memory. _cut 1_ | S6-04, S5-02 | 1 | opus |
 | **S6-07**  | Coach notifications. _cut 2_ | S6-04, S4-12 | 1 | opus |
 

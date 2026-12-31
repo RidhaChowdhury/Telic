@@ -895,7 +895,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S3-03",
       "model": "sonnet",
-      "notes": "The phone half of FOOD-017 and FOOD-044, with tests: what was found and typed stays when the brands cannot be reached, one line says so, and own foods come first. searchFoods and lookupBarcode in src/data/foods.ts keep their names: tests use them. The list of plain foods that ships with the app is made here, with its licence checked. Food from another app and from Telic on one day are added up, the same meal once.",
+      "notes": "The phone half of FOOD-017 and FOOD-044, with tests: what was found and typed stays when the brands cannot be reached, one line says so, and own foods come first. searchFoods and lookupBarcode in src/data/foods.ts keep their names: tests use them. The list of plain foods that ships with the app is made here, with its licence checked. Food from another app and from Telic on one day are added up, the same meal once. From S3-01: `sumFood` in src/domain/log.ts counts an unknown macro as 0. Use `dayTotals` and `dayNumbers`. Map FoodItem to SearchFood for `buildIndex`, and work out `mine` from the log.",
       "status": "todo"
     },
     {
@@ -1644,7 +1644,7 @@
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S5-04",
       "model": "fable",
-      "notes": "Connect limitGoal: today the onboarding stepper and the Settings field accept a target weight far below a healthy one, and a birth year such as 90. Food stays safe, the goal does not. paceLabel does not know the calorie floor, so it can promise more than the food target gives. Stores the goal record, which no other task does.",
+      "notes": "Connect limitGoal: today the onboarding stepper and the Settings field accept a target weight far below a healthy one, and a birth year such as 90. Food stays safe, the goal does not. paceLabel does not know the calorie floor, so it can promise more than the food target gives. Stores the goal record, which no other task does. From S5-03: show and store `eatKcal` of `foodGap`, never the burn minus the gap: only eatKcal has been through the calorie floor. eatKcal is rounded to 1 kcal and Today's target to 10: choose one. Take the age for `energyOf` the careful way, one year less than the difference of the years, so nobody of 17 counts as an adult.",
       "status": "todo"
     },
     {
@@ -1820,7 +1820,9 @@
         "COACH-031",
         "COACH-032",
         "COACH-014",
-        "COACH-016"
+        "COACH-016",
+        "SET-019",
+        "SAFE-002"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-03",
       "model": "opus",
@@ -1828,7 +1830,7 @@
         "an Anthropic key in Cloudflare"
       ],
       "status": "todo",
-      "notes": "Red flags and body parts come from src/contracts/safety.ts (S2-01), not a second list. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Proves COACH-014 and COACH-016 with the real coach. Also adds the question sets Truth, Asks first, Help and Voice of TEST_PLAN section 7, which no task named."
+      "notes": "Red flags and body parts come from src/contracts/safety.ts (S2-01), not a second list. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Proves COACH-014 and COACH-016 with the real coach. Also adds the question sets Truth, Asks first, Help and Voice of TEST_PLAN section 7, which no task named. From the review of S5-03: SET-019 and SAFE-002 are not proven for the coach yet. It has to use the same rules, with a test of its own."
     },
     {
       "id": "S6-04",
@@ -1896,12 +1898,15 @@
         "WEEK-007",
         "WEEK-008",
         "WEEK-009",
-        "WEEK-010"
+        "WEEK-010",
+        "SET-019",
+        "SAFE-002"
       ],
       "verify": "node scripts/tasks/tasks.mjs prove S6-05",
       "model": "opus",
       "cut": 3,
-      "status": "todo"
+      "status": "todo",
+      "notes": "From the review of S5-03: SET-019 (one set of activity steps) and SAFE-002 (the limits) are proven for goal setup and today's plan only. The check-in has to use the same rules, with a test of its own."
     },
     {
       "id": "S6-06",
@@ -1980,7 +1985,7 @@
       "needs": [
         "a RevenueCat account"
       ],
-      "notes": "Build against recorded webhooks until the account is there. Free tries are counted on the server for the token in the phone's keychain, never by a RevenueCat id. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Waits for S3-02 only because both add a route in server/src/index.ts. Joining a phone to a person carries the plan and the used tries over (people.ts), and GET /v1/me answers the real plan (consents.ts). The migration takes the next free number.",
+      "notes": "Build against recorded webhooks until the account is there. Free tries are counted on the server for the token in the phone's keychain, never by a RevenueCat id. Keys are secrets, not lines in server/wrangler.toml. If it needs a setting there, the lead adds the file, and it may not run beside S8-06. Waits for S3-02 only because both add a route in server/src/index.ts. Joining a phone to a person carries the plan and the used tries over (people.ts), and GET /v1/me answers the real plan (consents.ts). The migration takes the next free number. From the review of S2-07: once the app talks to RevenueCat, a server without REVENUECAT_SECRET_KEY must refuse to delete an account, or a customer stays behind.",
       "status": "todo"
     },
     {
