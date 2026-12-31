@@ -124,9 +124,10 @@ export async function refresh(
       is = { ...NOTHING, state: 'expired', product: before.product, endsAt: ended };
     }
     const founder = isFounder(is, before, limitsOf(env.PLAN_LIMITS).foundingEndsAt);
-    const asked = JSON.stringify([...ids, ...joined]);
-    const [unasked, , owner] = await env.DB.batch<{ id: string | null }>([
-      env.DB.prepare(IDS_NOT_IN).bind(about, asked),
+    // Those over `MOST_IDS` too: a phone that joins now is the newest, and asking again would not reach them either.
+    const known = JSON.stringify([...ids, ...joined]);
+    const [since, , owner] = await env.DB.batch<{ id: string | null }>([
+      env.DB.prepare(IDS_NOT_IN).bind(about, known),
       // Of two questions under way, the one asked later counts.
       env.DB.prepare(
         `INSERT INTO entitlements
@@ -142,7 +143,7 @@ export async function refresh(
          WHERE excluded.checked_at >= entitlements.checked_at`,
       ).bind(
         about,
-        asked,
+        known,
         is.plan,
         is.state,
         is.product,
@@ -163,7 +164,7 @@ export async function refresh(
       await Promise.allSettled(ids.map((id) => deleteCustomer(env, id)));
       return;
     }
-    if (whose === about && !unasked?.results.length) return;
+    if (whose === about && !since?.results.length) return;
     about = whose;
   }
   throw new Unanswered('RevenueCat');
